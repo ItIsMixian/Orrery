@@ -12,6 +12,11 @@ Product code baseline: `dc21ef74a8f2b4b479ba40f810ad880eeade1b04`
 
 Plan: [Internal Coordination Efficiency scope revision 6](../implementation/plans/2026-09-02-internal-coordination-efficiency.md)
 
+Current execution gate: W8.2 remains clean with zero product/test/document writes after its first L2 confirmation
+failed atomically. It may resume only after importing the exact W8.2-G2 scope-confirmation CAS correction authorized
+by Plan scope revision 9, then completing the one-shot member-local confirmation and observing
+`local_work_allowed=true`, no Direct/exclusive L3, and explicit review blocking for incomplete Unknown findings.
+
 ## Current reproduced finding
 
 - the live `/api/v1/workstreams/graph` envelope remained generation 2 with capture

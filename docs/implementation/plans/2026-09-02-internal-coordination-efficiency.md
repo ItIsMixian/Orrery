@@ -448,3 +448,56 @@ implementation under existing semantics but must continue blocking freeze/review
 resolved. No `--no-local-worktrees`, peer removal, fabricated lineage or central override is allowed.
 
 Pending Validation: [W8.2 Active-ownership Guard](../../validation/2026-09-02-w8-2-active-ownership-guard.md).
+
+## 2026-09-02 scope revision 9 — exact-workstream L2 confirmation CAS
+
+W8.2 successfully imported task-description revision 8 and exact W8.2-G1 commit
+`6159b06438cce16fe7fe65b23e2c93e9b43cb7f1`. Its clean revision-2 scope retains exactly the six revision-6 expected
+paths and reports no Direct or exclusive-resource L3. One bounded `--confirm-l2` attempt then failed atomically with
+`finding acknowledgement scope revision does not match the finding`; W8.2 performed zero product, test or author-
+document writes and did not retry or bypass the guard.
+
+The failure is a Core scope-confirmation CAS defect. `refresh_workstream_scope` advances the accepting Workstream's
+revision and recomputes pairwise findings, but acknowledgement validation currently accepts a revision when it
+matches any finding binding rather than the exact binding for the acknowledging Workstream. Pairwise peers may
+legitimately remain at older revisions, and Unknown findings may contain an unavailable peer. The current API cannot
+unambiguously prove which Workstream binding the member is acknowledging.
+
+Preparatory task `W8.2-G2` is assigned to the Project Orrery unique integrator. Its product baseline is exact
+W8.2-G1 commit `6159b06438cce16fe7fe65b23e2c93e9b43cb7f1`; its authority baseline is the task-description commit containing
+this revision. It may modify only:
+
+- `packages/project-orrery-core/src/project_orrery_core/collaboration.py`;
+- `tests/test_collaboration_contract.py`;
+- `docs/validation/2026-09-02-w8-2-scope-confirmation-cas.md`.
+
+The correction must bind every acknowledgement to an explicit acknowledging Workstream ID and require an exact
+`scope_bindings` match for that Workstream and its current revision. Matching a peer's revision is insufficient;
+missing, duplicate or stale local bindings fail closed. `refresh_workstream_scope` and stored single-finding
+acknowledgement must pass the current session Workstream ID and prevalidate every eligible L2 acknowledgement before
+the single private-session write, preserving atomic failure. Recomputed fingerprint changes retire/stale prior
+acknowledgements under the existing reconciliation contract; they must not be transferred to a new binding.
+
+Authority and Semantic L2 findings may receive only the local member's acknowledgement. Unknown findings may record
+that same local partial acknowledgement, but unavailable/remote members remain outstanding, so
+`acknowledgement_complete=false` and review/freeze/integration remain blocked. Direct/L3 remains unacknowledgeable.
+The fix must not infer peer consent, rewrite a peer scope, fabricate lineage, weaken exclusive-resource handling or
+change the existing local-work-versus-review-ready distinction.
+
+W8.2-G2 validation is limited to `python -m unittest tests.test_collaboration_contract` and `git diff --check`.
+Fixtures must cover unequal peer revisions, rejection of a peer-only/stale/duplicate local binding, atomic multi-
+finding failure, stale acknowledgement on fingerprint change, partial Unknown acknowledgement and unchanged L3
+rejection. No schema, CLI, Graph, Workstream source, Candidate, Git-private session fixture outside the focused test,
+Adapter, release or generated-site path may change.
+
+After one clean exact W8.2-G2 commit exists, the existing W8.2 task must import that commit and this authority
+revision, refresh its unchanged six-path scope, and make exactly one member-local L2 confirmation with the reason
+that the shared Internal Coordination Plan and Pending Validation are read-only governing inputs. It may begin Graph
+product writes only if the result says `local_work_allowed=true`, contains no Direct/exclusive L3 and leaves every
+incomplete Unknown explicitly review-blocking. Another CAS failure, any L3, path expansion or semantic decision
+returns to Execution Coordination without retry.
+
+This guard task does not start W8.3/W8.4, final-page startup correction, S1, another Adapter, integration, push,
+release or cleanup.
+
+Pending Validation: [W8.2 Scope-confirmation CAS](../../validation/2026-09-02-w8-2-scope-confirmation-cas.md).
