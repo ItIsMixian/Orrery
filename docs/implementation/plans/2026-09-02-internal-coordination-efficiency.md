@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1 candidate-frozen/validation-pending; W8.2 approved for implementation; W8.3-W8.4 not started
+Status: W8.1 candidate-frozen/validation-pending; W8.2 paused under single-path recovery; W8.3-W8.4 not started
 
 Date: 2026-09-02
 
@@ -501,3 +501,70 @@ This guard task does not start W8.3/W8.4, final-page startup correction, S1, ano
 release or cleanup.
 
 Pending Validation: [W8.2 Scope-confirmation CAS](../../validation/2026-09-02-w8-2-scope-confirmation-cas.md).
+
+## 2026-09-02 scope revision 10 — collapse recursive helpers into the existing W8.2 path
+
+The maintainer rejected the proliferation of four visible W8.2-family tasks and explicitly authorized a bounded
+consolidation. This revision supersedes any interpretation of revisions 7–9 that permits another W8.2 task, helper,
+branch or worktree. The only primary implementation task remains the existing `W8.2`; `W8.2-INT`, `W8.2-G1` and
+`W8.2-G2` are temporary auxiliary operations that must converge back into that task rather than form peer product
+Workstreams.
+
+### Preserved audit facts
+
+- existing W8.2 is clean on `codex/w8-2-graph-currentness-primary-visibility` at exact
+  `6159b06438cce16fe7fe65b23e2c93e9b43cb7f1`; it has imported the revision-7 reconciliation lineage and the full
+  W8.2-G1 commit, but has made no Graph product/test write;
+- W8.2-INT is clean at exact `5b40b73285d23ba0b6bdd5879ee18ac9e9bf0f93`; it performed only the recorded
+  Git-private reconciliation and has no product delta to import;
+- W8.2-G1 is clean at the same exact `6159b064...`; its three-path guard correction and final focused 33/33 PASS are
+  already present on the W8.2 primary branch, while its private session still exposes stale active claims;
+- W8.2-G2 is safely stopped on detached exact authority `dfb2eccfe40216d7c83d42a7517a2ec6edf6be6d` with only
+  `collaboration.py` and `test_collaboration_contract.py` modified. Its two 37-test runs each ended in the same single
+  fixture error: an unconditional `unlink()` targeted absent `untracked/same-path.txt`. It has no commit, no updated
+  Validation and no `git diff --check` result;
+- W8.1 and W3.1 top-level active expected writes are empty. The remaining ownership collision comes from the stale
+  W8.2-G1/W8.2-G2 auxiliary registrations, not from renewed W8.1/W3.1 write authority.
+
+### One sequential recovery path
+
+No step below may overlap another product-writing step.
+
+1. Reuse the existing W8.2-INT task for one Git-private-only action: verify that W8.2 primary already contains exact
+   W8.2-G1 `6159b064...`, then release W8.2-G1 active expected-write claims and stop its runtime. Preserve its commit,
+   branch, session history, test evidence and worktree; do not mark it validated, integrated into Canonical, closed or
+   cleanup-eligible. W8.2-INT writes no product or author document.
+2. After that receipt, resume the existing W8.2-G2 task once. Its stopped dirty worktree must move to the exact
+   task-description commit containing this revision without discarding or overwriting the two dirty paths. Preserve
+   the current implementation, make only the minimum fixture correction for the reproduced absent-file `unlink()`
+   error, update the existing W8.2-G2 Validation with both failed runs and the final result, then run exactly
+   `python -m unittest tests.test_collaboration_contract` and `git diff --check`. If either still fails, stop and
+   return the exact evidence; do not retry, expand scope or create a replacement task. If both pass, create one clean
+   exact commit containing only the three revision-9 paths and return it to Execution Coordination.
+3. After independent receipt inspection, resume only the existing W8.2 primary task. It may fast-forward/import the
+   revision-10 authority lineage and the exact G2 commit, refresh its unchanged six-path Graph scope and perform one
+   member-local L2 confirmation bound to `W8.2-graph-currentness-primary-visibility` and the exact current local scope
+   revision returned by refresh. Graph writes may resume only when `local_work_allowed=true`, no Direct/exclusive L3
+   exists and every incomplete Unknown remains explicit and review-blocking. Another failure returns to coordination
+   and stops; it never creates an INT/G helper.
+4. Once W8.2 primary has consumed the exact evidence, Execution Coordination may release the remaining auxiliary
+   active claims and archive the W8.2-INT and W8.2-G1 task conversations. It may archive W8.2-G2 only after its exact
+   commit is present in W8.2 primary. Archiving is reversible and does not authorize branch/worktree removal, Git
+   history deletion, closure, cleanup, integration, push or release.
+
+### Coordination ceiling
+
+- `create_thread`, a new task code, a new worktree and any `W8.2-*` successor are forbidden for this recovery;
+- at most one of W8.2-INT, W8.2-G2 or W8.2 primary may be active at a time;
+- every receipt returns to Execution Coordination. During this maintainer-directed recovery, Execution Coordination
+  reports only to the current coordinating conversation; Product/Decision remains paused and receives no Worker or
+  auxiliary event;
+- ordinary completion, freeze, validation and in-scope correction follow the existing revision-6 playbook without a
+  new authority turn. Only a real path/schema/semantic/acceptance/safety delta stops the line for maintainer review;
+- no W8.3/W8.4, final-page startup correction, S1, integration, push, release, cleanup or Graph product expansion is
+  authorized here.
+
+The corresponding recovery evidence remains in
+[W8.2 Scope-confirmation CAS](../../validation/2026-09-02-w8-2-scope-confirmation-cas.md), while the primary Graph
+acceptance remains in
+[W8.2 Graph Currentness and Primary Visibility](../../validation/2026-09-02-w8-2-graph-currentness-primary-visibility.md).

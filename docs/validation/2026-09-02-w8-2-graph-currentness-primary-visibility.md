@@ -12,10 +12,12 @@ Product code baseline: `dc21ef74a8f2b4b479ba40f810ad880eeade1b04`
 
 Plan: [Internal Coordination Efficiency scope revision 6](../implementation/plans/2026-09-02-internal-coordination-efficiency.md)
 
-Current execution gate: W8.2 remains clean with zero product/test/document writes after its first L2 confirmation
-failed atomically. It may resume only after importing the exact W8.2-G2 scope-confirmation CAS correction authorized
-by Plan scope revision 9, then completing the one-shot member-local confirmation and observing
-`local_work_allowed=true`, no Direct/exclusive L3, and explicit review blocking for incomplete Unknown findings.
+Current execution gate: W8.2 remains clean with zero Graph product/test/document writes at exact W8.2-G1
+`6159b06438cce16fe7fe65b23e2c93e9b43cb7f1`. Plan scope revision 10 forbids another task and preserves one
+sequential recovery path through the existing W8.2-INT, W8.2-G2 and primary W8.2 tasks. Graph implementation may
+resume only after the exact G2 correction is clean and consumed, followed by one exact-workstream/current-local-
+revision L2 confirmation that reports `local_work_allowed=true`, no Direct/exclusive L3 and explicit review blocking
+for every incomplete Unknown finding.
 
 ## Current reproduced finding
 
@@ -110,3 +112,15 @@ This is now owned by independent integrator task `W8.2-G1`; see
 [W8.2 Active-ownership Guard](2026-09-02-w8-2-active-ownership-guard.md). W8.2 stays read-only until it imports the
 exact guard commit and a fresh scope refresh returns `local_work_allowed=true`. No existing L2/Unknown finding is
 waived, and incomplete Unknown remains a freeze/review/integration blocker.
+
+## 2026-09-02 recursive-helper stop and consolidation
+
+The maintainer rejected W8.2-family task proliferation after W8.2-INT, W8.2-G1 and W8.2-G2 appeared beside the
+primary task. Scope revision 10 permits no fifth task or successor. W8.2 primary is the only continuing product
+Workstream; existing auxiliaries are used sequentially only to preserve/reconcile already-created evidence and are
+retired from active execution after exact consumption.
+
+At the stop point, W8.2 primary and W8.2-G1 both resolve to exact `6159b064...`; W8.2-INT has no product delta; and
+W8.2-G2 retains a two-path dirty correction with two identical 37-test fixture errors and no commit. None of those
+facts is Graph implementation evidence. The primary acceptance matrix above remains unchanged and may run only after
+the revision-10 recovery gate succeeds.
