@@ -1385,6 +1385,9 @@
   remain unallocated, model selection is non-binding advice, and the DAG plugin is not a dependency or owner.
 - The corrected planning record and Pending Validation remain documentation-only. No task/worktree was created, no
   existing task scope changed, and no product, plugin, remote or release action occurred.
+- After the legacy central task completed U2.5/W3.1 integration at exact `dc21ef7...`, the maintainer authorized an
+  operational split into Product/Decision and Execution Coordination sessions. The cutover authority creates no
+  implementation Workstream, product scope or transcript copy; its result is recorded separately after task creation.
 
 ## 2026-09-01 — W7.4 durable history and relation-decision preview
 

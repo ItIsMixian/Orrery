@@ -69,3 +69,23 @@ Snapshot: [Central Coordination Context and Latency Audit](../snapshots/2026-09-
 
 Pending. ADR-0033 and the Approved Design record accepted product direction only. No task identity, schema, runtime,
 adapter, inbox, binding, control snapshot, role-aware entrance, task/worktree, release or public support is claimed.
+
+## 2026-09-02 operational cutover revision 1
+
+Pre-dispatch evidence:
+
+- the legacy central task is idle and its final response reports exact integrated SHA
+  `dc21ef74a8f2b4b479ba40f810ad880eeade1b04`;
+- `origin/main` and `origin/promotion/u2-5-w3-1-integration` resolve to that exact SHA;
+- the current integration branch resolves to that SHA and the worktree is clean;
+- U2.5 and W3.1 already have clean immutable Candidates, so their tasks need not be recreated or copied.
+
+Pending cutover evidence:
+
+- one Product/Decision task is created in the dedicated 1M project and one Execution Coordination task in the
+  implementation project;
+- each task starts from the committed cutover authority version in an independent worktree;
+- prompts contain only role identity, authority revision/paths and hard boundaries, not the legacy transcript;
+- both tasks acknowledge their bounded operational role without claiming product implementation;
+- the legacy central task is renamed historical and remains recoverable/unarchived;
+- no Worker task, Workstream relation, project configuration, `main`, release or product source is changed.

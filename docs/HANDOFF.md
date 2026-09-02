@@ -9,7 +9,8 @@ Updated: 2026-09-02
   Windows/Ubuntu required smoke 双绿后才能推同 SHA 到 protected main；不创建 tag/Release/assets。
 - ADR-0033 已记录维护者接受的双平面事件协调：Product/Decision 与 Execution Coordination 分离，Worker 事件
   使用 focus-safe inbox，平台 task/worktree 采用 provider-neutral Local-only binding，中央默认只读有界 control
-  snapshot 并渐进展开证据。task identity/repository owner 尚未分配；该方向与只读 S1 DAG plugin 无关。
+  snapshot 并渐进展开证据。产品实现 task identity/repository owner 尚未分配；维护者已另行授权从完成后的
+  `dc21ef7...` 基线创建两个隔离 role sessions，并把老中央改名为可恢复历史，不复制 transcript。
 - W7.4 corrected preview 已接受并冻结为 clean exact
   `fe75fc238ebf876d8565cabda0c8e0f8cfb4cfdd`：strict history 为 6 closed／31 retired，11 条 recovered
   archived lineage，full 25 nodes／18 routes／0 overlaps，compact 15／8／0 overlaps。它诚实保持

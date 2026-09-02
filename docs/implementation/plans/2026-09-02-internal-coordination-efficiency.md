@@ -110,3 +110,27 @@ No task code, task/worktree, repository mutation or product write is authorized 
 - task messages are reference-only and detailed task output is retrieved only on demand;
 - the role-aware context treatment either passes its frozen quality gates or remains unadopted;
 - Codex evidence is not generalized to Claude or DeepSeek without adapter-specific Validation.
+
+## 2026-09-02 operational cutover revision 1 — split the completed central session
+
+The maintainer confirmed that the legacy central task completed the U2.5/W3.1 integration and explicitly authorized
+the central-session split. This revision authorizes only the host-level cutover, not the binding/event/context-routing
+product implementation described above.
+
+Create exactly two new Codex tasks from this committed task-description version:
+
+1. **Orrery · Product and Decision Central** in the dedicated project-scoped 1M Codex project. It is the maintainer's
+   normal discussion entry for expression, product exploration and authority authoring after explicit acceptance. It
+   does not monitor Workers, replay task output, implement product code or perform integration by default.
+2. **Orrery · Execution Coordination** in the implementation Codex project. It performs one-shot authority-first
+   create/resume operations only on explicit maintainer request, reads summary/final receipts before detail, and does
+   not invent product intent, edit product/authority files, integrate or poll unchanged tasks.
+
+Both tasks use separate Codex-managed worktrees starting from the exact task-description commit. They are operational
+role sessions, not Workstream implementation identities: no task code, program/series membership, expected-write set
+or product scope is created. Until the event inbox exists, Execution Coordination remains quiet unless the maintainer
+asks for status/dispatch or a task explicitly needs attention.
+
+After both new tasks are ready, rename the completed legacy central task as historical with its final integrated SHA.
+Keep it recoverable and unarchived during the cutover; do not copy its transcript into either new task, delete it,
+modify existing Worker tasks or create additional sidebar/project semantics.

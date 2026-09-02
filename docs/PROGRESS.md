@@ -34,7 +34,7 @@ authority/planning/Pending Validation；task identity 和 repository owner 尚�
 | Release／工具链 | v0.3.1 Latest Release 已验证并发布；Windows launcher 闪窗与健康 runtime 复用缺陷关闭，v0.3.0 历史资产未替换 | 仅完成本次 docs closeout；后续通用 release 简化必须另立 Plan |
 | Authority Meta Model | 模型 1、Core evaluator、内部 CLI claims、root-only opt-in projection 与本地 release-candidate gate 已进入 Canonical source；默认 production consumer、稳定公共 API 与公开模型 1 release 尚未发生 | 单独审阅 managed consumer switch／rollback，再由维护者选择真实 SemVer 与 candidate manifest |
 | 多 Workstream 协作 | W1–W7 Canonical 基线与 ADR-0017 不变；W7.3 relation capture、program/phase/series projection、pinned ELK 与显式 legacy 后手已进入本地中央 Candidate，Phase 0 exact page 已接受 | Final RC 只消费当前 child receipts；不手工重跑 feature suites |
-| 内部协调效率 | ADR-0033 已接受 Core／dispatch／host Adapter／Local-only profile 四层所有权；无 task identity 或 implementation | 由维护者先分配具体 task/repository owner；不从 S1/DAG plugin 推断 |
+| 内部协调效率 | ADR-0033 产品实现仍无 task identity；维护者已单独授权完成老中央后的双会话 operational cutover | 从 exact cutover authority 创建 Product/Decision 与 Execution Coordination 两个隔离会话，不启动产品实现 |
 | Unified Observatory | U2.5 Phase A clean `6596a9f...` 已完成 Shell/cache 基础设施；W7.4 accepted frozen `fe75fc2...` 可作为 Phase B 精确依赖 | 在原 U2.5 任务导入依赖并生成异步 Graph hydration self-host preview；接受前不跑自动测试 |
 | Context routing 研究 | C1 Oracle v0.2 静态 controls 已通过；H1／H2／B／S 均未采纳 | 由维护者决定是否注册 C2 设计；不得自动创建或运行 Pilot 010 |
 | 平台与 Adapter | Codex 精确范围和 DeepSeek rc.8 精确范围已有 runtime evidence；Claude 仍在认证前失败关闭；全部 Adapter 均未独立发布 | Claude 只在认证可用且另行授权时继续；其余工作转向发行设计或新的精确 runtime matrix |
@@ -79,8 +79,8 @@ authority/planning/Pending Validation；task identity 和 repository owner 尚�
 
 - [ ] [U2.5 + W3.1 Central Integration and Main Push](implementation/plans/2026-09-02-u2-5-w3-1-integration-and-main.md)：维护者已授权最短整合/推送；复用 child receipts，本地只做结构/语法检查，随后 exact non-main 双平台 Promotion，双绿后同 SHA 推 protected main。
 - [ ] [Internal Coordination Efficiency](implementation/plans/2026-09-02-internal-coordination-efficiency.md)：
-  双平面、事件 inbox、provider-neutral task binding、control snapshot 和 role-aware context evaluation 已批准；
-  task code/repository owner 未分配，未创建任务/worktree，与只读 S1 DAG plugin 无依赖。
+  双平面产品能力的 task code/repository owner 仍未分配；operational cutover revision 1 已授权创建两个隔离
+  角色会话并把旧中央保留为历史，不创建实现 Workstream 或复制旧 transcript。
 - [ ] [S1 Orrery Conductor Codex Plugin Surface](implementation/plans/2026-09-02-s1-orrery-conductor-codex-plugin-surface.md)：长期暂停；clean `4e44d27...`/`3ac32ec...` 保留，等待未来官方 native sidebar/toolbar 扩展点和新的维护者授权，不继续 client/live binding/测试或发布。
 - [ ] [W3.1 Fast Candidate Freeze and Asynchronous Validation](implementation/plans/2026-09-01-w3-1-fast-candidate-freeze-and-asynchronous-validation.md)：infrastructure `6eab279...` 已完成；revision 5 已授权导入 U2.5 `f28cf6d...`，继续此前延期的 Personal/Graph/Maintenance 投影并只跑 focused owners。
 - [ ] [W7.5 Workstream Classification Calibration](implementation/plans/2026-09-01-w7-5-workstream-classification-calibration.md)：已批准，等待 accepted clean W7.4 exact Candidate 后分发；先做只读分类审计和人类可理解预览，确认前不写分类事件或运行自动测试。
