@@ -1,6 +1,6 @@
 # Validation: W8.2 Active-ownership Guard
 
-Status: Pending
+Status: Focused validation passed; integration pending
 
 Date: 2026-09-02
 
@@ -33,8 +33,15 @@ did not include either path in expected writes or dirty state.
 
 ## Focused evidence
 
-- `python -m unittest tests.test_collaboration_contract` passes;
-- `git diff --check` passes;
+- Core now distinguishes `expected`/`staged`/`unstaged`/`untracked` active sources from committed-only provenance
+  before creating a Direct finding, while Authority and exclusive-resource evaluation remains independent;
+- focused fixtures retain both divergent committed OIDs in the topology, keep their Authority finding at L2, allow
+  one active writer beside a released committed-only peer, and preserve dirty-versus-expected Direct L3;
+- first full focused run: `Ran 33 tests in 344.848s`, non-green with one test error after an over-broad new assertion
+  attempted a second L2 scope refresh; no product defect was hidden, the assertion was narrowed to the required
+  unacknowledged-L2 boundary before rerun;
+- final `python -m unittest tests.test_collaboration_contract`: PASS — `Ran 33 tests in 369.593s`, `OK`;
+- `git diff --check`: PASS;
 - changed paths are exactly the Core owner, its existing focused test and this Validation record;
 - no W8.1/W3.1/W8.2 Candidate, Git-private session, receipt, relation, branch or worktree is mutated by the product
   correction;

@@ -1350,6 +1350,143 @@ class CollaborationContractTests(unittest.TestCase):
                 {("expected",)},
             )
 
+    def test_released_committed_divergence_is_provenance_not_direct_l3(self) -> None:
+        with CollaborationGitFixture() as fixture:
+            authority_path = "docs/state/project-structure.md"
+            left_path = fixture.worktree_a / authority_path
+            right_path = fixture.worktree_b / authority_path
+            left_path.write_text("# Candidate A\n", encoding="utf-8")
+            fixture.git(fixture.worktree_a, "add", authority_path)
+            fixture.git(fixture.worktree_a, "commit", "-m", "candidate A authority")
+            right_path.write_text("# Candidate B\n", encoding="utf-8")
+            fixture.git(fixture.worktree_b, "add", authority_path)
+            fixture.git(fixture.worktree_b, "commit", "-m", "candidate B authority")
+
+            for root, workstream in (
+                (fixture.worktree_a, "W2-released-a"),
+                (fixture.worktree_b, "W2-released-b"),
+            ):
+                write_workstream_session(
+                    root,
+                    workstream_id=workstream,
+                    primary_subsystem_id="project-structure",
+                    expected_writes=[],
+                )
+
+            topology = inspect_worktree_overlap(fixture.worktree_b)
+            scopes = {
+                item["workstream_id"]: item for item in topology["scopes"]
+            }
+            provenance_oids = {
+                next(
+                    entry["committed_last_oid"]
+                    for entry in scopes[workstream]["path_entries"]
+                    if entry["path"] == authority_path
+                )
+                for workstream in ("W2-released-a", "W2-released-b")
+            }
+            self.assertEqual(len(provenance_oids), 2)
+            self.assertFalse(
+                any(
+                    finding["kind"] == "direct"
+                    and authority_path in finding["path_evidence"]
+                    for finding in topology["findings"]
+                )
+            )
+            authority = next(
+                finding
+                for finding in topology["findings"]
+                if finding["kind"] == "authority"
+                and authority_path in finding["path_evidence"]
+            )
+            self.assertEqual(authority["severity"], "l2")
+            self.assertTrue(authority["review_ready_blocked"])
+
+            blocked = refresh_workstream_scope(fixture.worktree_b)
+            self.assertEqual(blocked["expansion"]["level"], "l2")
+            self.assertFalse(blocked["local_work_allowed"])
+            self.assertTrue(blocked["review_ready_blocked"])
+            self.assertEqual(blocked["findings"][0]["acknowledgements"], [])
+
+    def test_active_writer_is_not_blocked_by_released_committed_peer(self) -> None:
+        with CollaborationGitFixture() as fixture:
+            shared_path = "packages/shared.py"
+            for root, value, message in (
+                (fixture.worktree_a, "value = 'a'\n", "candidate A product"),
+                (fixture.worktree_b, "value = 'b'\n", "candidate B product"),
+            ):
+                path = root / shared_path
+                path.parent.mkdir(exist_ok=True)
+                path.write_text(value, encoding="utf-8")
+                fixture.git(root, "add", shared_path)
+                fixture.git(root, "commit", "-m", message)
+
+            write_workstream_session(
+                fixture.worktree_a,
+                workstream_id="W2-released-peer",
+                primary_subsystem_id="release-and-toolchain",
+                expected_writes=[],
+            )
+            write_workstream_session(
+                fixture.worktree_b,
+                workstream_id="W2-active-writer",
+                primary_subsystem_id="release-and-toolchain",
+                expected_writes=[shared_path],
+            )
+
+            topology = inspect_worktree_overlap(fixture.worktree_b)
+            peer_scope = next(
+                item
+                for item in topology["scopes"]
+                if item["workstream_id"] == "W2-released-peer"
+            )
+            peer_entry = next(
+                entry for entry in peer_scope["path_entries"] if entry["path"] == shared_path
+            )
+            self.assertEqual(peer_entry["sources"], ["committed"])
+            self.assertIsNotNone(peer_entry["committed_last_oid"])
+            self.assertFalse(
+                any(
+                    finding["kind"] == "direct"
+                    and shared_path in finding["path_evidence"]
+                    for finding in topology["findings"]
+                )
+            )
+            refreshed = refresh_workstream_scope(fixture.worktree_b)
+            self.assertTrue(refreshed["local_work_allowed"])
+
+    def test_dirty_and_expected_sources_still_create_direct_l3(self) -> None:
+        with CollaborationGitFixture() as fixture:
+            shared_path = "README.md"
+            (fixture.worktree_a / shared_path).write_text(
+                "# fixture\nactive dirty writer\n", encoding="utf-8"
+            )
+            write_workstream_session(
+                fixture.worktree_a,
+                workstream_id="W2-dirty-writer",
+                primary_subsystem_id="project-structure",
+                expected_writes=[],
+            )
+            write_workstream_session(
+                fixture.worktree_b,
+                workstream_id="W2-expected-writer",
+                primary_subsystem_id="project-structure",
+                expected_writes=[shared_path],
+            )
+
+            blocked = refresh_workstream_scope(fixture.worktree_b)
+            self.assertEqual(blocked["expansion"]["level"], "l3")
+            self.assertFalse(blocked["local_work_allowed"])
+            finding = next(
+                item
+                for item in blocked["findings"]
+                if item["kind"] == "direct" and shared_path in item["path_evidence"]
+            )
+            sources = {
+                tuple(item["sources"]) for item in finding["path_provenance"]
+            }
+            self.assertEqual(sources, {("unstaged",), ("expected",)})
+
     def test_exact_clean_frozen_ancestor_does_not_block_descendant_scope_refresh(self) -> None:
         with CollaborationGitFixture() as fixture:
             (fixture.worktree_a / "untracked" / "same-path.txt").unlink()

@@ -2266,6 +2266,14 @@ def _without_inherited_committed_source(
     return value if sources else None
 
 
+def _entry_has_active_write_source(entry: Mapping[str, Any]) -> bool:
+    """Distinguish current write ownership from committed provenance."""
+    return any(
+        source in {"expected", "staged", "unstaged", "untracked"}
+        for source in entry.get("sources", ())
+    )
+
+
 def compute_overlap_findings(
     scopes: Sequence[Mapping[str, Any]],
     *,
@@ -2345,11 +2353,17 @@ def compute_overlap_findings(
                     if not _path_specs_overlap(effective_left, effective_right):
                         continue
                     evidence = sorted({effective_left["path"], effective_right["path"]})
-                    direct = _finding_material("direct", left, right, path_evidence=evidence)
-                    _add_path_provenance(
-                        direct, (left, effective_left), (right, effective_right)
-                    )
-                    findings.append(direct)
+                    if (
+                        _entry_has_active_write_source(effective_left)
+                        and _entry_has_active_write_source(effective_right)
+                    ):
+                        direct = _finding_material(
+                            "direct", left, right, path_evidence=evidence
+                        )
+                        _add_path_provenance(
+                            direct, (left, effective_left), (right, effective_right)
+                        )
+                        findings.append(direct)
                     shared_authority = sorted(
                         set(effective_left["authority_surfaces"])
                         & set(effective_right["authority_surfaces"])
