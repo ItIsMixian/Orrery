@@ -14,6 +14,8 @@ A completed checklist is not evidence by itself; implementation, validation, and
 
 ## Plans
 
+- [2026-09-02 Internal Coordination Efficiency](plans/2026-09-02-internal-coordination-efficiency.md) — W8.1 is candidate-frozen/validation-pending; W8.2 Graph currentness/current-attention visibility is the only newly authorized slice, while W8.3 auxiliary modeling and W8.4 event routing remain unstarted.
+
 - [v0.3.0 Release Notes](v0.3.0-release-notes.md), [Onboarding](v0.3.0-onboarding.md) and
   [Upgrade/Rollback](v0.3.0-upgrade-rollback.md) — local central Candidate guidance; publication remains pending.
 

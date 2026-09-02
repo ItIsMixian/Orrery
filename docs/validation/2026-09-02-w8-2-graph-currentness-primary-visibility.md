@@ -1,0 +1,81 @@
+# Validation: W8.2 Graph Currentness and Primary Visibility
+
+Status: Pending
+
+Date: 2026-09-02
+
+Task code: `W8.2`
+
+Workstream ID: `W8.2-graph-currentness-primary-visibility`
+
+Product code baseline: `dc21ef74a8f2b4b479ba40f810ad880eeade1b04`
+
+Plan: [Internal Coordination Efficiency scope revision 6](../implementation/plans/2026-09-02-internal-coordination-efficiency.md)
+
+## Current reproduced finding
+
+- the live `/api/v1/workstreams/graph` envelope remained generation 2 with capture
+  `2026-09-02T21:26:16Z` and refresh `21:26:43Z` after newer bounded Git-private session/relation inputs existed;
+- health still reported `ready / atomic-refresh-complete`;
+- `invalidate_workstream_graph_cache` had no production caller, while the live watcher observed only invalidation
+  generation and not bounded manifest fingerprint drift;
+- cached W8.1 was current, blocked and implementing with zero incident relations and `is_active_tip=false`; its payload
+  existed but the default presentation excluded it from the rendered model.
+
+These are Local-only diagnostic findings, not proof that any accepted relation, lifecycle or classification should be
+changed.
+
+## Cache-currentness acceptance
+
+- start from a current cache and mutate one bounded Git-private session/relation input without calling explicit
+  invalidation; the watcher detects source-fingerprint drift within a bounded debounce window;
+- health stops claiming ready while the observed source and delivered projection differ;
+- one stable drift advances the local delivery generation exactly once, invokes the provider exactly once and
+  atomically publishes a projection whose fingerprint matches a post-build manifest;
+- multiple writes inside the debounce window coalesce to the latest stable input;
+- an input change during provider execution cannot publish `ready`; it produces stale/refreshing state and one
+  bounded latest-state reconciliation;
+- unchanged inputs over at least two watcher intervals do not advance generation or run the provider;
+- malformed, oversized or unsafe manifest input fails closed as stale/Unknown and never reuses
+  `atomic-refresh-complete` as a currentness claim;
+- close/stop terminates the watcher without a later refresh or cache publication.
+
+## Current-attention visibility acceptance
+
+- a W8.1-shaped current blocked/implementing node with no edge and `is_active_tip=false` appears in the default full
+  succession canvas and semantic ledger;
+- current paused, waiting, failed and Unknown fixtures remain visible with their real labels when they match the
+  selected scope/filter;
+- admission creates no edge, active-tip ring, program/phase/series membership, evidence upgrade or execution action;
+- historical/closed identity-only nodes do not become visible merely because current-attention admission exists;
+- dependency and conflict lenses continue to use their real endpoints and preserve their existing empty-state rules;
+- until W8.3 supplies explicit auxiliary binding, current unclassified sessions remain visible and labeled
+  unclassified rather than inferred from names or silently hidden.
+
+## Focused execution evidence
+
+- `python -m unittest tests.test_unified_observatory tests.test_workstream_relation_graph_observatory` passes;
+- `git diff --check` passes;
+- one bounded loopback self-host fixture proves the post-ready drift, honest non-ready transition, single atomic
+  latest-state refresh, updated Graph API/presentation and unchanged-idle zero rerun;
+- no external network, author-document mutation by runtime, relation/session mutation, task message, integration,
+  push, release or cleanup occurs.
+
+## Lifecycle and routing evidence
+
+- the implementation task acknowledges the exact task-description SHA and registers an allowed Git-private scope
+  before product writes;
+- Candidate Freeze records one clean immutable SHA with validation pending and runs no tests;
+- independent focused validation binds PASS/FAIL to that SHA; unchanged failures are not retried;
+- an in-scope failed assertion returns to the same task, while path/schema/semantic/acceptance/safety expansion becomes
+  one authority attention item;
+- every Worker/Validator blocker, milestone and completion returns to the dispatch-supplied Execution Coordination
+  task; none is sent directly to Product/Decision;
+- PASS produces only an integration request. It does not claim integration, closure, cleanup eligibility, protected
+  main, release or public/default support.
+
+## Explicit non-claims
+
+W8.2 does not validate W8.1, model or retire W8.1-INT, add a platform binding, implement the event inbox/focus lease,
+repair the separate final-page startup behavior, change relation/history facts, start W8.3/W8.4/S1, or authorize any
+integration, push, release or cleanup.

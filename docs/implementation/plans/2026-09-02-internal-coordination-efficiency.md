@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: Phase A W8.1 implementation Candidate complete; exact-SHA Candidate Freeze pending
+Status: W8.1 candidate-frozen/validation-pending; W8.2 approved for implementation; W8.3-W8.4 not started
 
 Date: 2026-09-02
 
@@ -39,8 +39,8 @@ separate.
   or semantics.
 - A dated scope revision must list exact expected writes and validation surfaces before any task/worktree is created.
 
-Except for the W8.1 scope allocated below, no task code, task/worktree, repository mutation or product write is
-authorized by this planning record.
+Except for the W8.1 lifecycle already allocated and the W8.2 scope allocated below, no task code, task/worktree,
+repository mutation or product write is authorized by this planning record.
 
 ## Phase A — contracts and projection
 
@@ -293,3 +293,76 @@ Candidate Freeze runs no unittest, fixture suite, Fast/Checkpoint/Candidate/Prom
 build or provider scan. It must not amend or create a Git commit, edit the Candidate, integrate, push, start a second
 W8.1, start the Graph cache/visibility repair or start any deferred coordination phase. The freeze receipt is the sole
 return artifact; independent exact-SHA validation requires a later committed authority revision.
+
+## 2026-09-02 scope revision 6 — W8.2 Graph currentness and primary visibility repair
+
+The maintainer approved a new independent repair after the live self-host remained at Graph generation 2, captured at
+`2026-09-02T21:26:16Z` and refreshed at `21:26:43Z`, while later Git-private session/relation facts existed. Health
+still claimed `ready / atomic-refresh-complete`. Inspection found no production caller of
+`invalidate_workstream_graph_cache`; the watcher observed only invalidation generation. The same cached projection
+contained current blocked W8.1 but presentation omitted it because it was neither an edge endpoint nor an active tip.
+
+### Safe sequence and dependencies
+
+| Task | Scope | Dependency | Start state |
+|---|---|---|---|
+| `W8.2` | bounded Graph input-currentness reconciliation and current attention-node visibility | no implementation dependency on W8.1; must not read from or modify its Candidate | approved first slice |
+| `W8.3` | explicit parent binding, `primary/auxiliary` execution role, folded auxiliary detail and consumed-session retirement | W8.1 binding must be independently validated and available in a unique-integrator-selected common baseline; W8.2 must be reconciled first | not authorized to start |
+| `W8.4` | Execution-first event return, dedup/focus-safe Product escalation and lifecycle-playbook automation | W8.1 binding plus W8.3 auxiliary model; host owner/Adapter must be explicitly selected | not authorized to start |
+
+W8.2 is in task series `internal-coordination-efficiency` with intended order `2`, but no causal predecessor or gate
+is inferred from series order. It starts from product code baseline
+`dc21ef74a8f2b4b479ba40f810ad880eeade1b04` using the task-description commit containing this revision. Known schema
+bootstrap: none. The repository owner is Project Orrery (`project-orrery`); primary subsystem is
+`documentation-system`, affected subsystems are `multi-worktree-collaboration` and `test-coverage`.
+
+### W8.2 expected writes
+
+Product/test writes are limited to:
+
+- `packages/project-orrery-observatory/src/project_orrery_observatory/workstream_graph_cache.py`;
+- `packages/project-orrery-observatory/src/project_orrery_observatory/workstream_graph_presentation.py`;
+- `scripts/docsite/serve_orrery.py` only if required to expose the corrected cache health without duplicating cache
+  semantics;
+- `tests/test_unified_observatory.py`;
+- `tests/test_workstream_relation_graph_observatory.py`;
+- `docs/validation/2026-09-02-w8-2-graph-currentness-primary-visibility.md` only for exact Candidate evidence.
+
+W8.2 must preserve the existing cache and Graph contracts. It adds no schema, Core session/relation writer, platform
+binding, auxiliary role, event inbox, Adapter, execution action or author-document projection. It must not touch the
+W8.1 branch/Candidate/receipt/private session, Graph history/relation facts, program/series membership, ELK ownership,
+release/package surfaces, root `PROGRESS`/`HANDOFF`, generated site or another Workstream.
+
+### W8.2 behavior and validation
+
+The cache watcher must coalesce both explicit invalidation-generation changes and bounded input-manifest fingerprint
+drift. A stable drift advances one local delivery generation and runs the provider once; unchanged observation runs
+neither. Health must stop claiming ready as soon as drift is known, and an input change during refresh must not publish
+a falsely current result. The default full succession view and semantic ledger must admit every matching current,
+non-historical attention session even without an edge or active-tip status; it preserves the real blocked/paused/
+waiting/failed/Unknown label and creates no synthetic relation, classification or tip.
+
+The exact validation matrix is the dedicated Pending Validation linked below. The focused implementation owner is
+`python -m unittest tests.test_unified_observatory tests.test_workstream_relation_graph_observatory`, plus
+`git diff --check` and one bounded loopback self-host fixture proving post-ready drift, non-ready transition, one
+atomic latest-state refresh, advanced generation, updated API/presentation and unchanged-idle zero rerun. No broader
+Fast/Checkpoint/Candidate/Promotion, package, release or network tier is authorized.
+
+### W8.2 preauthorized lifecycle and escalation
+
+Execution Coordination may run the complete normal playbook without another Product-plane transition approval:
+
+1. create one independent W8.2 branch/worktree, bind the exact authority SHA and register/confirm scope before writes;
+2. implement and iterate only within expected writes and accepted behavior;
+3. after focused PASS, freeze one clean exact Candidate with `validation_status=pending` and no tests inside freeze;
+4. run the same authorized focused matrix independently against the immutable SHA and append PASS/FAIL receipt;
+5. on FAIL, return to the same W8.2 task for a new Candidate only when the correction stays inside expected writes and
+   behavior; do not auto-retry an unchanged SHA;
+6. on PASS, send an integration request and exact receipts to Execution Coordination; do not integrate implicitly.
+
+All blocker/milestone/completion returns go to the dispatch-supplied Execution Coordination `return_to`; the Worker or
+Validator must not message Product/Decision directly. Escalate to Product/Decision only for an authority delta,
+product/acceptance choice, path or schema expansion, conflict with W8.1/another frozen Candidate, or a safety boundary
+not resolved here. W8.3, W8.4, the separate final-page startup correction, S1 and all other phases remain unstarted.
+
+Pending Validation: [W8.2 Graph Currentness and Primary Visibility](../../validation/2026-09-02-w8-2-graph-currentness-primary-visibility.md).

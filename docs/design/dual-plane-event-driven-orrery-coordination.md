@@ -186,3 +186,53 @@ and task ownership must be allocated by the maintainer before implementation; no
 series names. Each implementation owner still uses an independent worktree/repository. Personal remains zero-network;
 Team remains metadata-only and request-only. No event grants task creation, relation confirmation, merge, cleanup,
 release or destructive authority.
+
+## 13. 2026-09-02 accepted currentness, session-role and return-route refinement
+
+The maintainer accepted the following refinement after the self-host exposed a stale Graph generation and an omitted
+current blocked Workstream. This elaborates ADR-0033; it does not replace its dual-plane or provider-neutral design.
+
+### Graph currentness
+
+Graph readiness is a claim about the delivered projection and its latest bounded Local-only inputs, not merely the
+last successful provider run. Explicit invalidation generation remains the fast path. A bounded, debounced manifest
+reconciliation path must also detect authoritative Git-private input drift when a writer cannot call the Observatory
+invalidation helper. On drift, health immediately ceases to claim `ready / atomic-refresh-complete`, one coalesced
+refresh advances the delivery generation, and readiness returns only when the published source fingerprint matches a
+post-build manifest. Inputs changing during refresh keep the result stale/refreshing and schedule one latest-state
+reconciliation; unchanged inputs run no provider and advance no generation.
+
+### Current Workstream visibility
+
+A current, non-historical Workstream requiring attention must not disappear merely because it has no accepted
+relation edge or is ineligible for `is_active_tip`. In particular, blocked, paused, waiting, failed or Unknown current
+sessions remain visible in the default full succession view and semantic ledger with their honest status. Visibility
+does not fabricate an edge, active-tip status, program membership or evidence. Until the auxiliary-session contract
+exists, an unclassified current session remains visible and explicitly unclassified rather than being silently
+treated as historical or hidden.
+
+### Primary and auxiliary execution sessions
+
+An auxiliary Worker/Integrator session is identified only by explicit provider-neutral binding metadata to one parent
+Workstream and an explicit `primary | auxiliary` role. Task names, suffixes, branch names, creation order and inferred
+Git lineage never assign that role. A live auxiliary session is folded into its parent's technical detail rather than
+becoming a top-level primary DAG node. Its independent task/worktree/commit and source links remain auditable. After
+its output is consumed, active ownership is released and its session is retired/archived without deleting history or
+changing the parent's lifecycle by inference.
+
+### Execution-first return route
+
+Every Worker/Integrator blocker, milestone and completion event returns first to Execution Coordination. Routine
+transitions follow the task's committed lifecycle playbook without a Product-plane message. Execution escalates one
+deduplicated, focus-safe attention item only for a real authority delta, product choice, acceptance change or safety
+boundary that the existing task description cannot resolve. Platform return IDs stay Local-only transport data and
+are supplied in reference-only dispatch, not stored in author documents.
+
+### Complete task lifecycle playbook
+
+Each new implementation task description preauthorizes its normal sequence: implementation, bounded Candidate
+Freeze, immutable-SHA focused validation, in-scope corrections after a failed validation, and an integration request.
+It must state known bootstrap inputs, exact write/validation surfaces, return route and escalation conditions. A
+correction within those surfaces and accepted behavior does not require a new authority amendment; path expansion,
+schema/semantic change, new product choice, changed acceptance or safety-boundary conflict does. Validation PASS may
+request integration but never grants merge, push, closure, cleanup or release authority.

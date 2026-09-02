@@ -1,6 +1,6 @@
 # Validation: Internal Coordination Efficiency
 
-Status: Operational cutover and W8.1 focused implementation evidence PASS; exact-SHA freeze pending
+Status: Operational cutover PASS; W8.1 candidate-frozen/validation-pending; W8.2 Pending
 
 Date: 2026-09-02
 
@@ -174,6 +174,20 @@ integration, release or public/default support. Those remain Pending and unstart
 - Git-private state still lacks a freeze receipt for this exact SHA and therefore remains implementation-state
   evidence, not `candidate-frozen`, asynchronous `validated`, Canonical, closed or cleanup-eligible evidence.
 
-The next Pending gate is a zero-product-write structural Candidate Freeze bound to the task-description revision that
-authorizes it. A successful receipt must retain `validation_status=pending`; a later independent exact-SHA validation
-receipt is required before any authority may describe W8.1 as `validated` or propose integration.
+The structural Candidate Freeze completed in 2944 ms with receipt
+`candidate-freeze-receipt-3453db01888be40b81723117`, bound to authority
+`2603a84a8ffca7a16699639d9930a5247cb4bcd6` and exact Candidate
+`5dc7e54b0a97810611904954b8f129f871cabedb`. Independent local hashing confirms receipt SHA-256
+`28e2ffa7030a1738b2a56014bb7e22b65149d09bf3405da0ea5414c10a203510`; it records zero network, no worktree removal
+and `validation_status=pending`. The Git-private session now points to the exact Candidate with scope revision 6,
+zero findings, `lifecycle_phase=validating`, `runtime_condition=paused`, evidence Unknown and no closure reason.
+
+W8.1 is therefore candidate-frozen but not independently validated, integrated, closed or cleanup-eligible. No W8.1
+validation or integration is authorized by the W8.2 repair scope.
+
+## 2026-09-02 W8.2 Graph repair — Pending
+
+The maintainer approved W8.2 as an independent first repair slice. Its exact acceptance matrix is recorded in
+[W8.2 Graph Currentness and Primary Visibility](2026-09-02-w8-2-graph-currentness-primary-visibility.md). W8.2 has no
+implementation dependency on W8.1 and must not modify its frozen Candidate. W8.3 auxiliary-session modeling and W8.4
+event routing remain unstarted behind the dependencies in Plan scope revision 6.

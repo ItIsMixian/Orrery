@@ -1,7 +1,8 @@
 # Validation
 
 - [U2.5 + W3.1 Central Integration and Main Push](2026-09-02-u2-5-w3-1-integration-and-main.md) — Passed at exact `dc21ef7...`; Promotion `33679714896`, required Windows/Ubuntu checks and identical protected-main push completed without tag/Release changes.
-- [Internal Coordination Efficiency](2026-09-02-internal-coordination-efficiency.md) — Operational role-session cutover passed; Product/Decision and Execution Coordination now use isolated Local-only tasks, while Core/Adapter event, binding, snapshot and context-routing implementation remains pending and unallocated.
+- [Internal Coordination Efficiency](2026-09-02-internal-coordination-efficiency.md) — Operational cutover passed; W8.1 is candidate-frozen/validation-pending and independent W8.2 Graph currentness/visibility repair is allocated.
+- [W8.2 Graph Currentness and Primary Visibility](2026-09-02-w8-2-graph-currentness-primary-visibility.md) — Pending; requires bounded source-drift reconciliation, honest cache health and visibility of current attention Workstreams without fabricated relations or active-tip status.
 - [S1 Orrery Conductor Codex Plugin Surface](2026-09-02-s1-orrery-conductor-codex-plugin-surface.md) — Pending; inline Phase A was rejected, and the next fixture-backed preview must use Codex's existing right Browser Panel before live U2.5 binding or publication.
 
 Validation records reproducible evidence for implementation and documentation claims.
