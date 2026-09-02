@@ -1,6 +1,6 @@
 # Validation: Internal Coordination Efficiency
 
-Status: Operational cutover passed; W8.1 implementation pending
+Status: Operational cutover passed; W8.1 blocked before write pending integrator-owned schema bootstrap
 
 Date: 2026-09-02
 
@@ -108,9 +108,23 @@ Product code baseline: `dc21ef74a8f2b4b479ba40f810ad880eeade1b04`
 
 Evidence remains Pending until one exact W8.1 Candidate satisfies every applicable item below.
 
+### Pending W8.1-INT schema-bootstrap gate
+
+- W8.1 reported `L3 / direct-or-exclusive-resource-hard-gate` for the new
+  `packages/project-orrery-core/src/project_orrery_core/schema/platform-session-binding-v1.json` path before its first
+  product write;
+- its registered worktree was clean, with zero product writes and zero test claim at the stop;
+- the unique integrator must produce one clean exact commit containing only that new strict schema resource;
+- JSON decoding, Draft 2020-12 schema self-check and `git diff --check` are the complete bootstrap validation surface;
+- after the bootstrap exists, a later committed task-description revision must record its exact SHA and remove the
+  schema path from W8.1-owned expected writes before W8.1 imports it or refreshes scope;
+- this gate does not validate or start loader/validator behavior, inspection findings, fixtures, the focused owner,
+  any later Phase A slice, Phase B-E, S1, another Adapter, integration or release.
+
 ### Schema and validation fixtures
 
-- a minimal valid `platform-session-binding-v1` fixture loads through the Core schema registry;
+- a minimal valid `platform-session-binding-v1` fixture loads the integrator-owned schema through the Core schema
+  registry without modifying that schema;
 - unsupported schema version, unknown top-level fields, missing required identity/currentness fields and malformed
   opaque identifiers fail closed;
 - capabilities are explicit provider-neutral values; a Codex-only field or undeclared capability is rejected rather

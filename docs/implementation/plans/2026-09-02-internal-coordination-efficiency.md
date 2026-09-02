@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: Phase A W8.1 approved for implementation; later slices not authorized
+Status: Phase A W8.1 approved; blocked before product write pending integrator-owned schema bootstrap
 
 Date: 2026-09-02
 
@@ -214,3 +214,36 @@ outside W8.1.
 - Phase D role-aware context evaluation;
 - Phase E Claude Code, DeepSeek Harness or other platform Adapters;
 - the read-only S1 Orrery Conductor plugin and every current unrelated Workstream.
+
+## 2026-09-02 scope revision 3 — integrator-owned strict binding schema bootstrap
+
+W8.1 acknowledged task-description version `85072bddb92b9a11433d3b1e2cd898e851aec35e` from product baseline
+`dc21ef74a8f2b4b479ba40f810ad880eeade1b04`, registered its independent branch/worktree and correctly stopped before
+its first product write. Its proposed new `platform-session-binding-v1.json` path triggered
+`L3 / direct-or-exclusive-resource-hard-gate`; the worktree remained clean and produced no implementation or test
+claim.
+
+This revision assigns preparatory task `W8.1-INT` to the unique integrator. W8.1-INT may add exactly one product
+resource:
+
+- `packages/project-orrery-core/src/project_orrery_core/schema/platform-session-binding-v1.json` (new).
+
+The schema must be the strict, provider-neutral, Local-only contract already specified by ADR-0033 and the Approved
+Design. The integrator may use only JSON decoding, Draft 2020-12 schema self-check and `git diff --check` for this
+bootstrap. It must not implement the loader, validator, inspection findings, fixtures or focused W8.1 owner test, and
+must not modify any existing schema, collaboration/Candidate-freeze surface, Observatory, CLI, Adapter, State Doc,
+root control document, release or generated-site path.
+
+After one clean exact W8.1-INT bootstrap commit exists, Product and Decision Central must commit a new W8.1 task-
+description revision that records the bootstrap SHA and removes the schema resource from W8.1-owned expected writes.
+Only then may W8.1:
+
+1. import that exact bootstrap into its existing independent branch without rewriting the schema;
+2. retain as task-owned product/test writes only `platform_session_binding.py`, the bounded `schema.py` registration,
+   its new fixtures, focused owner test and previously authorized W8.1 evidence/status closeout paths;
+3. refresh its Git-private scope against the new committed task-description version; and
+4. resume product writes only when the L3 finding is absent and the refreshed scope is allowed.
+
+Any required schema-field change returns to the unique integrator; W8.1 must not bypass, acknowledge, loosen or
+replace the bootstrap. W8.1-INT is a safety prerequisite within the already approved W8.1 slice, not authorization
+for the rest of Phase A, Phase B-E, S1, any other Adapter, integration, push, `main`, release or cleanup.
