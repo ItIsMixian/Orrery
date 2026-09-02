@@ -406,3 +406,45 @@ writes, W8.2 stops and returns their exact IDs to Execution Coordination.
 
 This revision does not acknowledge L3, mutate W8.1/W3.1 source, authorize W8.1 validation, expand W8.2 paths or start
 W8.3/W8.4/Graph auxiliary modeling/event routing/integration/push/release/cleanup.
+
+## 2026-09-02 scope revision 8 — integrator-owned active-ownership guard correction
+
+The revision-7 Git-private reconciliation completed without product/author writes: W8.1 and W3.1 top-level active
+`expected_writes` are empty, while their receipts, lifecycle/history, branches, commits and worktrees remain intact.
+A fresh W8.2 read-only simulation retired the W3.1 shared-test L3 but retained
+`finding-a235ee57471273c1354c` and `finding-307107437e7673aed6f5`. Core reconstructed the same Plan/Validation paths
+from immutable W8.1 Candidate-diff provenance and treated two committed-only branch observations as active direct L3.
+W8.2 remains clean and blocked with zero product writes.
+
+This behavior contradicts ADR-0030's accepted rule that Candidate Freeze releases active write ownership while
+preserving immutable historical scope. It is a guard implementation defect, not authority to rewrite lineage,
+baselines or the frozen Candidate. Preparatory task `W8.2-G1` is assigned to the unique integrator as a central guard
+bootstrap. It may modify only:
+
+- `packages/project-orrery-core/src/project_orrery_core/collaboration.py`;
+- `tests/test_collaboration_contract.py`;
+- `docs/validation/2026-09-02-w8-2-active-ownership-guard.md`.
+
+The correction must preserve full pairwise topology/provenance diagnostics. For one Workstream's scope-refresh
+decision, committed-only path observations are historical/integration provenance, not active write claims. A same-
+path direct L3 remains only when both sides expose an active source (`expected`, `staged`, `unstaged` or `untracked`),
+or when an exclusive resource independently requires L3. Different committed OIDs must remain visible for later
+review/integration diagnostics but cannot alone block unrelated product writes or imply lineage. Authority/semantic
+L2 and unavailable-peer Unknown findings remain recorded; the correction must not auto-acknowledge them or make an
+incomplete review ready.
+
+W8.2-G1 validation is limited to `python -m unittest tests.test_collaboration_contract` and `git diff --check`.
+Fixtures must prove committed-only divergence does not become an active direct L3 after the peer has released write
+ownership; both-active writers, dirty/expected overlap and exclusive resources still hard-stop; authority L2 and
+Unknown continue to require their existing handling. No schema, CLI, Workstream source, Candidate, session, relation,
+Graph, Adapter, release or generated-site path may change.
+
+After one clean exact W8.2-G1 commit exists, the existing W8.2 task imports that commit and the task-description
+revision containing this amendment, then refreshes its unchanged six-path expected-write set. It may make one explicit
+member-local L2 confirmation only if fresh findings contain no direct/exclusive conflict and the confirmation states
+that shared Plan/Validation are read-only governing inputs; this is not an Unknown acknowledgement or review-ready
+claim. Product writes require `local_work_allowed=true`. Any remaining L3 stops; incomplete Unknown may permit local
+implementation under existing semantics but must continue blocking freeze/review/integration until mechanically
+resolved. No `--no-local-worktrees`, peer removal, fabricated lineage or central override is allowed.
+
+Pending Validation: [W8.2 Active-ownership Guard](../../validation/2026-09-02-w8-2-active-ownership-guard.md).

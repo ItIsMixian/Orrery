@@ -96,3 +96,12 @@ Pending acceptance requires a unique integrator to release only their active Git
 Candidates, receipts, branches, worktrees and history. W8.2 then imports the new task-description version and refreshes
 its unchanged expected-write set. No W8.2 write is allowed until a new mechanical result omits the three L3 findings
 and returns allowed; any remaining blocker is reported rather than acknowledged.
+
+## 2026-09-02 residual committed-provenance gate
+
+The bounded ownership release removed `finding-b62b18466938f4a797d3`, but the Plan/Validation direct L3 findings remain
+because the current guard reconstructs W8.1's committed Candidate paths after active `expected_writes` were cleared.
+This is now owned by independent integrator task `W8.2-G1`; see
+[W8.2 Active-ownership Guard](2026-09-02-w8-2-active-ownership-guard.md). W8.2 stays read-only until it imports the
+exact guard commit and a fresh scope refresh returns `local_work_allowed=true`. No existing L2/Unknown finding is
+waived, and incomplete Unknown remains a freeze/review/integration blocker.
