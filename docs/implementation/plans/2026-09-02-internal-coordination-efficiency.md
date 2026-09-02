@@ -568,3 +568,30 @@ The corresponding recovery evidence remains in
 [W8.2 Scope-confirmation CAS](../../validation/2026-09-02-w8-2-scope-confirmation-cas.md), while the primary Graph
 acceptance remains in
 [W8.2 Graph Currentness and Primary Visibility](../../validation/2026-09-02-w8-2-graph-currentness-primary-visibility.md).
+
+## 2026-09-02 scope revision 11 — correct the G2 multi-L2 fixture without semantic expansion
+
+Existing W8.2-INT completed revision-10 step 1: W8.2 primary and W8.2-G1 were clean at exact `6159b064...`; only the
+G1 Git-private record changed, clearing top-level active expected writes and pausing runtime while preserving all
+product, branch, worktree, session and evidence history. The resulting private-record SHA-256 is
+`3e3c6e07e181523c0a7596f1739291e9523147263eadccbc515555eb7271e492`.
+
+Existing W8.2-G2 then preserved its two dirty paths while moving to task-description `384cded...`, applied only the
+authorized missing-file cleanup correction and ran the focused owner once. The 37-test run failed after 554.849
+seconds because `test_w8_2_g2_refresh_prevalidates_all_l2_findings_before_private_write` expected a synthetic failure
+on the second L2 acknowledgement, while its fixture gave both sessions the same active expected path. Core correctly
+classified that condition as Direct/L3 and rejected `--confirm-l2` before any acknowledgement. This is a fixture
+construction defect, not authority to weaken Direct/L3 handling or change the G2 Core implementation.
+
+Revision 11 authorizes only the existing G2 task to restructure that one test fixture so the local session and at
+least two peer observations use non-overlapping paths but share the validation surface required to produce multiple
+Semantic L2 findings. The fixture must prove at least two eligible local L2 acknowledgement calls, inject the
+synthetic failure on the second call and preserve the private session byte-for-byte. It must not create an overlapping
+active path, an exclusive resource or any Direct/L3 finding.
+
+No additional Core behavior, test method, product/authority path, task, branch or worktree is authorized. G2 updates
+its existing Validation with all three preserved failures and the final result, runs exactly one more
+`python -m unittest tests.test_collaboration_contract` and one `git diff --check`, then either creates the single clean
+three-path G2 commit or stops on the exact failure. All other revision-10 sequencing and coordination ceilings remain
+unchanged; Product/Decision remains paused and all receipts return through Execution Coordination to the current
+coordinating conversation.

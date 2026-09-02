@@ -1,6 +1,6 @@
 # Validation: W8.2 Scope-confirmation CAS
 
-Status: Safely stopped; bounded existing-task recovery authorized
+Status: Third focused failure preserved; one existing-task fixture correction authorized
 
 Date: 2026-09-02
 
@@ -71,3 +71,20 @@ records both preserved failures plus final evidence, and is returned through Exe
 then imports that exact commit, refreshes its unchanged six-path scope and performs one exact-workstream/current-local-
 revision L2 confirmation. The result must permit local work without resolving incomplete Unknown or implying review,
 freeze, validation, integration or cleanup readiness.
+
+## 2026-09-02 revision-10 step-2 failure
+
+- G1 active expected writes were released and its runtime paused in a schema-valid Git-private record with SHA-256
+  `3e3c6e07e181523c0a7596f1739291e9523147263eadccbc515555eb7271e492`;
+- existing G2 moved to exact task-description `384cded35205484a522e4bd2d3e661accf7a9a35` without dropping either dirty
+  path and changed only the authorized fixture cleanup before the run;
+- the single focused run executed 37 tests in 554.849 seconds and failed once: the multi-finding atomicity fixture
+  created same-path active expected writes, so Core correctly returned Direct/L3 and rejected `--confirm-l2` before
+  reaching the synthetic second-acknowledgement failure;
+- G2 stopped without retry, Validation update, commit or `git diff --check`; no other task or product surface ran.
+
+The revision-11 correction changes only that fixture construction. Multiple non-overlapping peer scopes must share
+the validation surface so the test receives at least two Semantic L2 findings without any Direct/L3 evidence. The
+mocked second acknowledgement must fail before the one private-session write, and the original bytes must remain
+unchanged. Core Direct/L3, exact-local-binding and atomic-write semantics are not relaxed. One final focused run and
+one `git diff --check` are authorized; another failure stops the line without a new task or retry.
