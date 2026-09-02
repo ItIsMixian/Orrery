@@ -1,6 +1,6 @@
 # Validation: W8.2 Scope-confirmation CAS
 
-Status: Third focused failure preserved; one existing-task fixture correction authorized
+Status: Fourth focused failure preserved; one existing-task local-scope replacement authorized
 
 Date: 2026-09-02
 
@@ -88,3 +88,19 @@ the validation surface so the test receives at least two Semantic L2 findings wi
 mocked second acknowledgement must fail before the one private-session write, and the original bytes must remain
 unchanged. Core Direct/L3, exact-local-binding and atomic-write semantics are not relaxed. One final focused run and
 one `git diff --check` are authorized; another failure stops the line without a new task or retry.
+
+## 2026-09-02 revision-11 failure and revision-12 gate
+
+- the revised fixture produced at least two local Semantic L2 findings and explicitly produced no L3;
+- its single full run executed 37 tests in 608.455 seconds and failed because the first acknowledgement retained a
+  stale local scope binding and rejected the current revision;
+- inspection shows the post-increment recomputation filters the copied prior local scope by object identity rather
+  than the current session's exact `workstream_id`, allowing both old and new local observations to participate in
+  finding deduplication;
+- G2 stopped without retry, Validation write, commit or diff check; its two-path dirty implementation remains
+  preserved at exact revision-11 authority.
+
+Revision 12 permits only exact-Workstream replacement of the old local observation during post-increment
+recomputation. It must not remove a peer scope or alter CAS, severity, fingerprint, acknowledgement or Direct/L3
+semantics. The named failing method runs first; the full module runs once only after that method passes. Final PASS
+still requires the full module, `git diff --check`, this Validation update and one clean three-path G2 commit.

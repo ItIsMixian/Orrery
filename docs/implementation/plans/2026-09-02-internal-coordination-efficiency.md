@@ -595,3 +595,29 @@ its existing Validation with all three preserved failures and the final result, 
 three-path G2 commit or stops on the exact failure. All other revision-10 sequencing and coordination ceilings remain
 unchanged; Product/Decision remains paused and all receipts return through Execution Coordination to the current
 coordinating conversation.
+
+## 2026-09-02 scope revision 12 — replace stale local scope by exact Workstream identity
+
+The revision-11 fixture successfully produced multiple non-overlapping Semantic L2 findings and no Direct/L3, but its
+single authorized 37-test run failed after 608.455 seconds on the first acknowledgement with
+`finding acknowledgement scope revision does not match the finding`. G2 stopped without retry, Validation update,
+commit or `git diff --check`.
+
+Read-only inspection identifies the bounded implementation defect. `compute_overlap_findings` validates each input by
+copying its scope mapping. After an accepted L2 expansion increments the local revision, `refresh_workstream_scope`
+currently removes the old local scope from `overlap["scopes"]` by Python object identity. The copied old local scope is
+therefore retained beside the new observation. Both versions produce the same finding key; deterministic
+deduplication can retain the stale local binding, while acknowledgement correctly supplies the new local revision.
+
+Revision 12 authorizes only the existing G2 task to replace that identity comparison with an exact exclusion of every
+prior scope whose `workstream_id` equals the current session Workstream ID. All peer scopes remain unchanged and in
+their existing order. No finding kind, severity, fingerprint material, Direct/L3 rule, acknowledgement requirement,
+scope-revision increment or write atomicity may change.
+
+G2 must retain the revision-11 multi-L2 fixture and add/assert only what is necessary to prove that recomputation uses
+one new local binding and never the stale prior local binding. To avoid another long feedback cycle, it first runs only
+`tests.test_collaboration_contract.CollaborationContractTests.test_w8_2_g2_refresh_prevalidates_all_l2_findings_before_private_write`.
+If that method fails, G2 stops and does not run the module. If it passes, G2 updates the existing Validation with all
+four preserved failures and runs exactly one full `python -m unittest tests.test_collaboration_contract`, followed by
+one `git diff --check`. PASS permits the single clean three-path G2 commit; any failure stops without retry, new task
+or scope expansion. Revision-10 sequencing, archiving gates and temporary return routing remain unchanged.
