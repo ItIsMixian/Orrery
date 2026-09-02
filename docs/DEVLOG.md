@@ -1,5 +1,17 @@
 # 开发日志
 
+## 2026-09-02 — W8.1 Provider-neutral Platform Session Binding Worktree Candidate
+
+- 从 exact integrator bootstrap `cc2cc0e...` 恢复，schema 保持 read-only；Git-private scope 绑定 authority
+  `b62ea1e...` 后 revision 5 为 allowed/zero findings，旧 L3 已消失。
+- Core 新增严格 binding validator、确定性 normalizer 与纯 read-only inspector；platform channel status 与
+  lifecycle/runtime/freshness/validation/cleanup 独立，Candidate-frozen 不恢复 active ownership，歧义、缺失、
+  archived/unavailable/failed/stale/Unknown 均返回稳定 source-addressable finding。
+- focused owner 10/10 PASS，覆盖 provider-neutral/local-only/security/currentness、确定性和零 file/subprocess/
+  network 副作用；bootstrap、collaboration、Candidate-freeze schemas 维持 exact baseline bytes，diff check 通过。
+- 未运行 Fast/Checkpoint/Candidate/Promotion 或 runtime/package/release tier；未改 event/control snapshot、
+  runtime/Adapter/Observatory/CLI/其他既有 owner，也未 integration、push、main、release 或 cleanup。
+
 ## 2026-09-02 — W3.1 Deferred Candidate Lifecycle Projection
 
 - 无损导入 task-description `7ca71c1...` 与 U2.5 Candidate `f28cf6d...`；W3.1 infrastructure `6eab279...`

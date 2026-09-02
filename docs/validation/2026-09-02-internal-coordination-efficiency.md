@@ -1,6 +1,6 @@
 # Validation: Internal Coordination Efficiency
 
-Status: Pending implementation; documentation baseline accepted
+Status: W8.1 focused validation PASS; later coordination slices Pending
 
 Date: 2026-09-02
 
@@ -20,7 +20,7 @@ Snapshot: [Central Coordination Context and Latency Audit](../snapshots/2026-09-
 - The self-host intentionally retains separate Product/Decision and implementation Codex projects because the current
   desktop workflow applies the 1M setting at project scope. This host profile is not a public default.
 - The read-only Workstream DAG plugin is unrelated to this implementation scope and receives no new authority.
-- A future task identity and repository ownership remain pending explicit maintainer allocation.
+- W8.1 is allocated to Project Orrery Core; ownership of later slices remains pending explicit allocation.
 
 ## Pending contract evidence
 
@@ -67,5 +67,31 @@ Snapshot: [Central Coordination Context and Latency Audit](../snapshots/2026-09-
 
 ## Current result
 
-Pending. ADR-0033 and the Approved Design record accepted product direction only. No task identity, schema, runtime,
-adapter, inbox, binding, control snapshot, role-aware entrance, task/worktree, release or public support is claimed.
+W8.1 focused validation is PASS for one Worktree Candidate based on exact bootstrap `cc2cc0e...`. This result does not
+claim Canonical integration, runtime/Adapter behavior, event inbox, control snapshot, role-aware entrance, release or
+public/default support.
+
+## 2026-09-02 W8.1 focused evidence — PASS
+
+- `PLATFORM_SESSION_BINDING_SCHEMA` loads the unchanged Draft 2020-12 bootstrap through the Core registry; a minimal
+  fixture passes both schema and Core validation.
+- Unsupported version, unknown or provider-specific top-level fields, missing identity/currentness, malformed opaque
+  identifiers, undeclared capability, non-Local visibility, timezone-free time, secret-shaped values and path-shaped
+  values fail closed.
+- Normalization orders capabilities by the provider-neutral contract, converts equivalent timestamps to UTC `Z`,
+  preserves its input and returns identical output for reordered mappings.
+- Each of `active`, `idle`, `failed`, `archived` and `unavailable` leaves supplied lifecycle, runtime, freshness,
+  validation and cleanup facts unchanged. Candidate-frozen input remains `historical-bound` and never infers active
+  write ownership.
+- Duplicate primary active bindings produce one stable `platform-session-primary-ambiguous` finding; absent,
+  archived, unavailable, stale and absent-source-evidence cases produce explicit missing/status/stale/Unknown results.
+  Binding and finding order, source references and the inspection hash are deterministic.
+- A patched-boundary test proves the operational inspection path performs no file access/write, subprocess or network
+  call and does not mutate inputs. Every report also declares zero writes, subprocesses and network operations.
+- SHA-256 fixtures prove `platform-session-binding-v1.json`, `collaboration-v1.json`,
+  `candidate-freeze-receipt-v1.json` and `candidate-validation-receipt-v1.json` remain byte-identical to their exact
+  baselines.
+- `python -m unittest tests.test_platform_session_binding`: 10/10 PASS. `git diff --check`: PASS.
+
+No Fast, Checkpoint, Candidate, Promotion, browser/runtime, package/release or cross-provider tier ran. No task
+creation/message, deletion, closure, rebind, relation decision, integration, push, `main`, release or cleanup occurred.

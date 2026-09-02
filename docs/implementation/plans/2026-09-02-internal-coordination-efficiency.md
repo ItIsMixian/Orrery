@@ -1,10 +1,10 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: Design-backed decomposition; task identity and implementation not authorized
+Status: W8.1 Worktree Candidate complete; remaining slices not authorized by this closeout
 
 Date: 2026-09-02
 
-Task identity, program/series classification and repository owner: pending explicit maintainer allocation
+First implementation task: `W8.1`; repository owner: Project Orrery Core; program path remains classification-pending
 
 Primary subsystem: `multi-worktree-collaboration`
 
@@ -31,7 +31,8 @@ separate.
   or semantics.
 - A dated scope revision must list exact expected writes and validation surfaces before any task/worktree is created.
 
-No task code, task/worktree, repository mutation or product write is authorized by this planning record.
+Only the separately committed W8.1 scope revisions authorize the bounded first slice closed out below. No later slice
+is authorized by this planning record.
 
 ## Phase A — contracts and projection
 
@@ -110,3 +111,24 @@ No task code, task/worktree, repository mutation or product write is authorized 
 - task messages are reference-only and detailed task output is retrieved only on demand;
 - the role-aware context treatment either passes its frozen quality gates or remains unadopted;
 - Codex evidence is not generalized to Claude or DeepSeek without adapter-specific Validation.
+
+## 2026-09-02 scope revision 5 — W8.1 implementation closeout
+
+W8.1 resumed from exact schema bootstrap `cc2cc0e0176c0413106f02b8a926ef1fd2558785` under committed authority
+`b62ea1e087291b9b323002c37b0bf9a8373ad55c`. Before product writes it removed the bootstrap schema from expected
+writes, explicitly bound its Git-private lineage to W8.1-INT, refreshed scope without inspecting peer local worktrees,
+and confirmed the authority-surface L2. Effective scope revision 5 was allowed with zero findings; the prior schema L3
+was absent. The bootstrap schema remained read-only.
+
+The bounded implementation registers that schema in Core and adds a pure provider-neutral validator, deterministic
+normalizer and read-only binding inspector. The inspector accepts an explicit observation time instead of consulting a
+clock, keeps platform channel status separate from Workstream lifecycle/runtime/freshness/validation/cleanup facts,
+never infers active write ownership, and returns stable source-addressable findings for ambiguous, missing, archived,
+unavailable, failed, stale and insufficient-evidence states. Five bounded fixture files and one focused owner cover
+strict shape/security/currentness behavior and zero file/subprocess/network side effects.
+
+Focused validation passed: `python -m unittest tests.test_platform_session_binding` ran 10 tests successfully, and
+`git diff --check` passed. Existing collaboration and Candidate-freeze schema bytes match the product baseline; the
+integrator-owned binding schema matches exact bootstrap bytes. This is Worktree Candidate implementation and focused
+validation evidence only. Event/control-snapshot contracts, runtime, inbox, Codex or other Adapters, Observatory,
+context-routing changes, integration, push, `main`, release and cleanup remain unstarted or outside W8.1.

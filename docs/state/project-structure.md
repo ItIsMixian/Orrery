@@ -19,9 +19,11 @@ Additional governing amendment: [ADR-0032](../decisions/0032-codex-right-panel-p
 - S1 独立 repository 保留 clean Phase A `4e44d27...` 与 right-panel `3ac32ec...`；inline conversation UI 与
   Browser Panel 均因不够原生被维护者拒绝。任务现长期暂停，等待受支持的 Codex native sidebar/toolbar
   extension point；没有 live U2.5 binding、原生兼容、发布或 Release。
-- ADR-0033 已接受 Product/Decision 与 Execution Coordination 双平面、focus-safe 事件收件箱、provider-neutral
-  task/worktree 绑定和有界 control snapshot。未来 implementation 的 task code 与 repository owner 尚未由维护者
-  分配；没有创建 task、worktree、schema、runtime 或 Adapter，且该方向与只读 S1 DAG plugin 无依赖。
+- ADR-0033 的首个独立切片 W8.1 已在 Project Orrery Core Worktree Candidate 实现：它消费 exact
+  `cc2cc0e...` 的 integrator-owned strict schema，新增 provider-neutral、Local-only platform session binding
+  validator／normalizer／read-only inspector，并为 missing、archived、unavailable、stale、duplicate-primary-active
+  产生确定性 finding。它不推断 active write owner，不改变 lifecycle/runtime/freshness/validation/cleanup 五轴；
+  event、control snapshot、runtime、Adapter、Observatory 与发布仍未实现，且该切片与只读 S1 DAG plugin 无依赖。
 - 当前 self-host 的两个同路径 Codex saved projects 是 Local-only 部署选择：项目级 1M 配置用于 Product/Decision，
   实现项目用于调度与 Worker。它们不是两个 Git 仓库，也不创建 Workstream 关系或公共产品默认。
 - PO1 在不增加文件角色或号码服务的前提下，把 decision proposal/number allocation 边界投影进 dispatch Skill，并在 repository gate 检查当前树 numeric ADR 唯一性；它不扫描或锁定 peer Candidate 编号。

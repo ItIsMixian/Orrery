@@ -32,8 +32,10 @@ Governing ADRs: [ADR-0001](../decisions/0001-project-orrery-self-hosting.md) | [
   独立 candidate／validation／closure 状态投影；详细 Validation/State/DEVLOG 仍在结果或 integration 时同步。
   该实现未进入 Canonical、默认站点或公开 release，缺失新格式 receipt 时保持 Unknown／not-frozen。
 - ADR-0033 已接受一个人类入口、两个隔离上下文：Product/Decision 只处理讨论与权威，Execution Coordination
-  只处理 committed handoff、platform binding、事件收件箱和有界 control snapshot。Worker 状态变化不得插入
-  活跃维护者讨论；不变状态不重复播报。implementation task/repository owner 尚未分配，当前 `AGENTS.md` 全量入口继续生效。
+  只处理 committed handoff、platform binding、事件收件箱和有界 control snapshot。W8.1 Worktree Candidate
+  目前只提供 Core 的 Local-only binding 校验、规范化与只读 finding 投影；source references/currentness 和
+  Unknown 明示保留，作者文档、Prompt/transcript/source/diff body 与凭据不进入 binding。它没有事件收件箱、
+  runtime/Adapter、角色化入口或默认开关，当前 `AGENTS.md` 全量入口继续生效。
 - 角色化文档入口只是经验证后的目标，不是当前产品事实。新的 context treatment 必须用独立 Pilot/Oracle
   证明质量与安全后才能修改 `AGENTS.md` 或模板；Pilot 009 的 S 未采纳结论保持不变。
 - U2.3 local integrated Candidate 将 app rail 收敛为七个固定入口，把路线与趋势从作者文档树移入 app 区，并以唯一 floating Ask Docs 和顶栏只读帮助／系统状态面板替代独立问答／Authority 页面。Personal 使用 Git registry、Git-common-private 有界 session metadata 与现有 Maintenance cache 的轻量 active-task projection；启动不逐 worktree 读取源码、Scope、ignored 或 diff，重证据只在目标详情／刷新时读取。
