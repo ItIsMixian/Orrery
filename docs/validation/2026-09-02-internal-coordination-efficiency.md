@@ -1,6 +1,6 @@
 # Validation: Internal Coordination Efficiency
 
-Status: Operational cutover passed; W8.1-INT bootstrap PASS, W8.1 implementation pending
+Status: Operational cutover and W8.1 focused implementation evidence PASS; exact-SHA freeze pending
 
 Date: 2026-09-02
 
@@ -161,3 +161,19 @@ Evidence remains Pending until one exact W8.1 Candidate satisfies every applicab
 W8.1 evidence cannot validate event envelopes/deduplication, control snapshots, Codex App Server behavior, focus-safe
 delivery, right-panel UX, authority-transport automation, role-aware context routing, any non-Codex Adapter, S1,
 integration, release or public/default support. Those remain Pending and unstarted.
+
+## 2026-09-02 W8.1 Worktree Candidate milestone — freeze pending
+
+- exact Worktree Candidate: `5dc7e54b0a97810611904954b8f129f871cabedb`;
+- direct parent/bootstrap: `cc2cc0e0176c0413106f02b8a926ef1fd2558785`;
+- branch: `codex/w8-1-platform-session-binding-contract`;
+- independent authority inspection confirms one clean commit and 13 changed paths within the authorized W8.1
+  implementation/evidence set, with the centrally bootstrapped schema absent from its diff;
+- the Candidate's committed Validation reports focused owner 10/10 PASS and `git diff --check` PASS; no broader tier,
+  integration, push or release is reported;
+- Git-private state still lacks a freeze receipt for this exact SHA and therefore remains implementation-state
+  evidence, not `candidate-frozen`, asynchronous `validated`, Canonical, closed or cleanup-eligible evidence.
+
+The next Pending gate is a zero-product-write structural Candidate Freeze bound to the task-description revision that
+authorizes it. A successful receipt must retain `validation_status=pending`; a later independent exact-SHA validation
+receipt is required before any authority may describe W8.1 as `validated` or propose integration.

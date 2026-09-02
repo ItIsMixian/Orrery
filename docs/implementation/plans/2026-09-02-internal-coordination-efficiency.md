@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: Phase A W8.1 approved; integrator-owned schema bootstrap complete, implementation resume authorized
+Status: Phase A W8.1 implementation Candidate complete; exact-SHA Candidate Freeze pending
 
 Date: 2026-09-02
 
@@ -265,3 +265,31 @@ State/Plan/Validation/DEVLOG closeout paths. The schema itself is read-only inpu
 
 No other objective, validation surface or deferral changes. A schema-field change stops W8.1 and returns to the unique
 integrator; it does not authorize an in-task rewrite or L3 bypass.
+
+## 2026-09-02 scope revision 5 — freeze the exact W8.1 Candidate without mutation
+
+Existing W8.1 task `01a06401-955e-7202-b414-2b2113554717` produced clean Worktree Candidate
+`5dc7e54b0a97810611904954b8f129f871cabedb` on branch `codex/w8-1-platform-session-binding-contract`, directly
+parented by bootstrap `cc2cc0e0176c0413106f02b8a926ef1fd2558785`. Its 13 changed paths are confined to the schema
+loader registration, new Core owner, bounded fixtures/test and W8.1-authorized Plan/Validation/State/DEVLOG closeout
+surfaces; the centrally bootstrapped schema remains unchanged. The Candidate commits a focused-owner 10/10 PASS and
+`git diff --check` PASS report, but no Git-private freeze or validation receipt exists for this exact SHA.
+
+The next action is a bounded manual Candidate Freeze by the existing W8.1 task. It may write only Git-private Local-
+only lifecycle/scope metadata and one schema-valid `candidate-freeze-receipt-v1`; it receives no product or author-
+document write authority. Before the receipt, it must acknowledge the task-description commit containing this
+revision and mechanically confirm exact HEAD/branch, clean index/worktree, direct parent, changed/expected paths,
+absence of conflict markers and forbidden artifacts, `git diff --check`, and byte parity of the integrator-owned
+binding schema with `cc2cc0e0176c0413106f02b8a926ef1fd2558785`.
+
+The receipt must bind W8.1, this task-description version, the existing exact Candidate SHA, relevant-tree hash,
+expected paths and performed structural checks, with `validation_status=pending`, zero network and no worktree
+removal. After the atomic receipt succeeds, the task may refresh its Git-private session HEAD and transition only to
+`candidate-frozen + validation-pending` (`lifecycle_phase=validating`, stopped/paused runtime, evidence still
+Unknown). It must not reuse the committed focused test prose as an asynchronous validation receipt or claim
+`validated`, `closed`, integrated or cleanup-eligible.
+
+Candidate Freeze runs no unittest, fixture suite, Fast/Checkpoint/Candidate/Promotion stage, package/site/browser
+build or provider scan. It must not amend or create a Git commit, edit the Candidate, integrate, push, start a second
+W8.1, start the Graph cache/visibility repair or start any deferred coordination phase. The freeze receipt is the sole
+return artifact; independent exact-SHA validation requires a later committed authority revision.
