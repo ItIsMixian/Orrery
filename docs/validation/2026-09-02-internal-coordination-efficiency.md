@@ -1,6 +1,6 @@
 # Validation: Internal Coordination Efficiency
 
-Status: Operational cutover passed; W8.1 blocked before write pending integrator-owned schema bootstrap
+Status: Operational cutover passed; W8.1-INT bootstrap PASS, W8.1 implementation pending
 
 Date: 2026-09-02
 
@@ -104,20 +104,23 @@ Task identity: `W8.1`
 
 Repository: Project Orrery (`project-orrery`)
 
-Product code baseline: `dc21ef74a8f2b4b479ba40f810ad880eeade1b04`
+W8.1 resume code baseline: `cc2cc0e0176c0413106f02b8a926ef1fd2558785` (sole parent/product baseline
+`dc21ef74a8f2b4b479ba40f810ad880eeade1b04`)
 
 Evidence remains Pending until one exact W8.1 Candidate satisfies every applicable item below.
 
-### Pending W8.1-INT schema-bootstrap gate
+### W8.1-INT schema-bootstrap evidence — PASS
 
 - W8.1 reported `L3 / direct-or-exclusive-resource-hard-gate` for the new
   `packages/project-orrery-core/src/project_orrery_core/schema/platform-session-binding-v1.json` path before its first
   product write;
 - its registered worktree was clean, with zero product writes and zero test claim at the stop;
-- the unique integrator must produce one clean exact commit containing only that new strict schema resource;
-- JSON decoding, Draft 2020-12 schema self-check and `git diff --check` are the complete bootstrap validation surface;
-- after the bootstrap exists, a later committed task-description revision must record its exact SHA and remove the
-  schema path from W8.1-owned expected writes before W8.1 imports it or refreshes scope;
+- the unique integrator produced exact commit `cc2cc0e0176c0413106f02b8a926ef1fd2558785`, directly parented by the
+  declared product baseline, and independent inspection confirms it adds only the new strict schema resource;
+- JSON decoding, Draft 2020-12 schema self-check and `git diff --check` pass as the complete bootstrap validation
+  surface;
+- the current committed task-description revision records the exact bootstrap and removes the schema path from
+  W8.1-owned expected writes; W8.1 must still import it and refresh Git-private scope before product writes;
 - this gate does not validate or start loader/validator behavior, inspection findings, fixtures, the focused owner,
   any later Phase A slice, Phase B-E, S1, another Adapter, integration or release.
 

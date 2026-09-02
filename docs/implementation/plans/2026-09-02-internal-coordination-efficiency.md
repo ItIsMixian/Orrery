@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: Phase A W8.1 approved; blocked before product write pending integrator-owned schema bootstrap
+Status: Phase A W8.1 approved; integrator-owned schema bootstrap complete, implementation resume authorized
 
 Date: 2026-09-02
 
@@ -156,19 +156,19 @@ worktree identity and one opaque platform task/session reference. It also implem
 bounded binding set for duplicate active bindings and missing or archived execution channels. The implementation
 belongs to Project Orrery Core in the `project-orrery` repository.
 
-W8.1 is the permitted owner of the new binding schema and its direct Core validator/inspection module. It must reuse
-the existing lifecycle vocabulary and Candidate-freeze evidence as inputs without rewriting their schemas or owners.
-Event envelopes, control snapshots, inbox/runtime behavior and host adapters remain separate future slices.
+The unique integrator owns the strict binding-schema bootstrap. W8.1 owns only its Core loader registration and direct
+validator/inspection module and must consume the exact bootstrap without rewriting it. It must reuse the existing
+lifecycle vocabulary and Candidate-freeze evidence as inputs without rewriting their schemas or owners. Event
+envelopes, control snapshots, inbox/runtime behavior and host adapters remain separate future slices.
 
 ### Exact implementation scope
 
-The Worker starts from product code baseline `dc21ef74a8f2b4b479ba40f810ad880eeade1b04`, reads the committed task-
-description revision containing this amendment, and registers an independent branch/worktree and Git-private scope
-before product writes.
+The Worker imports exact schema-bootstrap commit `cc2cc0e0176c0413106f02b8a926ef1fd2558785`, whose sole parent is
+product baseline `dc21ef74a8f2b4b479ba40f810ad880eeade1b04`, reads the current committed task-description revision and
+refreshes its independent branch/worktree Git-private scope before product writes.
 
 Allowed product and test writes are limited to:
 
-- `packages/project-orrery-core/src/project_orrery_core/schema/platform-session-binding-v1.json` (new);
 - `packages/project-orrery-core/src/project_orrery_core/platform_session_binding.py` (new);
 - `packages/project-orrery-core/src/project_orrery_core/schema.py` only to register the new schema resource;
 - `tests/fixtures/platform-session-binding/v1/**` (new bounded fixtures);
@@ -247,3 +247,21 @@ Only then may W8.1:
 Any required schema-field change returns to the unique integrator; W8.1 must not bypass, acknowledge, loosen or
 replace the bootstrap. W8.1-INT is a safety prerequisite within the already approved W8.1 slice, not authorization
 for the rest of Phase A, Phase B-E, S1, any other Adapter, integration, push, `main`, release or cleanup.
+
+## 2026-09-02 scope revision 4 — exact bootstrap accepted for W8.1 import
+
+The unique integrator completed W8.1-INT at exact commit
+`cc2cc0e0176c0413106f02b8a926ef1fd2558785`, directly parented by
+`dc21ef74a8f2b4b479ba40f810ad880eeade1b04`. Independent inspection confirms that the clean commit adds only
+`packages/project-orrery-core/src/project_orrery_core/schema/platform-session-binding-v1.json`; JSON decoding, Draft
+2020-12 schema self-check and `git diff --check` pass. This is bootstrap evidence only, not W8.1 implementation or
+integration evidence.
+
+W8.1 must import that exact commit, remove the schema path from its Git-private expected writes, bind its refreshed
+scope to the task-description commit containing this revision and confirm the prior L3 finding is absent before its
+first product write. Its current expected writes are exactly the remaining paths in scope revision 2: the new Core
+module, bounded existing schema-loader registration, new bounded fixtures, focused owner test and W8.1-only
+State/Plan/Validation/DEVLOG closeout paths. The schema itself is read-only input for W8.1.
+
+No other objective, validation surface or deferral changes. A schema-field change stops W8.1 and returns to the unique
+integrator; it does not authorize an in-task rewrite or L3 bypass.
