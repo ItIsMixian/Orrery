@@ -1,6 +1,6 @@
 # Validation: Internal Coordination Efficiency
 
-Status: Operational cutover passed; product implementation pending
+Status: Operational cutover passed; W8.1 implementation pending
 
 Date: 2026-09-02
 
@@ -67,8 +67,8 @@ Snapshot: [Central Coordination Context and Latency Audit](../snapshots/2026-09-
 
 ## Current result
 
-The host-level role-session cutover is complete. ADR-0033 product capabilities remain pending: no implementation
-Workstream identity, repository owner, schema, runtime, adapter, inbox, binding, control snapshot, role-aware document
+The host-level role-session cutover is complete. W8.1 is now allocated to Project Orrery Core but has not yet produced
+implementation evidence. No binding schema/module, runtime, adapter, inbox, control snapshot, role-aware document
 entrance, release or public support is claimed.
 
 ## 2026-09-02 operational cutover revision 1
@@ -97,3 +97,50 @@ Cutover evidence — PASS:
 - opaque task IDs and worktree paths remain Local-only platform state rather than author-document truth;
 - no Worker task, Workstream relation, saved-project configuration, `main`, release or product source changed during
   the cutover.
+
+## 2026-09-02 pending W8.1 validation — provider-neutral platform binding contract
+
+Task identity: `W8.1`
+
+Repository: Project Orrery (`project-orrery`)
+
+Product code baseline: `dc21ef74a8f2b4b479ba40f810ad880eeade1b04`
+
+Evidence remains Pending until one exact W8.1 Candidate satisfies every applicable item below.
+
+### Schema and validation fixtures
+
+- a minimal valid `platform-session-binding-v1` fixture loads through the Core schema registry;
+- unsupported schema version, unknown top-level fields, missing required identity/currentness fields and malformed
+  opaque identifiers fail closed;
+- capabilities are explicit provider-neutral values; a Codex-only field or undeclared capability is rejected rather
+  than guessed;
+- visibility is exactly `local-only` and payload inspection proves no Prompt/response/transcript, source/diff body,
+  credential, secret-bearing value or private filesystem path is retained;
+- stable serialization or normalization produces the same result for equivalent bounded inputs.
+
+### Independent-axis and finding fixtures
+
+- platform `active`, `idle`, `failed`, `archived` and `unavailable` observations do not alter supplied Workstream
+  lifecycle, runtime, freshness, validation or cleanup facts;
+- Candidate-frozen input remains historically bound while no active write ownership is inferred or reacquired;
+- two primary active bindings for one Workstream produce one stable ambiguity finding and no mutation;
+- no binding produces `execution-channel-missing`; archived/unavailable input produces the corresponding explicit
+  channel finding while preserving the Workstream/worktree identity;
+- stale observation time, absent source evidence and malformed/tampered records become stale/Unknown or fail closed as
+  predeclared by the contract, never current by inference;
+- finding order, identifiers and source references are deterministic across repeated runs.
+
+### Side-effect and regression evidence
+
+- the focused owner proves no file mutation, subprocess launch, network access, task creation/message, deletion,
+  closure, rebind, relation decision, integration or release action;
+- existing collaboration and Candidate-freeze schemas remain byte-identical to the product baseline;
+- `python -m unittest tests.test_platform_session_binding` passes against the exact Candidate;
+- `git diff --check` passes and the task branch is clean after the evidence commit.
+
+### Non-claims
+
+W8.1 evidence cannot validate event envelopes/deduplication, control snapshots, Codex App Server behavior, focus-safe
+delivery, right-panel UX, authority-transport automation, role-aware context routing, any non-Codex Adapter, S1,
+integration, release or public/default support. Those remain Pending and unstarted.

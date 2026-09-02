@@ -1,10 +1,18 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: Design-backed decomposition; task identity and implementation not authorized
+Status: Phase A W8.1 approved for implementation; later slices not authorized
 
 Date: 2026-09-02
 
-Task identity, program/series classification and repository owner: pending explicit maintainer allocation
+First implementation task: `W8.1` — provider-neutral platform binding contract
+
+Repository owner: Project Orrery (`project-orrery`), Core contract surface only
+
+Program path: explicitly absent — `classification-pending` because no accepted W8 phase group exists
+
+Task series: `internal-coordination-efficiency`; intended order `1`; no predecessor is claimed
+
+Product code baseline: `dc21ef74a8f2b4b479ba40f810ad880eeade1b04`
 
 Primary subsystem: `multi-worktree-collaboration`
 
@@ -31,7 +39,8 @@ separate.
   or semantics.
 - A dated scope revision must list exact expected writes and validation surfaces before any task/worktree is created.
 
-No task code, task/worktree, repository mutation or product write is authorized by this planning record.
+Except for the W8.1 scope allocated below, no task code, task/worktree, repository mutation or product write is
+authorized by this planning record.
 
 ## Phase A — contracts and projection
 
@@ -134,3 +143,74 @@ asks for status/dispatch or a task explicitly needs attention.
 After both new tasks are ready, rename the completed legacy central task as historical with its final integrated SHA.
 Keep it recoverable and unarchived during the cutover; do not copy its transcript into either new task, delete it,
 modify existing Worker tasks or create additional sidebar/project semantics.
+
+## 2026-09-02 scope revision 2 — W8.1 provider-neutral platform binding contract
+
+The maintainer has approved implementation of the first independently testable Phase A slice. This revision allocates
+only `W8.1`; it does not authorize the rest of Phase A or any part of Phase B–E.
+
+### Objective and ownership
+
+W8.1 establishes the versioned, provider-neutral Local-only binding contract between an Orrery Workstream, its
+worktree identity and one opaque platform task/session reference. It also implements deterministic inspection of a
+bounded binding set for duplicate active bindings and missing or archived execution channels. The implementation
+belongs to Project Orrery Core in the `project-orrery` repository.
+
+W8.1 is the permitted owner of the new binding schema and its direct Core validator/inspection module. It must reuse
+the existing lifecycle vocabulary and Candidate-freeze evidence as inputs without rewriting their schemas or owners.
+Event envelopes, control snapshots, inbox/runtime behavior and host adapters remain separate future slices.
+
+### Exact implementation scope
+
+The Worker starts from product code baseline `dc21ef74a8f2b4b479ba40f810ad880eeade1b04`, reads the committed task-
+description revision containing this amendment, and registers an independent branch/worktree and Git-private scope
+before product writes.
+
+Allowed product and test writes are limited to:
+
+- `packages/project-orrery-core/src/project_orrery_core/schema/platform-session-binding-v1.json` (new);
+- `packages/project-orrery-core/src/project_orrery_core/platform_session_binding.py` (new);
+- `packages/project-orrery-core/src/project_orrery_core/schema.py` only to register the new schema resource;
+- `tests/fixtures/platform-session-binding/v1/**` (new bounded fixtures);
+- `tests/test_platform_session_binding.py` (new focused owner);
+- `docs/state/project-structure.md` and `docs/state/documentation-system.md` only for post-implementation current facts;
+- this Plan, the corresponding Pending Validation and `docs/DEVLOG.md` only for W8.1 evidence/status closeout.
+
+Any need to modify an existing collaboration, Candidate-freeze, relation, history, maintenance, Observatory, CLI,
+Adapter, release, template or other schema path is out of scope and must stop for an authority amendment. Root
+`docs/PROGRESS.md` and `docs/HANDOFF.md` remain unique-integrator owned.
+
+### Contract behavior
+
+The new Core contract must:
+
+1. require schema version, Workstream identity, opaque worktree identity, adapter/host identity, opaque platform
+   task/session identity, declared capabilities, observed platform status/time and `local-only` visibility;
+2. exclude provider-specific fields and reject Prompt, response, transcript, source/diff body, credential and private
+   filesystem path payloads;
+3. keep platform status independent from Workstream lifecycle, runtime condition, evidence freshness, validation and
+   cleanup eligibility rather than deriving one axis from another;
+4. produce stable, source-addressable findings for multiple primary active bindings, a missing execution channel and
+   an archived/unavailable channel without deleting, closing, rebinding or reassigning anything;
+5. fail closed or return explicit Unknown/stale state for unsupported version, malformed/tampered input or insufficient
+   currentness evidence;
+6. remain deterministic, zero-network and side-effect free.
+
+### Focused validation and exit
+
+W8.1 may run only its new focused owner, existing schema-load compatibility needed by that owner, and
+`git diff --check`. Validation must cover the exact cases listed in the corresponding Pending Validation amendment.
+No Fast, Checkpoint, Candidate, Promotion, browser/runtime, package/release or cross-provider test tier is authorized.
+
+The task exits with one clean exact Candidate and an evidence update that distinguishes implementation from
+validation and release. Integration, push, `main`, tag, Release, publication, cleanup and follow-on dispatch remain
+outside W8.1.
+
+### Explicit deferrals
+
+- Phase A event schema/deduplication and compact control-snapshot schema/projection;
+- Phase B Codex runtime/Adapter, focus lease and event inbox;
+- Phase C authority transport and operating-policy automation;
+- Phase D role-aware context evaluation;
+- Phase E Claude Code, DeepSeek Harness or other platform Adapters;
+- the read-only S1 Orrery Conductor plugin and every current unrelated Workstream.
