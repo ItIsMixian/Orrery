@@ -79,3 +79,20 @@ changed.
 W8.2 does not validate W8.1, model or retire W8.1-INT, add a platform binding, implement the event inbox/focus lease,
 repair the separate final-page startup behavior, change relation/history facts, start W8.3/W8.4/S1, or authorize any
 integration, push, release or cleanup.
+
+## 2026-09-02 pre-write scope gate — L3 resolution pending
+
+- W8.2 task: `01a0642e-eaaf-7141-8979-f148cb8a27aa`;
+- registered task-description/HEAD: `ccbd12edc9403bba681d8e8d88ac80d16dabe6bd`;
+- worktree/branch: clean `codex/w8-2-graph-currentness-primary-visibility`;
+- product writes/tests: zero;
+- hard-gate findings: `finding-a235ee57471273c1354c` for the shared Plan,
+  `finding-307107437e7673aed6f5` for the shared Internal Coordination Validation, and
+  `finding-b62b18466938f4a797d3` for the W3.1-shared Graph test owner;
+- related authority/semantic L2 and unavailable-peer Unknown findings remain unacknowledged and unwaived.
+
+Resolution evidence is limited to W8.1's exact freeze receipt and W3.1's exact clean ancestry into `dc21ef74...`.
+Pending acceptance requires a unique integrator to release only their active Git-private write claims, preserving
+Candidates, receipts, branches, worktrees and history. W8.2 then imports the new task-description version and refreshes
+its unchanged expected-write set. No W8.2 write is allowed until a new mechanical result omits the three L3 findings
+and returns allowed; any remaining blocker is reported rather than acknowledged.

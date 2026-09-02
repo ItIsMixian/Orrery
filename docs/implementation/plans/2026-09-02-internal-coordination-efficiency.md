@@ -366,3 +366,43 @@ product/acceptance choice, path or schema expansion, conflict with W8.1/another 
 not resolved here. W8.3, W8.4, the separate final-page startup correction, S1 and all other phases remain unstarted.
 
 Pending Validation: [W8.2 Graph Currentness and Primary Visibility](../../validation/2026-09-02-w8-2-graph-currentness-primary-visibility.md).
+
+## 2026-09-02 scope revision 7 — release frozen/integrated active claims before W8.2 writes
+
+W8.2 task `01a0642e-eaaf-7141-8979-f148cb8a27aa` registered revision 1 at exact task-description
+`ccbd12edc9403bba681d8e8d88ac80d16dabe6bd` and remained clean with zero product writes. Its scope refresh correctly
+stopped at three L3 findings: the shared Internal Coordination Plan and Validation still appeared in frozen W8.1's
+active expected-write registration, while `tests/test_workstream_relation_graph_observatory.py` remained registered
+to integrated W3.1. L2/Unknown findings were not acknowledged or waived.
+
+Current evidence justifies a bounded Git-private ownership release without changing either Candidate:
+
+- W8.1 exact `5dc7e54b0a97810611904954b8f129f871cabedb` has schema-valid freeze receipt
+  `candidate-freeze-receipt-3453db01888be40b81723117`, receipt SHA-256
+  `28e2ffa7030a1738b2a56014bb7e22b65149d09bf3405da0ea5414c10a203510`, and a clean paused/validating session at that
+  exact HEAD. ADR-0030 requires Candidate Freeze to release active write ownership while the receipt retains the
+  immutable historical expected paths. Reopening after validation failure requires a new scope revision.
+- W3.1 exact `2296853f5009ef7f5c1307452fbdd9a8f096c9c2` is mechanically an ancestor of integrated protected-main baseline
+  `dc21ef74a8f2b4b479ba40f810ad880eeade1b04`; its registered worktree is clean. Existing authoritative integration
+  evidence already says that exact child entered the baseline and must not resume.
+
+Before W8.2 resumes, Execution Coordination must arrange one bounded unique-integrator reconciliation of Git-private
+state only:
+
+1. verify the exact receipt/hash/session/clean-tree facts above and recheck W3.1 ancestry against `dc21ef74...`;
+2. clear W8.1's active expected-write claims while preserving its receipt, Candidate, validating/paused status,
+   validation-pending state, historical scope and worktree; do not mark it validated, closed or cleanup-eligible;
+3. retire W3.1's stale active write claims as integrated historical ownership while preserving its branch, exact
+   commit, worktree and audit history; do not delete, rewrite, rerun or release anything;
+4. write no product or author-document file and create no replacement Workstream/session.
+
+After that reconciliation succeeds, the existing W8.2 branch must fast-forward/import the task-description commit
+containing this revision, keep the shared Plan and Internal Coordination Validation as read-only governing inputs,
+and register a new scope revision with exactly the scope-revision-6 expected-write set. No test-owner substitution is
+required: the dedicated W8.2 Validation remains its evidence file, and the existing two focused test owners may be
+used after W3.1 active ownership is retired. W8.2 may write only if a fresh mechanical scope inspection returns
+allowed with all three named L3 findings absent. Remaining L2/Unknown findings are not waived; if they still prohibit
+writes, W8.2 stops and returns their exact IDs to Execution Coordination.
+
+This revision does not acknowledge L3, mutate W8.1/W3.1 source, authorize W8.1 validation, expand W8.2 paths or start
+W8.3/W8.4/Graph auxiliary modeling/event routing/integration/push/release/cleanup.
