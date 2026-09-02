@@ -1,7 +1,7 @@
 # Validation
 
-- [U2.5 + W3.1 Central Integration and Main Push](2026-09-02-u2-5-w3-1-integration-and-main.md) — Pending; minimal local integration followed by mandatory exact-SHA Windows/Ubuntu Promotion and protected-main push.
-- [Internal Coordination Efficiency](2026-09-02-internal-coordination-efficiency.md) — Pending; covers Core/dispatch/host-adapter ownership, provider-neutral task binding, quiet event delivery, focus-safe Product discussion, bounded control snapshots, reference-only dispatch and role-aware context evaluation; task identity remains unallocated.
+- [U2.5 + W3.1 Central Integration and Main Push](2026-09-02-u2-5-w3-1-integration-and-main.md) — Passed at exact `dc21ef7...`; Promotion `33679714896`, required Windows/Ubuntu checks and identical protected-main push completed without tag/Release changes.
+- [Internal Coordination Efficiency](2026-09-02-internal-coordination-efficiency.md) — Operational role-session cutover passed; Product/Decision and Execution Coordination now use isolated Local-only tasks, while Core/Adapter event, binding, snapshot and context-routing implementation remains pending and unallocated.
 - [S1 Orrery Conductor Codex Plugin Surface](2026-09-02-s1-orrery-conductor-codex-plugin-surface.md) — Pending; inline Phase A was rejected, and the next fixture-backed preview must use Codex's existing right Browser Panel before live U2.5 binding or publication.
 
 Validation records reproducible evidence for implementation and documentation claims.

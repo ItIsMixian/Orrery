@@ -10,9 +10,9 @@ Orrery v0.3.1 已于 2026-09-01 公开发布；protected `main`、annotated tag 
 Windows 用户引导到 v0.3.1。当前 closeout merge 正在把 exact authority revision `1776629...` 与已发布产品
 历史共同纳入 Canonical main；不产生新的产品版本或资产。
 
-U2.5 已冻结为 clean exact `f28cf6d...`，完成 Shell-first、Git-private Graph cache、非阻塞 hydration、单次失效
-刷新与 runtime receipt；状态保持 validation-pending，尚未整合。该 exact Candidate 现在作为 W3.1 deferred
-projection 的共同开发基线。
+U2.5 clean child `f28cf6d...` 与 W3.1 clean child `2296853...` 已完成中央整合。最终 exact
+`dc21ef74a8f2b4b479ba40f810ad880eeade1b04` 的 Promotion run `33679714896`、Windows/Ubuntu required
+checks 全绿，同 SHA 已进入 protected `main`；没有 tag、Release 或 asset 变化。
 
 维护者已接受 W7.4 最终 full/compact 零重叠预览，并确认组织分类仍是独立缺口。ADR-0029/W7.5 已批准：
 当前 provider 42 个节点中 33 无 series、35 无 program/phase、27 两者皆无；W7.5 将以显式证据和人工确认
@@ -25,16 +25,17 @@ closure 与 worktree cleanup 保持独立。W7.4 已以 exact `fe75fc2...` 完�
  现可在原任务继续自动化实现。
 
 维护者已接受 ADR-0033 的双平面协调方向：项目级 1M Codex 项目保留 Product/Decision 讨论，实施项目承载
-Execution Coordination 与 Worker；Worker 事件进入 focus-safe inbox，不插入活跃讨论。provider-neutral task
-binding、control snapshot、reference-only transport 和 role-aware context evaluation 当前只有
-authority/planning/Pending Validation；task identity 和 repository owner 尚未分配，与只读 S1 DAG plugin 无关。
+Execution Coordination 与 Worker。operational cutover 已从 exact `7e1be0a...` 创建两个隔离 role tasks，分别
+确认职责后保持 idle；老中央按 `dc21ef7...` 保留为未归档历史。provider-neutral task binding、focus-safe event
+inbox、control snapshot 和 role-aware context evaluation 仍只有 authority/planning/Pending Validation；产品实现
+Workstream 的 task code 与 repository owner 尚未分配，与只读 S1 DAG plugin 无关。
 
 | 线路 | 当前状态 | 下一安全动作 |
 |---|---|---|
 | Release／工具链 | v0.3.1 Latest Release 已验证并发布；Windows launcher 闪窗与健康 runtime 复用缺陷关闭，v0.3.0 历史资产未替换 | 仅完成本次 docs closeout；后续通用 release 简化必须另立 Plan |
 | Authority Meta Model | 模型 1、Core evaluator、内部 CLI claims、root-only opt-in projection 与本地 release-candidate gate 已进入 Canonical source；默认 production consumer、稳定公共 API 与公开模型 1 release 尚未发生 | 单独审阅 managed consumer switch／rollback，再由维护者选择真实 SemVer 与 candidate manifest |
 | 多 Workstream 协作 | W1–W7 Canonical 基线与 ADR-0017 不变；W7.3 relation capture、program/phase/series projection、pinned ELK 与显式 legacy 后手已进入本地中央 Candidate，Phase 0 exact page 已接受 | Final RC 只消费当前 child receipts；不手工重跑 feature suites |
-| 内部协调效率 | ADR-0033 产品实现仍无 task identity；维护者已单独授权完成老中央后的双会话 operational cutover | 从 exact cutover authority 创建 Product/Decision 与 Execution Coordination 两个隔离会话，不启动产品实现 |
+| 内部协调效率 | Product/Decision 与 Execution Coordination 两个 Local-only 隔离会话已从 exact `7e1be0a...` 创建并确认边界；老中央已保留为历史，ADR-0033 产品实现仍无 task code/owner | 使用新角色入口；只有维护者另行分配后才启动 binding/event/snapshot/context 产品 Workstream |
 | Unified Observatory | U2.5 Phase A clean `6596a9f...` 已完成 Shell/cache 基础设施；W7.4 accepted frozen `fe75fc2...` 可作为 Phase B 精确依赖 | 在原 U2.5 任务导入依赖并生成异步 Graph hydration self-host preview；接受前不跑自动测试 |
 | Context routing 研究 | C1 Oracle v0.2 静态 controls 已通过；H1／H2／B／S 均未采纳 | 由维护者决定是否注册 C2 设计；不得自动创建或运行 Pilot 010 |
 | 平台与 Adapter | Codex 精确范围和 DeepSeek rc.8 精确范围已有 runtime evidence；Claude 仍在认证前失败关闭；全部 Adapter 均未独立发布 | Claude 只在认证可用且另行授权时继续；其余工作转向发行设计或新的精确 runtime matrix |
@@ -54,7 +55,8 @@ authority/planning/Pending Validation；task identity 和 repository owner 尚�
 - `codex/u1-u2-integration-baseline` 曾在联合 feature merge `0eaad30` 吸收 W7.2.3 `30d44ff` 与 U2.2 `70e6ac9`；该历史节点组件为 Core 0.1.17、CLI 0.1.21、Observatory 0.1.16。联合 Fast 38/38 与真实 1440/390px 浏览器验收通过；44 项 Checkpoint 在既有 Maintenance fixture 上达到固定 90 秒预算，未冒充通过。它仍只作为后续中央 Candidate 的历史 child evidence。
 - ADR-0018 已接受 authority-first Workstream dispatch：U2.3 已按两次任务说明版本完成并本地集成，W7.3 也已确认其 scope revision；自动 receipt／first-write enforcement 尚未实现。
 - ADR-0033 已接受 Product/Decision 与 Execution Coordination 的职责、上下文和通知隔离；普通 dispatch 不持续
-  polling，task detail 按 summary→turn→command→full history 渐进展开。该方向当前没有产品实现或 release 事实。
+  polling，task detail 按 summary→turn→command→full history 渐进展开。两个运行角色已完成 Local-only 切换，
+  但该方向仍没有 binding/event/snapshot 产品实现或 release 事实。
 - ADR-0022 已接受 ELK.js 作为 Workstream Graph 唯一正常 layout/routing engine；它不改变现有 Orrery 前端或
   事实选择。GX2 provenance、W7.3 clean Candidate 与中央接线已完成，维护者接受的产品方向保持不变；
   公开 release/default 仍未发生。
@@ -77,14 +79,14 @@ authority/planning/Pending Validation；task identity 和 repository owner 尚�
 
 ## 活动计划与待办
 
-- [ ] [U2.5 + W3.1 Central Integration and Main Push](implementation/plans/2026-09-02-u2-5-w3-1-integration-and-main.md)：维护者已授权最短整合/推送；复用 child receipts，本地只做结构/语法检查，随后 exact non-main 双平台 Promotion，双绿后同 SHA 推 protected main。
+- [x] [U2.5 + W3.1 Central Integration and Main Push](implementation/plans/2026-09-02-u2-5-w3-1-integration-and-main.md)：exact `dc21ef7...` 的 Promotion `33679714896` 与 required Windows/Ubuntu checks 全绿，同 SHA 已进入 protected `main`；无 tag/Release/assets 变化。
 - [ ] [Internal Coordination Efficiency](implementation/plans/2026-09-02-internal-coordination-efficiency.md)：
-  双平面产品能力的 task code/repository owner 仍未分配；operational cutover revision 1 已授权创建两个隔离
-  角色会话并把旧中央保留为历史，不创建实现 Workstream 或复制旧 transcript。
+  operational cutover 已完成，两个隔离角色会话已确认边界，旧中央保留为历史；双平面产品能力的 task
+  code/repository owner 仍未分配，本次没有创建实现 Workstream 或复制旧 transcript。
 - [ ] [S1 Orrery Conductor Codex Plugin Surface](implementation/plans/2026-09-02-s1-orrery-conductor-codex-plugin-surface.md)：长期暂停；clean `4e44d27...`/`3ac32ec...` 保留，等待未来官方 native sidebar/toolbar 扩展点和新的维护者授权，不继续 client/live binding/测试或发布。
-- [ ] [W3.1 Fast Candidate Freeze and Asynchronous Validation](implementation/plans/2026-09-01-w3-1-fast-candidate-freeze-and-asynchronous-validation.md)：infrastructure `6eab279...` 已完成；revision 5 已授权导入 U2.5 `f28cf6d...`，继续此前延期的 Personal/Graph/Maintenance 投影并只跑 focused owners。
+- [x] [W3.1 Fast Candidate Freeze and Asynchronous Validation](implementation/plans/2026-09-01-w3-1-fast-candidate-freeze-and-asynchronous-validation.md)：clean child `2296853...` 已完成并随 central exact `dc21ef7...` 通过 Promotion、进入 protected `main`。
 - [ ] [W7.5 Workstream Classification Calibration](implementation/plans/2026-09-01-w7-5-workstream-classification-calibration.md)：已批准，等待 accepted clean W7.4 exact Candidate 后分发；先做只读分类审计和人类可理解预览，确认前不写分类事件或运行自动测试。
-- [ ] [U2.5 Shell-first Graph Activation and Incremental Cache](implementation/plans/2026-09-01-u2-5-shell-first-graph-activation-and-cache.md)：clean frozen `f28cf6d...` 已完成开发与 runtime receipt，validation/integration 仍 Pending；当前作为 W3.1 的精确共同基线。
+- [x] [U2.5 Shell-first Graph Activation and Incremental Cache](implementation/plans/2026-09-01-u2-5-shell-first-graph-activation-and-cache.md)：clean child `f28cf6d...` 已完成 runtime receipt，并随 central exact `dc21ef7...` 通过 Promotion、进入 protected `main`。
 - [ ] [W7.4 Workstream History and Relation Decision UX](implementation/plans/2026-09-01-w7-4-workstream-history-and-relation-decision-ux.md)：accepted preview 已冻结为 clean exact `fe75fc2...`，状态为 validation-pending；未整合、闭合或授权清理。
 - [x] [U2.4 Immediate Launcher Readiness](implementation/plans/2026-08-31-u2-4-immediate-launcher-readiness.md)：
   exact `00b2eb4...` 已进入当前本地 integration branch，包含即时 starting page、归档边界恢复和两个明确
@@ -140,7 +142,7 @@ authority/planning/Pending Validation；task identity 和 repository owner 尚�
 
 ## 下一里程碑
 
-1. 恢复 W3.1 deferred projection phase，精确消费 U2.5 `f28cf6d...` 并形成自己的 clean Candidate。
-2. S1 只完成 ADR-0032 的 right-panel 修正版 preview；内部协调效率保持 docs-only，后续由维护者先分配 task/repository owner。
+1. 使用新的 Product/Decision 与 Execution Coordination 入口；ADR-0033 产品实现仍需维护者另行分配 task code/repository owner。
+2. S1 只完成 ADR-0032 的 right-panel 修正版 preview；它与内部协调效率产品实现继续保持无依赖。
 3. W7.4 exact Candidate 的异步验证、W7.5 分类校准与 W6.2 cleanup 保持各自独立门，不并入当前两任务。
 4. 后续发布 U2.4/U2.5 或精简通用发布流程时另立任务；alias、scheduler 与独立组件发行继续延期。

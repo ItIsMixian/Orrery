@@ -1389,6 +1389,20 @@
   operational split into Product/Decision and Execution Coordination sessions. The cutover authority creates no
   implementation Workstream, product scope or transcript copy; its result is recorded separately after task creation.
 
+## 2026-09-02 — Central role-session operational cutover
+
+- Exact cutover authority `7e1be0ab99d0bd515fa62f035851e67376107735` created one Product/Decision task in
+  the dedicated project-scoped 1M project and one Execution Coordination task in the implementation project. Each
+  started in a separate Codex-managed worktree at that exact authority revision.
+- Both tasks acknowledged their bounded roles with clean worktrees and no product writes: Product/Decision is the
+  discussion/authority entrance; Execution Coordination is explicit one-shot, authority-first, summary-first and
+  silent for unchanged state. Neither inherited the legacy transcript or claimed ADR-0033 product implementation.
+- The completed legacy central task was renamed `历史 · Project-Orrery中央调度 · 截止 dc21ef7` and remains idle,
+  recoverable and unarchived. No Worker task, Workstream relation, saved-project configuration, product source,
+  `main`, tag, Release or asset changed during the cutover.
+- Platform task IDs and worktree paths remain Local-only operational state and are intentionally absent from author
+  documents. The read-only S1 DAG plugin remains unrelated.
+
 ## 2026-09-01 — W7.4 durable history and relation-decision preview
 
 - 从 U2.4 exact Candidate `00b2eb4...` 建立独立 W7.4 分支，并在首次产品写入前读取 task-description

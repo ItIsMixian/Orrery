@@ -1,6 +1,6 @@
 # Validation: Internal Coordination Efficiency
 
-Status: Pending implementation; documentation baseline accepted
+Status: Operational cutover passed; product implementation pending
 
 Date: 2026-09-02
 
@@ -67,8 +67,9 @@ Snapshot: [Central Coordination Context and Latency Audit](../snapshots/2026-09-
 
 ## Current result
 
-Pending. ADR-0033 and the Approved Design record accepted product direction only. No task identity, schema, runtime,
-adapter, inbox, binding, control snapshot, role-aware entrance, task/worktree, release or public support is claimed.
+The host-level role-session cutover is complete. ADR-0033 product capabilities remain pending: no implementation
+Workstream identity, repository owner, schema, runtime, adapter, inbox, binding, control snapshot, role-aware document
+entrance, release or public support is claimed.
 
 ## 2026-09-02 operational cutover revision 1
 
@@ -80,12 +81,19 @@ Pre-dispatch evidence:
 - the current integration branch resolves to that SHA and the worktree is clean;
 - U2.5 and W3.1 already have clean immutable Candidates, so their tasks need not be recreated or copied.
 
-Pending cutover evidence:
+Cutover evidence — PASS:
 
-- one Product/Decision task is created in the dedicated 1M project and one Execution Coordination task in the
+- one Product/Decision task was created in the dedicated 1M project and one Execution Coordination task in the
   implementation project;
-- each task starts from the committed cutover authority version in an independent worktree;
-- prompts contain only role identity, authority revision/paths and hard boundaries, not the legacy transcript;
-- both tasks acknowledge their bounded operational role without claiming product implementation;
-- the legacy central task is renamed historical and remains recoverable/unarchived;
-- no Worker task, Workstream relation, project configuration, `main`, release or product source is changed.
+- both tasks started in independent Codex-managed worktrees at exact cutover authority
+  `7e1be0ab99d0bd515fa62f035851e67376107735` and were clean when they acknowledged readiness;
+- their initial messages contained role identity, exact authority revision/paths and hard boundaries, not the legacy
+  transcript or a second acceptance checklist;
+- Product/Decision acknowledged discussion/authority-only operation, while Execution Coordination acknowledged
+  explicit one-shot dispatch, summary-first inspection and no unchanged-state polling; neither claimed product
+  implementation;
+- the legacy task was renamed `历史 · Project-Orrery中央调度 · 截止 dc21ef7` and remains idle,
+  recoverable and unarchived;
+- opaque task IDs and worktree paths remain Local-only platform state rather than author-document truth;
+- no Worker task, Workstream relation, saved-project configuration, `main`, release or product source changed during
+  the cutover.

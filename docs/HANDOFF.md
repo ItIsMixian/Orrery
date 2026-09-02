@@ -4,23 +4,23 @@ Updated: 2026-09-02
 
 ## 当前停止点
 
-- 维护者已授权 U2.5 `f28cf6d...` + W3.1 `2296853...` 走最短中央整合/推送。W3.1 已机械包含 U2.5；唯一
-  integrator 只合一次，复用 child receipts并做轻量结构/语法门。必须先推 exact non-main Promotion ref，取得
-  Windows/Ubuntu required smoke 双绿后才能推同 SHA 到 protected main；不创建 tag/Release/assets。
+- U2.5 `f28cf6d...` + W3.1 `2296853...` 已由唯一 integrator 完成最短合流，最终 exact
+  `dc21ef74a8f2b4b479ba40f810ad880eeade1b04` 的 Promotion run `33679714896`、Windows/Ubuntu required
+  checks 全绿，同 SHA 已进入 protected `main`；未创建或修改 tag、Release、assets。
 - ADR-0033 已记录维护者接受的双平面事件协调：Product/Decision 与 Execution Coordination 分离，Worker 事件
   使用 focus-safe inbox，平台 task/worktree 采用 provider-neutral Local-only binding，中央默认只读有界 control
-  snapshot 并渐进展开证据。产品实现 task identity/repository owner 尚未分配；维护者已另行授权从完成后的
-  `dc21ef7...` 基线创建两个隔离 role sessions，并把老中央改名为可恢复历史，不复制 transcript。
+  snapshot 并渐进展开证据。产品实现 task identity/repository owner 尚未分配；operational cutover 已从
+  exact `7e1be0a...` 创建两个隔离 role sessions，两者已确认职责并保持 idle。老中央按 `dc21ef7...`
+  改名为可恢复、未归档历史；没有复制 transcript。
 - W7.4 corrected preview 已接受并冻结为 clean exact
   `fe75fc238ebf876d8565cabda0c8e0f8cfb4cfdd`：strict history 为 6 closed／31 retired，11 条 recovered
   archived lineage，full 25 nodes／18 routes／0 overlaps，compact 15／8／0 overlaps。它诚实保持
   `candidate-frozen / validation-pending`，尚未整合、闭合或获得 cleanup authority。
-- U2.5 已形成 clean frozen exact `f28cf6d1dc9ebb6fbf58a73071c705a4339337d1`：runtime receipt 覆盖
+- U2.5 child Candidate 为 clean frozen exact `f28cf6d1dc9ebb6fbf58a73071c705a4339337d1`：runtime receipt 覆盖
   491ms first HTTP、2.939s usable shell、unchanged restart 零 provider run、single refresh/atomic publication、
-  W7.4 full/compact 零重叠与 stop cleanup；validation/integration 仍 Pending。
-- W3.1 infrastructure exact `6eab27964e22cb0e22b6ebb34ab175869a6505fc` 已完成 focused 7/7。维护者现授权
-  revision 5 精确导入 U2.5 Candidate，恢复此前延期的 Personal/Graph/Maintenance projection；不得改写 U2.5
-  delivery/cache 或 W7.4 history/relation 语义。
+  W7.4 full/compact 零重叠与 stop cleanup；它与 W3.1 child evidence 已随 `dc21ef7...` 完成中央整合与 Promotion。
+- W3.1 clean child Candidate `2296853f5009ef7f5c1307452fbdd9a8f096c9c2` 已完成 Candidate lifecycle
+  projection，并随 `dc21ef7...` 进入 protected `main`；不再恢复旧 revision 或重跑 child suites。
 - W6.2 自动清理仍未分发。W7.4 已形成 accepted frozen history/lineage Candidate，但其 validation/整合、真实
   `history_snapshot_ready` 消费和 W6.2 自身任务说明仍是独立门；本轮不得把 W3.1/U2.5 的继续授权扩成自动清理。
 - W7.4 再次暂停等待 task-description revision 2：维护者拒绝新“完整历史目录”和 bulk card grid，并指出原
@@ -91,9 +91,9 @@ Updated: 2026-09-02
 
 ## 当前可继续的线路
 
-- **当前控制：恢复 W3.1 deferred projection。** U2.5 `f28cf6d...` 只作为 exact frozen common baseline；W3.1
-  在原独立 task/worktree 完成投影和 focused owners。U2.5/W7.4 validation、W7.5 分类和 W6.2 cleanup 仍是
-  独立后续门。
+- **当前控制：中央角色切换已完成。** 日常产品讨论进入 Product/Decision；只有维护者明确要求 dispatch、
+  resume 或状态查询时才使用 Execution Coordination。ADR-0033 产品实现、W7.4 异步验证、W7.5 分类和 W6.2
+  cleanup 仍是独立后续门，不能从本次 operational cutover 自动启动。
 
 1. **GX1 external graph Skill evaluation：** `f5fd5af` 已完成 8/12；维护者选择 assist／selective reimplementation，第三方 runtime／SVG／HTML 不进入产品。
 2. **GX2 ELK layout evaluation：** 隔离视觉方向已获维护者接受并冻结 exact provenance；不再继续修改实验。
@@ -159,11 +159,11 @@ Updated: 2026-09-02
 - **S1 Orrery Conductor（长期暂停）：** Phase A `4e44d27...` 与 right-panel `3ac32ec...` 均 clean 保留；inline
   MCP UI 和 Browser Panel 先后因不够原生被维护者拒绝。等待未来受支持的 Codex native sidebar/toolbar 扩展点
   与新的任务说明版本；当前不得继续 client、live binding、测试、安装变更或发布，preview listener 应关闭。
-- **Internal Coordination Efficiency：** ADR-0033/Approved Design/planning/Pending Validation 已建立，但没有
-  task code、repository owner、worktree、schema、runtime 或 Adapter。后续先由维护者把 Core、dispatch、host
-  coordination Adapter 与 context evaluation 分配到明确 owner，再以 exact scope 分发。当前 self-host 保留两个
-  同路径 Codex 项目：1M Product/Decision 与 implementation/Worker，这是 Local-only host routing；只读 S1 DAG
-  plugin 不是前置条件、owner 或实现载体。
+- **Internal Coordination Efficiency：** ADR-0033/Approved Design/planning/Pending Validation 已建立；两个
+  operational role tasks 和各自独立 worktree 已就位，但它们不构成产品 Workstream。schema、runtime、Adapter、
+  自动 binding、事件 inbox 与 context evaluation 仍无 task code/repository owner；后续须由维护者明确分配后再以
+  exact scope 分发。两个同路径 Codex 项目继续分别承载 1M Product/Decision 与 implementation/Worker，属于
+  Local-only host routing；只读 S1 DAG plugin 不是前置条件、owner 或实现载体。
 - **Brownfield Adoption：** 目前只有保守迁移契约，区分 `scaffold installed`、`authority migration pending` 与 `authority integrated`。尚无研究结论或 Implementation Plan；不得批量覆盖作者文档或补造历史理由。
 - **R4/R5：** alias contract 与 optional default transition 未启动；`orrery` PyPI 名称存在第三方冲突，不能擅自创建同名 distribution/import。
 
