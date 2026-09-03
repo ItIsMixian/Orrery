@@ -85,3 +85,7 @@ only the cold-start pair after an explicit successful quota reading above 15%; u
 Revision 51 requires the Git-private validation surface to use the supported no-flag inventory command before any
 model pair. The historical `--json` exit 2 remains recorded rather than relabeled. This is session/currentness repair
 only; paired-run evidence remains absent.
+
+The corrected unconfirmed refresh resolved both historical inventory semantic overlaps and left exactly two W8.1
+Authority L2 records on Plan/DEVLOG, with no hard/Unknown/resource gate. Plan revision 52 permits their exact-set
+confirmation while the model-pair quota gate remains closed.

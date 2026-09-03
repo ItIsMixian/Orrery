@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1-W8.6 locally validated and integrated; W8.7 static-ready with validation-surface correction pending
+Status: W8.1-W8.6 locally validated and integrated; W8.7 static-ready with final L2 confirmation pending
 
 Date: 2026-09-02
 
@@ -1387,6 +1387,27 @@ Coordination; do not confirm them under this revision.
 No model pair, external raw-root creation, repository/AGENTS write, test rerun, new task, previous Pilot mutation,
 push, main, Promotion, release, cleanup, stash deletion or worktree removal is authorized. The pair-1 quota gate in
 revision 50 remains closed while usage is unavailable.
+
+## 2026-09-03 scope revision 52 — confirm the corrected two-finding W8.7 set
+
+Execution Coordination applied revision 51's Git-private-only validation-surface correction and ran one unconfirmed
+refresh at clean checkpoint `7cdc01d6a5afd9187964d2579096490909dffc53`. The two former inventory semantic
+findings resolved because W8.5/W8.6 retain the historical unsupported string while W8.7 now uses the supported command;
+they were not acknowledged or suppressed. The current set is exactly:
+
+- `finding-6bac5b324a5db3581b8b`, revision 2, W8.1/W8.7 Authority L2 on this Plan, fingerprint
+  `e52cd7cac51e882e78392ce5d3626443f159d0cf9c23979e651b91fc40ff7011`;
+- `finding-990a87f972fa21c1e6bb`, revision 2, W8.1/W8.7 Authority L2 on DEVLOG, fingerprint
+  `8d708bb64838904873218296b9a60fe9ffd59c06fe278c1ad627939a5a3c1ae2`.
+
+There is no Direct/L3/Unknown, unavailable peer, exclusive resource or validation overlap; W8.1 remains
+current/paused/zero-write. Execution Coordination may fast-forward the clean W8.7 worktree to this exact task-
+description commit, refresh, and confirm only these two logical IDs if their paths/pair/empty validation-resource
+surfaces remain exact. The confirmation transfers no claim and preserves all prior finding history.
+
+No model pair or external raw-root creation is authorized while usage remains unavailable or ≤15%. No repository
+product/result/AGENTS write, test rerun, new task, previous Pilot mutation, push, main, Promotion, release, cleanup,
+stash deletion or worktree removal is authorized by this revision.
 
 ## 2026-09-03 scope revision 47 — accept W8.6 local integration
 
