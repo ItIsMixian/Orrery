@@ -182,6 +182,19 @@ Local integration fast-forwarded to exact Candidate `eee5b29df5b8f173c7072736a0a
 tree is byte-identical to the immutable tested Candidate and remains clean. No push, main, tag, Release or destructive
 cleanup occurred.
 
+## 2026-09-03 scope amendment 9 — automatic first-SessionStart binding
+
+The maintainer explicitly authorized the current exact Hook trust set, and Codex now reports all five hooks active.
+A real turn still needs a binding before `UserPromptSubmit`/`Stop`; requiring the user to copy a new Codex task ID
+would violate the download-and-run product contract.
+
+On a trusted `SessionStart` with no existing binding, the handler may read only the current worktree's Git-private
+`orrery/worktree.json`, construct a Local-only execution binding from its existing workstream/worktree/host identity
+and the hook-provided opaque session ID, and append it to the private binding registry. It must not use hook `cwd`,
+Prompt or transcript fields, must not bind a primary worktree without a Workstream session, and must preserve explicit
+Product/Decision and Execution Coordination bindings. Update the existing bridge parity copies and existing platform-
+binding owner test only, then run one real W8.8 worktree turn.
+
 ## 2026-09-03 scope amendment 7 — installed-project translator parity
 
 The repository bridge can import `adapters/codex/scripts/coordination_runtime.py`, but a scaffolded user project does

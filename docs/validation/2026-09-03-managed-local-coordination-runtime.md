@@ -71,3 +71,5 @@ Implementation Plan: [Managed Local Coordination Runtime](../implementation/plan
 - Remaining: trust the exact project Hook and run one ordinary real task turn; Orrery does not bypass trust.
 - Integration: exact Candidate `eee5b29df5b8f173c7072736a0a0dca2e0a0d600` fast-forwarded to the local integration
   branch with a clean identical tree; no remote publication or cleanup.
+- Hook trust: PASS by explicit maintainer authorization; Codex reports SessionStart/SessionEnd/UserPromptSubmit/Stop/
+  Interrupt installed 1 and active 1. A final real W8.8 worktree turn remains after automatic SessionStart binding.

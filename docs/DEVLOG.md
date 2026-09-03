@@ -11,6 +11,9 @@
   后的一次真实 turn，未绕过 trust、push/main/tag/Release/cleanup。
 - exact clean Candidate `eee5b29...` 已 fast-forward 到本地 integration；当前只等待 Hook trust/real-turn
   acceptance，不再进行产品写入。
+- 维护者显式授权后，Codex `/hooks` 显示五项 installed 1／active 1。amendment 9 允许首次 SessionStart 从当前
+  worktree 的 Git-private session 自动绑定 opaque task ID，避免用户手工复制 ID；仍不读取 hook cwd/Prompt/
+  transcript。
 
 ## 2026-09-03 — W8.8 scope amendment for stale retired auxiliary
 
