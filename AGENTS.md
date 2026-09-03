@@ -78,7 +78,7 @@
 
 **S1 host amendment**: [ADR-0032](docs/decisions/0032-codex-right-panel-primary-surface-for-orrery-conductor.md) | [Codex Right Panel Design](docs/design/orrery-conductor-codex-right-panel.md)。
 
-**internal coordination efficiency**: [ADR-0033](docs/decisions/0033-dual-plane-event-driven-orrery-coordination.md) | [Dual-plane Design](docs/design/dual-plane-event-driven-orrery-coordination.md) | [Planning Record](docs/implementation/plans/2026-09-02-internal-coordination-efficiency.md) | [Pending Validation](docs/validation/2026-09-02-internal-coordination-efficiency.md) | [Baseline Snapshot](docs/snapshots/2026-09-02-central-coordination-context-audit.md)。Task identity/repository owner remain unallocated; this line is unrelated to the read-only S1 DAG plugin.
+**internal coordination efficiency**: [ADR-0033](docs/decisions/0033-dual-plane-event-driven-orrery-coordination.md) | [ADR-0034](docs/decisions/0034-explicit-worktree-participation-and-auxiliary-session-lifecycle.md) | [Dual-plane Design](docs/design/dual-plane-event-driven-orrery-coordination.md) | [Participation Design](docs/design/worktree-participation-and-auxiliary-session-lifecycle.md) | [Planning Record](docs/implementation/plans/2026-09-02-internal-coordination-efficiency.md) | [Pending Validation](docs/validation/2026-09-02-internal-coordination-efficiency.md) | [Baseline Snapshot](docs/snapshots/2026-09-02-central-coordination-context-audit.md)。W8.1 is independently validated; W8.2 implementation is preserved but freeze-blocked pending W8.3 participation modeling. This line remains unrelated to the read-only S1 DAG plugin.
 
 ## context-routing research
 

@@ -1,10 +1,10 @@
 # Validation: W8.3 Worktree Participation and Auxiliary Session Lifecycle
 
-Status: Pending formal decision allocation and schema bootstrap
+Status: Pending common baseline and schema bootstrap
 
 Date: 2026-09-02
 
-Decision proposal: [PO-DEC-W8-3](../decisions/proposals/PO-DEC-W8-3-worktree-participation-contract.md)
+Governing ADR: [ADR-0034](../decisions/0034-explicit-worktree-participation-and-auxiliary-session-lifecycle.md)
 
 Design: [Worktree Participation and Auxiliary Session Lifecycle](../design/worktree-participation-and-auxiliary-session-lifecycle.md)
 
@@ -48,4 +48,3 @@ Plan: [Internal Coordination Efficiency](../implementation/plans/2026-09-02-inte
 - W8.2-owned dirty Graph presentation/test paths remain untouched until explicit handoff;
 - one clean Candidate Freeze and independent immutable-SHA validation bind the exact W8.3 result;
 - failure or scope expansion stops without a helper task or unchanged-SHA retry.
-

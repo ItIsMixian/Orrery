@@ -1,10 +1,10 @@
 # Worktree Participation and Auxiliary Session Lifecycle
 
-Status: Proposed pending formal ADR allocation
+Status: Approved
 
 Date: 2026-09-02
 
-Decision proposal: [PO-DEC-W8-3](../decisions/proposals/PO-DEC-W8-3-worktree-participation-contract.md)
+Governing ADR: [ADR-0034](../decisions/0034-explicit-worktree-participation-and-auxiliary-session-lifecycle.md)
 
 ## 1. Separate identities
 
@@ -92,4 +92,3 @@ maintainer may declare the clean Product/Decision and Execution Coordination wor
 consumed W8.2-INT worktree auxiliary/released/retired. W8.2 then refreshes rather than waiving the old Unknowns.
 
 No bulk inference or automatic migration is permitted.
-

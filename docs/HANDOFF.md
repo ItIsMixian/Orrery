@@ -12,6 +12,9 @@ Updated: 2026-09-02
   snapshot 并渐进展开证据。产品实现 task identity/repository owner 尚未分配；operational cutover 已从
   exact `7e1be0a...` 创建两个隔离 role sessions，两者已确认职责并保持 idle。老中央按 `dc21ef7...`
   改名为可恢复、未归档历史；没有复制 transcript。
+- ADR-0034 已由唯一整合者从 `PO-DEC-W8-3` 分配：W8.1 `5dc7e54...` 已独立验证；W8.2 四文件实现与 30/30
+  development evidence 原地保留，但 Freeze 被三个已识别 operational/retired worktree Unknown 阻塞。不得
+  waive Unknown 或再建 helper；下一步是 clean common baseline + one-file schema bootstrap 后分发单一 W8.3。
 - W7.4 corrected preview 已接受并冻结为 clean exact
   `fe75fc238ebf876d8565cabda0c8e0f8cfb4cfdd`：strict history 为 6 closed／31 retired，11 条 recovered
   archived lineage，full 25 nodes／18 routes／0 overlaps，compact 15／8／0 overlaps。它诚实保持
@@ -159,11 +162,10 @@ Updated: 2026-09-02
 - **S1 Orrery Conductor（长期暂停）：** Phase A `4e44d27...` 与 right-panel `3ac32ec...` 均 clean 保留；inline
   MCP UI 和 Browser Panel 先后因不够原生被维护者拒绝。等待未来受支持的 Codex native sidebar/toolbar 扩展点
   与新的任务说明版本；当前不得继续 client、live binding、测试、安装变更或发布，preview listener 应关闭。
-- **Internal Coordination Efficiency：** ADR-0033/Approved Design/planning/Pending Validation 已建立；两个
-  operational role tasks 和各自独立 worktree 已就位，但它们不构成产品 Workstream。schema、runtime、Adapter、
-  自动 binding、事件 inbox 与 context evaluation 仍无 task code/repository owner；后续须由维护者明确分配后再以
-  exact scope 分发。两个同路径 Codex 项目继续分别承载 1M Product/Decision 与 implementation/Worker，属于
-  Local-only host routing；只读 S1 DAG plugin 不是前置条件、owner 或实现载体。
+- **Internal Coordination Efficiency：** ADR-0033/0034 与两个 Approved Design 已建立。W8.1 binding validated，
+  W8.2 Graph 实现待 participation gate，W8.3 explicit worktree role/auxiliary lifecycle 是当前下一任务；W8.4
+  Execution-first event/focus-safe lifecycle、control snapshot、progressive inspection 和 context evaluation 仍须
+  后续完成。两个 Codex 项目属于 Local-only host routing；S1 不是前置条件、owner 或实现载体。
 - **Brownfield Adoption：** 目前只有保守迁移契约，区分 `scaffold installed`、`authority migration pending` 与 `authority integrated`。尚无研究结论或 Implementation Plan；不得批量覆盖作者文档或补造历史理由。
 - **R4/R5：** alias contract 与 optional default transition 未启动；`orrery` PyPI 名称存在第三方冲突，不能擅自创建同名 distribution/import。
 

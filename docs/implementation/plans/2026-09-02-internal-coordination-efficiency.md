@@ -677,8 +677,8 @@ findings. W8.2 remains paused with its four dirty Graph files and 30/30 developm
 The bounded W8.3 audit found that neither Git-worktree `is_primary` nor W8.1 binding `is_primary` can represent
 operational participation, auxiliary parentage, claim release or Graph collapse. Because this changes a cross-module
 conflict-safety boundary, proposed decision
-[PO-DEC-W8-3](../../decisions/proposals/PO-DEC-W8-3-worktree-participation-contract.md), its Design and Pending
-Validation must first be integrated and assigned a formal ADR number by the unique integration worktree.
+[ADR-0034](../../decisions/0034-explicit-worktree-participation-and-auxiliary-session-lifecycle.md), its Approved
+Design and Pending Validation are now allocated by the unique integration worktree.
 
 ### Common baseline and schema bootstrap
 
@@ -719,8 +719,8 @@ cache-manifest inclusion and final presentation regression after W8.3 handoff.
 
 ### Dispatch and lifecycle gate
 
-W8.3 is not dispatched from this proposal commit. Formal ADR allocation, Approved Design status, exact common-baseline
-SHA, exact schema-bootstrap SHA and a fresh no-L3 scope result are required first. Its eventual task uses one primary
+W8.3 is not dispatched from the ADR-allocation commit. An exact common-baseline SHA, exact schema-bootstrap SHA and a
+fresh no-L3 scope result are required first. Its eventual task uses one primary
 conversation only, GPT-5.6 Sol/medium standard configuration, a complete implementation→freeze→immutable-SHA
 validation→integration-request playbook, and Execution Coordination as the only return route. No INT/G/helper or
 separate validator task is permitted.

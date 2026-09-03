@@ -24,18 +24,18 @@ closure 与 worktree cleanup 保持独立。W7.4 已以 exact `fe75fc2...` 完�
  Pending。W3.1 已登记；首轮 L3 schema gate 由唯一整合者以 exact `c142f32...` 的严格两-schema bootstrap 解除，
  现可在原任务继续自动化实现。
 
-维护者已接受 ADR-0033 的双平面协调方向：项目级 1M Codex 项目保留 Product/Decision 讨论，实施项目承载
-Execution Coordination 与 Worker。operational cutover 已从 exact `7e1be0a...` 创建两个隔离 role tasks，分别
-确认职责后保持 idle；老中央按 `dc21ef7...` 保留为未归档历史。provider-neutral task binding、focus-safe event
-inbox、control snapshot 和 role-aware context evaluation 仍只有 authority/planning/Pending Validation；产品实现
-Workstream 的 task code 与 repository owner 尚未分配，与只读 S1 DAG plugin 无关。
+维护者已接受 ADR-0033 双平面与 ADR-0034 worktree participation：W8.1 exact `5dc7e54...` 已 candidate-frozen
+并取得独立 10/10 validation PASS；W8.2 已完成四文件 Graph 实现和 30/30 development checks，但 Freeze 被两个
+operational role worktree 与一个 retired auxiliary worktree 的 Unknown 阻塞，dirty 实现原地保留。W8.3 将先实现
+显式 operational/primary/auxiliary participation，再恢复 W8.2；W8.4 event inbox/focus-safe lifecycle 与后续
+control snapshot/context routing 仍未启动。该线路与只读 S1 DAG plugin 无关。
 
 | 线路 | 当前状态 | 下一安全动作 |
 |---|---|---|
 | Release／工具链 | v0.3.1 Latest Release 已验证并发布；Windows launcher 闪窗与健康 runtime 复用缺陷关闭，v0.3.0 历史资产未替换 | 仅完成本次 docs closeout；后续通用 release 简化必须另立 Plan |
 | Authority Meta Model | 模型 1、Core evaluator、内部 CLI claims、root-only opt-in projection 与本地 release-candidate gate 已进入 Canonical source；默认 production consumer、稳定公共 API 与公开模型 1 release 尚未发生 | 单独审阅 managed consumer switch／rollback，再由维护者选择真实 SemVer 与 candidate manifest |
 | 多 Workstream 协作 | W1–W7 Canonical 基线与 ADR-0017 不变；W7.3 relation capture、program/phase/series projection、pinned ELK 与显式 legacy 后手已进入本地中央 Candidate，Phase 0 exact page 已接受 | Final RC 只消费当前 child receipts；不手工重跑 feature suites |
-| 内部协调效率 | Product/Decision 与 Execution Coordination 两个 Local-only 隔离会话已从 exact `7e1be0a...` 创建并确认边界；老中央已保留为历史，ADR-0033 产品实现仍无 task code/owner | 使用新角色入口；只有维护者另行分配后才启动 binding/event/snapshot/context 产品 Workstream |
+| 内部协调效率 | W8.1 independently validated；W8.2 implementation preserved/freeze-blocked；ADR-0034/W8.3 participation 是下一前置，W8.4 与 snapshot/context 仍 Pending | 建立 W8.1+G2 clean common baseline 和 one-file schema bootstrap，再分发单一 W8.3；不恢复 W8.2 Freeze 或新建 helper |
 | Unified Observatory | U2.5 Phase A clean `6596a9f...` 已完成 Shell/cache 基础设施；W7.4 accepted frozen `fe75fc2...` 可作为 Phase B 精确依赖 | 在原 U2.5 任务导入依赖并生成异步 Graph hydration self-host preview；接受前不跑自动测试 |
 | Context routing 研究 | C1 Oracle v0.2 静态 controls 已通过；H1／H2／B／S 均未采纳 | 由维护者决定是否注册 C2 设计；不得自动创建或运行 Pilot 010 |
 | 平台与 Adapter | Codex 精确范围和 DeepSeek rc.8 精确范围已有 runtime evidence；Claude 仍在认证前失败关闭；全部 Adapter 均未独立发布 | Claude 只在认证可用且另行授权时继续；其余工作转向发行设计或新的精确 runtime matrix |
@@ -81,8 +81,8 @@ Workstream 的 task code 与 repository owner 尚未分配，与只读 S1 DAG pl
 
 - [x] [U2.5 + W3.1 Central Integration and Main Push](implementation/plans/2026-09-02-u2-5-w3-1-integration-and-main.md)：exact `dc21ef7...` 的 Promotion `33679714896` 与 required Windows/Ubuntu checks 全绿，同 SHA 已进入 protected `main`；无 tag/Release/assets 变化。
 - [ ] [Internal Coordination Efficiency](implementation/plans/2026-09-02-internal-coordination-efficiency.md)：
-  operational cutover 已完成，两个隔离角色会话已确认边界，旧中央保留为历史；双平面产品能力的 task
-  code/repository owner 仍未分配，本次没有创建实现 Workstream 或复制旧 transcript。
+  operational cutover 与 W8.1 validation 已完成；W8.2 dirty implementation 保留，等待 ADR-0034/W8.3 显式
+  participation 后 Freeze。W8.4 event/lifecycle、control snapshot 和 role-aware context 仍是后续必做主线。
 - [ ] [S1 Orrery Conductor Codex Plugin Surface](implementation/plans/2026-09-02-s1-orrery-conductor-codex-plugin-surface.md)：长期暂停；clean `4e44d27...`/`3ac32ec...` 保留，等待未来官方 native sidebar/toolbar 扩展点和新的维护者授权，不继续 client/live binding/测试或发布。
 - [x] [W3.1 Fast Candidate Freeze and Asynchronous Validation](implementation/plans/2026-09-01-w3-1-fast-candidate-freeze-and-asynchronous-validation.md)：clean child `2296853...` 已完成并随 central exact `dc21ef7...` 通过 Promotion、进入 protected `main`。
 - [ ] [W7.5 Workstream Classification Calibration](implementation/plans/2026-09-01-w7-5-workstream-classification-calibration.md)：已批准，等待 accepted clean W7.4 exact Candidate 后分发；先做只读分类审计和人类可理解预览，确认前不写分类事件或运行自动测试。

@@ -5,7 +5,7 @@
 - [W8.2 Graph Currentness and Primary Visibility](2026-09-02-w8-2-graph-currentness-primary-visibility.md) — Pending; requires bounded source-drift reconciliation, honest cache health and visibility of current attention Workstreams without fabricated relations or active-tip status.
 - [W8.2 Active-ownership Guard](2026-09-02-w8-2-active-ownership-guard.md) — Pending integrator bootstrap; committed-only frozen/integrated provenance must remain auditable without impersonating active write ownership or weakening real L3/Unknown gates.
 - [W8.2 Scope-confirmation CAS](2026-09-02-w8-2-scope-confirmation-cas.md) — Pending unique-integrator bootstrap; L2 acknowledgement must bind the current Workstream's exact revision while preserving atomic failure and incomplete-Unknown review blocking.
-- [W8.3 Worktree Participation and Auxiliary Session Lifecycle](2026-09-02-w8-3-worktree-participation.md) — Pending formal ADR allocation, common baseline and one-file schema bootstrap; explicitly separates operational/primary/auxiliary worktrees without title inference, unsafe Unknown suppression or top-level DAG proliferation.
+- [W8.3 Worktree Participation and Auxiliary Session Lifecycle](2026-09-02-w8-3-worktree-participation.md) — ADR-0034 accepted; pending common baseline and one-file schema bootstrap before implementation of explicit operational/primary/auxiliary worktree participation.
 - [S1 Orrery Conductor Codex Plugin Surface](2026-09-02-s1-orrery-conductor-codex-plugin-surface.md) — Pending; inline Phase A was rejected, and the next fixture-backed preview must use Codex's existing right Browser Panel before live U2.5 binding or publication.
 
 Validation records reproducible evidence for implementation and documentation claims.

@@ -1,13 +1,15 @@
-# PO-DEC-W8-3: Explicit Worktree Participation and Auxiliary Session Lifecycle
+# ADR-0034: Explicit Worktree Participation and Auxiliary Session Lifecycle
 
-Status: Proposed for unique-integrator allocation
+Status: Accepted
 
 Date: 2026-09-02
 
-Related: [ADR-0007](../0007-multi-worktree-collaboration-and-branch-fact-scopes.md),
-[ADR-0033](../0033-dual-plane-event-driven-orrery-coordination.md)
+Origin: integrated from provisional decision `PO-DEC-W8-3-worktree-participation-contract`
 
-Design: [Worktree Participation and Auxiliary Session Lifecycle](../../design/worktree-participation-and-auxiliary-session-lifecycle.md)
+Amends: [ADR-0007](0007-multi-worktree-collaboration-and-branch-fact-scopes.md),
+[ADR-0033](0033-dual-plane-event-driven-orrery-coordination.md)
+
+Design: [Worktree Participation and Auxiliary Session Lifecycle](../design/worktree-participation-and-auxiliary-session-lifecycle.md)
 
 ## Context
 
@@ -23,7 +25,7 @@ The missing distinction caused operational/retired worktrees to block W8.2 Candi
 peers. Earlier attempts also registered one-file helpers as peer Workstreams, producing sidebar and DAG proliferation.
 Names, branch suffixes and inferred Git lineage cannot safely repair this ambiguity.
 
-## Proposed decision
+## Decision
 
 1. Add a strict, append-only, Git-private `worktree-participation-event-v1` contract. It is separate from the existing
    Workstream session and W8.1 platform-session binding contracts.

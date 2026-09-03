@@ -1403,6 +1403,22 @@
 - Platform task IDs and worktree paths remain Local-only operational state and are intentionally absent from author
   documents. The read-only S1 DAG plugin remains unrelated.
 
+## 2026-09-02 — W8 coordination bootstrap and explicit worktree participation decision
+
+- W8.1 produced exact binding Candidate `5dc7e54...`, a schema-valid Candidate Freeze receipt and independent exact-SHA
+  validation: 10/10 focused methods and `git diff --check` passed once; lifecycle is review-ready/paused/evidence-
+  current without integration, closure or cleanup.
+- W8.2 guard recovery converged without a new successor: W8.2-G1 `6159b06...` and W8.2-G2 `8cce2e2...` were consumed
+  into the existing primary branch; INT/G1/G2 conversations were reversibly archived while branches/worktrees/history
+  remained. Four Graph files now have 30/30 development evidence but remain uncommitted and Freeze-blocked.
+- The three remaining Unknowns were mapped to two operational role worktrees and one retired auxiliary worktree. The
+  maintainer rejected waiving them and required the complete workflow, not a Graph-only fix.
+- Provisional `PO-DEC-W8-3` was allocated by the unique integration worktree as ADR-0034. The accepted model adds an
+  explicit Local-only participation event for operational/primary/auxiliary worktrees, preserves dirty/stale Unknown
+  safety, folds auxiliaries under one parent and never infers role from titles, branches or sidebar placement.
+- W8.2 remains paused. W8.3 requires a clean W8.1+G2 common baseline and one-file integrator schema bootstrap before a
+  single primary implementation task; W8.4 event/lifecycle automation and later snapshot/context work remain required.
+
 ## 2026-09-01 — W7.4 durable history and relation-decision preview
 
 - 从 U2.4 exact Candidate `00b2eb4...` 建立独立 W7.4 分支，并在首次产品写入前读取 task-description
