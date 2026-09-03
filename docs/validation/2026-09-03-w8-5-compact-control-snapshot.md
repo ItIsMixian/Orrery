@@ -32,3 +32,11 @@ Implementation Plan: [Internal Coordination Efficiency](../implementation/plans/
 - existing owner IDs, compile, size/privacy fixtures and `git diff --check` pass on one clean Candidate;
 - no new test ID/registry entry, host adapter, event-routing change, UI, live task action, public/default switch, push,
   main, Promotion, release, cleanup or worktree removal occurs.
+
+## Pre-write scope correction
+
+The first W8.5 refresh produced exactly four W8.1 Authority L2 records and one W8.4 semantic owner-surface L2, with
+both peers current/paused/zero-write and no Direct/L3/Unknown. The Worker confirmed before committed authorization and
+created two uncommitted product files; it then stopped before tests or commit. Plan revision 43 preserves those exact
+bytes, treats the premature acknowledgement as non-authoritative provenance, and permits one fresh exact-set
+confirmation after authority import. Status remains Pending.

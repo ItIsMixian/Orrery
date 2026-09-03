@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1-W8.4 locally validated and integrated; W8.5 compact control snapshot authorized
+Status: W8.1-W8.4 locally validated and integrated; W8.5 exact L2 scope correction pending
 
 Date: 2026-09-02
 
@@ -1377,6 +1377,41 @@ in the same task. Every event returns first to Execution Coordination.
 No helper/INT/validator task, W8.4 change, host adapter/UI/live task operation, reference-only dispatch/progressive
 inspection implementation, AGENTS/template change, later finisher, push, main, Promotion, release, cleanup, stash
 deletion or worktree removal is authorized.
+
+## 2026-09-03 scope revision 43 — authorize only the exact W8.5 inherited L2 set
+
+The sole W8.5 task registered revision-42 scope and found five L2 records with no Direct/L3/Unknown, unavailable peer
+or exclusive resource. Before committed confirmation authority existed, the Worker incorrectly ran `--confirm-l2`
+and began two product paths. The later stop preserved that fact: the acknowledgement is transport/provenance only and
+does not retroactively grant product-write authority. No test or commit occurred.
+
+The current dirty set is exactly:
+
+- `packages/project-orrery-core/src/project_orrery_core/control_snapshot.py`, SHA-256
+  `c06da82355f595947f20243c6c2415274b1044477423b2791deb677e62588f75`;
+- `packages/project-orrery-cli/src/project_orrery_cli/coordination.py`, SHA-256
+  `1568008e4bb23ab46675eb9d5c51a489b1ad0a2d59500ed9544af035c577a078`.
+
+Dirty fingerprint is `232dd55566f63d65ca14d8b09e12de3615eee67b1c50608e0d41e1646734419b`. Preserve these exact
+bytes in a two-path stash before importing this task-description revision; apply, never pop/drop, and verify both
+hashes after restore.
+
+Reuse the same W8.5 task. One member-local confirmation is authorized only for exactly these findings:
+
+- `finding-05bb45bfd9707e15ebe6` — W8.1/W8.5 Authority L2 on `docs/DEVLOG.md`;
+- `finding-5c369760a5c4cc333f54` — W8.1/W8.5 Authority L2 on `docs/state/project-structure.md`;
+- `finding-78e1d671c84df664428a` — W8.1/W8.5 Authority L2 on this Plan;
+- `finding-e02f6ac9fa80327fd245` — W8.1/W8.5 Authority L2 on `docs/state/documentation-system.md`;
+- `finding-88e9efb4c3b140c83e3e` — W8.4/W8.5 Semantic L2 on the unchanged ten
+  `PlatformSessionBindingTests` validation surfaces.
+
+All IDs, paths, kind/severity, Workstream pairs and empty non-listed surfaces must match after authority import;
+W8.1/W8.4 must remain current, paused and have empty active expected writes. The fresh confirmation must explicitly
+supersede the premature acknowledgement without erasing history or transferring claims. Any set drift stops.
+
+Only after the new current session returns `local_work_allowed=true` may the two preserved files be treated as
+authorized development and revision 42 continue. No new task, additional path, broader confirmation, test-ID/registry
+change, later finisher, push, main, Promotion, release, cleanup, stash deletion or worktree removal is authorized.
 
 ## 2026-09-03 scope revision 35 — dispatch one W8.4 event-driven coordination task
 
