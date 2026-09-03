@@ -26,6 +26,8 @@ Implementation Plan: [Managed Local Coordination Runtime](../implementation/plan
 - after W8.3/W8.1-INT claim release and the parent correction, the only active findings were three named W8.1
   Authority L2 records; no Direct/L3/Unknown remained. The transient L3 decision was a stale W8.8 stored-observation
   artifact and is corrected only through the committed scope amendment, not a finding waiver;
+- the remaining L3 expansion reason was the unnecessarily broad `skills/project-orrery/**` exclusive declaration;
+  amendment 4 narrows it to two exact template runtime files before any Skill write;
 - the current Codex runtime only replays bounded fixtures and does not connect to App Server.
 
 ## Required automated evidence

@@ -40,7 +40,10 @@ Use one primary branch/worktree and no INT/helper/validator task. Implement the 
   participation inspection;
 - `packages/project-orrery-core/src/project_orrery_core/worktree_participation.py` for the exact retired/released
   auxiliary currentness rule;
-- managed project-template/runtime assets and packaging allowlists needed for parity;
+- exact managed template runtime files
+  `skills/project-orrery/assets/project-template/scripts/docsite/serve_orrery.py` and
+  `skills/project-orrery/assets/project-template/scripts/docsite/codex_coordination_bridge.py`, plus packaging
+  allowlists only if a focused package test proves they are required;
 - existing focused tests in `tests/test_unified_observatory.py`, `tests/test_platform_session_binding.py`,
   `tests/test_workstream_relation_graph_observatory.py`, `tests/test_worktree_participation.py` and bounded new fixtures
   without adding a new test module;
@@ -107,3 +110,15 @@ newly authorized implementation paths. W8.8 may import this revision, rebind its
 complete declared revision-3 path set without erasing finding history, refresh once and confirm only the three logical
 IDs above if their paths/pair remain exact and no Direct/L3/Unknown/resource finding exists. The confirmation transfers
 no claim and grants no additional path.
+
+## 2026-09-03 scope amendment 4 — remove the broad Skill exclusive glob
+
+The corrected refresh contains only the three recorded Authority L2 findings, but expansion remains L3 because the
+W8.8 declaration used `skills/project-orrery/**`. That glob acquires the release-packaging exclusive resource and is
+broader than the implementation requires. No Skill file has been modified.
+
+Replace that expected-write glob with the exact template `serve_orrery.py` and new
+`codex_coordination_bridge.py` paths listed above. Keep `scripts/package_release.py` and
+`scripts/package_codex_adapter.py` declared but unchanged unless a focused parity test proves an allowlist change is
+necessary. Rebind the narrowed scope observation, refresh once and confirm only the three amendment-3 Authority IDs
+when no exclusive/Direct/L3/Unknown finding remains.

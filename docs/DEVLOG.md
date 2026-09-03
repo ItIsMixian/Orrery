@@ -10,6 +10,8 @@
   Unknown。W8.3 的两条 Direct/L3 不绕过，先释放其已集成旧 claim。
 - W8.3 四条与 W8.1-INT 一条 stale active expected writes 已机械释放并保留历史；corrected refresh 只剩三条
   W8.1 Authority L2。amendment 3 绑定这三个 logical IDs，并修正 W8.8 自己漏登记新路径的 stale observation。
+- 三条 finding 外仍显示 L3 的原因是 W8.8 过宽的 `skills/project-orrery/**` 独占声明；amendment 4 在任何
+  Skill 写入前将其缩为两个 exact template runtime 文件。
 
 ## 2026-09-03 — W8.6 Reference Transport and Progressive Inspection Development
 
