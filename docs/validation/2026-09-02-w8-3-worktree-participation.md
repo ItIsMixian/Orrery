@@ -1,6 +1,6 @@
 # Validation: W8.3 Worktree Participation and Auxiliary Session Lifecycle
 
-Status: Ready for one primary W8.3 task; package-inventory integration blocker preserved
+Status: Pre-freeze Candidate complete; legacy self-host session-currentness repair authorized
 
 Date: 2026-09-02
 
@@ -71,3 +71,22 @@ blocker, not counted in W8.3 focused evidence, and grants no release-manifest or
 - the three known no-session Unknown findings disappear after W8.3 refresh, while unrelated Unknown findings remain;
 - the same W8.3 task freezes and validates; no bootstrap, validator, G/INT or replacement conversation is created;
 - operational/auxiliary events return to Execution Coordination only and do not wake Product/Decision.
+
+## Pre-freeze Candidate and self-host refusal evidence
+
+- exact clean Candidate: `3c8396f26c0ba79a9f2cb89357e1076e1864622c`;
+- final bounded development run: 13/13 PASS in 405.447 seconds;
+- Python compile, `git diff --check`, strict integrator-schema byte parity and forbidden-path inspection: PASS;
+- W8.2's four dirty Graph paths and all package/release/W8.4 paths remained untouched;
+- no participation event, Freeze, immutable-SHA Validation, integration, push, release, cleanup or helper occurred.
+
+The gate refused before writes because W8.2 primary's preserved session was stale for integration OID and dirty
+fingerprint, while clean detached W8.2-INT exact `5b40b73285d23ba0b6bdd5879ee18ac9e9bf0f93` had no current
+Workstream session. Scope revision 17 authorizes Execution Coordination to repair only those two Git-private
+currentness inputs using the exact Candidate tooling, then append the three already specified participation events.
+
+Acceptance requires exact before/after identity receipts, a current W8.2 parent session that preserves its expected
+writes/findings and dirty bytes, a current paused W8.2-INT session with no expected writes, and exactly three valid
+revision-1 participation chains. No Codex task may be created, unarchived or run for this repair. The same W8.3 task
+must subsequently merge the committed repair authority, refresh, prove only the three intended Unknowns disappear,
+Freeze and perform one immutable-SHA focused validation.

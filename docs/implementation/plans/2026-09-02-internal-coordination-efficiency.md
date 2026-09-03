@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1 independently validated; W8.2 implementation preserved/freeze blocked; W8.3 ready; W8.4 queued
+Status: W8.1 independently validated; W8.2 implementation preserved/freeze blocked; W8.3 pre-freeze Candidate blocked on legacy session currentness; W8.4 queued
 
 Date: 2026-09-02
 
@@ -789,3 +789,46 @@ inventory without rewriting historical assets.
 
 W8.3 dispatch, paths, lifecycle and no-helper ceiling remain exactly revision 15. The task must not run or claim the
 failing package methods as W8.3 evidence.
+
+## 2026-09-02 scope revision 17 — repair legacy self-host session currentness without a new task
+
+The sole W8.3 task completed its authorized implementation and produced clean pre-freeze Candidate
+`3c8396f26c0ba79a9f2cb89357e1076e1864622c`. Its final bounded development run passed 13/13 methods in 405.447
+seconds; Python compile, `git diff --check`, strict schema byte parity and the no-W8.2-dirty-path boundary passed.
+The self-host gate then stopped before any participation event write because the preserved W8.2 primary session was
+stale for integration OID and dirty fingerprint, while the clean retired W8.2-INT worktree had no Workstream session.
+This is a legacy Git-private currentness migration, not a W8.3 product/schema change.
+
+Execution Coordination is the only repair owner. It may use the exact W8.3 Candidate's bounded Core/CLI against the
+existing worktrees, but it must not create, unarchive, message or run another Codex task. It may perform only this
+ordered Git-private sequence:
+
+1. Reinspect all targets immediately before writing. W8.2 primary must still be exact
+   `8cce2e2723d44aef2cc21c62d7297e4c7f39c92b` with exactly its four preserved dirty Graph paths. W8.2-INT must still
+   be clean detached exact `5b40b73285d23ba0b6bdd5879ee18ac9e9bf0f93`. Product/Decision and Execution
+   Coordination must each remain clean at their inspected exact HEAD. Any identity or content drift stops the
+   sequence.
+2. Refresh the existing W8.2 primary Workstream session once using the candidate-owned scope operation, without L2
+   confirmation or product/author-document writes. Preserve its exact Workstream ID, expected-write set, finding
+   history and dirty bytes. The operation may leave the runtime blocked, but the resulting session must be current
+   for exact HEAD, branch, integration OID and dirty fingerprint.
+3. In the existing W8.2-INT worktree, write one reconstructable session for Workstream `W8.2-INT`, primary subsystem
+   `multi-worktree-collaboration`, scope revision 1, no expected writes, no series/lineage/platform inference, and
+   only this Plan plus the existing W8.2 scope-confirmation and W8.3 Pending Validation as governing evidence. Then
+   transition only its runtime to `paused` and evidence freshness to `current`; do not claim validation,
+   integration, closure or cleanup eligibility.
+4. Dry-run and then append exactly three revision-1 participation events: Product/Decision as
+   `operational/product-decision/active/released`; Execution Coordination as
+   `operational/execution-coordination/active/released`; and W8.2-INT as
+   `workstream/auxiliary`, parent `W8.2-graph-currentness-primary-visibility`, `retired/released`. Each event must bind
+   the freshly inspected worktree ID, HEAD, nullable branch and dirty fingerprint. No other chain may be written.
+5. Inspect the three stored events and both repaired sessions. Return only hashes, revisions, exact identities and
+   any refusal reason to the existing W8.3 task through Execution Coordination.
+
+After those receipts pass, the same W8.3 task may merge this exact committed task-description revision into its
+existing branch so the revision is an ancestor of the final Candidate. It must preserve both the revision-16 package
+refusal and its existing Candidate evidence, refresh its own Git-private scope/session, and verify that only the three
+known role/auxiliary Unknowns disappear. It may then perform the already authorized Freeze and one immutable-SHA
+focused validation. A repair refusal, an unrelated disappearing Unknown, an extra changed path or a test failure
+returns to Execution Coordination and stops. No W8.2 product resume, W8.4, helper, new task, integration, push,
+release, cleanup or worktree removal is authorized by this revision.
