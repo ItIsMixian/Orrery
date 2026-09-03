@@ -77,3 +77,7 @@ by the validator and frozen again into each future external R0 root.
 Static readiness is complete. Paired-run and adoption sections remain Pending. No thread/turn was started, no model
 sample or quota was consumed by this preflight, no `pilot-010-role-aware-*` raw root was created, and the three
 conditional AGENTS/template surfaces remain unchanged. Return to Execution Coordination before any model pair.
+
+The unique integration branch replayed the static checkpoint with the same PASS results: validator, Oracle 2/2,
+compile, supported 495-ID inventory, diff and clean-tree. Plan revision 50 fixes one exact external root and permits
+only the cold-start pair after an explicit successful quota reading above 15%; unavailable usage is a hard no-start.

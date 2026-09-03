@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1-W8.6 locally validated and integrated; W8.7 static-ready and stopped for quota gate
+Status: W8.1-W8.6 locally validated and integrated; W8.7 static-ready at pair-1 quota gate
 
 Date: 2026-09-02
 
@@ -1346,6 +1346,30 @@ diff and receipt hashes. The same two owner modules passed 30/30 in 50.473 secon
 integrated. This does not claim protected main, Promotion, release, closure or cleanup; both W8.2 preservation stashes
 remain retained. W8.4 is now the next unallocated implementation slice and receives no product-write authority from
 this closeout alone.
+
+## 2026-09-03 scope revision 50 — accept static checkpoint and gate cold-start pair
+
+W8.7 static checkpoint `7cdc01d6a5afd9187964d2579096490909dffc53` changes exactly 18 unconditional revision-48
+repository paths; all three conditional AGENTS/template paths remain byte-identical. Independent integration replay
+passed `validate_pilot.py`, existing Oracle owner 2/2 in 40.785 seconds, affected compile, supported
+`python scripts/ci/test_inventory.py` at 495 IDs/27 shards/10 lanes, `git diff --check` and clean-tree. Runtime handshake
+is `codex-cli 0.153.0-alpha.5`; model calls and matching external raw roots remain zero.
+
+The registered `python scripts/ci/test_inventory.py --json` surface is historically unavailable because the exact
+script has no `--json` option; the static record preserves exit 2 and uses its supported no-flag form for the same
+inventory fact. Do not mutate CI or reinterpret the failed command as PASS. A later final scope refresh may replace
+the registered surface under committed authority before Candidate Freeze.
+
+The exact external root for Pilot 010 is
+`D:\coding warehouse\project-orrery-benchmark\pilot-010-role-aware-20260903`. It must not exist before pair 1.
+Execution Coordination may resume the same W8.7 task for only the cold-start P/R pair after the account usage tool
+successfully reports weekly remaining quota greater than 15%. One runner invocation creates the root and exactly that
+pair; P/R use identical task Prompt, exact frozen controls and GPT-5.6 Sol/medium/standard. The task then stops and
+returns pair receipt/manifest/quality/scope/cost evidence before resume or Integrator begins.
+
+No resume is authorized while usage is unavailable or at/below 15%. No pair retry, second pair, repository/AGENTS
+write, previous Pilot mutation, push, main, Promotion, release, cleanup, stash deletion or worktree removal is
+authorized by this revision.
 
 ## 2026-09-03 scope revision 47 — accept W8.6 local integration
 
