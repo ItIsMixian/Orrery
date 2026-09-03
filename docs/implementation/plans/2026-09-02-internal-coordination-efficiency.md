@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1 complete; W8.3 single-pass correction integrated; W8.2 deterministic drift refresh correction pending; W8.4 queued
+Status: W8.1 complete; W8.3 single-pass correction integrated; W8.2 manifest-scan serialization correction pending; W8.4 queued
 
 Date: 2026-09-02
 
@@ -1261,6 +1261,37 @@ descendant Candidate, run the exact two owner modules once for exact 30/30, emit
 `orrery-test-shard-result-v2`, and record one Candidate Validation receipt. No new task, repeat of any failed SHA,
 formal-tier substitution, product/test/registry edit, W8.4, push, main, release, cleanup, stash deletion or worktree
 removal is authorized.
+
+## 2026-09-03 scope revision 33 — serialize watcher and refresh manifest scans
+
+Revision 32 development evidence passed the deterministic lifecycle-class + drift selection 8/8 and the original
+owner surface 30/30, but its new immutable Candidate `20460466c45bb66f0c950e72dcaf1c54b7f051c8` failed the same drift
+ID at 29/30. Freeze receipt SHA-256 is
+`252e4345c88cbfd909ec9091125c077c6ef7933b7a831a4b1e43986d37d5eb84`; failed result SHA-256 is
+`e830f105ed0618f9e3fbdfe34e847b137a92172355b6be53803e07fa334df79f`; failed Candidate Validation receipt
+SHA-256 is `e602c91506a9cf0d21b5c2f845e100ac6e0e40bfe4ccac0d0e3c31eb6dc745d9`. Candidate and receipts remain
+unchanged and are never retried.
+
+The post-debounce local-generation fast path removed one redundant debounce cycle, but the watcher still calls
+`build_input_manifest()` before it checks `worker_active`. Once refresh starts, watcher and refresh therefore run
+bounded Git/file manifest scans concurrently inside the same delivery, delaying the refresh worker's pre-publication
+and post-publication currentness checks. A prior watcher-skip-only hypothesis could not remove the redundant second
+debounce; revision 32 could not remove this scan contention. The required correction combines both without changing
+the readiness deadline.
+
+Reuse the same W8.2 task. Preserve the accepted revision-32 cache/close/test behavior. In
+`WorkstreamGraphDelivery._watch_invalidations`, check cancellation and the current refresh worker under the delivery
+lock before starting a new manifest scan; while that owned worker is alive, skip only that watcher cycle. Keep the
+revision-32 immediate post-generation manifest and every existing external-debounce, input-change, Unknown,
+generation, provider-run and post-publication parity rule. Do not introduce a global lock, sleep, timeout increase or
+cross-delivery suppression.
+
+Fold a deterministic no-concurrent-manifest assertion into the existing drift test method, with no new unittest ID;
+it must distinguish watcher/refresh calls for the same delivery and retain all existing 8-second readiness and exact
+provider-run assertions. Run that exact ID once, the lifecycle-class + drift selection once, and the original exact
+30-owner surface once. Only PASS may update W8.2 Validation and create a clean descendant commit/Candidate, followed
+by the revision-30 single immutable exact-owner validation. No new task, failed-SHA retry, path/registry/acceptance
+expansion, W8.4, push, main, release, cleanup, stash deletion or worktree removal is authorized.
 
 ## 2026-09-03 scope revision 32 — avoid re-debouncing Orrery's own generation advance
 

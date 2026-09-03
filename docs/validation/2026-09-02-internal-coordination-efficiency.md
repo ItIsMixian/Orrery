@@ -358,3 +358,15 @@ Plan revision 32 preserves the two current dirty files by exact hash and authori
 external drift remains debounced; the successful local generation write immediately supplies one rebuilt manifest to
 the same refresh; post-provider/publication currentness checks remain mandatory. Evidence is the unchanged eight-
 second/readiness/provider-run assertions, then the original exact 30-owner surface. Status remains Pending.
+
+### W8.2 serialized manifest-scan correction — Pending
+
+Revision 32 passed both development selections but immutable Candidate `20460466c45bb66f0c950e72dcaf1c54b7f051c8`
+failed the same drift method 29/30 with the refresh worker already at provider run 2. The failed SHA/result/receipt are
+preserved and not retried. Code inspection shows the watcher still builds a full manifest before checking whether the
+same delivery's refresh worker is active, so the revision-32 fast path remains subject to concurrent watcher/refresh
+Git and file scans.
+
+Plan revision 33 combines the accepted post-generation fast path with a pre-scan same-delivery worker guard and adds
+the concurrency assertion to the existing test method. It retains the original readiness deadline and all currentness,
+Unknown, provider-run and publication checks. Status remains Pending until a new exact Candidate passes 30/30 once.
