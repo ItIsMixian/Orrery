@@ -665,3 +665,64 @@ Product/Decision remains paused.
 This revision does not yet authorize W8.3 product writes, a common-baseline merge, W8.2 commit/freeze, W8.4, Graph
 expansion, integration, push, release, cleanup or a new task. Those actions require their exact subsequent authority
 after the W8.1 validation receipt is inspected.
+
+## 2026-09-02 scope revision 14 — W8.3 decision and implementation preparation
+
+W8.1 independent exact-SHA validation passed for Candidate `5dc7e54b0a97810611904954b8f129f871cabedb`: validation
+receipt `candidate-validation-receipt-2520d5c772f7ef7549a04c16` has SHA-256
+`33b12dd50bd39c9281431b3447a18c63e7fab287f6cc5e2078f01813b892365d`, 10/10 focused methods and
+`git diff --check` passed once, and the Git-private lifecycle is review-ready/paused/evidence-current with zero
+findings. W8.2 remains paused with its four dirty Graph files and 30/30 development evidence preserved.
+
+The bounded W8.3 audit found that neither Git-worktree `is_primary` nor W8.1 binding `is_primary` can represent
+operational participation, auxiliary parentage, claim release or Graph collapse. Because this changes a cross-module
+conflict-safety boundary, proposed decision
+[PO-DEC-W8-3](../../decisions/proposals/PO-DEC-W8-3-worktree-participation-contract.md), its Design and Pending
+Validation must first be integrated and assigned a formal ADR number by the unique integration worktree.
+
+### Common baseline and schema bootstrap
+
+No current clean SHA contains both validated W8.1 binding and the W8.2-G1/G2 scope guard corrections. After formal
+decision allocation, the unique integrator may create one clean local common-baseline commit descended from this
+authority line that deliberately imports exact W8.1 `5dc7e54...` and exact G2 `8cce2e2...`, preserving current
+revision-14 author documents. Product paths do not overlap; conflicting Plan/Validation/State/DEVLOG text must be
+resolved to current facts rather than selected wholesale. Do not include W8.2 dirty Graph bytes. Reuse existing exact
+receipts and run only structural/diff/schema checks required to prove the merge; do not replay either focused suite.
+
+The same unique integrator then bootstraps exactly one new product resource,
+`packages/project-orrery-core/src/project_orrery_core/schema/worktree-participation-v1.json`, in one clean commit.
+Validate only JSON decoding, Draft 2020-12 schema self-check and `git diff --check`. No helper task/session/worktree is
+created for either integration or schema bootstrap.
+
+### W8.3 implementation owner and paths
+
+W8.3 belongs to Project Orrery and starts only from the exact common baseline plus schema bootstrap. Its product/test
+writes are limited to:
+
+- `packages/project-orrery-core/src/project_orrery_core/schema.py`;
+- `packages/project-orrery-core/src/project_orrery_core/worktree_participation.py` (new);
+- `packages/project-orrery-core/src/project_orrery_core/collaboration.py`;
+- `packages/project-orrery-core/src/project_orrery_core/workstream_relations.py`;
+- `packages/project-orrery-cli/src/project_orrery_cli/worktree.py`;
+- `packages/project-orrery-observatory/src/project_orrery_observatory/active_task_projection.py`;
+- `scripts/docsite/build_workstream_relation_graph.py`;
+- `packages/project-orrery-observatory/src/project_orrery_observatory/workstream_relation_graph.py`;
+- `tests/test_worktree_participation.py` (new);
+- `tests/test_collaboration_contract.py`;
+- `tests/test_workstream_relations.py`;
+- `tests/test_personal_observatory.py`;
+- W8.3-only State/Plan/Validation/DEVLOG closeout paths.
+
+W8.3 must not modify W8.2's dirty `workstream_graph_cache.py`, `workstream_graph_presentation.py`,
+`tests/test_unified_observatory.py` or `tests/test_workstream_relation_graph_observatory.py`. W8.2 owns the later
+cache-manifest inclusion and final presentation regression after W8.3 handoff.
+
+### Dispatch and lifecycle gate
+
+W8.3 is not dispatched from this proposal commit. Formal ADR allocation, Approved Design status, exact common-baseline
+SHA, exact schema-bootstrap SHA and a fresh no-L3 scope result are required first. Its eventual task uses one primary
+conversation only, GPT-5.6 Sol/medium standard configuration, a complete implementation→freeze→immutable-SHA
+validation→integration-request playbook, and Execution Coordination as the only return route. No INT/G/helper or
+separate validator task is permitted.
+
+Pending Validation: [W8.3 Worktree Participation and Auxiliary Session Lifecycle](../../validation/2026-09-02-w8-3-worktree-participation.md).
