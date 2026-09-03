@@ -4,6 +4,10 @@ Updated: 2026-09-03
 
 ## 当前阶段
 
+W8.8 已获授权为 Internal Coordination Efficiency 的最终 consumer-delivery task：修复当前 self-host Graph
+无限 `refreshing / cached-stale` 与过期 W8 claim，并让单一 Orrery Console 自动管理 Local-only Codex 事件桥。
+完成门包含真实当前主机事件、fresh W8 Graph 以及 source/install/package parity；单元测试通过不再足够。
+
 Internal Coordination Efficiency 的 W8.1–W8.7 已完成本地 immutable validation 与 integration。W8.2 exact
 `c789d106...` 为 Candidate/integration 30/30；W8.4 event/focus-safe lifecycle、W8.5 compact control snapshot 与
 W8.6 reference-only/progressive inspection 分别以 exact `bf88b34...`、`c3c7ec5...`、`a46892e...` 完成
@@ -41,7 +45,7 @@ operational/primary/auxiliary participation、Graph currentness、event inbox/fo
 | Release／工具链 | v0.3.1 Latest Release 已验证并发布；Windows launcher 闪窗与健康 runtime 复用缺陷关闭，v0.3.0 历史资产未替换 | 仅完成本次 docs closeout；后续通用 release 简化必须另立 Plan |
 | Authority Meta Model | 模型 1、Core evaluator、内部 CLI claims、root-only opt-in projection 与本地 release-candidate gate 已进入 Canonical source；默认 production consumer、稳定公共 API 与公开模型 1 release 尚未发生 | 单独审阅 managed consumer switch／rollback，再由维护者选择真实 SemVer 与 candidate manifest |
 | 多 Workstream 协作 | W1–W7 Canonical 基线与 ADR-0017 不变；W7.3 relation capture、program/phase/series projection、pinned ELK 与显式 legacy 后手已进入本地中央 Candidate，Phase 0 exact page 已接受 | Final RC 只消费当前 child receipts；不手工重跑 feature suites |
-| 内部协调效率 | W8.1-W8.7 已本地 validated/integrated；Pilot 010 `not-adopted`；W8.4 仅证明 fixture/App Server contract compatibility | 当前线路无需再建 Worker；live desktop deployment、其他 Adapter、push/main/release/cleanup 如需继续必须另行立项 |
+| 内部协调效率 | W8.1-W8.7 已本地 validated/integrated；W8.8 consumer delivery 已授权；当前 Graph stuck stale、Codex bridge 未 live | 单一 W8.8 修复 Graph、托管事件桥并完成 install/package/current-host acceptance；不拆 helper |
 | Unified Observatory | U2.5 Phase A clean `6596a9f...` 已完成 Shell/cache 基础设施；W7.4 accepted frozen `fe75fc2...` 可作为 Phase B 精确依赖 | 在原 U2.5 任务导入依赖并生成异步 Graph hydration self-host preview；接受前不跑自动测试 |
 | Context routing 研究 | C1 Oracle v0.2 controls 保持通过；Pilot 010 仅运行 cold-start P/R 后以 `not-adopted` 结束 | 保留 raw/manifest/Oracle 证据；不得补跑 Pilot 010 的 resume/Integrator 或重试来改写结论 |
 | 平台与 Adapter | Codex 精确范围和 DeepSeek rc.8 精确范围已有 runtime evidence；Claude 仍在认证前失败关闭；全部 Adapter 均未独立发布 | Claude 只在认证可用且另行授权时继续；其余工作转向发行设计或新的精确 runtime matrix |

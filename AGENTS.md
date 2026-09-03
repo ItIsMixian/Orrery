@@ -80,6 +80,8 @@
 
 **internal coordination efficiency**: [ADR-0033](docs/decisions/0033-dual-plane-event-driven-orrery-coordination.md) | [ADR-0034](docs/decisions/0034-explicit-worktree-participation-and-auxiliary-session-lifecycle.md) | [Dual-plane Design](docs/design/dual-plane-event-driven-orrery-coordination.md) | [Participation Design](docs/design/worktree-participation-and-auxiliary-session-lifecycle.md) | [Planning Record](docs/implementation/plans/2026-09-02-internal-coordination-efficiency.md) | [Pending Validation](docs/validation/2026-09-02-internal-coordination-efficiency.md) | [Baseline Snapshot](docs/snapshots/2026-09-02-central-coordination-context-audit.md)。W8.1 is independently validated; W8.2 implementation is preserved but freeze-blocked pending W8.3 participation modeling. This line remains unrelated to the read-only S1 DAG plugin.
 
+**managed local coordination runtime**: [ADR-0035](docs/decisions/0035-console-managed-local-coordination-runtime.md) | [Approved Design](docs/design/console-managed-local-coordination-runtime.md) | [Implementation Plan](docs/implementation/plans/2026-09-03-managed-local-coordination-runtime.md) | [Pending Validation](docs/validation/2026-09-03-managed-local-coordination-runtime.md)。W8.8 is the single final delivery task for bounded Graph recovery, Console-managed Codex events and package/install parity; public release remains separate.
+
 ## context-routing research
 
 **ID**: `context-routing-research`

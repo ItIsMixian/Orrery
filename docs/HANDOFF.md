@@ -4,6 +4,11 @@ Updated: 2026-09-03
 
 ## 当前停止点
 
+- W8.8 是唯一活动的最后一公里任务：ADR-0035/Approved Design/Plan/Pending Validation 已定义 Console-managed
+  Graph recovery、Codex event bridge、source/install/package parity 与真实 current-host acceptance。当前基线的
+  Graph API 卡在 2026-09-02 `cached-stale`，且 W8.3/W8.1-INT 保留过期 active claims；不得把 W8.1-W8.7 的
+  local implementation 继续称为下载即用。
+
 - Internal Coordination Efficiency 已在本地 integration 完成 W8.1-W8.7。W8.2 `c789d106...` 为 30/30；
   W8.4 `bf88b34...`、W8.5 `c3c7ec5...` 与 W8.6 `a46892e...` 均为 Candidate/integration 10/10；W8.7 final
   exact `8413f5f...` 已由 freeze/validation receipts 覆盖并整合。Pilot 010 只运行一次 cold-start P/R，因质量

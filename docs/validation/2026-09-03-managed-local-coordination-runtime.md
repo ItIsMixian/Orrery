@@ -1,0 +1,40 @@
+# Validation: Managed Local Coordination Runtime
+
+Status: Pending
+
+Date: 2026-09-03
+
+Governing ADR: [ADR-0035](../decisions/0035-console-managed-local-coordination-runtime.md)
+
+Approved Design: [Console-managed Local Coordination Runtime](../design/console-managed-local-coordination-runtime.md)
+
+Implementation Plan: [Managed Local Coordination Runtime](../implementation/plans/2026-09-03-managed-local-coordination-runtime.md)
+
+## Baseline failure evidence
+
+- a fresh Console process started on 2026-09-03 at 15:28 local time;
+- `/api/v1/workstreams/graph` remained `refreshing / cached-stale`, with capture/refreshed timestamps from 2026-09-02,
+  `provider_runs_since_start=1`, only W8.1 visible and an owned child `git.exe` still live;
+- Git-private inspection found W8.1-W8.7 session registrations, proving missing nodes were stale delivery rather than
+  absent registration;
+- W8.3 and W8.1-INT still exposed stale active-write claims after integration/retirement;
+- the current Codex runtime only replays bounded fixtures and does not connect to App Server.
+
+## Required automated evidence
+
+- timeout/degraded/single-flight retry and owned-child stop;
+- fresh Graph contains registered W8 primary nodes and folds auxiliary/operational sessions;
+- bridge initialize/opt-out, bounded event mapping, reconnect/backoff, duplicate suppression and focus queue;
+- idle/no-change causes zero model call and zero user-facing message;
+- Console duplicate launch reuses one bridge; stop leaves no owned listener/process;
+- source, installed-project and offline package runtime parity;
+- repository links, forbidden artifacts and diff hygiene.
+
+## Required current-host acceptance
+
+- Console reports Observatory/Graph/Codex coordination health separately;
+- fresh self-host Graph includes W8.2-W8.7 primary tasks and no auxiliary peer-node inflation;
+- one real bound task status or turn transition reaches the Execution inbox without reading Prompt, transcript, diff or
+  command output;
+- Product focus queues ordinary events and exposes at most one bounded attention item afterward;
+- no push/main/tag/Release or destructive cleanup occurs.

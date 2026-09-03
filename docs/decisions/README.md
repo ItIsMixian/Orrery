@@ -12,6 +12,7 @@ Use `0000-template.md` as the starting point.
 
 ## Project Orrery decisions
 
+- [ADR-0035: Console-managed Local Coordination Runtime](0035-console-managed-local-coordination-runtime.md) — Accepted; makes the single Orrery launcher supervise bounded Graph refresh and a Local-only Codex event bridge, with installed/package parity and real host acceptance required before consumer-ready claims.
 - [ADR-0034: Explicit Worktree Participation and Auxiliary Session Lifecycle](0034-explicit-worktree-participation-and-auxiliary-session-lifecycle.md) — Accepted; separates operational/primary/auxiliary worktree participation from Workstream/DAG identity, preserves fail-closed conflict safety and folds consumed helpers under their parent without history deletion.
 - [ADR-0033: Dual-plane, Event-driven Orrery Coordination](0033-dual-plane-event-driven-orrery-coordination.md) — Accepted; separates Product/Decision discussion from Execution coordination, adds a quiet event inbox, provider-neutral task binding and bounded control snapshots, and records model choice as non-binding Local-only preference; implementation identity remains unallocated.
 - [ADR-0032: Codex Right Panel as the Primary Orrery Conductor Surface](0032-codex-right-panel-primary-surface-for-orrery-conductor.md) — Accepted; moves S1's primary DAG from an inline MCP component to Codex's existing right Browser Panel while keeping inline UI as fallback and forbidding Codex chrome patches.
@@ -52,7 +53,7 @@ An accepted ADR constrains later Approved Design and implementation work. It doe
 
 ## Pending integration proposals
 
-- No active proposal is awaiting maintainer review; ADR-0018–0034 are Accepted. ADR-0024 carries the maintainer's
+- No active proposal is awaiting maintainer review; ADR-0018–0035 are Accepted. ADR-0024 carries the maintainer's
   explicit request to proceed through the green v0.3.1 publication sequence without another pause.
 - `PO-DEC-AUTH-002` was integrated as ADR-0011.
 - `PO-DEC-REL-003` at REL3 exact `ec2b09b` was accepted and normalized into ADR-0021 plus the current Approved Design/blocked Final RC Plan.

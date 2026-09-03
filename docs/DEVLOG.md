@@ -1700,3 +1700,10 @@
 - W8.1-W8.7 至此全部完成本地 validation 与 integration；Pilot 010 结论保持 `not-adopted`，三份条件
   AGENTS/template 文件未改，外部 raw root 与 preservation/recovery stashes 保留。
 - 没有 push/main/Promotion/release、live desktop deployment、cleanup、stash 删除或 worktree removal。
+# 2026-09-03 — W8.8 managed local coordination runtime authorized
+
+- 真实 self-host 诊断确认 W8.1-W8.7 Git-private sessions 已登记，但 Graph 仍提供 2026-09-02
+  `refreshing / cached-stale`，后台首个 provider run 卡在 owned `git.exe`；W8.3/W8.1-INT 另有过期 active claims。
+- ADR-0035 接受一个用户可见 Console、内部隔离受管 Graph/Codex-event components、zero-model idle、
+  source/install/package parity 与真实主机验收；下载 Skill 的用户不应手工拼接 App Server。
+- 单一 W8.8 获准，不拆 INT/helper/validator；push/main/tag/Release 和 destructive cleanup 仍未授权。
