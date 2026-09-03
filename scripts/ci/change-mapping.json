@@ -6833,6 +6833,90 @@
     },
     {
       "test_id": "test_workstream_relation_graph_observatory.WorkstreamRelationGraphObservatoryTests.test_candidate_lifecycle_is_supplemental_and_preserves_graph_semantics", "owner_surface": "Team/LAN", "owner_shard": "team-ui-server", "allowed_stages": ["promotion"], "cost_class": "low", "budget_seconds": 15.0, "dependencies": ["observatory-graph"], "reason": "Promotion-only W3.1 supplemental lifecycle projection evidence"
+    },
+    {
+      "test_id": "test_candidate_freeze.CandidateFreezeTests.test_freeze_allows_only_complete_current_acknowledged_l2_findings", "owner_surface": "W3", "owner_shard": "w3-c", "allowed_stages": ["promotion"], "cost_class": "heavy", "budget_seconds": 600.0, "dependencies": ["collaboration-maintenance"], "reason": "Promotion-only W3.1 acknowledged-L2 Candidate freeze evidence"
+    },
+    {
+      "test_id": "test_collaboration_contract.CollaborationContractTests.test_active_writer_is_not_blocked_by_released_committed_peer", "owner_surface": "W1-W2", "owner_shard": "w1-w2-b", "allowed_stages": ["promotion"], "cost_class": "heavy", "budget_seconds": 600.0, "dependencies": ["collaboration-maintenance"], "reason": "Promotion-only W8.2 active-writer ownership evidence"
+    },
+    {
+      "test_id": "test_collaboration_contract.CollaborationContractTests.test_dirty_and_expected_sources_still_create_direct_l3", "owner_surface": "W1-W2", "owner_shard": "w1-w2-b", "allowed_stages": ["promotion"], "cost_class": "heavy", "budget_seconds": 600.0, "dependencies": ["collaboration-maintenance"], "reason": "Promotion-only W8.2 dirty and expected-write Direct/L3 evidence"
+    },
+    {
+      "test_id": "test_collaboration_contract.CollaborationContractTests.test_released_committed_divergence_is_provenance_not_direct_l3", "owner_surface": "W1-W2", "owner_shard": "w1-w2-b", "allowed_stages": ["promotion"], "cost_class": "heavy", "budget_seconds": 600.0, "dependencies": ["collaboration-maintenance"], "reason": "Promotion-only W8.2 released-peer provenance evidence"
+    },
+    {
+      "test_id": "test_collaboration_contract.CollaborationContractTests.test_w8_2_g2_acknowledgement_requires_exact_local_workstream_binding", "owner_surface": "W1-W2", "owner_shard": "w1-w2-b", "allowed_stages": ["promotion"], "cost_class": "heavy", "budget_seconds": 600.0, "dependencies": ["collaboration-maintenance"], "reason": "Promotion-only W8.2-G2 exact local acknowledgement binding evidence"
+    },
+    {
+      "test_id": "test_collaboration_contract.CollaborationContractTests.test_w8_2_g2_refresh_prevalidates_all_l2_findings_before_private_write", "owner_surface": "W1-W2", "owner_shard": "w1-w2-b", "allowed_stages": ["promotion"], "cost_class": "heavy", "budget_seconds": 600.0, "dependencies": ["collaboration-maintenance"], "reason": "Promotion-only W8.2-G2 pre-write L2 validation evidence"
+    },
+    {
+      "test_id": "test_collaboration_contract.CollaborationContractTests.test_w8_2_g2_stored_acknowledgement_passes_current_workstream_binding", "owner_surface": "W1-W2", "owner_shard": "w1-w2-b", "allowed_stages": ["promotion"], "cost_class": "heavy", "budget_seconds": 600.0, "dependencies": ["collaboration-maintenance"], "reason": "Promotion-only W8.2-G2 current stored acknowledgement evidence"
+    },
+    {
+      "test_id": "test_collaboration_contract.CollaborationContractTests.test_w8_2_g2_unknown_acknowledgement_is_local_partial_and_review_blocking", "owner_surface": "W1-W2", "owner_shard": "w1-w2-b", "allowed_stages": ["promotion"], "cost_class": "heavy", "budget_seconds": 600.0, "dependencies": ["collaboration-maintenance"], "reason": "Promotion-only W8.2-G2 Unknown acknowledgement refusal evidence"
+    },
+    {
+      "test_id": "test_platform_session_binding.PlatformSessionBindingTests.test_bootstrap_and_existing_contracts_are_byte_identical", "owner_surface": "W1-W2", "owner_shard": "w1-w2-b", "allowed_stages": ["promotion"], "cost_class": "low", "budget_seconds": 15.0, "dependencies": ["collaboration-maintenance"], "reason": "Promotion-only W8.1 platform-binding bootstrap parity evidence"
+    },
+    {
+      "test_id": "test_platform_session_binding.PlatformSessionBindingTests.test_candidate_frozen_binding_is_historical_not_active_ownership", "owner_surface": "W1-W2", "owner_shard": "w1-w2-b", "allowed_stages": ["promotion"], "cost_class": "low", "budget_seconds": 15.0, "dependencies": ["collaboration-maintenance"], "reason": "Promotion-only W8.1 frozen-binding ownership evidence"
+    },
+    {
+      "test_id": "test_platform_session_binding.PlatformSessionBindingTests.test_contract_fails_closed_for_version_shape_identity_and_currentness", "owner_surface": "W1-W2", "owner_shard": "w1-w2-b", "allowed_stages": ["promotion"], "cost_class": "low", "budget_seconds": 15.0, "dependencies": ["collaboration-maintenance"], "reason": "Promotion-only W8.1 strict platform-binding contract evidence"
+    },
+    {
+      "test_id": "test_platform_session_binding.PlatformSessionBindingTests.test_duplicate_primary_active_is_stably_ambiguous", "owner_surface": "W1-W2", "owner_shard": "w1-w2-b", "allowed_stages": ["promotion"], "cost_class": "low", "budget_seconds": 15.0, "dependencies": ["collaboration-maintenance"], "reason": "Promotion-only W8.1 duplicate active-binding evidence"
+    },
+    {
+      "test_id": "test_platform_session_binding.PlatformSessionBindingTests.test_inspection_has_no_file_subprocess_network_or_input_mutation", "owner_surface": "W1-W2", "owner_shard": "w1-w2-b", "allowed_stages": ["promotion"], "cost_class": "low", "budget_seconds": 15.0, "dependencies": ["collaboration-maintenance"], "reason": "Promotion-only W8.1 side-effect-free inspection evidence"
+    },
+    {
+      "test_id": "test_platform_session_binding.PlatformSessionBindingTests.test_missing_archived_and_unavailable_are_explicit", "owner_surface": "W1-W2", "owner_shard": "w1-w2-b", "allowed_stages": ["promotion"], "cost_class": "low", "budget_seconds": 15.0, "dependencies": ["collaboration-maintenance"], "reason": "Promotion-only W8.1 explicit missing and unavailable channel evidence"
+    },
+    {
+      "test_id": "test_platform_session_binding.PlatformSessionBindingTests.test_normalization_is_deterministic_and_does_not_mutate_input", "owner_surface": "W1-W2", "owner_shard": "w1-w2-b", "allowed_stages": ["promotion"], "cost_class": "low", "budget_seconds": 15.0, "dependencies": ["collaboration-maintenance"], "reason": "Promotion-only W8.1 deterministic normalization evidence"
+    },
+    {
+      "test_id": "test_platform_session_binding.PlatformSessionBindingTests.test_platform_status_is_independent_from_workstream_axes", "owner_surface": "W1-W2", "owner_shard": "w1-w2-b", "allowed_stages": ["promotion"], "cost_class": "low", "budget_seconds": 15.0, "dependencies": ["collaboration-maintenance"], "reason": "Promotion-only W8.1 independent platform-status axis evidence"
+    },
+    {
+      "test_id": "test_platform_session_binding.PlatformSessionBindingTests.test_registered_schema_accepts_minimal_fixture", "owner_surface": "W1-W2", "owner_shard": "w1-w2-b", "allowed_stages": ["promotion"], "cost_class": "low", "budget_seconds": 15.0, "dependencies": ["collaboration-maintenance"], "reason": "Promotion-only W8.1 registered-schema fixture evidence"
+    },
+    {
+      "test_id": "test_platform_session_binding.PlatformSessionBindingTests.test_stale_or_missing_source_evidence_never_claims_availability", "owner_surface": "W1-W2", "owner_shard": "w1-w2-b", "allowed_stages": ["promotion"], "cost_class": "low", "budget_seconds": 15.0, "dependencies": ["collaboration-maintenance"], "reason": "Promotion-only W8.1 stale-source fail-closed evidence"
+    },
+    {
+      "test_id": "test_unified_observatory.UnifiedRuntimeTests.test_graph_delivery_detects_manifest_drift_and_reconciles_latest_state", "owner_surface": "Packaging/Adapters/docsite", "owner_shard": "packaging-project", "allowed_stages": ["promotion"], "cost_class": "low", "budget_seconds": 15.0, "dependencies": ["observatory-graph", "observatory-shell"], "reason": "Promotion-only W8.2 Graph manifest-drift and latest-state reconciliation evidence"
+    },
+    {
+      "test_id": "test_workstream_relation_graph_observatory.WorkstreamRelationGraphObservatoryTests.test_default_full_succession_admits_current_attention_without_synthetic_facts", "owner_surface": "Team/LAN", "owner_shard": "team-ui-server", "allowed_stages": ["promotion"], "cost_class": "low", "budget_seconds": 15.0, "dependencies": ["observatory-graph"], "reason": "Promotion-only W8.2 current-attention Graph evidence without synthetic facts"
+    },
+    {
+      "test_id": "test_worktree_participation.WorktreeParticipationTests.test_append_only_cas_dry_run_and_transition_round_trip", "owner_surface": "W1-W2", "owner_shard": "w1-w2-b", "allowed_stages": ["promotion"], "cost_class": "heavy", "budget_seconds": 600.0, "dependencies": ["collaboration-maintenance"], "reason": "Promotion-only W8.3 append-only participation CAS evidence"
+    },
+    {
+      "test_id": "test_worktree_participation.WorktreeParticipationTests.test_auxiliary_parent_missing_and_active_expected_writes_remain_unknown", "owner_surface": "W1-W2", "owner_shard": "w1-w2-b", "allowed_stages": ["promotion"], "cost_class": "heavy", "budget_seconds": 600.0, "dependencies": ["collaboration-maintenance"], "reason": "Promotion-only W8.3 auxiliary-parent Unknown evidence"
+    },
+    {
+      "test_id": "test_worktree_participation.WorktreeParticipationTests.test_clean_released_operational_is_not_unknown_but_drift_fails_closed", "owner_surface": "W1-W2", "owner_shard": "w1-w2-b", "allowed_stages": ["promotion"], "cost_class": "heavy", "budget_seconds": 600.0, "dependencies": ["collaboration-maintenance"], "reason": "Promotion-only W8.3 released-operation currentness evidence"
+    },
+    {
+      "test_id": "test_worktree_participation.WorktreeParticipationTests.test_cli_dry_run_is_zero_network_and_does_not_write", "owner_surface": "W1-W2", "owner_shard": "w1-w2-b", "allowed_stages": ["promotion"], "cost_class": "heavy", "budget_seconds": 600.0, "dependencies": ["collaboration-maintenance"], "reason": "Promotion-only W8.3 zero-network participation CLI evidence"
+    },
+    {
+      "test_id": "test_worktree_participation.WorktreeParticipationTests.test_normalization_and_hash_are_deterministic_without_input_mutation", "owner_surface": "W1-W2", "owner_shard": "w1-w2-b", "allowed_stages": ["promotion"], "cost_class": "heavy", "budget_seconds": 600.0, "dependencies": ["collaboration-maintenance"], "reason": "Promotion-only W8.3 deterministic participation hash evidence"
+    },
+    {
+      "test_id": "test_worktree_participation.WorktreeParticipationTests.test_registered_schema_and_bootstrap_bytes_are_exact", "owner_surface": "W1-W2", "owner_shard": "w1-w2-b", "allowed_stages": ["promotion"], "cost_class": "heavy", "budget_seconds": 600.0, "dependencies": ["collaboration-maintenance"], "reason": "Promotion-only W8.3 canonical participation schema parity evidence"
+    },
+    {
+      "test_id": "test_worktree_participation.WorktreeParticipationTests.test_retired_auxiliary_requires_released_empty_inactive_and_folds_under_parent", "owner_surface": "W1-W2", "owner_shard": "w1-w2-b", "allowed_stages": ["promotion"], "cost_class": "heavy", "budget_seconds": 600.0, "dependencies": ["collaboration-maintenance"], "reason": "Promotion-only W8.3 retired auxiliary folding evidence"
+    },
+    {
+      "test_id": "test_worktree_participation.WorktreeParticipationTests.test_strict_cross_field_and_lifecycle_rejection_matrix", "owner_surface": "W1-W2", "owner_shard": "w1-w2-b", "allowed_stages": ["promotion"], "cost_class": "heavy", "budget_seconds": 600.0, "dependencies": ["collaboration-maintenance"], "reason": "Promotion-only W8.3 strict participation lifecycle rejection evidence"
     }
   ],
   "reuse": {

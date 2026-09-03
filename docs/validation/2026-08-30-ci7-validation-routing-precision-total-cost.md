@@ -160,3 +160,27 @@ No target test ran in the failed W8.2 validation request.
 Pending CI7 evidence must change only `change-mapping.json` plus this record, preserve all non-test registry contracts,
 and prove 495 discovered equals 495 registered with no missing/stale ID. Existing CI7 owner and `validate_ci.py --all`
 must pass; no formal tier or unchanged W8.2 validation is part of this correction.
+
+The revision-25 CI7 registry correction adds exactly those 28 IDs without changing path mappings, shards, stages,
+budgets, lanes, required checks, workflows, validation leases or receipt reuse behavior. The entries retain existing
+owner surfaces and dependencies: W3 Candidate Freeze, W1-W2 collaboration/platform-binding/participation, Unified
+Graph delivery and Team/LAN Graph projection. All new entries are Promotion-only, so Fast and Checkpoint selection
+remain unchanged. On authority baseline `7f23871...`, discovery remains 493 while the reconciled registry contains
+495 IDs: the two W8.2 Graph methods exist only in frozen Candidate `917ff765...`, so both are stale until that Candidate
+is present in the validation tree. This non-green attempt produced no commit and did not retry W8.2 validation.
+
+## 2026-09-03 revision-26 combined-tree evidence — PASS
+
+- combined HEAD `9b9f6617f4de6883c483eb8e8abd91a116bfb924` retains current authority
+  `c7848a79155a47d22b86bb9c6dd17747ebb6dfbe` and exact frozen W8.2 Candidate
+  `917ff765d9764dd8fc8afd81249b99583ee260df` as ancestors;
+- the two CI7 paths were preserved through bounded stash/restore; no W8.2 product/test byte was edited;
+- final read-only discovery parity is 495 discovered / 495 registered, with zero unregistered and zero stale IDs;
+- `python -X utf8 -m unittest tests.test_ci_validation` — 25/25 PASS in 21.085 seconds;
+- `python -X utf8 scripts/ci/validate_ci.py --all` — PASS;
+- `git diff --check` — PASS; changed paths remain exactly `scripts/ci/change-mapping.json` and this Validation.
+
+The 28 entries are data-only Promotion owners and do not change Fast/Checkpoint selection, budgets, shards, lanes,
+required checks, workflows, leases or reuse policy. No formal tier or W8.2 validation request ran. This combined-tree
+result remains non-Canonical until W8.2 creates a new frozen SHA, passes its one immutable validation and the unique
+integrator accepts that exact result.
