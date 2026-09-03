@@ -234,3 +234,34 @@ status, release or public/default support.
 
 A new descendant Candidate and exactly one immutable focused validation are pending. No prior failed SHA is eligible
 for retry, and this evidence grants no integration, push, release, cleanup, stash disposal or W8.4 authority.
+
+## 2026-09-03 revisions 30–31 immutable owner-runner gate
+
+- revision-29 produced clean Candidate `8bbf5ae4ab9047ef0412bbac809b2a2f2f3f4955`, directly parented by
+  `fbdece9...`. Freeze receipt `candidate-freeze-receipt-d4f00e9f0fdbfce2040f1421` independently hashes to
+  `60f0847c4285d1c92957bcd75ecad1e5fe4ed695fe5b047e2175dde63cecb582`;
+- its only immutable attempt stopped before executing tests because `validate_change.py --stage focused
+  --task-phase candidate` is contract-invalid: formal CI7 focused leases require the iterating phase. Failed receipt
+  `candidate-validation-receipt-ab41c7c3eabbbd8b9c19a2fc` independently hashes to
+  `c379d4cbd94422a1171cb91690cf1e17a52e0c4b736ccf3529229511d1929e34`; it records `runner-error`, zero
+  executed tests, Candidate unchanged and no retry. `8bbf5ae4...` is never retried, rewritten or amended;
+- revision 30 preserves the immutable Candidate lifecycle and binds the single focused validation to the existing
+  owner runner command `python -m unittest tests.test_unified_observatory
+  tests.test_workstream_relation_graph_observatory`, with exact 30/30 required before one SHA-bound
+  `orrery-test-shard-result-v2` may be recorded;
+- exact authority `5f3015a4532654305ad56404078d1c3346348b37` was merged with `9058b3ad...` into clean pre-freeze
+  HEAD `9ebbe841a2f5d801e8a6be2ff99e533b242ee53a`. The merge retained exact product/test blobs
+  `c8fbae69c4107e6ba97f1cd112db722d70e13e49`, `c487d7bc35c649c14e545214d71f7878d2dd1f60`,
+  `cfd1bd82a2205c632d556f12de273b056e047916` and `4dbc6ee69c23a808a935348c4930b18c58e9cecf`, plus
+  registry blob `d4b4c1939560614b317cbb11f4fb159d003194a0`;
+- the refreshed sole logical finding remained exact `finding-2e348075fd0dc6933f80`, authority/L2, on only this
+  Validation and only the consumed CI7/W8.2 Workstreams. CI7 was current, paused, with empty active expected writes
+  and zero findings. The revision-31-authorized member-local confirmation preserved that history, transferred no
+  claim and changed the record to acknowledged/non-blocking 1/1;
+- the resulting Git-private W8.2 session is active at exact HEAD `9ebbe841...`, integration `5f3015a...`, scope
+  revision 7 and fingerprint `89b4eb4195e497ecb2e3fa1da85423dc3454c4c7483bc2e23216571ba631ce9d`, with
+  `local_work_allowed=true` and no network.
+
+A new descendant Candidate and its one exact owner-runner validation remain pending. This evidence does not authorize
+any formal tier, failed-SHA retry, product/test/registry edit, W8.4, integration, push, release, cleanup or stash
+disposal.
