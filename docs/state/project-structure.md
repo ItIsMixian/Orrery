@@ -38,8 +38,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
   contract、compile、diff 与 clean-tree。它不是 main、release 或 live task 能力。
 - W8.6 Worktree 在 revision-46 唯一 exact-set confirmation 后新增 Core reference transport module、两个 bounded
   JSON CLI action，并只修改 source `orrery-dispatch` Skill。notice 只携带 identity、committed revisions、authority
-  paths、execution/Local-only return/boundary tokens；inspection 默认有界且逐级升级。当前是 development-ready
-  工作树，不是 frozen Candidate、live host task integration、已安装 Skill、main 或 release 能力。
+  paths、execution/Local-only return/boundary tokens；inspection 默认有界且逐级升级。exact `a46892e...` 已
+  immutable/integration 10/10；仍不是 live host task、已安装 Skill、main 或 release 能力。
 - 当前 self-host 的两个同路径 Codex saved projects 是 Local-only 部署选择：项目级 1M 配置用于 Product/Decision，
   实现项目用于调度与 Worker。它们不是两个 Git 仓库，也不创建 Workstream 关系或公共产品默认。
 - ADR-0034 已接受显式 Git-private worktree participation：operational role、primary Workstream 与 parent-bound

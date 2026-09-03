@@ -13,6 +13,9 @@
 - 首次 development owner run 因新增 test helper 的 return placement 错误为 0/10；局部修正后原十个 ID
   10/10 PASS。affected compile、privacy negatives、495-ID/27-shard/10-lane contract 与 diff check 通过。
   Candidate Freeze 与唯一 immutable owner validation 尚待执行；无真实 task/history、push/main/release/cleanup。
+- Candidate `a46892e...` 随后 immutable 10/10（1.498 秒）且 unchanged/no retry；本地 integration 同一 owner
+  10/10（1.579 秒），compile、source Skill validation、495-ID CI contract、diff/clean-tree PASS。installed Skill
+  与 live task/history 均未改变。
 
 ## 2026-09-03 — W8.5 Compact Control Snapshot Development
 

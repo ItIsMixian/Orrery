@@ -60,3 +60,14 @@ session registration and one exact-set member-local confirmation; any drift rema
 - Run exactly one immutable exact-owner validation and prove the Candidate is unchanged with no retry.
 - Return the exact Candidate and receipt identities to Execution Coordination; integration and all release actions
   remain outside this task.
+
+## Immutable validation and local integration — PASS
+
+Candidate `a46892e0f7f4ab5bf5f29c2271bf3ad010208756` passed immutable owner 10/10 in 1.498 seconds.
+Freeze/Validation receipt SHA-256 values are `1782d3ef...7c0d` and `8c80169b...8c26`; Candidate stayed unchanged
+and was not retried. The local integration branch fast-forwarded to that exact SHA and repeated 10/10 in 1.579
+seconds. Affected compile, source Skill validation, 495-ID CI contract, diff hygiene and clean-tree checks passed.
+
+W8.6 is locally integrated. Generated notices remain reference-only and non-executing; progressive plans default to
+summary/final receipt without outputs and require bounded explicit escalation for history. The installed Skill and
+all live task state remain unchanged.

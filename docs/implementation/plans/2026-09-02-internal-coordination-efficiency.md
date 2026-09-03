@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1-W8.5 locally validated and integrated; W8.6 implementation ready for Candidate Freeze
+Status: W8.1-W8.6 locally validated and integrated; role-aware context evaluation is the final slice
 
 Date: 2026-09-02
 
@@ -1346,6 +1346,20 @@ diff and receipt hashes. The same two owner modules passed 30/30 in 50.473 secon
 integrated. This does not claim protected main, Promotion, release, closure or cleanup; both W8.2 preservation stashes
 remain retained. W8.4 is now the next unallocated implementation slice and receives no product-write authority from
 this closeout alone.
+
+## 2026-09-03 scope revision 47 — accept W8.6 local integration
+
+Clean Candidate `a46892e0f7f4ab5bf5f29c2271bf3ad010208756` changes exactly the eleven revision-45/46 paths.
+Freeze receipt `candidate-freeze-receipt-cea82fbfb7dc2304bc10c35c` has SHA-256
+`1782d3ef343bf276f43519424d4699b861b4ac32ef1d6c1c10874fd828e27c0d`; immutable Validation receipt
+`candidate-validation-receipt-a2d40a472bd76cc6327f93a8` has SHA-256
+`8c80169b160b5eead6bd3018df36d184c1972d27cacf4148eafddebbf30b8c26`, records 10/10 PASS,
+Candidate unchanged and no retry.
+
+The local integration branch fast-forwarded to that exact Candidate and repeated owner 10/10 in 1.579 seconds.
+Affected compile, source Skill quick validation, 495-ID CI contract, `git diff --check` and clean-tree checks passed.
+W8.6 is locally validated and integrated. No installed Skill, real task API, full-history retrieval, push, main,
+Promotion, release or cleanup changed. Role-aware context evaluation is the final unallocated finishing slice.
 
 ## 2026-09-03 scope revision 44 — accept W8.5 local integration
 

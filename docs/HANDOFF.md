@@ -7,8 +7,9 @@ Updated: 2026-09-03
 - Internal Coordination Efficiency 当前本地 integration 已包含 W8.3 `aef91335...`、W8.2 `c789d106...` 与
   W8.4 `bf88b34...`；W8.2 为 30/30，W8.4 Candidate/integration 均 10/10。所有 preservation/recovery stash
   仍保留。compact control snapshot exact `c3c7ec5...` 也已 immutable/integration 10/10。下一步先为
-  reference-only/progressive inspection 写 committed scope/Pending Validation 并创建一个 primary task；最后的
-  role-aware context evaluation 不得并行启动，不外推 main、release、cleanup 或 live desktop deployment。
+  reference-only/progressive inspection exact `a46892e...` 也已 immutable/integration 10/10。下一步只剩
+  role-aware context evaluation：先写 committed treatment/Oracle scope 再创建一个 primary task；不外推 main、
+  release、cleanup 或 live desktop deployment。
 
 - U2.5 `f28cf6d...` + W3.1 `2296853...` 已由唯一 integrator 完成最短合流，最终 exact
   `dc21ef74a8f2b4b479ba40f810ad880eeade1b04` 的 Promotion run `33679714896`、Windows/Ubuntu required
