@@ -773,3 +773,19 @@ All task events return to Execution Coordination and then to the current coordin
 Decision remains paused. `create_thread` is authorized exactly once for the W8.3 primary task; no INT/G/validator or
 successor task is allowed. No W8.2 resume, W8.4, integration, push, main, release, automatic cleanup or worktree
 removal is authorized by this revision.
+
+## 2026-09-02 scope revision 16 — preserve the common-baseline package refusal without scope drift
+
+After the revision-15 authority commit, an additional clean-tree `tests.test_project_orrery` run was attempted as an
+integration diagnostic. Fourteen runnable methods completed with two expected packaging failures: the current
+historical archive inventory does not list the newly imported unreleased W8.1 module/schema or the W8.3 participation
+schema bootstrap. No product test, schema validation or W8.3 contract check failed.
+
+This evidence does not authorize W8.3 to edit release manifests, historical v0.3.1 inputs, packagers, component
+versions or package tests. The focused W8.3 baseline remains usable because its exact compile/schema/diff/repository
+gates passed and the package refusal is outside its implementation/validation surface. Any later common integration,
+Promotion or release remains blocked until a separately authorized release owner reconciles new unreleased source
+inventory without rewriting historical assets.
+
+W8.3 dispatch, paths, lifecycle and no-helper ceiling remain exactly revision 15. The task must not run or claim the
+failing package methods as W8.3 evidence.

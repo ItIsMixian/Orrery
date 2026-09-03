@@ -1,6 +1,6 @@
 # Validation: W8.3 Worktree Participation and Auxiliary Session Lifecycle
 
-Status: Ready for one primary W8.3 task
+Status: Ready for one primary W8.3 task; package-inventory integration blocker preserved
 
 Date: 2026-09-02
 
@@ -19,6 +19,10 @@ Product baseline: `815111ffd9314e5aed32dcff70b8dc6ca1dddbe9` (one-file participa
 - bootstrap changes exactly `worktree-participation-v1.json`;
 - JSON decode, Draft 2020-12 self-check and valid operational/auxiliary samples pass;
 - no task/helper, network, W8.2 dirty-byte import, push, release or cleanup occurred.
+
+An additional common-baseline project test run produced two packaging failures because three newly imported
+unreleased source paths are absent from the historical archive inventory. This is preserved as an integration/release
+blocker, not counted in W8.3 focused evidence, and grants no release-manifest or packaging write authority.
 
 ## Contract and CAS
 
