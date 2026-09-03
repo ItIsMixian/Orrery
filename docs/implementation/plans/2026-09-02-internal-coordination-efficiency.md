@@ -1023,3 +1023,28 @@ paths above, carries a valid Freeze receipt and passes the immutable 13-method v
 the unique integrator is conditionally authorized to fast-forward that exact SHA and rerun the same 13 methods plus
 blob/compile/diff checks. No new task, W8.2 resume, W8.4, push, release, cleanup, stash deletion or worktree removal is
 authorized until this portability correction is integrated.
+
+## 2026-09-03 scope revision 24 — keep generic diff hygiene out of semantic ownership
+
+W8.3 fast-forwarded cleanly to revision 23, preserved the recoverable stash and wrote no product or author document.
+Its four-path session rewrite registered `git diff --check` as a validation surface, causing four new semantic L2
+findings against otherwise disjoint W8.1/W8.1-INT/G1/G2 tasks; the fifth finding was the expected DEVLOG authority L2
+against W8.1. There was no Direct/L3/Unknown, unavailable peer, exclusive resource or path overlap, but revision 23
+correctly stopped on the changed set before confirmation.
+
+`git diff --check` is a repository-wide structural hygiene command, not a task-owned semantic test or acceptance
+surface. W8.3 must continue to execute and report it, but must not register that generic command in its Git-private
+`validation_surfaces`. This amendment changes only scope metadata; it does not suppress a finding, alter the overlap
+evaluator or weaken the required check.
+
+The same W8.3 task may fast-forward to the exact commit containing this revision, rewrite its existing session
+monotonically with the same four expected writes and the exact 13 test IDs, affected-test compile and canonical
+Git-blob parity as validation surfaces, excluding only generic `git diff --check`. Perform one participation-aware
+full-local refresh. Continue only if the resulting set is empty or contains exactly one Authority L2 against
+`W8.1-provider-neutral-platform-binding-contract` on `docs/DEVLOG.md`, with no other path/surface/resource evidence.
+One member-local confirmation of that exact single finding is preauthorized; any other finding stops.
+
+After `local_work_allowed=true`, execute the unchanged revision-23 correction and all four checks, including the
+unregistered-but-mandatory `git diff --check`, then Freeze and immutable-validate once. The revision-23 conditional
+integration rule remains in force. No new task, schema/product/`.gitattributes` edit, W8.2/W8.4, push, release,
+cleanup, stash deletion or worktree removal is authorized.

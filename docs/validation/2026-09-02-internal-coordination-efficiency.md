@@ -243,3 +243,15 @@ exited nonzero, so the chained compile/hash/diff checks did not run and no integ
 Plan revision 23 authorizes only a same-task test/evidence correction that hashes canonical Git blob bytes and retains
 an EOL-only working-tree comparison. Product code, schema and `.gitattributes` remain immutable. A new frozen and
 independently validated W8.3 Candidate plus a fresh integration 13/13 PASS are required before W8.2 resumes.
+
+### Revision-23 scope registration refusal
+
+W8.3 reached clean exact `f0a93a8...`, preserved its recovery stash and rewrote only its own four-path Git-private
+scope. The first refresh stopped with five local L2 records and no product edit: four semantic records existed solely
+because generic `git diff --check` was registered by W8.3 and peers as a validation surface; one Authority record was
+the expected shared DEVLOG path. No Direct/L3/Unknown, unavailable peer, exclusive resource or actual product-path
+overlap appeared. Participation remained exactly three events/chains.
+
+Revision 24 removes only the generic structural command from semantic surface registration while retaining it as a
+mandatory executed check. The refreshed finding set must be empty or exactly the single named DEVLOG Authority L2
+before one local confirmation and the revision-23 correction may proceed.
