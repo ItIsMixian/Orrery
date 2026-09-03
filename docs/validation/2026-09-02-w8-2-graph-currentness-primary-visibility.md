@@ -302,3 +302,6 @@ This is mutable-worktree development evidence only. A clean descendant Candidate
 owner run, one SHA-bound focused `orrery-test-shard-result-v2` and one Candidate Validation receipt remain pending.
 No failed-SHA retry, formal tier, registry change, W8.4, push, main, release, cleanup, worktree removal or stash
 disposal occurred.
+
+The clean pre-Freeze implementation/evidence commit is `6babe23895074df05e730e7626d003b1d64fadb4`; the structural
+Freeze below commits only this exact-identity note from the already authorized Validation path.
