@@ -1,6 +1,6 @@
 # Implementation Plan: Managed Local Coordination Runtime
 
-Status: W8.8 implementation and local package path complete; trusted Hook acceptance pending
+Status: W8.8 locally validated and integrated; trusted Hook acceptance pending
 
 Date: 2026-09-03
 
@@ -177,6 +177,10 @@ coverage, but real-host acceptance uses the trusted hook route. No global Codex 
   IDs and fingerprint `e4a46c64a581e3eb484b41c8dd409624c0999568a769d639180a783b32cdd535`.
 
 The remaining human gate is Codex's hash-bound project Hook trust review followed by one ordinary real task turn.
+
+Local integration fast-forwarded to exact Candidate `eee5b29df5b8f173c7072736a0a0dca2e0a0d600`. The integration
+tree is byte-identical to the immutable tested Candidate and remains clean. No push, main, tag, Release or destructive
+cleanup occurred.
 
 ## 2026-09-03 scope amendment 7 — installed-project translator parity
 

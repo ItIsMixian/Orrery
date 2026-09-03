@@ -1,6 +1,6 @@
 # Validation: Managed Local Coordination Runtime
 
-Status: Automated and bounded current-host path PASS; trusted Hook turn pending
+Status: Local integration PASS; trusted Hook turn pending
 
 Date: 2026-09-03
 
@@ -69,3 +69,5 @@ Implementation Plan: [Managed Local Coordination Runtime](../implementation/plan
 - Install/package PASS: source Skill validates; fresh scaffold contains byte-equal Hook/bridge/translator/Console;
   Adapter 0.1.1 ZIP contains client and translator.
 - Remaining: trust the exact project Hook and run one ordinary real task turn; Orrery does not bypass trust.
+- Integration: exact Candidate `eee5b29df5b8f173c7072736a0a0dca2e0a0d600` fast-forwarded to the local integration
+  branch with a clean identical tree; no remote publication or cleanup.

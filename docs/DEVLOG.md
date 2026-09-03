@@ -9,6 +9,8 @@
   未落盘，模型调用 0。
 - 21 focused tests、source Skill、fresh scaffold byte parity 与 Adapter ZIP 均 PASS；剩余为用户信任 exact Hook
   后的一次真实 turn，未绕过 trust、push/main/tag/Release/cleanup。
+- exact clean Candidate `eee5b29...` 已 fast-forward 到本地 integration；当前只等待 Hook trust/real-turn
+  acceptance，不再进行产品写入。
 
 ## 2026-09-03 — W8.8 scope amendment for stale retired auxiliary
 
