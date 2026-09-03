@@ -40,7 +40,8 @@ Use one primary branch/worktree and no INT/helper/validator task. Implement the 
   auxiliary currentness rule;
 - managed project-template/runtime assets and packaging allowlists needed for parity;
 - existing focused tests in `tests/test_unified_observatory.py`, `tests/test_platform_session_binding.py`,
-  `tests/test_workstream_relation_graph_observatory.py` and bounded new fixtures without adding a new test module;
+  `tests/test_workstream_relation_graph_observatory.py`, `tests/test_worktree_participation.py` and bounded new fixtures
+  without adding a new test module;
 - this Plan, Pending Validation, affected State Docs, `docs/DEVLOG.md`, `docs/PROGRESS.md` and `docs/HANDOFF.md`.
 
 ## Gates
