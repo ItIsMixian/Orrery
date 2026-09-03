@@ -107,3 +107,19 @@ failed one owner method because four historical schemas were hashed from checkou
 schema to identical Git blob OIDs; the new coordination schema already uses canonical Git bytes. Plan revision 40
 routes only the four-path test/evidence correction to the same W8.4 task. Product and schema bytes remain immutable;
 no integration PASS is claimed yet.
+
+## Revision 40 portability correction development evidence
+
+The same W8.4 task imported exact task-description/integration `2dee5d7fcf1092c4b2f103dc4f72b61f13d0e905`.
+A fresh scope refresh exposed exactly the four authorized W8.1/W8.4 Authority L2 IDs, each with empty
+validation/resource surfaces; W8.1 remained current, review-ready, paused and had zero expected writes. The single
+revision-40 confirmation produced scope revision 4, fingerprint
+`aed09942a21585b1cad2074d606c3b2aa323879cbcc221020855c3ce93bc9b35` and
+`local_work_allowed=true` without transferring claims.
+
+The existing parity owner now hashes all five schemas from canonical `HEAD:<path>` Git blobs. Development evidence is
+the unchanged 10 owner IDs PASS in 1.112 seconds, affected-test compile PASS, exact 495-ID／27-shard／10-lane inventory,
+and `git diff --check` PASS. Canonical SHA-256 values are `15584da9...4f66`, `0a3182ed...b05`,
+`1bf13631...176a`, `7ec9373f...a51` and `f68cd03e...23eb6` in the Plan's listed order. No schema, product,
+fixture, manifest, `.gitattributes`, test ID, registry or acceptance changed. A new clean Candidate Freeze and exactly
+one immutable exact-owner run remain pending at this development-evidence point.

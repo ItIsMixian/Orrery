@@ -330,24 +330,23 @@ class PlatformSessionBindingTests(unittest.TestCase):
         self.assertFalse(initialization["params"]["capabilities"]["experimentalApi"])
 
     def test_bootstrap_and_existing_contracts_are_byte_identical(self) -> None:
-        schema_root = CORE_SOURCE / "project_orrery_core" / "schema"
         expected = {
-            "platform-session-binding-v1.json": "6510bfe56fa37f51425b1fe387ecfe16ce9f314ab09c9e4575ca139122a377b9",
-            "collaboration-v1.json": "6f9fc7bcee7462fbd804cec5c06e79bec60b5d90ee5a71fd150ec8f5b58bb8d9",
-            "candidate-freeze-receipt-v1.json": "a2afb1401d9a62c290cb2bfb03c024c2a338ca34f7f28577c02dcae25c4a3d33",
-            "candidate-validation-receipt-v1.json": "b18e6072cdaf7e1386e74b5ca1f8dfe5ba97ba7ed805a1d6ecb19ffb22f979d5",
+            "platform-session-binding-v1.json": "15584da9b6650ab3e41eb95c0af149dc15b8f50334a827bda907884eacaf4f66",
+            "collaboration-v1.json": "0a3182ed4ff165c158c22f9ab95c4eef5c188a690c5cd7ca225d5bdad6e76b05",
+            "candidate-freeze-receipt-v1.json": "1bf1363104ae3827212a6f8c2cbeaeadad4393272b1afd6b931ffbb34d0d176a",
+            "candidate-validation-receipt-v1.json": "7ec9373f771ab703b531f32bfd80982196b7df5807f84c0459ace18738cbea51",
+            "coordination-event-v1.json": "f68cd03eed312cd04d3d9591c9e0ae66ae8d372eadd740e196490359cd223eb6",
         }
-        actual = {
-            name: hashlib.sha256((schema_root / name).read_bytes()).hexdigest()
-            for name in expected
-        }
+        schema_root = "packages/project-orrery-core/src/project_orrery_core/schema"
+        actual = {}
+        for name in expected:
+            blob = subprocess.run(
+                ["git", "-C", str(REPOSITORY_ROOT), "cat-file", "blob", f"HEAD:{schema_root}/{name}"],
+                check=True,
+                capture_output=True,
+            ).stdout
+            actual[name] = hashlib.sha256(blob).hexdigest()
         self.assertEqual(actual, expected)
-        schema_path = "packages/project-orrery-core/src/project_orrery_core/schema/coordination-event-v1.json"
-        blob = subprocess.run(
-            ["git", "-C", str(REPOSITORY_ROOT), "cat-file", "blob", f"HEAD:{schema_path}"],
-            check=True, capture_output=True,
-        ).stdout
-        self.assertEqual(hashlib.sha256(blob).hexdigest(), "f68cd03eed312cd04d3d9591c9e0ae66ae8d372eadd740e196490359cd223eb6")
 
     @staticmethod
     def _inspect(bindings, **kwargs):  # type: ignore[no-untyped-def]

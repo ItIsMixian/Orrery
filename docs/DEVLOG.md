@@ -1502,6 +1502,13 @@
 - The unchanged post-recovery surface passed owner 10/10 in 2.384 seconds, affected compile, Draft 2020-12/schema blob,
   CLI help, Codex adapter JSON/EOL-only parity, canonical manifest blob `edbe93f7...2c9`, 495-ID inventory and diff gate.
   Candidate Freeze and the single immutable run remain the next bounded steps; no integration/push/release/cleanup ran.
+- Revision 40 reused this task from exact authority/integration `2dee5d7...`. One refreshed confirmation acknowledged
+  only the same four W8.1/W8.4 Authority L2 IDs, producing scope revision 4／fingerprint `aed09942...b35` with
+  `local_work_allowed=true`; W8.1 remained current/review-ready/paused with zero expected writes.
+- The existing parity owner now hashes all five schemas from canonical `HEAD:<path>` blobs. Development evidence passed
+  unchanged owner 10/10 in 1.112 seconds, affected-test compile, all five Plan-bound blob hashes, exact 495-ID／27-shard／
+  10-lane inventory and `git diff --check`. No schema/product/fixture/manifest/test-ID/registry/acceptance change occurred;
+  a new clean Freeze and exactly one immutable run remain pending at this pre-freeze record.
 
 ## 2026-09-01 — W7.4 durable history and relation-decision preview
 
