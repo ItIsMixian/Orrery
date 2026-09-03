@@ -99,3 +99,11 @@ The post-recovery development run passed 10/10 in 2.384 seconds. Compile, Draft 
 schema blob `f68cd03e...23eb6`, CLI help, adapter JSON/EOL parity, canonical manifest blob `edbe93f7...2c9`, exact 495-ID
 inventory and `git diff --check` all passed. Candidate Freeze and immutable exact-owner validation remain pending at
 this pre-commit evidence point.
+
+## Local integration schema-parity failure
+
+Candidate `ac0f4d3220d08aeaaa43b245e84e4239d6d25e09` passed immutable 10/10, but the local integration run
+failed one owner method because four historical schemas were hashed from checkout bytes. Root and W8.4 resolve every
+schema to identical Git blob OIDs; the new coordination schema already uses canonical Git bytes. Plan revision 40
+routes only the four-path test/evidence correction to the same W8.4 task. Product and schema bytes remain immutable;
+no integration PASS is claimed yet.

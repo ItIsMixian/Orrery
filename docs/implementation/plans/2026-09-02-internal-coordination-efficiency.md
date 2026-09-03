@@ -1525,3 +1525,28 @@ The unchanged development surface then passed 10/10 owner IDs, affected compile,
 schema-blob checks, source CLI help, Codex adapter JSON/EOL-only parity, exact 495-ID inventory and `git diff --check`.
 The canonical adapter-manifest bytes are SHA-256 `edbe93f70b0f5dc844cbabf96bd730ef652ef7fff355aaba34864eb6562232c9`.
 The next steps remain the bounded commit, Candidate Freeze and exactly one immutable exact-owner validation.
+
+## 2026-09-03 scope revision 40 — make legacy schema parity checkout-portable
+
+W8.4 clean Candidate `ac0f4d3220d08aeaaa43b245e84e4239d6d25e09` passed immutable owner validation 10/10 and was
+fast-forwarded to the local integration branch. The integration owner run produced 9/10: only
+`test_bootstrap_and_existing_contracts_are_byte_identical` failed because four historical schema expectations hash
+working-tree bytes. Git proves root and W8.4 resolve each schema to the same exact blob; no schema or JSON difference
+exists. Canonical Git-blob SHA-256 values are:
+
+- `platform-session-binding-v1.json`: `15584da9b6650ab3e41eb95c0af149dc15b8f50334a827bda907884eacaf4f66`;
+- `collaboration-v1.json`: `0a3182ed4ff165c158c22f9ab95c4eef5c188a690c5cd7ca225d5bdad6e76b05`;
+- `candidate-freeze-receipt-v1.json`: `1bf1363104ae3827212a6f8c2cbeaeadad4393272b1afd6b931ffbb34d0d176a`;
+- `candidate-validation-receipt-v1.json`: `7ec9373f771ab703b531f32bfd80982196b7df5807f84c0459ace18738cbea51`.
+
+Reuse the same W8.4 task; do not create a correction task. From the exact commit containing this revision it may
+change only `tests/test_platform_session_binding.py`, `docs/validation/2026-09-03-w8-4-event-driven-coordination.md`,
+`docs/state/test-coverage.md` and `docs/DEVLOG.md`. Hash all five schema resources through canonical
+`HEAD:<path>` Git blobs; optionally prove working-tree bytes normalize to the same content by CRLF/LF only. Do not
+change any schema, product/Core/CLI/adapter behavior, fixture, `.gitattributes`, test ID or acceptance.
+
+Run the unchanged 10 owner IDs, affected compile, all five canonical blob hashes and `git diff --check`; Freeze and
+immutable-validate one new exact Candidate in the same task. If it passes and descends from this integration/task-
+description line with only those four changed paths, the unique integrator may fast-forward and rerun the same checks.
+No later slice, push, main, Promotion, release, cleanup, stash deletion or worktree removal is authorized until this
+portability correction is integrated.
