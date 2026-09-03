@@ -1113,3 +1113,26 @@ Coordination resumes the same W8.2 task and fast-forwards to that commit. W8.2 u
 creates a new Freeze Candidate SHA and performs one immutable focused validation; this is not a retry of unchanged
 `917ff765...`. The revision-22 conditional integration applies only after the new receipt passes. No new task,
 formal CI tier, W8.4, push, release, cleanup, stash deletion or worktree removal is authorized.
+
+## 2026-09-03 scope revision 27 — refresh W8.2 from pre-Freeze session identity
+
+Revision 26 produced clean CI7 commit `ce16688bbacbb4eb58218178780b62adb471a49e`, whose ancestry contains both the
+current authority line and frozen W8.2 Candidate `917ff765...`; exact registry parity is 495/495 and the bounded CI7
+checks pass. Before resuming W8.2, Execution Coordination correctly found that W8.2's private session still describes
+the pre-Freeze worktree: HEAD `40be963...`, dirty fingerprint `a81d694f...` and integration OID `40be963...`, while the
+actual named branch is clean at frozen HEAD `917ff765...` with clean fingerprint `a4e20a42...`. This expected
+post-Freeze identity transition was not explicit in revision 26, so no state was changed.
+
+Execution Coordination may perform one Git-private-only refresh of the existing W8.2 session to its exact current
+clean identity and the integration OID containing this revision. Preserve Workstream/scope identity, expected writes,
+finding/history, platform binding, failed validation receipt, lifecycle/evidence axes and no-retry fact; change only
+the mechanically derived HEAD, branch, merge base, dirty fingerprint, integration OID and capture/currentness fields.
+W8.2-INT may still receive only the same integration-OID currentness refresh. Participation events remain exactly
+three chains and must not be appended or transitioned.
+
+After both sessions are current, resume the same W8.2 task. It merges exact CI7 `ce16688...` and the exact authority
+commit containing this revision so both are ancestors, refreshes its own session again for that clean combined HEAD,
+updates only its existing W8.2 Validation, creates a new Freeze Candidate and performs one immutable focused
+validation. The old `917ff765...` request is never retried or rewritten. Any change to W8.2 product/test bytes,
+registry contents, receipt history or participation evidence stops. Revision-22 conditional integration remains the
+only merge authority after PASS; no new task, W8.4, push, release, cleanup or stash deletion is authorized.
