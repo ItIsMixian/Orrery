@@ -742,6 +742,72 @@ class WorkstreamRelationGraphObservatoryTests(unittest.TestCase):
             {"doc-task"},
         )
 
+    def test_default_full_succession_admits_current_attention_without_synthetic_facts(self) -> None:
+        script = graph_ui.WORKSTREAM_GRAPH_JS
+        admission = (
+            "if(state.lens==='succession'&&graphMode==='full')(data.nodes||[])"
+            ".filter(node=>scopedFullIds.has(node.workstream_id)&&currentAttention(node))"
+            ".forEach(node=>endpointIds.add(node.workstream_id))"
+        )
+        self.assertIn("function currentAttention(node)", script)
+        self.assertIn(admission, script)
+        self.assertEqual(script.count("currentAttention("), 2)
+        self.assertIn("['closed','completed','superseded','historical','archived']", script)
+        self.assertIn("['historical','stale','missing'].includes(node.session_state)", script)
+        self.assertIn("node.session_state!=='current'&&node.scope_status!=='current'", script)
+        self.assertIn("['unknown','unregistered','unclassified'].includes(subsystem)", script)
+        self.assertNotIn("activeTipIds.add", script)
+        self.assertNotIn("edges.push({...node", script)
+        self.assertIn("const auxiliaryByParent=new Map()", script)
+        self.assertIn("function auxiliarySummary(workstreamId)", script)
+        self.assertIn("折叠的辅助执行", script)
+        self.assertIn("session.source_links||[]", script)
+
+        projection = copy.deepcopy(self.projection)
+        template = copy.deepcopy(projection["nodes"][0])
+        additions = []
+        for workstream_id, runtime, subsystem in (
+            ("isolated-blocked", "blocked-by-conflict", "test-coverage"),
+            ("isolated-waiting", "waiting-for-user", "test-coverage"),
+            ("isolated-unknown", "unknown", "test-coverage"),
+            ("isolated-unclassified", "active", None),
+        ):
+            additions.append({
+                **template,
+                "workstream_id": workstream_id,
+                "display_prefix": workstream_id,
+                "display_name": f"label-{workstream_id}",
+                "status": "unknown" if runtime == "unknown" else "inactive",
+                "session_state": "current",
+                "lifecycle_phase": "implementing",
+                "runtime_condition": runtime,
+                "evidence_freshness": "current",
+                "scope_status": "current",
+                "primary_subsystem_id": subsystem,
+                "is_active_tip": False,
+            })
+        projection["nodes"].extend(additions)
+        projected_node_ids = [node["workstream_id"] for node in projection["nodes"]]
+        projection["auxiliary_sessions"] = [{
+            "participation_id": "participation-one",
+            "auxiliary_workstream_id": "aux-session-one",
+            "parent_workstream_id": "isolated-blocked",
+            "participation_state": "active",
+            "claim_state": "auxiliary",
+            "worktree_id": "fixture-worktree",
+            "head_oid": "a" * 40,
+            "source_links": [{"kind": "git-private-participation", "ref": "fixture.json"}],
+        }]
+        original_edges = copy.deepcopy(projection["edges"])
+        original_tips = list(projection["active_tip_workstream_ids"])
+        panel = graph_ui.render_workstream_relation_graph_panel(projection)
+        for node in additions:
+            self.assertIn(node["display_name"], panel)
+        self.assertEqual(projection["edges"], original_edges)
+        self.assertEqual(projection["active_tip_workstream_ids"], original_tips)
+        self.assertEqual([node["workstream_id"] for node in projection["nodes"]], projected_node_ids)
+        self.assertIn("aux-session-one", panel)
+
     def test_page_is_keyboard_responsive_read_only_and_has_no_frontend_semantics(self) -> None:
         page = graph_ui.inject_workstream_relation_graph(
             _base_page(team=True, personal=True), self.projection
