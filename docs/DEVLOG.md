@@ -1,5 +1,17 @@
 # 开发日志
 
+## 2026-09-03 — W8.5 Compact Control Snapshot Development
+
+- revision 43 以两路径 stash `05cb07c...` 保全 premature-write bytes；authority fast-forward 后只 apply 不
+  pop/drop，两个 SHA-256 与 dirty path set 精确恢复，stash 继续保留。
+- fresh scope 只含 revision-43 五条 inherited L2；唯一授权确认产生 revision 3／fingerprint `766e354b...`／
+  `local_work_allowed=true`，旧 acknowledgement/finding history 保留且不转移 claim。
+- Core 新增 provider-neutral compact snapshot：deterministic generation、独立 status axes、Unknown、bounded
+  refs、attention-first pagination/counts；CLI 只读一个显式 bounded JSON input。无 file output、network、model
+  或 task action，也未实现 progressive inspection/reference-only transport。
+- 原十个 owner IDs 10/10 PASS；4/8-task 为 1,557/2,713 bytes，9-task 分页 4/4/1 且 attention 不静默遗漏；
+  privacy negative、compile、495-ID inventory 与 diff check 通过。Candidate Freeze/immutable validation 尚待执行。
+
 ## 2026-09-02 — W8.1 Provider-neutral Platform Session Binding Worktree Candidate
 
 - 从 exact integrator bootstrap `cc2cc0e...` 恢复，schema 保持 read-only；Git-private scope 绑定 authority

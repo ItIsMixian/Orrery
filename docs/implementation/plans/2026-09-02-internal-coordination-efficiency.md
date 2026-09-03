@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1-W8.4 locally validated and integrated; W8.5 exact L2 scope correction pending
+Status: W8.1-W8.4 locally validated and integrated; W8.5 implementation ready for Candidate Freeze
 
 Date: 2026-09-02
 
@@ -1412,6 +1412,31 @@ supersede the premature acknowledgement without erasing history or transferring 
 Only after the new current session returns `local_work_allowed=true` may the two preserved files be treated as
 authorized development and revision 42 continue. No new task, additional path, broader confirmation, test-ID/registry
 change, later finisher, push, main, Promotion, release, cleanup, stash deletion or worktree removal is authorized.
+
+## 2026-09-03 execution record 43 — W8.5 implementation ready for Candidate Freeze
+
+The same W8.5 task preserved its exact two-path pre-authority tree in stash
+`05cb07c23ea21b32f8b659355a345084214062c5`, fast-forwarded to revision-43 authority
+`01f1e46179601b1203a48de80bb632b18544bc61`, applied rather than popped the stash, and reproduced both recorded
+file SHA-256 values with no extra dirty path. The stash remains recoverable and is not cleanup authority.
+
+A fresh unconfirmed inspection reproduced exactly the five revision-43 logical findings. W8.1 and W8.4 remained
+current/paused with empty active expected writes. The one authorized confirmation explicitly superseded the premature
+acknowledgement as non-authoritative provenance and produced scope revision 3, fingerprint
+`766e354b45571e9ac071cfb32a44c38c3cb648aae8366c627e3d6eefdf881624` and
+`local_work_allowed=true`; all prior finding history remains retained and no claim transferred.
+
+Core now builds a deterministic, provider-neutral, read-only compact snapshot from explicit current binding/session/
+event/receipt facts. It preserves the six independent axes, exact revisions, highest blocker, attention, next event
+and bounded references; missing/stale evidence becomes Unknown. Attention-first stable ordering, generation-bound
+pagination and explicit remaining-attention counts prevent silent omission. The CLI reads only one explicit bounded
+JSON input and performs no task/model/network or output-file action.
+
+The unchanged owner module passed 10/10 once. Affected compile and `git diff --check` passed; explicit compact JSON
+sizes were 1,557 bytes for four tasks and 2,713 bytes for eight tasks. A nine-task input returned stable 4/4/1 pages,
+all attention in the first page with zero silently remaining; forbidden transcript input failed closed. Exact CI
+inventory remained 495 IDs, 27 shards and 10 lanes. Candidate Freeze and the single immutable owner run remain next;
+no later finisher, integration, push, main, Promotion, release, cleanup or stash deletion occurred.
 
 ## 2026-09-03 scope revision 35 — dispatch one W8.4 event-driven coordination task
 

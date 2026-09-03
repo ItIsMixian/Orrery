@@ -61,6 +61,10 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
   无 relation/active-tip 而消失。W8.4 Execution-first inbox/focus lease exact `bf88b34...` 已 immutable 10/10 并
   本地整合；后续 compact control snapshot、progressive inspection/reference-only transport 与 role-aware context
   evaluation 仍未实现。
+- W8.5 Worktree 已实现 compact control snapshot 的 Core/CLI development surface：派生 JSON 只含 identity、exact
+  revisions、独立 axes、blocker/attention/next event 与 bounded source refs，不读取 transcript/history，也不产生
+  作者事实或执行权。4/8/9-task size/pagination/privacy checks 与原十个 owner IDs 已通过；Candidate Freeze 和
+  immutable validation 仍 Pending，progressive inspection/reference-only transport 未实现。
 - U2.3 local integrated Candidate 将 app rail 收敛为七个固定入口，把路线与趋势从作者文档树移入 app 区，并以唯一 floating Ask Docs 和顶栏只读帮助／系统状态面板替代独立问答／Authority 页面。Personal 使用 Git registry、Git-common-private 有界 session metadata 与现有 Maintenance cache 的轻量 active-task projection；启动不逐 worktree 读取源码、Scope、ignored 或 diff，重证据只在目标详情／刷新时读取。
 - W7.2.3 integrated Candidate 将真实只读 Graph 改为单一从左到右 DAG：固定可读卡片、中文 rank lane、工程图式实线／虚线／复合线、固定 10px 箭头、每链独立展开和收起、锚点式 `Ctrl + 滚轮` 缩放，以及默认关闭的画布内技术详情抽屉。dependency／conflict 只从各自真实端点建图；空 dependency 不显示孤立 active tips。桌面以 88px rank 通道和 44px 独立链间隔显示主图并保留 1×1px 语义 ledger，390px 用同事实列表替代微型图；文档根、侧栏、画布与详情滚动条共享深浅主题变量。
 - Team 页面没有远程执行权；W7 Graph 没有 apply／undo／close／delete 按钮；Maintenance 不把建议或 receipt 升级成作者事实。

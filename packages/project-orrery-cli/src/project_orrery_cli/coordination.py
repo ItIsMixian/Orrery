@@ -16,6 +16,7 @@ from project_orrery_core.coordination_events import (
     release_focus_lease,
     validate_coordination_event,
 )
+from project_orrery_core.control_snapshot import ControlSnapshotError, MAX_INPUT_BYTES, build_control_snapshot
 
 from .protocol import JsonExitCode, emit, issue, response
 
@@ -42,6 +43,11 @@ def build_parser() -> argparse.ArgumentParser:
     _target(delivery)
     delivery.add_argument("--focus-active", action="store_true")
     delivery.add_argument("--acknowledged-event-id", action="append", default=[])
+    snapshot = actions.add_parser("snapshot", help="inspect an explicit bounded current-facts JSON file")
+    snapshot.add_argument("input", type=Path)
+    snapshot.add_argument("--limit", type=int, default=8)
+    snapshot.add_argument("--cursor")
+    snapshot.add_argument("--json", action="store_true", dest="json_output")
     playbook = actions.add_parser("playbook", help="project the Execution-first lifecycle for one event")
     playbook.add_argument("event", type=Path)
     playbook.add_argument("--json", action="store_true", dest="json_output")
@@ -70,6 +76,20 @@ def _load(path: Path) -> dict[str, object]:
     return value
 
 
+def _load_snapshot(path: Path) -> dict[str, object]:
+    try:
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_INPUT_BYTES:
+            raise ControlSnapshotError("snapshot input is absent or exceeds the byte limit")
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except ControlSnapshotError:
+        raise
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ControlSnapshotError(f"cannot read snapshot input: {exc}") from exc
+    if not isinstance(value, dict):
+        raise ControlSnapshotError("snapshot input must contain a JSON object")
+    return value
+
+
 def main(argv: list[str] | None = None) -> int:
     arguments = build_parser().parse_args(argv)
     command = f"coordination-{arguments.action}"
@@ -91,6 +111,10 @@ def main(argv: list[str] | None = None) -> int:
                 inbox["current_events"], focus_active=arguments.focus_active,
                 acknowledged_event_ids=arguments.acknowledged_event_id,
             )
+        elif arguments.action == "snapshot":
+            data = build_control_snapshot(
+                _load_snapshot(arguments.input), limit=arguments.limit, cursor=arguments.cursor,
+            )
         elif arguments.action == "playbook":
             data = plan_execution_lifecycle(_load(arguments.event))
         elif arguments.focus_action == "inspect":
@@ -109,7 +133,7 @@ def main(argv: list[str] | None = None) -> int:
                 arguments.target, lease_id=arguments.lease_id, turn_ref=arguments.turn_ref,
                 expected_revision=arguments.expected_revision, apply=not arguments.dry_run,
             )
-    except CoordinationEventError as exc:
+    except (CoordinationEventError, ControlSnapshotError) as exc:
         payload = response(command, status="error", exit_code=JsonExitCode.OPERATION_FAILED,
                            errors=[issue("coordination_operation_failed", str(exc))])
         if getattr(arguments, "json_output", False):
