@@ -7,8 +7,12 @@ Updated: 2026-09-02
 - W8.3 Worktree 已新增 8 个 participation owner tests，覆盖 strict schema/cross-field、deterministic hash、
   append-only CAS、CLI dry-run、zero-network、operational currentness、auxiliary lifecycle/parent 和只读 folding；
   三个既有 Collaboration/Relation/Personal 精确回归与两个 Graph provider 精确回归通过。它们属于 development
-  evidence，不是 immutable-SHA Validation。self-host gate 因真实 W8.2-INT/session 与 parent currentness 缺口
-  停止，尚无 Candidate Freeze、validation receipt、Canonical 或 release evidence。
+  evidence，不是 immutable-SHA Validation。revision-18 self-host preflight 另以 exact authority path／semantic
+  validation surface、三条 source Candidate ancestor、零 active expected write 和 3/3 current participation
+  store 证明六条且仅六条 L2；唯一 confirming refresh 在 scope revision 2 将六条全部 acknowledge，保持
+  current/active/local-work-allowed。W3.1 acknowledged-L2 Freeze correction `01c8d5ebd0697855456f65b1609506b07888a2b5`
+  已由唯一 integration line 独立取得 `tests.test_candidate_freeze` 8/8（207.214 秒）、changed-owner compile 与
+  `git diff --check` PASS；该门仍不构成 Canonical、release 或 peer 产品写入证据。
 - ADR-0033 当前只有 Accepted ADR、Approved Design、无 task identity 的 planning record、Pending Validation
   和 dated audit Snapshot；没有 binding/event/inbox/control-snapshot schema、runtime、Adapter、task/worktree
   或测试证据。角色化文档入口在新 context Pilot 通过前不得修改当前 `AGENTS.md` mandatory chain。

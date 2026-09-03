@@ -1446,6 +1446,18 @@
 - Self-host stopped before event writes: W8.2-INT `5b40b73...` has no current Workstream session and dirty parent W8.2
   has stale integration/dirty evidence. The task did not fabricate a session, mutate a peer, waive Unknown, create a
   helper, freeze, validate, integrate, push, release or clean up.
+- Revision-18 coordination repair later supplied exactly three current participation chains and current W8.2/W8.2-INT
+  session evidence. W8.3 merged exact authority `b0b01fc...`; a fresh clean preflight found only the authorized four
+  W8.1 authority L2 and two W8.2 semantic L2 overlaps, with all three exact source SHAs ancestral, no active peer
+  expected writes, no exclusive resource and no unavailable peer.
+- Exactly one member-local confirming refresh acknowledged that six-finding set at scope revision 2. The session stayed
+  current/active with `local_work_allowed=true`, the participation store remained 3/3 current, and no active claim or
+  product-write authority transferred. Freeze and the single immutable-SHA focused validation remained the next bounded
+  steps at this pre-freeze snapshot; no W8.2 resume, W8.4, integration, push, release, cleanup or helper occurred.
+- The unique integration line subsequently fast-forwarded exact W3.1 acknowledged-L2 Freeze correction `01c8d5e...`
+  and independently passed `tests.test_candidate_freeze` 8/8 in 207.214 seconds, changed-owner compile and
+  `git diff --check`. This integration fact authorizes only the corrected W8.3 Freeze predicate; it is not W8.3
+  immutable-SHA validation, Canonical promotion, release or cleanup evidence.
 
 ## 2026-09-01 — W7.4 durable history and relation-decision preview
 
