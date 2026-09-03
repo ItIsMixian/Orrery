@@ -1456,3 +1456,25 @@ with case sensitivity (equivalent to Python `sorted` for these ASCII paths); enc
 
 Reuse the same W8.4 task and revision-37 procedure with only this aggregate correction. No file content, individual
 hash, path, scope, confirmation set, behavior or acceptance changes. All revision-37 hard boundaries remain.
+
+## 2026-09-03 scope revision 39 — use the canonical manifest blob across checkout EOLs
+
+Revision 38 preservation created stash `e4a2fd1a0208fb001592fb5513ebeb95ab3aa65f` and imported authority
+`0733ea7975f200ef16026fce51340c50e8b5c297`, but Windows `text=auto/core.autocrlf=true` could not reproduce the
+pre-stash mixed-EOL working bytes for `adapters/codex/adapter-manifest.json`. The 16 other non-Plan files and both
+fixture hashes remain exact. The stash's canonical manifest Git blob is 2,971 LF bytes with SHA-256
+`edbe93f70b0f5dc844cbabf96bd730ef652ef7fff355aaba34864eb6562232c9`; the current checkout is the same JSON and
+normalizes from CRLF to those exact canonical bytes. The old `e86966b9...` was a transient mixed checkout form, not a
+portable product identity.
+
+Replace only the adapter-manifest working-byte equality gate with canonical Git-blob parity. The task must validate
+JSON semantics, prove checkout bytes differ from the canonical blob by CRLF/LF materialization only, and require the
+committed Candidate blob SHA-256 to equal `edbe93f7...`. No manifest field or other file content may change.
+
+Reuse the same W8.4 task. It may stage the already marker-free Plan/Validation conflict resolutions solely to clear
+the unmerged index, create one new path-bounded recovery stash of the current 17-path set, preserve both that stash
+and `e4a2fd1...`, merge this task-description revision, and apply rather than pop/drop the new stash. Resolve only the
+Plan/Validation overlap by retaining revisions 37–39 plus existing W8.4 evidence. Then perform the exact fixture scope
+rewrite/currentness/confirmation and remaining revision-37 validation/Freeze flow. No new task, product behavior,
+scope path, schema byte, test ID, registry entry, later slice, push, main, Promotion, release, cleanup, stash deletion
+or worktree removal is authorized.

@@ -71,3 +71,8 @@ Revision 38 clarifies that the unchanged 17-file set uses case-sensitive Unicode
 UTF-8/LF aggregate is `e9d9bd7d843415d07a28fc7bd7d5d76031b20ccfc34dfb337910f0f06ea91ef7`; the prior differing
 aggregate was an ordering-locale ambiguity, not byte drift. No stash, merge or product write occurred in the refused
 dispatch.
+
+Revision 39 replaces only the non-portable mixed-EOL adapter-manifest working hash. The canonical stash/Git blob is
+LF SHA-256 `edbe93f70b0f5dc844cbabf96bd730ef652ef7fff355aaba34864eb6562232c9`; the current CRLF checkout
+normalizes to the same JSON/canonical bytes. Candidate evidence must bind that Git blob and prove checkout EOL-only
+variance. All fields, paths, fixture hashes and behavior remain unchanged.
