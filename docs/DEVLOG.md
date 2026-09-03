@@ -11,6 +11,9 @@
   或 task action，也未实现 progressive inspection/reference-only transport。
 - 原十个 owner IDs 10/10 PASS；4/8-task 为 1,557/2,713 bytes，9-task 分页 4/4/1 且 attention 不静默遗漏；
   privacy negative、compile、495-ID inventory 与 diff check 通过。Candidate Freeze/immutable validation 尚待执行。
+- Candidate `c3c7ec5...` 随后 immutable 10/10（1.060 秒）且 unchanged/no retry；本地 integration fast-forward
+  后同一 owner 10/10（1.143 秒），compile、495-ID CI contract、diff/clean-tree PASS。两路径 recovery stash
+  保留；没有 live task action、push、main、Promotion、release 或 cleanup。
 
 ## 2026-09-02 — W8.1 Provider-neutral Platform Session Binding Worktree Candidate
 

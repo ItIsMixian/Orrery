@@ -54,3 +54,14 @@ transferred.
 
 Candidate Freeze, its receipt and the single immutable exact-owner validation are not claimed by this pre-freeze
 record. Integration, public/default behavior, live platform operation and every later finisher remain absent.
+
+## Immutable validation and local integration — PASS
+
+Candidate `c3c7ec5fbd23b9b4cf91b79ae3d051a131b1087f` passed immutable owner 10/10 in 1.060 seconds.
+Freeze/Validation receipt SHA-256 values are `91ec5cd3...e3ac0` and `f2a845af...b3ae`; Candidate stayed unchanged
+and was not retried. The local integration branch fast-forwarded to that exact SHA and repeated 10/10 in 1.143
+seconds. Affected compile, 495-ID CI contract, diff hygiene and clean-tree checks passed.
+
+W8.5 is locally integrated. The projection is compact, deterministic, attention-first and stably paginated, with
+explicit missing/duplicate binding blockers and privacy rejection. It remains a read-only Core/CLI capability, not a
+live host, public/default, release or task-action fact.

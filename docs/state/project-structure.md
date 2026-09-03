@@ -34,8 +34,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
   integration 10/10；Core/CLI/Codex translator 仍为 fixture-compatible/unreleased，非 live desktop deployment。
 - W8.5 Worktree 已在 revision-43 exact-set confirmation 后实现 provider-neutral compact control snapshot 与
   bounded JSON CLI inspection。它只消费调用方显式提供的 current facts，使用 attention-first 稳定分页并将
-  missing/stale evidence 保持为 Unknown；development owner 10/10 与 495-ID inventory 已通过。当前仍是 dirty
-  pre-Freeze Worktree 事实，不是 immutable Candidate、integration、main、release 或 live task 能力。
+  missing/stale evidence 保持为 Unknown；exact `c3c7ec5...` 已 immutable/integration 10/10，并通过 495-ID
+  contract、compile、diff 与 clean-tree。它不是 main、release 或 live task 能力。
 - 当前 self-host 的两个同路径 Codex saved projects 是 Local-only 部署选择：项目级 1M 配置用于 Product/Decision，
   实现项目用于调度与 Worker。它们不是两个 Git 仓库，也不创建 Workstream 关系或公共产品默认。
 - ADR-0034 已接受显式 Git-private worktree participation：operational role、primary Workstream 与 parent-bound
