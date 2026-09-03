@@ -1,6 +1,6 @@
 # Validation: Internal Coordination Efficiency
 
-Status: Operational cutover PASS; W8.1 candidate-frozen/validation-pending; W8.2 Pending
+Status: Operational cutover PASS; W8.1 exact-SHA validation authorized; W8.2 freeze blocked pending W8.3
 
 Date: 2026-09-02
 
@@ -185,9 +185,24 @@ zero findings, `lifecycle_phase=validating`, `runtime_condition=paused`, evidenc
 W8.1 is therefore candidate-frozen but not independently validated, integrated, closed or cleanup-eligible. No W8.1
 validation or integration is authorized by the W8.2 repair scope.
 
+### W8.1 independent validation gate — authorized
+
+Plan scope revision 13 authorizes the existing W8.1 task, not a new validator conversation, to validate immutable
+Candidate `5dc7e54b0a97810611904954b8f129f871cabedb` against its exact freeze receipt. Required evidence is exact
+candidate/parent/branch/clean-tree and schema-parity inspection, one
+`python -m unittest tests.test_platform_session_binding`, and one `git diff --check`. Only a Local-only validation
+receipt and corresponding Git-private lifecycle/evidence transition may be written. No product, author document,
+commit, integration, closure, cleanup, release or unchanged-SHA retry is permitted.
+
 ## 2026-09-02 W8.2 Graph repair — Pending
 
 The maintainer approved W8.2 as an independent first repair slice. Its exact acceptance matrix is recorded in
 [W8.2 Graph Currentness and Primary Visibility](2026-09-02-w8-2-graph-currentness-primary-visibility.md). W8.2 has no
 implementation dependency on W8.1 and must not modify its frozen Candidate. W8.3 auxiliary-session modeling and W8.4
 event routing remain unstarted behind the dependencies in Plan scope revision 6.
+
+W8.2 later completed its four authorized implementation/test files with 30/30 focused tests and `git diff --check`
+PASS, but produced no commit or Candidate because Freeze remained blocked by three incomplete Unknown worktree peers.
+Local-only inspection mapped them to two operational role worktrees and one retired auxiliary worktree, not product
+Workers. Plan scope revision 13 therefore preserves the dirty W8.2 implementation and advances W8.3 participation
+modeling before W8.2 Freeze. This does not waive Unknown or count the W8.2 implementation as Candidate evidence.

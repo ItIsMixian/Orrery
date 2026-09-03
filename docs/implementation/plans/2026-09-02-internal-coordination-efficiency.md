@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1 candidate-frozen/validation-pending; W8.2 paused under single-path recovery; W8.3-W8.4 not started
+Status: W8.1 candidate-frozen/validation authorized; W8.2 implementation complete/freeze blocked; W8.3 next; W8.4 queued
 
 Date: 2026-09-02
 
@@ -621,3 +621,47 @@ If that method fails, G2 stops and does not run the module. If it passes, G2 upd
 four preserved failures and runs exactly one full `python -m unittest tests.test_collaboration_contract`, followed by
 one `git diff --check`. PASS permits the single clean three-path G2 commit; any failure stops without retry, new task
 or scope expansion. Revision-10 sequencing, archiving gates and temporary return routing remain unchanged.
+
+## 2026-09-02 scope revision 13 — prioritize the complete coordination workflow over Graph-only closure
+
+W8.2 completed its four-file Graph implementation and the authorized focused matrix: 30 tests and `git diff --check`
+passed. Candidate Freeze correctly refused because three incomplete Unknown findings remained. Exact Local-only audit
+mapped those findings to the Product/Decision operational worktree, the Execution Coordination operational worktree
+and the retired W8.2-INT auxiliary worktree. None is an unknown product Worker, but none has an explicit contract that
+lets the scope guard distinguish an operational/auxiliary worktree from an unobserved Workstream participant.
+
+The maintainer confirmed that Graph currentness is only one supporting slice and that the full low-context,
+Execution-first workflow is the required outcome. W8.2 must therefore preserve its dirty in-scope implementation and
+remain paused; it must not commit, freeze, suppress Unknown, register fake Workstreams, remove role worktrees or create
+another helper. The execution order is revised as follows:
+
+1. independently validate the existing frozen W8.1 binding Candidate using the same W8.1 task;
+2. select a clean common baseline and start W8.3 before W8.2 Freeze, so explicit operational/primary/auxiliary
+   participation is available without title/path inference and without hiding an unknown product worktree;
+3. resume the same W8.2 task after W8.3 evidence makes the three worktree roles mechanically explicit, then perform
+   its preauthorized Freeze and immutable-SHA validation;
+4. proceed directly to W8.4 Execution-first return, event deduplication, focus-safe Product escalation and lifecycle
+   playbook automation;
+5. continue the remaining control-snapshot, progressive-inspection/reference-transport and role-aware context slices
+   before claiming the internal coordination workflow complete. Additional platform adapters remain last and do not
+   block the Codex path.
+
+### Existing W8.1 exact-SHA validation
+
+No new validator task is created. Existing W8.1 task validates immutable Candidate
+`5dc7e54b0a97810611904954b8f129f871cabedb`, frozen by receipt
+`candidate-freeze-receipt-3453db01888be40b81723117` with SHA-256
+`28e2ffa7030a1738b2a56014bb7e22b65149d09bf3405da0ea5414c10a203510`. It may write only a schema-valid Local-only
+candidate-validation receipt and the W8.1 Git-private lifecycle/evidence fields required by that receipt. It performs
+no product, author-document or Git commit write.
+
+Validation is limited to exact candidate/parent/branch/clean-tree checks, parity of the integrator-owned binding
+schema, `python -m unittest tests.test_platform_session_binding` and `git diff --check`. A PASS receipt may transition
+W8.1 from validating/paused/evidence-Unknown to review-ready/paused/evidence-current while preserving separate
+integration, closure and cleanup axes. A failure remains validation-failed and does not mutate the Candidate or retry
+unchanged SHA. The receipt returns to Execution Coordination and then only to the current coordinating conversation;
+Product/Decision remains paused.
+
+This revision does not yet authorize W8.3 product writes, a common-baseline merge, W8.2 commit/freeze, W8.4, Graph
+expansion, integration, push, release, cleanup or a new task. Those actions require their exact subsequent authority
+after the W8.1 validation receipt is inspected.
