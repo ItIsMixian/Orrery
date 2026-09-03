@@ -336,3 +336,12 @@ Plan revision 30 preserves the intended bounded acceptance surface and corrects 
 descendant Candidate runs the existing two owner modules once at exact SHA, requires exact 30/30, emits a focused
 `orrery-test-shard-result-v2`, and records it through the existing Candidate Validation contract. It does not lower
 the lifecycle to iterating, expand to a formal tier or retry `8bbf5ae4...`.
+
+### Consumed CI7 committed-provenance L2 — exact confirmation pending
+
+CI7 active expected writes were released and its current session is paused, but W8.2's next refresh correctly retained
+one Authority L2 for the committed CI7/W8.2 Validation provenance. It is exact finding
+`finding-2e348075fd0dc6933f80` on
+`docs/validation/2026-09-02-w8-2-graph-currentness-primary-visibility.md`; there is no second finding,
+Direct/L3/Unknown, active CI7 claim or product/test/registry drift. Plan revision 31 permits one member-local
+confirmation of only this exact source-bound record before the revision-30 owner-runner path continues.

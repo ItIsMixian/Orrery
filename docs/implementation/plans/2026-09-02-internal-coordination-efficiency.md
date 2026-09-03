@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1 complete; W8.3 single-pass correction integrated; W8.2 focused-runner correction pending; W8.4 queued
+Status: W8.1 complete; W8.3 single-pass correction integrated; W8.2 exact CI7 provenance L2 confirmation pending; W8.4 queued
 
 Date: 2026-09-02
 
@@ -1237,3 +1237,27 @@ change the task phase to iterating, substitute Fast/Checkpoint/Candidate/Promoti
 If the new receipt is `validated`, Candidate unchanged, and the diff remains limited to the previously authorized
 W8.2/CI7 ancestry plus its existing Validation, the revision-22 conditional local integration applies. No new task,
 product/test/registry edit, W8.4, push, main, release, cleanup, stash deletion or worktree removal is authorized.
+
+## 2026-09-03 scope revision 31 — confirm the exact consumed-CI7 authority provenance
+
+After CI7 correction `fbdece9fc7f69f2e3a2f18f5c141b5a0a6fd7a54` was consumed, Execution Coordination refreshed
+its current Git-private session, cleared active expected writes and set runtime paused while preserving scope and
+finding history. W8.2's next unconfirmed refresh at clean `9058b3ad78b03ac0d04c9e0e23eedb69faabdca1` still returns one
+Authority L2 because CI7's committed Validation remains historical provenance. This is expected audit retention, not
+an active write claim.
+
+Reuse the same W8.2 task. After importing this task-description revision and refreshing currentness, it may confirm
+exactly one logical finding only when all of these values match: finding ID
+`finding-2e348075fd0dc6933f80`; kind/severity `authority/l2`; path
+`docs/validation/2026-09-02-w8-2-graph-currentness-primary-visibility.md`; Workstreams exactly
+`CI7-validation-routing-precision-total-cost` and `W8.2-graph-currentness-primary-visibility`; CI7 session current,
+runtime paused and active expected writes empty; no other finding, Direct/L3/Unknown, unavailable peer, exclusive
+resource or product/test/registry-byte drift. The acknowledgement is member-local, records no claim transfer and does
+not erase the finding/history.
+
+On that exact set, one `scope refresh --confirm-l2` is preauthorized. Continue only if it returns
+`local_work_allowed=true`; then follow revision 30 unchanged: update only existing W8.2 Validation, create a new
+descendant Candidate, run the exact two owner modules once for exact 30/30, emit a SHA-bound focused
+`orrery-test-shard-result-v2`, and record one Candidate Validation receipt. No new task, repeat of any failed SHA,
+formal-tier substitution, product/test/registry edit, W8.4, push, main, release, cleanup, stash deletion or worktree
+removal is authorized.
