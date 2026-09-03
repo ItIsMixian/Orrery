@@ -284,3 +284,42 @@ Revision 26 permits the same CI7 task to preserve its two files and use exact `9
 baseline. Acceptance requires 495/495, zero missing/stale, unchanged non-test registry structure, existing CI owner
 PASS and a clean two-path commit whose ancestry retains both authority and the frozen W8.2 Candidate. This remains
 development evidence until W8.2 creates and validates a new SHA.
+
+### CI7 PASS and post-Freeze W8.2 session gate
+
+CI7 combined commit `ce16688bbacbb4eb58218178780b62adb471a49e` changes only the registry and CI7 Validation.
+Its tree reports 495/495 exact parity, CI7 owner 25/25 PASS in 21.085 seconds, `validate_ci.py --all` PASS and
+`git diff --check` PASS. Non-test registry contracts and W8.2 bytes are unchanged.
+
+The first W8.2 continuation preflight made no write because its session remained bound to pre-Freeze dirty HEAD
+`40be963...`, while its actual branch is clean at frozen `917ff765...`; stale reasons are exactly head, integration OID
+and dirty fingerprint. W8.2-INT differs only by integration OID. Revision 27 permits those exact Git-private
+currentness updates while preserving the failed receipt and all lifecycle/scope history. A new W8.2 SHA, Freeze and
+single validation PASS remain required.
+
+### W8.2 post-merge circular Unknown — W8.3 correction pending
+
+W8.2 clean merge `a051dbc4a87a860050561e2e15bd557316418c5c` contains CI7 `ce16688...` and authority `55d1d2a...`; its
+four Graph product/test blobs match frozen `917ff765...`. The sole post-merge scope refresh was allowed to finish in
+approximately 11 minutes and produced one `local-worktree-participation-unknown` for the retired W8.2-INT path hint.
+The resulting W8.2 session is current, but local work remains blocked and no Validation edit/Freeze/test occurred.
+
+Targeted evidence shows W8.2-INT's own session/event are current, retired/released and auxiliary-folded once the parent
+refresh has persisted. Revision 28 routes the single-pass inventory/current-target transaction correction to the same
+W8.3 task. Acceptance requires no new test ID, one-pass removal of the false Unknown, bounded peer inspection and
+unchanged fail-closed behavior for unrelated stale parents before W8.2 continues.
+
+### W8.3 single-pass integration PASS; W8.2 route-mapping refusal
+
+W8.3 exact correction `aef91335e70e0a5e559d8db93866082e9fb42a84` completed immutable validation and local
+integration with the same 9/9 bounded selection, canonical schema Git-blob hash, compile, diff and clean-tree checks.
+W8.2 then merged exact integration/task-description `5471d7319a492814652ea63388a79a9a0cd98f7c`; its first corrected
+refresh removed the retired-auxiliary false Unknown, and one preauthorized member-local confirmation left a current
+active session with zero findings.
+
+New clean W8.2 Candidate `b845e3c6a97bd5e95f6ff20921acc80b92afb702` froze successfully, but its only immutable
+validation stopped before selecting tests because the existing `observatory-graph` mapping omits
+`workstream_graph_cache.py`. Freeze receipt SHA-256 is `3764b52a...fcbf5`; failed validation receipt SHA-256 is
+`39ee0d36...4911d`. The Candidate stayed unchanged, zero tests ran and no retry occurred. Plan revision 29 routes
+only this generic mapping correction to the existing CI7 task; W8.2 remains validation-failed until a new descendant
+Candidate passes one immutable validation.

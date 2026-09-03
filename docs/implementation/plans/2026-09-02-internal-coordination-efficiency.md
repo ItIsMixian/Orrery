@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1/W8.3 complete; W8.2 frozen Candidate awaits exact CI registry reconciliation; W8.4 queued
+Status: W8.1 complete; W8.3 single-pass correction integrated; W8.2 new Candidate registry-route blocked; W8.4 queued
 
 Date: 2026-09-02
 
@@ -1113,3 +1113,96 @@ Coordination resumes the same W8.2 task and fast-forwards to that commit. W8.2 u
 creates a new Freeze Candidate SHA and performs one immutable focused validation; this is not a retry of unchanged
 `917ff765...`. The revision-22 conditional integration applies only after the new receipt passes. No new task,
 formal CI tier, W8.4, push, release, cleanup, stash deletion or worktree removal is authorized.
+
+## 2026-09-03 scope revision 27 — refresh W8.2 from pre-Freeze session identity
+
+Revision 26 produced clean CI7 commit `ce16688bbacbb4eb58218178780b62adb471a49e`, whose ancestry contains both the
+current authority line and frozen W8.2 Candidate `917ff765...`; exact registry parity is 495/495 and the bounded CI7
+checks pass. Before resuming W8.2, Execution Coordination correctly found that W8.2's private session still describes
+the pre-Freeze worktree: HEAD `40be963...`, dirty fingerprint `a81d694f...` and integration OID `40be963...`, while the
+actual named branch is clean at frozen HEAD `917ff765...` with clean fingerprint `a4e20a42...`. This expected
+post-Freeze identity transition was not explicit in revision 26, so no state was changed.
+
+Execution Coordination may perform one Git-private-only refresh of the existing W8.2 session to its exact current
+clean identity and the integration OID containing this revision. Preserve Workstream/scope identity, expected writes,
+finding/history, platform binding, failed validation receipt, lifecycle/evidence axes and no-retry fact; change only
+the mechanically derived HEAD, branch, merge base, dirty fingerprint, integration OID and capture/currentness fields.
+W8.2-INT may still receive only the same integration-OID currentness refresh. Participation events remain exactly
+three chains and must not be appended or transitioned.
+
+After both sessions are current, resume the same W8.2 task. It merges exact CI7 `ce16688...` and the exact authority
+commit containing this revision so both are ancestors, refreshes its own session again for that clean combined HEAD,
+updates only its existing W8.2 Validation, creates a new Freeze Candidate and performs one immutable focused
+validation. The old `917ff765...` request is never retried or rewritten. Any change to W8.2 product/test bytes,
+registry contents, receipt history or participation evidence stops. Revision-22 conditional integration remains the
+only merge authority after PASS; no new task, W8.4, push, release, cleanup or stash deletion is authorized.
+
+## 2026-09-03 scope revision 28 — single-pass parent currentness and bounded participation inspection
+
+W8.2 merged the validated CI7 registry and revision-27 authority without changing its four product/test blobs. Its
+one authorized post-merge scope refresh ran for approximately 11 minutes and again emitted
+`local-worktree-participation-unknown` for path hint `local-a9ec...`, although the target is the current, retired,
+released W8.2-INT auxiliary. The refresh began while the parent W8.2 session was stale for the new merge HEAD; it
+called the high-level all-worktree participation inspector for each peer, which recursively rescanned all worktrees
+and could not see the parent as current until after the outer refresh persisted its session. The result is both
+quadratic local inspection and a false one-pass circular Unknown. No W8.2 file or validation receipt changed.
+
+Reuse the existing W8.3 task; do not create a correction task. The accepted ADR-0034 behavior remains fail-closed:
+only the current refresh target may use its validated actual Git identity plus existing Workstream ID as a
+provisional parent in that same transaction; every unrelated stale/missing parent remains Unknown. Implement one
+bounded worktree inventory and direct participation evaluation from captured peer status rather than recursively
+invoking the all-worktree inspector for each peer.
+
+W8.3 active writes are limited to:
+
+- `packages/project-orrery-core/src/project_orrery_core/collaboration.py`;
+- `packages/project-orrery-core/src/project_orrery_core/worktree_participation.py` only if a bounded direct-inspection
+  API adjustment is necessary;
+- `tests/test_worktree_participation.py`, folding the regression into an existing test method so final unittest ID
+  inventory remains unchanged;
+- `docs/validation/2026-09-02-w8-3-worktree-participation.md`.
+
+The regression must prove: one parent refresh recognizes its current retired auxiliary without a second pass; each
+peer status is captured once rather than through N-by-N recursive inventory; operational participants remain omitted;
+and an unrelated stale/missing parent still returns blocking Unknown. Run the existing W8.3 participation owner plus
+the bounded collaboration scope-refresh regression, changed-owner compile and `git diff --check`. Freeze and
+immutable-validate one exact W8.3 correction Candidate in the same task.
+
+If the exact Candidate passes, the unique integrator may import it, rerun the same bounded owners and synchronize
+State/DEVLOG. Execution Coordination then refreshes W8.2/W8.2-INT to the new integration OID and resumes the same W8.2
+combined branch; its next single post-merge refresh must complete without `local-a9ec...` or any other
+Direct/L3/Unknown before a new Freeze/validation attempt. No new test ID/registry mutation, task, W8.4, push, release,
+cleanup or stash deletion is authorized.
+
+## 2026-09-03 scope revision 29 — register the existing W8.2 Graph cache surface
+
+W8.3 single-pass Candidate `aef91335e70e0a5e559d8db93866082e9fb42a84` is locally integrated and the same
+9-ID integration verification passed. The existing W8.2 branch merged that integration as clean
+`5bc50e772905e5e8a5f649b57e4fde7be0e15ca7`; one scope refresh plus the already preauthorized member-local
+confirmation produced a current active session with zero findings and no Direct/L3/Unknown. W8.2 then froze new clean
+Candidate `b845e3c6a97bd5e95f6ff20921acc80b92afb702` under receipt
+`candidate-freeze-receipt-58763226aefdc3c5117d39a4` (SHA-256
+`3764b52aa73df11db5efe3e75d8c34bf65939173df76879074591558130fcbf5`).
+
+Its single immutable focused validation stopped before test selection in 2.736089 seconds because
+`packages/project-orrery-observatory/src/project_orrery_observatory/workstream_graph_cache.py` has no generic entry
+in the existing `observatory-graph` path mapping. Failed receipt
+`candidate-validation-receipt-ec555bb9b715f0f66db8fdec` has SHA-256
+`39ee0d36ed625b099331f31eeba617da808d8a7ad10c53d0d6eca0acafd4911d`, records zero selected/executed IDs,
+Candidate unchanged and no retry. This is routing metadata incompleteness, not a product-test result.
+
+Reuse the existing CI7 task/branch; do not create another task. It must preserve its prior validated registry commit
+and may write only `scripts/ci/change-mapping.json` plus
+`docs/validation/2026-08-30-ci7-validation-routing-precision-total-cost.md`. Against a combined tree containing this
+task-description revision and exact W8.2 Candidate `b845e3c6...`, add only the cache module path to the existing
+generic `observatory-graph` mapping. The two already registered W8.2 exact tests must continue to reference that
+surface through their existing dependencies; do not add a test ID or change owner, shard, stage, cost, budget, lane,
+workflow, acceptance, lease or no-repeat behavior. Prove 495/495 discovery parity, zero missing/stale IDs, the existing
+CI7 owner, `scripts/ci/validate_ci.py --all`, one focused router dry-run for the exact W8.2 surface and
+`git diff --check`; return one clean two-path commit.
+
+After PASS, Execution Coordination refreshes only the existing W8.2/W8.2-INT sessions to the resulting integration
+OID and resumes the same W8.2 task. W8.2 merges the exact correction, updates only its existing Validation and creates
+a new Candidate SHA before exactly one immutable focused validation. It must not retry or rewrite unchanged
+`b845e3c6...`. The revision-22 conditional integration rule applies only after the new receipt passes. No new task,
+W8.4, product/test edit by CI7, push, main, release, cleanup, stash deletion or worktree removal is authorized.

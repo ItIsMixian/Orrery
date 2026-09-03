@@ -1465,6 +1465,12 @@
   finding limited to this DEVLOG path was confirmed at scope revision 6 without claim transfer. The exact 13-ID,
   affected-test compile and canonical-blob validation surface is unchanged; Freeze and immutable-SHA validation remain
   pending at this pre-freeze snapshot.
+- Revision 28 then froze and immutable-validated single-pass correction Candidate `aef91335...`: receipt hashes
+  `93bb1f70...` and `4cbb23ba...` bind exact authority `91ae873...`, 9/9 PASS, unchanged Candidate and zero retry.
+  The clean integration branch fast-forwarded to that exact SHA and repeated the same 9/9 in 231.439 seconds, plus
+  changed-owner compile, canonical schema Git-blob SHA-256 `eac91a6a...559`, `git diff --check` and clean-tree PASS.
+  This closes W8.3 local integration only; W8.2 still requires one new currentness refresh, Freeze and immutable
+  validation, while W8.4 remains queued.
 
 ## 2026-09-01 — W7.4 durable history and relation-decision preview
 
