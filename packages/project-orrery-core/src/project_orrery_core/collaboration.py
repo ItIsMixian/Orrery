@@ -607,6 +607,7 @@ def inspect_worktree_identity(
     *,
     member_id: str = "local-owner",
     host_id: str = "local-host",
+    worktree_records: Sequence[Mapping[str, Any]] | None = None,
 ) -> dict[str, Any]:
     root_text = str(_run_git(repository, "rev-parse", "--show-toplevel")).strip()
     root = Path(os.path.abspath(root_text))
@@ -614,7 +615,7 @@ def inspect_worktree_identity(
     common_text = str(_run_git(root, "rev-parse", "--git-common-dir")).strip()
     git_dir = _absolute_git_path(root, git_dir_text)
     git_common_dir = _absolute_git_path(root, common_text)
-    records = _worktree_records(root)
+    records = list(worktree_records) if worktree_records is not None else _worktree_records(root)
     current = next(
         (record for record in records if _normalized_path(Path(str(record["worktree"]))) == _normalized_path(root)),
         None,
@@ -791,11 +792,15 @@ def _session_scope_gate(session: Mapping[str, Any]) -> dict[str, Any]:
     return {"allowed": True, "reason": "scope-gate-clear"}
 
 
-def inspect_worktree_status(project_root: Path) -> dict[str, Any]:
+def inspect_worktree_status(
+    project_root: Path,
+    *,
+    worktree_records: Sequence[Mapping[str, Any]] | None = None,
+) -> dict[str, Any]:
     """Return a stable read-only status projection for one worktree or clone."""
     root = Path(project_root).expanduser().absolute()
     config = load_collaboration_config(root)
-    identity = inspect_worktree_identity(root, config)
+    identity = inspect_worktree_identity(root, config, worktree_records=worktree_records)
     session_path = worktree_session_path(root)
     session = _read_workstream_session(session_path)
     stale_reasons = (
@@ -1885,6 +1890,7 @@ def collect_scope_observation(
     project_root: Path,
     *,
     session: Mapping[str, Any] | None = None,
+    worktree_status: Mapping[str, Any] | None = None,
     scope_revision: int | None = None,
     affected_subsystem_ids: Sequence[str] | None = None,
     captured_at: str | None = None,
@@ -1892,7 +1898,7 @@ def collect_scope_observation(
     """Collect actual and expected path scope while preserving every Git/session source."""
     root = Path(project_root).expanduser().absolute()
     config = load_collaboration_config(root)
-    status = inspect_worktree_status(root)
+    status = dict(worktree_status) if worktree_status is not None else inspect_worktree_status(root)
     record = dict(session) if session is not None else status["session"]["record"]
     if not isinstance(record, Mapping):
         raise ValueError("scope collection requires a private Workstream session")
@@ -2612,20 +2618,22 @@ def inspect_worktree_overlap(
 ) -> dict[str, Any]:
     """Inspect current and explicitly visible peer scope without any network transport."""
     root = Path(project_root).expanduser().absolute()
-    status = inspect_worktree_status(root)
+    worktree_records = _worktree_records(root) if include_local_worktrees else None
+    status = inspect_worktree_status(root, worktree_records=worktree_records)
     session = status["session"]["record"]
     if not isinstance(session, Mapping):
         raise ValueError("overlap inspection requires a private Workstream session")
-    current = collect_scope_observation(root, session=session)
+    current = collect_scope_observation(root, session=session, worktree_status=status)
     scopes = [current]
     unavailable: list[dict[str, str]] = []
     participation_diagnostics: list[dict[str, Any]] = []
     inherited_frozen_ancestor_ids: list[str] = []
     if include_local_worktrees:
-        config = load_collaboration_config(root)
+        assert worktree_records is not None
         identity = status["identity"]
         primary = _normalized_path(Path(identity["primary_worktree_path"]))
-        for record in _worktree_records(root):
+        captured_peers: list[tuple[Path, str, dict[str, Any]]] = []
+        for record in worktree_records:
             candidate = Path(str(record["worktree"]))
             normalized = _normalized_path(candidate)
             if normalized in {_normalized_path(root), primary}:
@@ -2637,11 +2645,31 @@ def inspect_worktree_overlap(
                 )
                 continue
             try:
-                peer_status = inspect_worktree_status(candidate)
-                peer_session = peer_status["session"]["record"]
-                from .worktree_participation import inspect_worktree_participation
+                peer_status = inspect_worktree_status(candidate, worktree_records=worktree_records)
+                captured_peers.append((candidate, peer_hint, peer_status))
+            except ValueError:
+                unavailable.append(
+                    {"workstream_id": peer_hint, "reason": "local-worktree-scope-unavailable"}
+                )
 
-                participation = inspect_worktree_participation(candidate)
+        parent_workstream_ids = {str(session["workstream_id"])}
+        for _, _, peer_status in captured_peers:
+            peer_session = peer_status["session"]["record"]
+            if isinstance(peer_session, Mapping) and peer_status["session"].get("state") == "current":
+                parent_workstream_ids.add(str(peer_session["workstream_id"]))
+
+        from .worktree_participation import inspect_participation_identity
+
+        for candidate, peer_hint, peer_status in captured_peers:
+            try:
+                peer_session = peer_status["session"]["record"]
+                participation = inspect_participation_identity(
+                    root,
+                    identity=peer_status["identity"],
+                    session=peer_session,
+                    session_state=str(peer_status["session"].get("state", "absent")),
+                    parent_workstream_ids=sorted(parent_workstream_ids),
+                )
                 if participation.get("evidence_status") != "absent":
                     participation_diagnostics.append({
                         "worktree_id": peer_status["identity"]["worktree_id"],
@@ -2668,7 +2696,9 @@ def inspect_worktree_overlap(
                         {"workstream_id": peer_hint, "reason": "local-worktree-session-unavailable"}
                     )
                     continue
-                peer_scope = collect_scope_observation(candidate, session=peer_session)
+                peer_scope = collect_scope_observation(
+                    candidate, session=peer_session, worktree_status=peer_status
+                )
                 scopes.append(peer_scope)
                 if (
                     not _scope_has_uncommitted_sources(peer_scope)

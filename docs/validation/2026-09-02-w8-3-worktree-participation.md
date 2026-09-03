@@ -165,3 +165,22 @@ Pending correction evidence must use one captured inventory, recognize only the 
 provisional parent identity, and preserve Unknown for every unrelated stale/missing parent. The regression is folded
 into an existing W8.3 test method; final test registry count must not change. Product behavior outside participation
 inspection, event bytes and all existing three self-host chains remain unchanged.
+
+## Revision-28 implementation evidence pending Freeze
+
+The correction now captures one bounded Git worktree inventory, obtains the refresh target and each peer status once
+from that inventory, and evaluates participation directly from those captured status records. The target's validated
+actual Git identity plus its existing exact Workstream ID is the only provisional parent input; other parent IDs are
+admitted only from current captured peer sessions. No event, schema, loader or participation-store byte changes.
+
+The regression remains inside the existing retired-auxiliary owner method and therefore adds no unittest ID or
+registry entry. It covers a stale pre-refresh parent accepting its current retired/released auxiliary in one pass,
+one inventory and one status capture per considered worktree, omission of a current operational participant from
+scope, and a separate auxiliary whose missing parent remains blocking Unknown.
+
+The first exact 9-ID development run preserved one bounded failure: 8/9 passed in 612.746 seconds, while the new
+inventory assertion observed two inventory reads because `collect_scope_observation()` did not yet reuse the target's
+captured status. The changed implementation then passed that status through the same direct path. The resulting exact
+9-ID run passed 9/9 in 219.577 seconds; the eight `WorktreeParticipationTests` IDs are byte-for-byte identical to the
+pre-correction method inventory, and the ninth ID is the existing bounded collaboration scope-refresh regression.
+Freeze and the one immutable-SHA correction validation remain pending at this pre-freeze record.
