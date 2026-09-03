@@ -1,6 +1,6 @@
 # Implementation Plan: W3.1 Fast Candidate Freeze and Asynchronous Validation
 
-Status: Approved for implementation
+Status: Implemented; narrow acknowledged-L2 Freeze correction authorized
 
 Date: 2026-09-01
 
@@ -187,3 +187,22 @@ Git-private expected-write set and run the complete local-worktree scope guard. 
 retire inherited findings; `--no-local-worktrees`, L3 acknowledgement, peer deletion and fabricated lineage remain
 prohibited. Only focused affected owners are allowed; no Fast/Checkpoint/Candidate/Promotion, integration, cleanup,
 push or release.
+
+## 2026-09-02 scope revision 6 — acknowledged L2 is not an unresolved Freeze blocker
+
+The internal-coordination self-host exposed a narrow mismatch in the already integrated Candidate Freeze owner.
+W8.3 had a current active session and six fully acknowledged local L2 findings, with
+`local_work_allowed=true`, but `freeze_candidate()` refused solely because `session.findings` was non-empty. The
+Approved Design says only unresolved findings block Freeze; the collaboration contract deliberately retains accepted
+L2 records for audit and integration review.
+
+The existing W3.1 task may resume once from the exact current integration/task-description baseline and rewrite its
+Git-private scope to only `candidate_freeze.py`, `tests/test_candidate_freeze.py`, this Validation, the affected
+release/test State files and DEVLOG. Replace the list-presence check with a fail-closed predicate that accepts an empty
+list or entries that are all exact acknowledged L2 records with complete acknowledgement and both blocking flags
+false. Every malformed, incomplete, stale, L3, Direct, Unknown, open or blocking entry remains a refusal, as does a
+blocked scope expansion or non-active runtime.
+
+Run only the focused Candidate Freeze owner, compile the changed Python owner and `git diff --check`. Return a clean
+commit through Execution Coordination. This correction does not authorize another task, schema/receipt change,
+participation mutation, W8.3/W8.2 write, integration, push, release or cleanup.

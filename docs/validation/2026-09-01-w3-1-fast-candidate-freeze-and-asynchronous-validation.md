@@ -1,6 +1,6 @@
 # Validation: W3.1 Fast Candidate Freeze and Asynchronous Validation
 
-Status: Pending implementation; W7.4 manual adoption pending
+Status: Existing implementation integrated; acknowledged-L2 Freeze correction pending
 
 Date: 2026-09-01
 
@@ -173,3 +173,15 @@ Candidate, Promotion, push, release, worktree removal, branch deletion or networ
 
 Result: W3.1 implementation and focused owner evidence are complete in this Worktree. This is not Canonical integration,
 hosted validation, closure, cleanup authorization, Promotion or release evidence.
+
+## 2026-09-02 acknowledged-L2 correction gate
+
+Self-host W8.3 proved that scope revision 2 was current and locally allowed with six retained findings, each
+`severity=l2`, `disposition=acknowledged`, `acknowledgement_complete=true`, `blocking=false` and
+`review_ready_blocked=false`. The existing Freeze guard still refused on list non-emptiness before any Git write.
+
+Pending correction evidence must prove that an empty set and a set containing only complete acknowledged L2 records
+reach the existing structural Freeze checks, while malformed, partial, stale, L3, Direct, Unknown, open/blocking and
+blocked-expansion cases still refuse without staging or committing. The focused owner, changed-file compile and
+`git diff --check` must pass on one clean correction commit from the existing W3.1 task. No broader lifecycle,
+receipt, schema, validation, integration or release claim is implied.
