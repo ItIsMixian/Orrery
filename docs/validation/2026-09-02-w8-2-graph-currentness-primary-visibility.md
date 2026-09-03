@@ -305,3 +305,39 @@ disposal occurred.
 
 The clean pre-Freeze implementation/evidence commit is `6babe23895074df05e730e7626d003b1d64fadb4`; the structural
 Freeze below commits only this exact-identity note from the already authorized Validation path.
+
+## 2026-09-03 revision-33 serialized manifest-scan development evidence
+
+- failed immutable Candidate `20460466c45bb66f0c950e72dcaf1c54b7f051c8` remains unchanged and was not
+  retried. Freeze receipt `candidate-freeze-receipt-0388da083cffb74fbe0f4c39` hashes to
+  `252e4345c88cbfd909ec9091125c077c6ef7933b7a831a4b1e43986d37d5eb84`; its SHA-bound owner-result-v2 hashes to
+  `e830f105ed0618f9e3fbdfe34e847b137a92172355b6be53803e07fa334df79f`, and failed Candidate Validation receipt
+  `candidate-validation-receipt-878d2aa1242d7a02b46e40bb` hashes to
+  `e602c91506a9cf0d21b5c2f845e100ac6e0e40bfe4ccac0d0e3c31eb6dc745d9`. The only failed assertion was the
+  immutable 29/30 result `refreshing / cached-stale / generation=0 / source-fingerprint-changed /
+  provider_runs_since_start=2`;
+- exact revision-33 authority `ccde4c19f2980c735b9d76f2be5a76d55a61d632` was merged without altering the
+  accepted revision-32 implementation into pre-Freeze HEAD `e34e06b9c1ce93d488e4ee2665e8a57817769c8d`. The
+  preserved blobs were Graph cache `accd3643460397b40107ec338be47b8c8b317b09`, bounded-five-second close
+  lifecycle `4c153c68e2986f7d7856d2f4ea291d0d4a90152d`, unified test
+  `e682884279b60f6e5c70b0fac5982d7038ce2da9`, relation test
+  `4dbc6ee69c23a808a935348c4930b18c58e9cecf` and registry
+  `d4b4c1939560614b317cbb11f4fb159d003194a0`;
+- the refreshed scope gate returned only `finding-2e348075fd0dc6933f80`, authority/L2, on this Validation and
+  exactly CI7/W8.2. CI7 was current, paused and clean with zero expected writes and zero findings. The one authorized
+  revisions 30–33 confirmation bound observation fingerprint
+  `099812dd3c3e78bd038072c37e627ddc0698386629c2828f51553ad986af247d`, returned
+  `local_work_allowed=true`, and left that sole finding acknowledged/non-blocking 1/1 at scope revision 9 with
+  fingerprint `93e5d472da0d18030b8de5bea4e844f48bcfd5e5a4f1245d047b28767f5b42cd`;
+- the invalidation watcher now takes the delivery lock before manifest construction and skips only cycles for which
+  this delivery's owned refresh worker is still alive. Revision-32's immediate post-generation refresh path,
+  post-build reconciliation and bounded-five-second close behavior remain unchanged;
+- the existing drift test instruments watcher and refresh manifest construction by owned thread identity and asserts
+  that both execute but never overlap. It adds no test ID, wait or timeout and changes no registry entry;
+- the exact drift ID passed 1/1 in 25.592 seconds; the lifecycle class plus that drift ID then passed 8/8 in 31.720
+  seconds; only afterward the original owner command `python -m unittest tests.test_unified_observatory
+  tests.test_workstream_relation_graph_observatory` passed exactly 30/30 in 48.873 seconds with zero failures/errors.
+
+This remains mutable-worktree development evidence. Candidate Freeze and one immutable revision-30 owner run are
+pending. Both preservation stashes remain intact; no failed-SHA retry, formal tier, registry change, W8.4,
+integration, push, main, release, cleanup, worktree removal or stash disposal occurred.

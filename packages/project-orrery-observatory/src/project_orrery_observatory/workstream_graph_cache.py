@@ -462,6 +462,11 @@ class WorkstreamGraphDelivery:
 
     def _watch_invalidations(self) -> None:
         while not self._cancel.wait(0.25):
+            with self._lock:
+                if self._cancel.is_set():
+                    return
+                if self._worker is not None and self._worker.is_alive():
+                    continue
             try:
                 manifest = build_input_manifest(self.project_root)
             except Exception:

@@ -41,6 +41,7 @@ from project_orrery_observatory.personal_observatory import inject_personal_obse
 from project_orrery_observatory.relation_inbox import RELATION_INBOX_JS, inject_relation_inbox  # noqa: E402
 from project_orrery_observatory.team_observatory import inject_team_observatory  # noqa: E402
 from project_orrery_observatory.workstream_relation_graph import project_core_relation_graph  # noqa: E402
+from project_orrery_observatory import workstream_graph_cache  # noqa: E402
 from project_orrery_observatory.workstream_graph_cache import WorkstreamGraphDelivery  # noqa: E402
 
 
@@ -625,6 +626,31 @@ class UnifiedRuntimeTests(unittest.TestCase):
             control = {"runs": 0, "block_next": False}
             provider_entered = threading.Event()
             release_provider = threading.Event()
+            manifest_activity_lock = threading.Lock()
+            manifest_activity = {"watcher": 0, "refresh": 0}
+            manifest_calls = {"watcher": 0, "refresh": 0}
+            concurrent_manifest_calls: list[tuple[str, str]] = []
+            original_build_input_manifest = workstream_graph_cache.build_input_manifest
+
+            def tracked_build_input_manifest(project_root: Path) -> dict:
+                role = {
+                    "orrery-workstream-graph-invalidation-watch": "watcher",
+                    "orrery-workstream-graph-refresh": "refresh",
+                }.get(threading.current_thread().name)
+                tracked = role is not None and Path(project_root).resolve() == project.resolve()
+                if tracked:
+                    other = "refresh" if role == "watcher" else "watcher"
+                    with manifest_activity_lock:
+                        if manifest_activity[other]:
+                            concurrent_manifest_calls.append((role, other))
+                        manifest_activity[role] += 1
+                        manifest_calls[role] += 1
+                try:
+                    return original_build_input_manifest(project_root)
+                finally:
+                    if tracked:
+                        with manifest_activity_lock:
+                            manifest_activity[role] -= 1
 
             def provider() -> dict:
                 with control_lock:
@@ -653,6 +679,12 @@ class UnifiedRuntimeTests(unittest.TestCase):
                     time.sleep(0.02)
                 self.fail(f"Graph delivery did not reach the expected state: {delivery.snapshot()}")
 
+            manifest_patcher = mock.patch.object(
+                workstream_graph_cache,
+                "build_input_manifest",
+                side_effect=tracked_build_input_manifest,
+            )
+            manifest_patcher.start()
             delivery = WorkstreamGraphDelivery(project)
             try:
                 delivery.start(provider=provider, projector=projector)
@@ -719,9 +751,13 @@ class UnifiedRuntimeTests(unittest.TestCase):
                 after_close = delivery.snapshot()
                 self.assertEqual(after_close["generation"], closed["generation"])
                 self.assertEqual(after_close["provider_runs_since_start"], closed["provider_runs_since_start"])
+                self.assertGreater(manifest_calls["watcher"], 0)
+                self.assertGreater(manifest_calls["refresh"], 0)
+                self.assertEqual(concurrent_manifest_calls, [])
             finally:
                 release_provider.set()
                 delivery.close(timeout=2.0)
+                manifest_patcher.stop()
 
     def test_close_reclaims_owned_state_and_bound_port(self) -> None:
         for expected_status in ("ready", "starting", "failed"):
