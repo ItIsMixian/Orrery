@@ -308,3 +308,18 @@ Targeted evidence shows W8.2-INT's own session/event are current, retired/releas
 refresh has persisted. Revision 28 routes the single-pass inventory/current-target transaction correction to the same
 W8.3 task. Acceptance requires no new test ID, one-pass removal of the false Unknown, bounded peer inspection and
 unchanged fail-closed behavior for unrelated stale parents before W8.2 continues.
+
+### W8.3 single-pass integration PASS; W8.2 route-mapping refusal
+
+W8.3 exact correction `aef91335e70e0a5e559d8db93866082e9fb42a84` completed immutable validation and local
+integration with the same 9/9 bounded selection, canonical schema Git-blob hash, compile, diff and clean-tree checks.
+W8.2 then merged exact integration/task-description `5471d7319a492814652ea63388a79a9a0cd98f7c`; its first corrected
+refresh removed the retired-auxiliary false Unknown, and one preauthorized member-local confirmation left a current
+active session with zero findings.
+
+New clean W8.2 Candidate `b845e3c6a97bd5e95f6ff20921acc80b92afb702` froze successfully, but its only immutable
+validation stopped before selecting tests because the existing `observatory-graph` mapping omits
+`workstream_graph_cache.py`. Freeze receipt SHA-256 is `3764b52a...fcbf5`; failed validation receipt SHA-256 is
+`39ee0d36...4911d`. The Candidate stayed unchanged, zero tests ran and no retry occurred. Plan revision 29 routes
+only this generic mapping correction to the existing CI7 task; W8.2 remains validation-failed until a new descendant
+Candidate passes one immutable validation.

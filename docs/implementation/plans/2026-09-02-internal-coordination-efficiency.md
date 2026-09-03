@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1 complete; W8.3 integrated with single-pass currentness correction pending; W8.2 combined tree preserved; W8.4 queued
+Status: W8.1 complete; W8.3 single-pass correction integrated; W8.2 new Candidate registry-route blocked; W8.4 queued
 
 Date: 2026-09-02
 
@@ -1173,3 +1173,36 @@ State/DEVLOG. Execution Coordination then refreshes W8.2/W8.2-INT to the new int
 combined branch; its next single post-merge refresh must complete without `local-a9ec...` or any other
 Direct/L3/Unknown before a new Freeze/validation attempt. No new test ID/registry mutation, task, W8.4, push, release,
 cleanup or stash deletion is authorized.
+
+## 2026-09-03 scope revision 29 — register the existing W8.2 Graph cache surface
+
+W8.3 single-pass Candidate `aef91335e70e0a5e559d8db93866082e9fb42a84` is locally integrated and the same
+9-ID integration verification passed. The existing W8.2 branch merged that integration as clean
+`5bc50e772905e5e8a5f649b57e4fde7be0e15ca7`; one scope refresh plus the already preauthorized member-local
+confirmation produced a current active session with zero findings and no Direct/L3/Unknown. W8.2 then froze new clean
+Candidate `b845e3c6a97bd5e95f6ff20921acc80b92afb702` under receipt
+`candidate-freeze-receipt-58763226aefdc3c5117d39a4` (SHA-256
+`3764b52aa73df11db5efe3e75d8c34bf65939173df76879074591558130fcbf5`).
+
+Its single immutable focused validation stopped before test selection in 2.736089 seconds because
+`packages/project-orrery-observatory/src/project_orrery_observatory/workstream_graph_cache.py` has no generic entry
+in the existing `observatory-graph` path mapping. Failed receipt
+`candidate-validation-receipt-ec555bb9b715f0f66db8fdec` has SHA-256
+`39ee0d36ed625b099331f31eeba617da808d8a7ad10c53d0d6eca0acafd4911d`, records zero selected/executed IDs,
+Candidate unchanged and no retry. This is routing metadata incompleteness, not a product-test result.
+
+Reuse the existing CI7 task/branch; do not create another task. It must preserve its prior validated registry commit
+and may write only `scripts/ci/change-mapping.json` plus
+`docs/validation/2026-08-30-ci7-validation-routing-precision-total-cost.md`. Against a combined tree containing this
+task-description revision and exact W8.2 Candidate `b845e3c6...`, add only the cache module path to the existing
+generic `observatory-graph` mapping. The two already registered W8.2 exact tests must continue to reference that
+surface through their existing dependencies; do not add a test ID or change owner, shard, stage, cost, budget, lane,
+workflow, acceptance, lease or no-repeat behavior. Prove 495/495 discovery parity, zero missing/stale IDs, the existing
+CI7 owner, `scripts/ci/validate_ci.py --all`, one focused router dry-run for the exact W8.2 surface and
+`git diff --check`; return one clean two-path commit.
+
+After PASS, Execution Coordination refreshes only the existing W8.2/W8.2-INT sessions to the resulting integration
+OID and resumes the same W8.2 task. W8.2 merges the exact correction, updates only its existing Validation and creates
+a new Candidate SHA before exactly one immutable focused validation. It must not retry or rewrite unchanged
+`b845e3c6...`. The revision-22 conditional integration rule applies only after the new receipt passes. No new task,
+W8.4, product/test edit by CI7, push, main, release, cleanup, stash deletion or worktree removal is authorized.
