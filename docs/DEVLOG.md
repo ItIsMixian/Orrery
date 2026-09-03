@@ -16,6 +16,8 @@
   package parity 先使用既有只读/dry-run 路径，不提前取得发布权。
 - real Graph provider 单次运行超过五分钟后被中止；堆栈证明 legacy projection 对每个 worktree 再调用一次
   全 worktree participation scan。amendment 6 授权同一 W8.8 改为单次 inventory/status/participation 投影。
+- amendment 7 仅增加 managed template 内的 exact Codex translator copy，使 scaffolded project 不依赖 repository
+  `adapters/` 树；必须与 adapter source byte-identical。
 
 ## 2026-09-03 — W8.6 Reference Transport and Progressive Inspection Development
 

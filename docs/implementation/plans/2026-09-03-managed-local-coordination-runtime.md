@@ -44,7 +44,8 @@ Use one primary branch/worktree and no INT/helper/validator task. Implement the 
   session/participation projection used by Graph;
 - exact managed template runtime files
   `skills/project-orrery/assets/project-template/scripts/docsite/serve_orrery.py` and
-  `skills/project-orrery/assets/project-template/scripts/docsite/codex_coordination_bridge.py`, plus packaging
+  `skills/project-orrery/assets/project-template/scripts/docsite/codex_coordination_bridge.py` plus the exact copied
+  `skills/project-orrery/assets/project-template/scripts/docsite/coordination_runtime.py` translator, and packaging
   allowlists only if a focused package test proves they are required;
 - existing focused tests in `tests/test_unified_observatory.py`, `tests/test_platform_session_binding.py`,
   `tests/test_workstream_relation_graph_observatory.py`, `tests/test_worktree_participation.py` and bounded new fixtures
@@ -144,3 +145,9 @@ the bounded parent ID set once, and call `inspect_participation_identity` agains
 participation/legacy Graph tests must prove identical fail-closed semantics and no duplicate status inspection. The
 provider must complete within the bounded host acceptance deadline; a timeout/degraded child boundary remains required
 as defense rather than as a substitute for this performance correction.
+
+## 2026-09-03 scope amendment 7 — installed-project translator parity
+
+The repository bridge can import `adapters/codex/scripts/coordination_runtime.py`, but a scaffolded user project does
+not contain the repository `adapters/` tree. W8.8 may copy that exact validated translator into the managed template
+docsite runtime and assert byte parity. No other Skill path or adapter semantic change is authorized by this copy.

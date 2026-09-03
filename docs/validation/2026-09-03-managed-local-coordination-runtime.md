@@ -33,6 +33,8 @@ Implementation Plan: [Managed Local Coordination Runtime](../implementation/plan
 - an isolated real provider run exceeded five minutes and was interrupted; the stack showed
   `load_legacy_session_projection → inspect_worktree_participation → inspect_worktree_status` nesting a full worktree
   scan inside every worktree, establishing a quadratic local Git inspection defect;
+- installed-project bridge parity requires the exact validated Codex translator beside the managed template bridge;
+  the repository adapter and template copies must remain byte-identical;
 - the current Codex runtime only replays bounded fixtures and does not connect to App Server.
 
 ## Required automated evidence
