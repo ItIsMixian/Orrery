@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1-W8.5 locally validated and integrated; progressive inspection/reference-only transport is next
+Status: W8.1-W8.5 locally validated and integrated; W8.6 transport/inspection authorized
 
 Date: 2026-09-02
 
@@ -1360,6 +1360,44 @@ The local integration branch fast-forwarded to the exact Candidate and repeated 
 Affected compile, 495-ID CI contract, `git diff --check` and clean-tree checks passed. W8.5 is locally validated and
 integrated. The recovery stash remains retained; no live task operation, public/default switch, push, main, Promotion,
 release or cleanup occurred. Progressive inspection/reference-only transport is the next unallocated finishing slice.
+
+## 2026-09-03 scope revision 45 — dispatch one W8.6 transport and inspection task
+
+W8.5 is locally validated and integrated. The second finishing slice is `W8.6`, Workstream ID
+`W8.6-reference-transport-progressive-inspection`, owned by Project Orrery Core/CLI plus the existing source
+`orrery-dispatch` Skill. Primary subsystem is `documentation-system`; affected subsystems are
+`multi-worktree-collaboration`, `release-and-toolchain` and `test-coverage`. Classification remains absent.
+
+Create exactly one primary task/worktree from this task-description commit. It may write only:
+
+- new `packages/project-orrery-core/src/project_orrery_core/coordination_transport.py`;
+- existing `packages/project-orrery-cli/src/project_orrery_cli/coordination.py`;
+- `skills/orrery-dispatch/SKILL.md`;
+- `tests/test_platform_session_binding.py`, folding coverage into the existing ten IDs;
+- this Plan, `docs/validation/2026-09-03-w8-6-reference-transport-progressive-inspection.md`, affected State Docs and
+  `docs/DEVLOG.md`.
+
+Implement strict structured generation for initial/resume reference notices. Accepted input contains only task/
+Workstream identity, exact code and committed task-description SHA, exact authority paths, execution configuration,
+Local-only return target/capabilities and hard boundary. Arbitrary requirement/checklist text, uncommitted/malformed
+revision, Prompt/transcript, source/diff body, credential and private path fail closed. The result defaults to
+`monitor=false` and terminal `accepted | immediate-blocker`; it never calls a host task API.
+
+Implement a progressive inspection plan with levels `summary`, `final-receipt`, `named-turn`, `named-command` and
+`full-history`. Default is summary plus final receipt with outputs excluded. Named expansions require diagnostic reason
+and exact target. Full history is last resort, explicit and bounded by turns/items/bytes with an audit reason. Missing
+host capability remains Unknown. The plan performs no read, model call or task action. Update the source Skill to
+prefer these CLI contracts when available while keeping existing fallback/authority rules; do not touch the installed
+external copy.
+
+Use GPT-5.6 Sol / medium / standard. Before first write acknowledge this revision and register exact scope. Run the
+unchanged ten owner IDs, affected compile, source Skill structure/privacy negatives, 495-ID inventory and
+`git diff --check`; Freeze one clean Candidate and perform one immutable exact-owner validation in the same task.
+Events return first to Execution Coordination.
+
+No helper/INT/validator task, actual task send/read/open/steer/archive, full-history retrieval, W8.4/W8.5 product
+change, host adapter/UI, AGENTS/template or installed Skill change, role-aware evaluation, later finisher, push, main,
+Promotion, release, cleanup, stash deletion or worktree removal is authorized.
 
 ## 2026-09-03 scope revision 42 — dispatch one W8.5 compact control snapshot task
 
