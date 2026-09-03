@@ -225,3 +225,24 @@ Bounded validation (the only test command run):
 Result: the acknowledged-L2 predicate correction and focused Worktree evidence are complete in the existing W3.1
 task. This is not Candidate Freeze, asynchronous validation, integration, push, release, cleanup or W8.3/W8.2
 mutation evidence.
+
+## 2026-09-02 bounded review correction
+
+Review of exact commit `3318a384263574596b0e595bc4ae42801e9f3df6` found that acknowledgement currentness
+was checked against any finding binding revision rather than the current session binding. The corrected predicate and
+its caller now bind the current session's `workstream_id`, `scope_revision` and `member_id`; each retained finding
+must contain exactly one binding for that Workstream, and the current member's acknowledgement must match that exact
+revision and the current finding fingerprint.
+
+The focused negative regression uses a schema-valid peer binding revision in the acknowledgement while the current
+session binding has a different revision. The predicate refuses it, while retaining all prior empty/acknowledged-L2
+positive cases and malformed, partial, stale, L3, Direct, Unknown, open/blocking and blocked-expansion refusals.
+
+Bounded revalidation:
+
+- `python -X utf8 -m unittest tests.test_candidate_freeze` — **8/8 PASS in 195.964 seconds**;
+- changed Core owner Python compile — PASS;
+- one `git diff --check` — PASS.
+
+The review correction remains confined to the same three W3.1 paths and creates no Freeze, integration, push,
+release, cleanup, W8.3/W8.2 mutation or additional task evidence.

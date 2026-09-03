@@ -215,8 +215,17 @@ class CandidateFreezeTests(unittest.TestCase):
 
     def test_freeze_allows_only_complete_current_acknowledged_l2_findings(self) -> None:
         valid = self._acknowledged_l2(3)
-        self.assertTrue(candidate_freeze._findings_allow_freeze([]))
-        self.assertTrue(candidate_freeze._findings_allow_freeze([valid]))
+
+        def allows(findings: object) -> bool:
+            return candidate_freeze._findings_allow_freeze(
+                findings,
+                workstream_id="W3.1-fixture",
+                scope_revision=3,
+                member_id="fixture-owner",
+            )
+
+        self.assertTrue(allows([]))
+        self.assertTrue(allows([valid]))
 
         def changed(**updates: object) -> dict[str, object]:
             finding = json.loads(json.dumps(valid))
@@ -227,6 +236,8 @@ class CandidateFreezeTests(unittest.TestCase):
         stale_fingerprint["acknowledgements"][0]["finding_fingerprint"] = "e" * 64  # type: ignore[index]
         stale_scope = changed()
         stale_scope["acknowledgements"][0]["scope_revision"] = 99  # type: ignore[index]
+        peer_scope = changed()
+        peer_scope["acknowledgements"][0]["scope_revision"] = 1  # type: ignore[index]
         partial = changed(acknowledgement_complete=False, acknowledgement_progress="0/1")
         partial["acknowledgements"] = []
         malformed = changed(unexpected=True)
@@ -238,6 +249,7 @@ class CandidateFreezeTests(unittest.TestCase):
             [partial],
             [stale_fingerprint],
             [stale_scope],
+            [peer_scope],
             [changed(severity="l3")],
             [changed(kind="direct")],
             [changed(kind="unknown")],
@@ -247,7 +259,7 @@ class CandidateFreezeTests(unittest.TestCase):
         )
         for findings in rejected:
             with self.subTest(findings=findings):
-                self.assertFalse(candidate_freeze._findings_allow_freeze(findings))
+                self.assertFalse(allows(findings))
 
         with CollaborationGitFixture() as fixture:
             root, head = self._prepare(fixture)
