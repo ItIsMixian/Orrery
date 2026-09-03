@@ -4,12 +4,11 @@ Updated: 2026-09-03
 
 ## 当前停止点
 
-- Internal Coordination Efficiency 当前本地 integration 已包含 W8.3 `aef91335...`、W8.2 `c789d106...` 与
-  W8.4 `bf88b34...`；W8.2 为 30/30，W8.4 Candidate/integration 均 10/10。所有 preservation/recovery stash
-  仍保留。compact control snapshot exact `c3c7ec5...` 也已 immutable/integration 10/10。下一步先为
-  reference-only/progressive inspection exact `a46892e...` 也已 immutable/integration 10/10。下一步只剩
-  role-aware context evaluation：先写 committed treatment/Oracle scope 再创建一个 primary task；不外推 main、
-  release、cleanup 或 live desktop deployment。
+- Internal Coordination Efficiency 已在本地 integration 完成 W8.1-W8.7。W8.2 `c789d106...` 为 30/30；
+  W8.4 `bf88b34...`、W8.5 `c3c7ec5...` 与 W8.6 `a46892e...` 均为 Candidate/integration 10/10；W8.7 final
+  exact `8413f5f...` 已由 freeze/validation receipts 覆盖并整合。Pilot 010 只运行一次 cold-start P/R，因质量
+  0/1 与双侧 contaminated audit 结束为 `not-adopted`，未 retry/resume/Integrator。所有 preservation/recovery
+  stash 与外部 raw root 仍保留；未 push/main/Promotion/release/cleanup，也不冒充 live desktop deployment。
 
 - U2.5 `f28cf6d...` + W3.1 `2296853...` 已由唯一 integrator 完成最短合流，最终 exact
   `dc21ef74a8f2b4b479ba40f810ad880eeade1b04` 的 Promotion run `33679714896`、Windows/Ubuntu required
@@ -169,10 +168,10 @@ Updated: 2026-09-03
 - **S1 Orrery Conductor（长期暂停）：** Phase A `4e44d27...` 与 right-panel `3ac32ec...` 均 clean 保留；inline
   MCP UI 和 Browser Panel 先后因不够原生被维护者拒绝。等待未来受支持的 Codex native sidebar/toolbar 扩展点
   与新的任务说明版本；当前不得继续 client、live binding、测试、安装变更或发布，preview listener 应关闭。
-- **Internal Coordination Efficiency：** ADR-0033/0034 与两个 Approved Design 已建立。W8.1 binding validated，
-  W8.2 Graph 实现待 participation gate，W8.3 explicit worktree role/auxiliary lifecycle 是当前下一任务；W8.4
-  Execution-first event/focus-safe lifecycle、control snapshot、progressive inspection 和 context evaluation 仍须
-  后续完成。两个 Codex 项目属于 Local-only host routing；S1 不是前置条件、owner 或实现载体。
+- **Internal Coordination Efficiency：** ADR-0033/0034 与两个 Approved Design 已由 W8.1-W8.7 完成本地
+  implementation、immutable validation 和 integration。Pilot 010 的 role-aware treatment 明确不采纳，现行
+  AGENTS/template 入口保持不变。两个 Codex 项目仍只是 Local-only host routing；S1 从未成为前置条件、owner
+  或实现载体。live desktop deployment、其他 Adapter、public/default、release 与 cleanup 均未发生。
 - **Brownfield Adoption：** 目前只有保守迁移契约，区分 `scaffold installed`、`authority migration pending` 与 `authority integrated`。尚无研究结论或 Implementation Plan；不得批量覆盖作者文档或补造历史理由。
 - **R4/R5：** alias contract 与 optional default transition 未启动；`orrery` PyPI 名称存在第三方冲突，不能擅自创建同名 distribution/import。
 

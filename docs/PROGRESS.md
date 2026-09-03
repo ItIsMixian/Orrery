@@ -4,11 +4,12 @@ Updated: 2026-09-03
 
 ## 当前阶段
 
-Internal Coordination Efficiency 的 W8.1–W8.4 已完成本地 immutable validation 与 integration。W8.2 exact
-`c789d106...` 为 Candidate/integration 30/30；W8.4 exact `bf88b34...` 为 Candidate/integration 10/10。
-compact control snapshot exact `c3c7ec5...` 也已 immutable/integration 10/10；剩余收尾是
-reference-only/progressive inspection exact `a46892e...` 已 immutable/integration 10/10；只剩 role-aware context
-evaluation。无 push/main/Promotion/release/cleanup；W8.4 仍是 fixture-compatible，不冒充 live desktop deployment。
+Internal Coordination Efficiency 的 W8.1–W8.7 已完成本地 immutable validation 与 integration。W8.2 exact
+`c789d106...` 为 Candidate/integration 30/30；W8.4 event/focus-safe lifecycle、W8.5 compact control snapshot 与
+W8.6 reference-only/progressive inspection 分别以 exact `bf88b34...`、`c3c7ec5...`、`a46892e...` 完成
+Candidate/integration 10/10。W8.7 final exact `8413f5f...` 已验证并整合；Pilot 010 因 cold-start P/R 质量均
+0/1 且审计 contaminated，按冻结门结束为 `not-adopted`，未运行后续 pair 或重试。无 push/main/Promotion/
+release/cleanup；W8.4 仍是 fixture-compatible，不冒充 live desktop deployment。
 
 Orrery v0.3.1 已于 2026-09-01 公开发布；protected `main`、annotated tag 与 Release source 均绑定 exact
 `1d9223cb07b94674b58471e0c19addf748b16221`。Promotion run `33465321477` 与 tag workflow
@@ -30,20 +31,19 @@ closure 与 worktree cleanup 保持独立。W7.4 已以 exact `fe75fc2...` 完�
  Pending。W3.1 已登记；首轮 L3 schema gate 由唯一整合者以 exact `c142f32...` 的严格两-schema bootstrap 解除，
  现可在原任务继续自动化实现。
 
-维护者已接受 ADR-0033 双平面与 ADR-0034 worktree participation：W8.1 exact `5dc7e54...` 已 candidate-frozen
-并取得独立 10/10 validation PASS；W8.2 已完成四文件 Graph 实现和 30/30 development checks，但 Freeze 被两个
-operational role worktree 与一个 retired auxiliary worktree 的 Unknown 阻塞，dirty 实现原地保留。W8.3 将先实现
-显式 operational/primary/auxiliary participation，再恢复 W8.2；W8.4 event inbox/focus-safe lifecycle 与后续
-control snapshot/context routing 仍未启动。该线路与只读 S1 DAG plugin 无关。
+维护者已接受 ADR-0033 双平面与 ADR-0034 worktree participation。W8.1-W8.6 已依次完成 binding、显式
+operational/primary/auxiliary participation、Graph currentness、event inbox/focus-safe lifecycle、compact snapshot
+和 reference-only/progressive inspection，并全部本地验证/整合。W8.7 已完成 Pilot 010 的有界评测与拒绝收口；
+该线路始终与只读 S1 DAG plugin 无关。
 
 | 线路 | 当前状态 | 下一安全动作 |
 |---|---|---|
 | Release／工具链 | v0.3.1 Latest Release 已验证并发布；Windows launcher 闪窗与健康 runtime 复用缺陷关闭，v0.3.0 历史资产未替换 | 仅完成本次 docs closeout；后续通用 release 简化必须另立 Plan |
 | Authority Meta Model | 模型 1、Core evaluator、内部 CLI claims、root-only opt-in projection 与本地 release-candidate gate 已进入 Canonical source；默认 production consumer、稳定公共 API 与公开模型 1 release 尚未发生 | 单独审阅 managed consumer switch／rollback，再由维护者选择真实 SemVer 与 candidate manifest |
 | 多 Workstream 协作 | W1–W7 Canonical 基线与 ADR-0017 不变；W7.3 relation capture、program/phase/series projection、pinned ELK 与显式 legacy 后手已进入本地中央 Candidate，Phase 0 exact page 已接受 | Final RC 只消费当前 child receipts；不手工重跑 feature suites |
-| 内部协调效率 | W8.1 independently validated；W8.2 implementation preserved/freeze-blocked；ADR-0034/W8.3 participation 是下一前置，W8.4 与 snapshot/context 仍 Pending | 建立 W8.1+G2 clean common baseline 和 one-file schema bootstrap，再分发单一 W8.3；不恢复 W8.2 Freeze 或新建 helper |
+| 内部协调效率 | W8.1-W8.7 已本地 validated/integrated；Pilot 010 `not-adopted`；W8.4 仅证明 fixture/App Server contract compatibility | 当前线路无需再建 Worker；live desktop deployment、其他 Adapter、push/main/release/cleanup 如需继续必须另行立项 |
 | Unified Observatory | U2.5 Phase A clean `6596a9f...` 已完成 Shell/cache 基础设施；W7.4 accepted frozen `fe75fc2...` 可作为 Phase B 精确依赖 | 在原 U2.5 任务导入依赖并生成异步 Graph hydration self-host preview；接受前不跑自动测试 |
-| Context routing 研究 | C1 Oracle v0.2 静态 controls 已通过；H1／H2／B／S 均未采纳 | 由维护者决定是否注册 C2 设计；不得自动创建或运行 Pilot 010 |
+| Context routing 研究 | C1 Oracle v0.2 controls 保持通过；Pilot 010 仅运行 cold-start P/R 后以 `not-adopted` 结束 | 保留 raw/manifest/Oracle 证据；不得补跑 Pilot 010 的 resume/Integrator 或重试来改写结论 |
 | 平台与 Adapter | Codex 精确范围和 DeepSeek rc.8 精确范围已有 runtime evidence；Claude 仍在认证前失败关闭；全部 Adapter 均未独立发布 | Claude 只在认证可用且另行授权时继续；其余工作转向发行设计或新的精确 runtime matrix |
 | 文档治理 | D1 已冻结只读 finding contract、规则 registry 与 synthetic fixture；当前没有 `docs audit` 产品入口 | 维护者另行决定是否启动 D2 scanner／CLI；不自动改写 Markdown 或启用长度硬门 |
 
@@ -61,8 +61,9 @@ control snapshot/context routing 仍未启动。该线路与只读 S1 DAG plugin
 - `codex/u1-u2-integration-baseline` 曾在联合 feature merge `0eaad30` 吸收 W7.2.3 `30d44ff` 与 U2.2 `70e6ac9`；该历史节点组件为 Core 0.1.17、CLI 0.1.21、Observatory 0.1.16。联合 Fast 38/38 与真实 1440/390px 浏览器验收通过；44 项 Checkpoint 在既有 Maintenance fixture 上达到固定 90 秒预算，未冒充通过。它仍只作为后续中央 Candidate 的历史 child evidence。
 - ADR-0018 已接受 authority-first Workstream dispatch：U2.3 已按两次任务说明版本完成并本地集成，W7.3 也已确认其 scope revision；自动 receipt／first-write enforcement 尚未实现。
 - ADR-0033 已接受 Product/Decision 与 Execution Coordination 的职责、上下文和通知隔离；普通 dispatch 不持续
-  polling，task detail 按 summary→turn→command→full history 渐进展开。两个运行角色已完成 Local-only 切换，
-  但该方向仍没有 binding/event/snapshot 产品实现或 release 事实。
+  polling，task detail 按 summary→turn→command→full history 渐进展开。W8.1-W8.6 已提供 binding、participation、
+  event/focus-safe inbox、snapshot 与 reference-only/progressive inspection 的本地实现和验证；仍无 live desktop
+  deployment、非 Codex Adapter、public/default 或 release 事实。
 - ADR-0022 已接受 ELK.js 作为 Workstream Graph 唯一正常 layout/routing engine；它不改变现有 Orrery 前端或
   事实选择。GX2 provenance、W7.3 clean Candidate 与中央接线已完成，维护者接受的产品方向保持不变；
   公开 release/default 仍未发生。

@@ -1,6 +1,6 @@
 # Validation: Internal Coordination Efficiency
 
-Status: Operational cutover and W8.1 validation PASS; W8.2 freeze blocked; W8.3 ready
+Status: W8.1-W8.7 local validation and integration PASS; Pilot 010 not adopted
 
 Date: 2026-09-02
 
@@ -380,5 +380,22 @@ no retry. Both failed predecessor Candidates and receipts remain immutable.
 
 The unique local integration branch fast-forwarded to the exact Candidate after an eight-path diff/ancestry/receipt
 inspection. The same owner modules passed 30/30 in 50.473 seconds; CI registry contract, diff hygiene and clean-tree
-checks passed. W8.2 is locally integrated but not pushed, promoted, released, closed or cleanup-eligible. W8.4 and the
-three finishing slices remain Pending.
+checks passed. W8.2 is locally integrated but not pushed, promoted, released, closed or cleanup-eligible.
+
+### W8.4-W8.7 final local integration — PASS
+
+- W8.4 final exact `bf88b34ca7eea7333c7135798ca994c5879a9d00` passed immutable and integration owner runs
+  10/10. It proves fixture/App Server contract compatibility, not live desktop deployment.
+- W8.5 exact `c3c7ec5fbd23b9b4cf91b79ae3d051a131b1087f` and W8.6 exact
+  `a46892e0f7f4ab5bf5f29c2271bf3ad010208756` each passed immutable and integration owner runs 10/10, plus their
+  bounded snapshot/reference-transport, privacy, compile, CI inventory and diff gates.
+- W8.7 final exact `8413f5f66bf9cbea952eefaf1a58f10cf0f8bb7e` is covered by freeze receipt
+  `candidate-freeze-receipt-28e0da72ec704b019c884424` and validated receipt
+  `candidate-validation-receipt-3a03239dd9574668ee5e3dc3`. The exact two existing Oracle owners passed 2/2;
+  Candidate remained unchanged and was not retried. The local integration branch fast-forwarded to this identical
+  clean tree.
+- Pilot 010 is `not-adopted`: the sole cold-start P/R pair had quality 0/1 and contaminated access audits on both
+  sides, so the frozen 3/3/all-clean gate became impossible. No later pair, retry or AGENTS/template change occurred.
+
+W8.1-W8.7 are therefore locally validated and integrated. This does not prove protected `main`, Promotion, release,
+live desktop behavior, another Adapter, closure, cleanup, stash deletion or worktree removal.

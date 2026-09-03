@@ -24,8 +24,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 - ADR-0033 已接受 Product/Decision 与 Execution Coordination 双平面、focus-safe 事件收件箱、provider-neutral
   task/worktree 绑定和有界 control snapshot。W8.4 Worktree 已在 Project Orrery owner 下实现 strict
   coordination envelope、Git-common-private CAS inbox、focus lease、Execution-first lifecycle 与 Codex bounded
-  notification translator；当前只有 10/10 owner development evidence，尚未完成 immutable Candidate acceptance、
-  live desktop deployment、整合或发布，且该方向与只读 S1 DAG plugin 无依赖。operational cutover 已从
+  notification translator；final exact `bf88b34...` 已完成 immutable/integration 10/10，但尚无 live desktop
+  deployment 或发布，且该方向与只读 S1 DAG plugin 无依赖。operational cutover 已从
   exact `7e1be0a...` 创建两个无产品 scope 的隔离 Codex role sessions；两者确认职责后保持 idle，旧中央已按
   `dc21ef7...` 改名为可恢复、未归档的历史任务。
 - W8.4 的历史 Freeze glob blocker 已由 revisions 37–39 收口：Git-private scope 现在登记两个 exact fixture
@@ -40,6 +40,9 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
   JSON CLI action，并只修改 source `orrery-dispatch` Skill。notice 只携带 identity、committed revisions、authority
   paths、execution/Local-only return/boundary tokens；inspection 默认有界且逐级升级。exact `a46892e...` 已
   immutable/integration 10/10；仍不是 live host task、已安装 Skill、main 或 release 能力。
+- W8.7 Pilot 010 final exact `8413f5f...` 已本地验证和整合。唯一 cold-start P/R 的质量均为 0/1 且 access
+  audit 均 contaminated，因此 role-aware treatment 依冻结门为 `not-adopted`；没有 retry、resume/Integrator
+  pair 或 AGENTS/template 修改。该结果是完成评测后的拒绝结论，不是未完成实现。
 - 当前 self-host 的两个同路径 Codex saved projects 是 Local-only 部署选择：项目级 1M 配置用于 Product/Decision，
   实现项目用于调度与 Worker。它们不是两个 Git 仓库，也不创建 Workstream 关系或公共产品默认。
 - ADR-0034 已接受显式 Git-private worktree participation：operational role、primary Workstream 与 parent-bound

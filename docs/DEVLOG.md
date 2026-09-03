@@ -1692,3 +1692,11 @@
 - static validator、既有 Oracle owners 2/2、affected compile、495-ID inventory、raw checks 与 diff hygiene
   全绿。root/Core/Skill template 三份条件 AGENTS SHA-256 前后保持 `e1382891...9e15`／`4946f37a...04d6`／
   `4946f37a...04d6`；未改 Pilot runner/Oracle/control、旧 Pilot、push/main/Promotion/release/cleanup。
+
+## 2026-09-03 — Internal Coordination Efficiency local integration closeout
+
+- 唯一本地 integration 分支从 revision-53 authority `db454588...` fast-forward 到 W8.7 clean final Candidate
+  `8413f5f...`；该树与 freeze/validation receipts 绑定的 immutable Candidate 完全相同，工作树干净。
+- W8.1-W8.7 至此全部完成本地 validation 与 integration；Pilot 010 结论保持 `not-adopted`，三份条件
+  AGENTS/template 文件未改，外部 raw root 与 preservation/recovery stashes 保留。
+- 没有 push/main/Promotion/release、live desktop deployment、cleanup、stash 删除或 worktree removal。

@@ -59,8 +59,9 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 - W8.2 exact `c789d106ba7d0a995704b297d0858a90243e70c0` 已本地验证并整合；Graph cache 现在从 versioned
   Git-private manifest/participation 输入重建且不把 stale generation 写成 ready，当前 attention Workstream 不再因
   无 relation/active-tip 而消失。W8.4 Execution-first inbox/focus lease exact `bf88b34...` 已 immutable 10/10 并
-  本地整合；后续 compact control snapshot、progressive inspection/reference-only transport 与 role-aware context
-  evaluation 仍未实现。
+  本地整合；W8.5 compact control snapshot exact `c3c7ec5...` 与 W8.6 progressive inspection/reference-only
+  transport exact `a46892e...` 也已各自 immutable/integration 10/10。W8.7 Pilot 010 final exact `8413f5f...`
+  已本地整合，role-aware treatment 因质量/审计门失败明确 `not-adopted`，现行 AGENTS/template 入口保持不变。
 - W8.5 Worktree 已实现 compact control snapshot 的 Core/CLI development surface：派生 JSON 只含 identity、exact
   revisions、独立 axes、blocker/attention/next event 与 bounded source refs，不读取 transcript/history，也不产生
   作者事实或执行权。4/8/9-task size/pagination/privacy checks 与原十个 owner IDs 在 exact `c3c7ec5...` 已
