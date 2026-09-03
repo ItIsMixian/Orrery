@@ -31,6 +31,57 @@ from tests.fixtures.collaboration.git_fixture import CollaborationGitFixture  # 
 
 
 class CandidateFreezeTests(unittest.TestCase):
+    @staticmethod
+    def _acknowledged_l2(scope_revision: int) -> dict[str, object]:
+        fingerprint = "c" * 64
+        return {
+            "schema_version": 1,
+            "contract_type": "overlap-finding",
+            "finding_id": "finding-acknowledged-l2",
+            "kind": "authority",
+            "disposition": "acknowledged",
+            "severity": "l2",
+            "workstream_ids": ["W3.1-fixture", "W8.1-fixture"],
+            "path_evidence": ["docs/validation/fixture.md"],
+            "authority_surfaces": ["validation:docs/validation/fixture.md"],
+            "validation_surfaces": [],
+            "required_member_ids": ["fixture-owner"],
+            "acknowledgements": [{
+                "member_id": "fixture-owner",
+                "reason": "bounded local confirmation",
+                "scope_revision": scope_revision,
+                "acknowledged_at": "2026-09-02T00:00:00Z",
+                "finding_fingerprint": fingerprint,
+            }],
+            "member_id": "fixture-owner",
+            "host_id": "fixture-host",
+            "visibility": "worktree-local",
+            "observability": "local",
+            "created_at": "2026-09-02T00:00:00Z",
+            "finding_key": "d" * 64,
+            "finding_fingerprint": fingerprint,
+            "finding_revision": 1,
+            "scope_bindings": [
+                {
+                    "workstream_id": "W3.1-fixture",
+                    "scope_revision": scope_revision,
+                    "scope_fingerprint": "a" * 64,
+                },
+                {
+                    "workstream_id": "W8.1-fixture",
+                    "scope_revision": 1,
+                    "scope_fingerprint": "b" * 64,
+                },
+            ],
+            "path_provenance": [],
+            "exclusive_resource_ids": [],
+            "blocking": False,
+            "acknowledgement_complete": True,
+            "acknowledgement_progress": "1/1",
+            "review_ready_blocked": False,
+            "resolution_reason": None,
+        }
+
     def _prepare(
         self, fixture: CollaborationGitFixture, *, expected: tuple[str, ...] = ("README.md",)
     ) -> tuple[Path, str]:
@@ -161,6 +212,80 @@ class CandidateFreezeTests(unittest.TestCase):
                     monotonic=lambda: next(values),
                 )
             self.assertEqual(fixture.git(root, "rev-parse", "HEAD").stdout.strip(), head)
+
+    def test_freeze_allows_only_complete_current_acknowledged_l2_findings(self) -> None:
+        valid = self._acknowledged_l2(3)
+        self.assertTrue(candidate_freeze._findings_allow_freeze([]))
+        self.assertTrue(candidate_freeze._findings_allow_freeze([valid]))
+
+        def changed(**updates: object) -> dict[str, object]:
+            finding = json.loads(json.dumps(valid))
+            finding.update(updates)
+            return finding
+
+        stale_fingerprint = changed()
+        stale_fingerprint["acknowledgements"][0]["finding_fingerprint"] = "e" * 64  # type: ignore[index]
+        stale_scope = changed()
+        stale_scope["acknowledgements"][0]["scope_revision"] = 99  # type: ignore[index]
+        partial = changed(acknowledgement_complete=False, acknowledgement_progress="0/1")
+        partial["acknowledgements"] = []
+        malformed = changed(unexpected=True)
+        rejected = (
+            None,
+            {},
+            [None],
+            [malformed],
+            [partial],
+            [stale_fingerprint],
+            [stale_scope],
+            [changed(severity="l3")],
+            [changed(kind="direct")],
+            [changed(kind="unknown")],
+            [changed(disposition="open")],
+            [changed(blocking=True)],
+            [changed(review_ready_blocked=True)],
+        )
+        for findings in rejected:
+            with self.subTest(findings=findings):
+                self.assertFalse(candidate_freeze._findings_allow_freeze(findings))
+
+        with CollaborationGitFixture() as fixture:
+            root, head = self._prepare(fixture)
+            self._edit(root)
+            status = candidate_freeze.inspect_worktree_status(root)
+            session = dict(status["session"]["record"])
+            session["findings"] = [self._acknowledged_l2(int(session["scope_revision"]))]
+            acknowledged_status = {
+                **status,
+                "session": {**status["session"], "record": session},
+            }
+            with mock.patch.object(
+                candidate_freeze, "inspect_worktree_status", return_value=acknowledged_status
+            ), mock.patch.object(
+                candidate_freeze, "_assert_structural", wraps=candidate_freeze._assert_structural
+            ) as structural:
+                preview = self._preview(root, head)
+            self.assertEqual(preview["staged_paths"], ["README.md"])
+            structural.assert_called_once()
+
+            blocked_session = dict(session)
+            blocked_session["last_scope_expansion"] = {"decision": "blocked"}
+            blocked_status = {
+                **status,
+                "session": {**status["session"], "record": blocked_session},
+            }
+            before_status = fixture.git(root, "status", "--porcelain=v1").stdout
+            with mock.patch.object(
+                candidate_freeze, "inspect_worktree_status", return_value=blocked_status
+            ), self.assertRaisesRegex(ValueError, "scope is not currently allowed"):
+                freeze_candidate(
+                    root,
+                    task_description_sha=head,
+                    accepted_surface_fingerprint="0" * 64,
+                    apply=True,
+                )
+            self.assertEqual(fixture.git(root, "rev-parse", "HEAD").stdout.strip(), head)
+            self.assertEqual(fixture.git(root, "status", "--porcelain=v1").stdout, before_status)
 
     def test_freeze_subprocess_boundary_invokes_git_only_and_no_validation(self) -> None:
         with CollaborationGitFixture() as fixture:

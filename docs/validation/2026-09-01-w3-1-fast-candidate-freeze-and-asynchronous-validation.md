@@ -192,3 +192,36 @@ evidence that the pre-participation integrated Core cannot classify. Revision 7 
 files, delegates their later synchronization to the unique integrator and permits exact W8.3 Candidate Core only as
 the read-only scope evaluator. Acceptance still requires a clean three-path correction commit and the same focused
 positive/negative owner evidence.
+
+## 2026-09-02 revision-7 acknowledged-L2 correction evidence
+
+Authority and scope:
+
+- resumed the existing W3.1 branch at exact baseline `e8dead200b28af350dab9269952d1a2c28d6e60e`;
+- verified exact W8.3 evaluator HEAD `8e57632255756e65177ccc6d9f578d5b26366900`, zero Core/CLI worktree
+  delta and byte parity for the five Core/CLI evaluator owners used by the refresh;
+- rewrote only W3.1's Git-private session to the exact three-path correction set at scope revision 12;
+- the first full-local participation-aware refresh returned only the expected local L2 confirmation requirement;
+  the single maintainer-delegated `--confirm-l2` refresh advanced to scope revision 13 with `allowed=true`,
+  `local_work_allowed=true`, `findings=[]`, no unavailable peer and no review-ready block;
+- no W8.3/W8.2 worktree, session, participation event or product byte was modified.
+
+Correction behavior:
+
+- Candidate Freeze now accepts an empty finding list or a list consisting entirely of schema-valid Authority/Semantic
+  L2 records whose required members have acknowledged the current finding fingerprint at a bound scope revision and
+  whose disposition/completion/blocking flags all describe a complete non-blocking acknowledgement;
+- malformed finding collections or records, duplicate/partial acknowledgements, stale fingerprint or scope binding,
+  L3, Direct, Unknown, open/blocking findings and blocked scope expansion continue to refuse before staging or commit;
+- the existing runtime, branch/session currentness, exact expected-path, structural, acceptance-fingerprint and
+  timeout gates remain unchanged.
+
+Bounded validation (the only test command run):
+
+- `python -X utf8 -m unittest tests.test_candidate_freeze` — **8/8 PASS in 189.529 seconds**;
+- changed Core owner Python compile — PASS;
+- one `git diff --check` — PASS.
+
+Result: the acknowledged-L2 predicate correction and focused Worktree evidence are complete in the existing W3.1
+task. This is not Candidate Freeze, asynchronous validation, integration, push, release, cleanup or W8.3/W8.2
+mutation evidence.
