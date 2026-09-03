@@ -184,3 +184,22 @@ The 28 entries are data-only Promotion owners and do not change Fast/Checkpoint 
 required checks, workflows, leases or reuse policy. No formal tier or W8.2 validation request ran. This combined-tree
 result remains non-Canonical until W8.2 creates a new frozen SHA, passes its one immutable validation and the unique
 integrator accepts that exact result.
+
+## 2026-09-03 revision-29 Graph cache mapping correction
+
+The revision-29 combined development tree retains exact task-description/integration `398e5f70742e6a0ced1d8aee5416b7eec0a15857`,
+exact W8.2 validation-only Candidate `b845e3c6a97bd5e95f6ff20921acc80b92afb702` and prior validated CI7 registry
+commit `ce16688bbacbb4eb58218178780b62adb471a49e` as ancestors. After current W8.2/W8.2-INT peer evidence removed the
+historical `local-a9ec...` Unknown, the single authorized local confirmation left findings empty and local work
+allowed without acknowledging or suppressing a finding.
+
+The only registry change adds
+`packages/project-orrery-observatory/src/project_orrery_observatory/workstream_graph_cache.py` to the existing generic
+`observatory-graph` mapping. The existing manifest-drift and current-attention W8.2 IDs continue to depend on that
+surface. Test IDs, owners, shards, stages, costs, budgets, lanes, workflows, acceptance, leases and no-repeat behavior
+are unchanged. The old `b845e3c6...` routing refusal remains non-green and was not retried; a new W8.2 descendant
+Candidate and one immutable validation remain required.
+
+Revision-29 evidence records exact 495/495 discovery parity with zero missing/stale IDs, the existing CI7 owner,
+full CI contract validation, one focused router dry-run for the exact cache path and diff hygiene. No W8.2 product or
+test byte, formal tier, release surface or stash was changed.

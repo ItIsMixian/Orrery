@@ -185,6 +185,7 @@
       "id": "observatory-graph",
       "patterns": [
         "packages/project-orrery-observatory/src/project_orrery_observatory/workstream_relation_graph.py",
+        "packages/project-orrery-observatory/src/project_orrery_observatory/workstream_graph_cache.py",
         "packages/project-orrery-observatory/src/project_orrery_observatory/workstream_graph_presentation.py",
         "scripts/docsite/build_workstream_relation_graph.py",
         "tests/test_workstream_relation_graph_observatory.py",
