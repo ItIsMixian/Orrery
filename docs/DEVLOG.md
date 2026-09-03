@@ -14,6 +14,8 @@
   Skill 写入前将其缩为两个 exact template runtime 文件。
 - glob 移除后唯一 exclusive 是预登记的 `scripts/package_release.py:release`；amendment 5 将它移出当前 scope，
   package parity 先使用既有只读/dry-run 路径，不提前取得发布权。
+- real Graph provider 单次运行超过五分钟后被中止；堆栈证明 legacy projection 对每个 worktree 再调用一次
+  全 worktree participation scan。amendment 6 授权同一 W8.8 改为单次 inventory/status/participation 投影。
 
 ## 2026-09-03 — W8.6 Reference Transport and Progressive Inspection Development
 

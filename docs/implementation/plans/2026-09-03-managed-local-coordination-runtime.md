@@ -40,6 +40,8 @@ Use one primary branch/worktree and no INT/helper/validator task. Implement the 
   participation inspection;
 - `packages/project-orrery-core/src/project_orrery_core/worktree_participation.py` for the exact retired/released
   auxiliary currentness rule;
+- `packages/project-orrery-core/src/project_orrery_core/workstream_relations.py` for the exact single-pass legacy
+  session/participation projection used by Graph;
 - exact managed template runtime files
   `skills/project-orrery/assets/project-template/scripts/docsite/serve_orrery.py` and
   `skills/project-orrery/assets/project-template/scripts/docsite/codex_coordination_bridge.py`, plus packaging
@@ -129,3 +131,16 @@ After the Skill glob was removed, the only exclusive entry was the still-declare
 resource `release`. W8.8 neither needs nor has authority to publish a release. Remove that path from the Git-private
 write declaration before confirmation. Package parity should first use existing read-only/dry-run surfaces; any
 future proven need to change release machinery requires a separate committed amendment.
+
+## 2026-09-03 scope amendment 6 — remove quadratic Graph worktree inspection
+
+A direct current-host provider measurement remained incomplete after five minutes and was interrupted without a
+write. The captured stack proves `load_legacy_session_projection` iterates each live worktree and calls
+`inspect_worktree_participation`, which enumerates and inspects all worktrees again. The repeated nested Git identity
+calls explain the long-lived child `git.exe` and stale Graph delivery.
+
+W8.8 may update `workstream_relations.py` to capture one worktree registry, inspect each worktree status once, derive
+the bounded parent ID set once, and call `inspect_participation_identity` against those cached facts. Existing
+participation/legacy Graph tests must prove identical fail-closed semantics and no duplicate status inspection. The
+provider must complete within the bounded host acceptance deadline; a timeout/degraded child boundary remains required
+as defense rather than as a substitute for this performance correction.

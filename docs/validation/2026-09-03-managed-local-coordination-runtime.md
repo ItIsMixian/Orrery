@@ -30,6 +30,9 @@ Implementation Plan: [Managed Local Coordination Runtime](../implementation/plan
   amendment 4 narrows it to two exact template runtime files before any Skill write;
 - after that narrowing, `scripts/package_release.py` remained the sole `release` exclusive declaration; amendment 5
   removes it because current delivery requires parity evidence, not release machinery or publication authority;
+- an isolated real provider run exceeded five minutes and was interrupted; the stack showed
+  `load_legacy_session_projection → inspect_worktree_participation → inspect_worktree_status` nesting a full worktree
+  scan inside every worktree, establishing a quadratic local Git inspection defect;
 - the current Codex runtime only replays bounded fixtures and does not connect to App Server.
 
 ## Required automated evidence
