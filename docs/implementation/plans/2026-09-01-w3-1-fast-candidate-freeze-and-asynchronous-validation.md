@@ -1,6 +1,6 @@
 # Implementation Plan: W3.1 Fast Candidate Freeze and Asynchronous Validation
 
-Status: Implemented; narrow acknowledged-L2 Freeze correction authorized
+Status: Implemented; acknowledged-L2 Freeze correction integrated and revalidated
 
 Date: 2026-09-01
 

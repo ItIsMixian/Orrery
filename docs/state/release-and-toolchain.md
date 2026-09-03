@@ -104,6 +104,15 @@ Governing ADRs: [ADR-0004](../decisions/0004-platform-neutral-core-and-adapter-b
 - dynamic docsite 所有模型调用经过 Broker。Provider Key 只存 OS credential store；同用户本机 Broker 不等于秘密隔离。
 - Team／relation／maintenance 的 Git-private state 不进入 wheel、Skill ZIP 或 release manifest。中央 Team 不能执行 shell、Agent、merge、apply 或 delete。
 
+## 2026-09-02 Candidate Freeze acknowledged-L2 correction
+
+- 本地 integration 已包含 `01c8d5ebd0697855456f65b1609506b07888a2b5`：Freeze 允许保留完整、当前、非阻塞的
+  Authority／Semantic L2 acknowledgement，但 malformed、partial、stale、L3、Direct、Unknown、open／blocking
+  finding 和 blocked expansion 继续在 staging／commit 前失败关闭。
+- acknowledgement 必须绑定当前 session 的 Workstream、scope revision、member 和 finding fingerprint；peer
+  binding revision 不能替代当前 Workstream binding。原任务与 integration 两次 focused owner 均为 8/8 PASS。
+- 该事实尚不等于 W8.3 已 Freeze／验证，也不改变 Promotion、main、发布或公开兼容状态。
+
 ## 实现证据
 
 - `skills/project-orrery/release-manifest.json`

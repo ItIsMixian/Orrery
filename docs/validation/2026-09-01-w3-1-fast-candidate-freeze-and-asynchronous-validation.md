@@ -1,6 +1,6 @@
 # Validation: W3.1 Fast Candidate Freeze and Asynchronous Validation
 
-Status: Existing implementation integrated; acknowledged-L2 Freeze correction pending
+Status: Acknowledged-L2 Freeze correction integrated; focused owner revalidated
 
 Date: 2026-09-01
 
@@ -246,3 +246,16 @@ Bounded revalidation:
 
 The review correction remains confined to the same three W3.1 paths and creates no Freeze, integration, push,
 release, cleanup, W8.3/W8.2 mutation or additional task evidence.
+
+## Unique-integration verification
+
+Exact reviewed correction `01c8d5ebd0697855456f65b1609506b07888a2b5` was fast-forwarded into the local integration
+line from parent `e8dead200b28af350dab9269952d1a2c28d6e60e`. The unique integrator inspected the complete and
+incremental diffs, including the current-session/peer-revision negative case, before import.
+
+- `python -X utf8 -m unittest tests.test_candidate_freeze` — **8/8 PASS in 207.214 seconds**;
+- changed Core owner Python compile — PASS;
+- `git diff --check` and clean integration worktree — PASS.
+
+This proves the local integrated correction and focused owner only. It does not itself prove the previously blocked
+W8.3 Freeze, immutable-SHA W8.3 Validation, Canonical/main Promotion, publication or release.

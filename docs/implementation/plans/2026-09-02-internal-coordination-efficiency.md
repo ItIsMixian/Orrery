@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1 independently validated; W8.2 implementation preserved/freeze blocked; W8.3 blocked by acknowledged-L2 Freeze guard mismatch; W8.4 queued
+Status: W8.1 independently validated; W8.2 implementation preserved/freeze blocked; acknowledged-L2 Freeze correction integrated; W8.3 ready to resume; W8.4 queued
 
 Date: 2026-09-02
 
@@ -930,3 +930,31 @@ refresh. Continue only if no Direct/L3/Unknown or unavailable peer involves W3.1
 must be limited to the exact three-path correction and explicitly covered by revision 19; otherwise stop. The code
 predicate, focused owner command and all other boundaries remain revision 19. Return one clean correction commit;
 do not Freeze W3.1, mutate participation, touch W8.3/W8.2, create a task, integrate, push, release or clean up.
+
+## 2026-09-02 scope revision 21 — integrate the Freeze correction and resume the same W8.3
+
+The existing W3.1 task produced reviewed clean correction `01c8d5ebd0697855456f65b1609506b07888a2b5`, changing
+only `candidate_freeze.py`, `tests/test_candidate_freeze.py` and W3.1 Validation. It binds every retained
+acknowledgement to the current session Workstream, scope revision, member and finding fingerprint; a schema-valid
+peer-binding revision cannot substitute for the current binding. The unique integration branch fast-forwarded that
+exact commit and independently passed `tests.test_candidate_freeze` 8/8 in 207.214 seconds, changed-owner compile and
+`git diff --check`.
+
+After the commit containing this revision becomes the fixed integration OID, Execution Coordination performs one
+Git-private-only currentness refresh for existing W8.2 and W8.2-INT, preserving all fields except integration OID and
+keeping participation at exactly three events/chains. It then resumes only the existing W8.3 task. W8.3 currently
+has exactly five authorized dirty closeout documents preserved after the old Freeze refusal. To merge the final
+task-description/correction ancestry without losing them, it may stash only those exact five paths, verify the
+worktree clean, merge the exact integration commit, then restore the same stash and require the restored path set and
+bytes to match. It must not stash or rewrite product code.
+
+W8.3 then refreshes its own session with the participation-aware Core. If the only findings are the same four W8.1
+authority L2 and two G1/G2 semantic L2 classes authorized by revision 18, with no Direct/L3/Unknown, unavailable peer,
+exclusive resource or active peer write, one current member-local confirmation is preauthorized. Any set drift
+stops. With a current active locally allowed session, W8.3 runs the corrected Freeze dry-run/apply against the exact
+task-description SHA and then one immutable-SHA W8.3 focused validation. Its closeout must also add the deferred W3.1
+integration fact to test-coverage State and DEVLOG while preserving its existing W8.3 evidence.
+
+No new task/helper, W8.2 product resume, W8.4, unrelated test suite, push, release, cleanup or worktree removal is
+authorized. A W8.3 PASS returns the exact Candidate/freeze/validation receipts to Execution Coordination for unique
+integration review.
