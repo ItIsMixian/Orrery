@@ -5,6 +5,9 @@
 - W8.8 首次 scope refresh 零产品写入，发现 retired/released W8.2-INT 因 integration ref 前进导致 session stale
   而再次被判 Unknown；scope amendment 1 将该精确 participation currentness 规则纳入同一任务，不授权通用
   Unknown waiver。
+- 辅助 inspector 回归通过后，refresh 仍因 W8.2 parent session 同样只在 integration OID 上 stale 而拒绝；
+  amendment 2 允许单次 inventory 接受 identity-current、paused、zero-write 的该类父记录，任何其他 drift 继续
+  Unknown。W8.3 的两条 Direct/L3 不绕过，先释放其已集成旧 claim。
 
 ## 2026-09-03 — W8.6 Reference Transport and Progressive Inspection Development
 

@@ -20,6 +20,9 @@ Implementation Plan: [Managed Local Coordination Runtime](../implementation/plan
 - W8.3 and W8.1-INT still exposed stale active-write claims after integration/retirement;
 - W8.2-INT had a current retired/released parent-bound auxiliary participation event but a session stale only from an
   advanced integration ref; the first W8.8 scope refresh incorrectly elevated it to blocking Unknown;
+- after the auxiliary inspector correction, direct inspection returned `current / auxiliary-folded` with the exact
+  W8.2 parent ID, but scope refresh still omitted that parent because its own paused/zero-write session was stale only
+  from the same integration advance;
 - the current Codex runtime only replays bounded fixtures and does not connect to App Server.
 
 ## Required automated evidence

@@ -36,6 +36,8 @@ Use one primary branch/worktree and no INT/helper/validator task. Implement the 
 - Codex bridge code under `adapters/codex/scripts/` and its manifest/README;
 - only narrowly required Core/CLI coordination modules under `packages/project-orrery-core/src/project_orrery_core/`
   and `packages/project-orrery-cli/src/project_orrery_cli/`;
+- `packages/project-orrery-core/src/project_orrery_core/collaboration.py` for bounded parent-session currentness during
+  participation inspection;
 - `packages/project-orrery-core/src/project_orrery_core/worktree_participation.py` for the exact retired/released
   auxiliary currentness rule;
 - managed project-template/runtime assets and packaging allowlists needed for parity;
@@ -73,3 +75,18 @@ W8.8 may change only the participation inspector and existing focused tests need
 for active, missing, unbound or unreleased participants while folding this exact evidence-complete retired/released
 case. It may then refresh scope once. The three W8.1 Authority L2 records may be confirmed locally only if they retain
 the same paths, pair and fingerprints and no other finding remains. No broader Unknown waiver is authorized.
+
+## 2026-09-03 scope amendment 2 — integration-only stale parent identity
+
+After the exact auxiliary inspector correction passed its focused regression, the next unconfirmed refresh retained
+the W8.2-INT Unknown because parent discovery admitted only `session_state=current`. The W8.2 primary session is also
+stale solely because the same integration ref advanced; its worktree/head/branch/dirty identity is unchanged, it is
+paused and owns zero active writes. Direct inspection proves the corrected W8.2-INT event itself now evaluates
+`current / auxiliary-folded` when the exact parent ID is supplied.
+
+W8.8 may update the existing single-pass peer inventory in `collaboration.py` so a parent Workstream ID remains valid
+when every session identity field except `integration_oid` is current, runtime is non-active and active expected
+writes are empty. Any head, branch, worktree, dirty fingerprint, integration ref, active runtime or write claim drift
+remains Unknown. The participation regression must cover both parent and retired auxiliary sessions becoming stale
+from the same integration advance. This does not confirm the current three Authority L2 or two W8.3 Direct/L3
+findings; W8.3 claims must first be explicitly released because its exact Candidate is already integrated.
