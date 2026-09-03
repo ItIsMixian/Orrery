@@ -1,6 +1,6 @@
 # Validation: W8.3 Worktree Participation and Auxiliary Session Lifecycle
 
-Status: Worktree implementation complete; self-host participation gate blocked before event write
+Status: Pre-freeze Candidate complete; legacy self-host session-currentness repair authorized
 
 Date: 2026-09-02
 
@@ -63,37 +63,6 @@ blocker, not counted in W8.3 focused evidence, and grants no release-manifest or
 - one clean Candidate Freeze and independent immutable-SHA validation bind the exact W8.3 result;
 - failure or scope expansion stops without a helper task or unchanged-SHA retry.
 
-## Worktree development evidence
-
-- `tests.test_worktree_participation`: 8/8 PASS in 171.415s. After the sole development failure clarified CAS error
-  ordering, the affected append/CAS plus operational and retired-auxiliary subset passed 3/3 in 147.695s.
-- Existing exact owners passed 3/3 in 217.762s:
-  `test_scope_refresh_ignores_conflicts_between_other_local_workstreams`,
-  `test_legacy_task_base_projects_read_only_without_session_rewrite`, and
-  `test_projection_reuses_w1_w2_contracts_without_network_or_writes`.
-- Graph provider exact methods passed 2/2 in 3.666s; Python compile and Draft 2020-12 schema self-check passed.
-- The final combined Worktree-focused run passed all 13/13 owner and regression methods in 405.447s; it remains
-  development evidence because no immutable Candidate SHA was available at execution time.
-- Bootstrap schema SHA-256 remains
-  `14a3d33ac57a0ab5d5e7b5aaaf8cb1c443a61c5a103c1d93c6d83e06e105a849`; its bytes were not edited.
-- W8.2 dirty paths remain exactly `workstream_graph_cache.py`, `workstream_graph_presentation.py`,
-  `test_unified_observatory.py`, and `test_workstream_relation_graph_observatory.py`; none was modified here.
-
-These are bounded development checks, not immutable-SHA Validation or Candidate Freeze evidence.
-
-## Self-host gate — BLOCKED before writes
-
-Read-only exact identity inspection found Product/Decision (`local-287fe6aa...`) and Execution Coordination
-(`local-039b8af0...`) clean with no Workstream sessions, which is compatible with operational/released declarations.
-The third required declaration is not currently provable: W8.2-INT exact `5b40b732...` (`local-88d1553a...`) has no
-current Workstream session, and parent W8.2's preserved dirty worktree has a session stale for both integration OID
-and dirty fingerprint. Consequently released claims, empty active expected writes, non-active runtime and current
-parent evidence cannot all be established.
-
-No participation event, fake Workstream session, peer mutation, title/path inference, W8.2 resume, helper task,
-archive, cleanup, integration, push, release or network action occurred. The blocker must return to Execution
-Coordination. Candidate Freeze and one immutable-SHA focused validation remain pending.
-
 ## Self-host participation gate
 
 - one clean W8.3 Worktree Candidate precedes any self-host event write;
@@ -102,3 +71,22 @@ Coordination. Candidate Freeze and one immutable-SHA focused validation remain p
 - the three known no-session Unknown findings disappear after W8.3 refresh, while unrelated Unknown findings remain;
 - the same W8.3 task freezes and validates; no bootstrap, validator, G/INT or replacement conversation is created;
 - operational/auxiliary events return to Execution Coordination only and do not wake Product/Decision.
+
+## Pre-freeze Candidate and self-host refusal evidence
+
+- exact clean Candidate: `3c8396f26c0ba79a9f2cb89357e1076e1864622c`;
+- final bounded development run: 13/13 PASS in 405.447 seconds;
+- Python compile, `git diff --check`, strict integrator-schema byte parity and forbidden-path inspection: PASS;
+- W8.2's four dirty Graph paths and all package/release/W8.4 paths remained untouched;
+- no participation event, Freeze, immutable-SHA Validation, integration, push, release, cleanup or helper occurred.
+
+The gate refused before writes because W8.2 primary's preserved session was stale for integration OID and dirty
+fingerprint, while clean detached W8.2-INT exact `5b40b73285d23ba0b6bdd5879ee18ac9e9bf0f93` had no current
+Workstream session. Scope revision 17 authorizes Execution Coordination to repair only those two Git-private
+currentness inputs using the exact Candidate tooling, then append the three already specified participation events.
+
+Acceptance requires exact before/after identity receipts, a current W8.2 parent session that preserves its expected
+writes/findings and dirty bytes, a current paused W8.2-INT session with no expected writes, and exactly three valid
+revision-1 participation chains. No Codex task may be created, unarchived or run for this repair. The same W8.3 task
+must subsequently merge the committed repair authority, refresh, prove only the three intended Unknowns disappear,
+Freeze and perform one immutable-SHA focused validation.
