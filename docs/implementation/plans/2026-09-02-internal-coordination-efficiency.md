@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1 complete; W8.3 single-pass correction integrated; W8.2 new Candidate registry-route blocked; W8.4 queued
+Status: W8.1 complete; W8.3 single-pass correction integrated; W8.2 focused-runner correction pending; W8.4 queued
 
 Date: 2026-09-02
 
@@ -1206,3 +1206,34 @@ OID and resumes the same W8.2 task. W8.2 merges the exact correction, updates on
 a new Candidate SHA before exactly one immutable focused validation. It must not retry or rewrite unchanged
 `b845e3c6...`. The revision-22 conditional integration rule applies only after the new receipt passes. No new task,
 W8.4, product/test edit by CI7, push, main, release, cleanup, stash deletion or worktree removal is authorized.
+
+## 2026-09-03 scope revision 30 — bind immutable focused validation to the exact owner runner
+
+Revision 29 produced clean descendant W8.2 Candidate `8bbf5ae4ab9047ef0412bbac809b2a2f2f3f4955`, directly parented by
+CI7 correction `fbdece9fc7f69f2e3a2f18f5c141b5a0a6fd7a54`. Freeze receipt
+`candidate-freeze-receipt-d4f00e9f0fdbfce2040f1421` has SHA-256
+`60f0847c4285d1c92957bcd75ecad1e5fe4ed695fe5b047e2175dde63cecb582` and all structural checks true.
+Its one validation attempt stopped before executing tests because `validate_change.py --stage focused --task-phase
+candidate` is contract-invalid: CI7 reserves formal `focused` leases for `iterating`, while this Plan requires an
+immutable frozen-Candidate focused result. Failed receipt `candidate-validation-receipt-ab41c7c3eabbbd8b9c19a2fc`
+has SHA-256 `c379d4cbd94422a1171cb91690cf1e17a52e0c4b736ccf3529229511d1929e34`, records zero executed IDs,
+Candidate unchanged and no retry. The path mapping is now complete; this failure is a runner-entry mismatch.
+
+Reuse the same W8.2 task and preserve every failed receipt. Execution Coordination may refresh W8.2 and W8.2-INT
+Git-private currentness to the exact task-description/integration commit containing this revision. W8.2 then imports
+that exact authority, refreshes its unchanged six-path scope, and may perform exactly one member-local L2 confirmation
+only when findings are empty and the L2 decision is limited to the already authorized Plan/Internal/W8.2/CI7
+Validation ancestry; any Direct/L3/Unknown, unavailable peer, exclusive resource, product/test/registry-byte drift or
+extra path stops.
+
+After the confirmation, W8.2 updates only its existing Validation and creates a new descendant Candidate SHA. Its
+single immutable focused validation must use the existing exact owner surface rather than a formal CI7 lease:
+run `python -m unittest tests.test_unified_observatory tests.test_workstream_relation_graph_observatory` once against
+the clean frozen checkout, require exactly 30 selected/passed methods and zero failure/error, run `git diff --check`,
+and emit one SHA-bound `orrery-test-shard-result-v2` with `stage=focused`. Record that result through the existing
+Candidate Validation receipt contract. Do not invoke `validate_change.py --stage focused --task-phase candidate`,
+change the task phase to iterating, substitute Fast/Checkpoint/Candidate/Promotion, or rerun any failed SHA.
+
+If the new receipt is `validated`, Candidate unchanged, and the diff remains limited to the previously authorized
+W8.2/CI7 ancestry plus its existing Validation, the revision-22 conditional local integration applies. No new task,
+product/test/registry edit, W8.4, push, main, release, cleanup, stash deletion or worktree removal is authorized.

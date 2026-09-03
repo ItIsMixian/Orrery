@@ -323,3 +323,16 @@ validation stopped before selecting tests because the existing `observatory-grap
 `39ee0d36...4911d`. The Candidate stayed unchanged, zero tests ran and no retry occurred. Plan revision 29 routes
 only this generic mapping correction to the existing CI7 task; W8.2 remains validation-failed until a new descendant
 Candidate passes one immutable validation.
+
+### W8.2 focused-runner entry refusal — correction authorized
+
+CI7 correction `fbdece9fc7f69f2e3a2f18f5c141b5a0a6fd7a54` passed its two-path evidence and the existing W8.2 task
+produced new clean Candidate `8bbf5ae4ab9047ef0412bbac809b2a2f2f3f4955`. Freeze receipt SHA-256 is
+`60f0847c...cb582`. The only immutable attempt then stopped before test execution because formal CI7 `focused`
+leases require `task_phase=iterating`; using `task_phase=candidate` was refused. Failed Candidate Validation receipt
+SHA-256 is `c379d4cb...29e34`, with zero executed tests, unchanged Candidate and no retry.
+
+Plan revision 30 preserves the intended bounded acceptance surface and corrects only the runner entry: a new
+descendant Candidate runs the existing two owner modules once at exact SHA, requires exact 30/30, emits a focused
+`orrery-test-shard-result-v2`, and records it through the existing Candidate Validation contract. It does not lower
+the lifecycle to iterating, expand to a formal tier or retry `8bbf5ae4...`.
