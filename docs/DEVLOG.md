@@ -1,5 +1,16 @@
 # 开发日志
 
+## 2026-09-03 — W8.8 trusted Hook acceptance
+
+- 维护者远程显式授权当前 hash-bound project Hook set；Codex `/hooks` 显示 SessionStart、SessionEnd、
+  UserPromptSubmit、Stop、Interrupt 均 installed 1／active 1，没有使用绕过 trust 的参数。
+- 一次普通 read-only W8.8 canary 退出码为 0，实际触发 SessionStart、UserPromptSubmit 与 Stop。首次
+  SessionStart 从当前 worktree 的 Git-private Workstream identity 自动建立 Local-only execution binding。
+- 私有 inbox 仅记录四条有界 lifecycle event／两条 CAS chain；Prompt/transcript/assistant message 未持久化，
+  Orrery bridge `model_calls=0`。canary 模型自身使用 12,052 tokens，与零模型协调路径分开计量。
+- 未读取完整任务历史或命令输出，未 push/main/tag/Release/cleanup；下一步仅提交、验证并本地整合最终
+  correction Candidate。
+
 ## 2026-09-03 — W8.8 managed Console implementation ready
 
 - Graph legacy projection 去除 nested all-worktree scan；generation 6 ready，W8.1-W8.8 primary 可见，四个

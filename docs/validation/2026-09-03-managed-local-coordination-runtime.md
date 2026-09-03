@@ -1,6 +1,6 @@
 # Validation: Managed Local Coordination Runtime
 
-Status: Local integration PASS; trusted Hook turn pending
+Status: Trusted current-host acceptance PASS; final Candidate integration pending
 
 Date: 2026-09-03
 
@@ -68,8 +68,12 @@ Implementation Plan: [Managed Local Coordination Runtime](../implementation/plan
 - Focused owners PASS: 21 tests in 189.935 seconds.
 - Install/package PASS: source Skill validates; fresh scaffold contains byte-equal Hook/bridge/translator/Console;
   Adapter 0.1.1 ZIP contains client and translator.
-- Remaining: trust the exact project Hook and run one ordinary real task turn; Orrery does not bypass trust.
-- Integration: exact Candidate `eee5b29df5b8f173c7072736a0a0dca2e0a0d600` fast-forwarded to the local integration
-  branch with a clean identical tree; no remote publication or cleanup.
+- Previous integration: exact Candidate `eee5b29df5b8f173c7072736a0a0dca2e0a0d600` fast-forwarded to the local integration
+  branch with a clean identical tree. The automatic first-SessionStart binding correction now requires one final
+  Candidate commit and local fast-forward; no remote publication or cleanup occurred.
 - Hook trust: PASS by explicit maintainer authorization; Codex reports SessionStart/SessionEnd/UserPromptSubmit/Stop/
-  Interrupt installed 1 and active 1. A final real W8.8 worktree turn remains after automatic SessionStart binding.
+  Interrupt installed 1 and active 1.
+- Real-turn acceptance PASS: one ordinary read-only W8.8 canary exited 0 and visibly ran SessionStart,
+  UserPromptSubmit and Stop hooks. SessionStart automatically registered the existing Git-private W8.8 identity;
+  the private inbox contains four bounded lifecycle events across two CAS chains, no prompt sentinel, and bridge
+  `model_calls=0`. The canary model consumed 12,052 tokens; no task history or command output was loaded by Orrery.

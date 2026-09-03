@@ -12,7 +12,9 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 - W8.8 current Candidate source makes the single Console supervise bounded Graph and Codex coordination components.
   Fresh Graph generation 6 contains W8.1-W8.8 primary nodes and folds W8.1-INT/W8.2-INT/W8.2-G1/W8.2-G2; Desktop
-  event delivery uses trusted project Hooks because a second App Server writer is rejected.
+  event delivery uses trusted project Hooks because a second App Server writer is rejected. A trusted real W8.8
+  turn proved automatic Local-only binding from existing Git-private Workstream identity and bounded lifecycle inbox
+  delivery without prompt/transcript persistence.
 
 - 单一 Git 仓库根为 `D:\coding warehouse\project-orrery`；protected `origin/main` 已包含 docs-only SC1 exact `a9369dd`，产品 source baseline 为 `9ee831f`。
 - 项目作者权威根为 `AGENTS.md` 与 `docs/`；`.project-orrery.json` 选择 `authority_status: integrated` 和 `authority_model_version: 1`。

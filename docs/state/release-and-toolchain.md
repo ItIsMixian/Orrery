@@ -28,7 +28,8 @@ Governing ADRs: [ADR-0004](../decisions/0004-platform-neutral-core-and-adapter-b
 
 - W8.8 Candidate template parity includes `.codex/hooks.json`, the coordination bridge, translator and Console. A
   fresh source scaffold reproduced all four byte-for-byte, and local Adapter 0.1.1 packaging contains its client and
-  translator. This is local package evidence, not a public release or default switch.
+  translator. The trusted source checkout also passed one real Hook turn with automatic Git-private task binding.
+  This is local package evidence, not a public release or default switch.
 
 - protected `origin/main` 的 v0.3.1 产品 source baseline 为 exact `1d9223c...`；本 closeout 合并同时保留
   exact authority revision `1776629...` 的原始提交历史。

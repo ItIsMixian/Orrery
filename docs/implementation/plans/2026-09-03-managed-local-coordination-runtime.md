@@ -1,6 +1,6 @@
 # Implementation Plan: Managed Local Coordination Runtime
 
-Status: W8.8 locally validated and integrated; trusted Hook acceptance pending
+Status: W8.8 implementation and trusted current-host acceptance complete; final Candidate validation pending
 
 Date: 2026-09-03
 
@@ -176,7 +176,8 @@ coverage, but real-host acceptance uses the trusted hook route. No global Codex 
 - 21 focused tests passed in 189.935 seconds. Scope revision 9 is current with three acknowledged W8.1 Authority L2
   IDs and fingerprint `e4a46c64a581e3eb484b41c8dd409624c0999568a769d639180a783b32cdd535`.
 
-The remaining human gate is Codex's hash-bound project Hook trust review followed by one ordinary real task turn.
+The hash-bound project Hook trust review and one ordinary real task turn are complete. Final Candidate validation and
+integration closeout remain.
 
 Local integration fast-forwarded to exact Candidate `eee5b29df5b8f173c7072736a0a0dca2e0a0d600`. The integration
 tree is byte-identical to the immutable tested Candidate and remains clean. No push, main, tag, Release or destructive
@@ -194,6 +195,12 @@ and the hook-provided opaque session ID, and append it to the private binding re
 Prompt or transcript fields, must not bind a primary worktree without a Workstream session, and must preserve explicit
 Product/Decision and Execution Coordination bindings. Update the existing bridge parity copies and existing platform-
 binding owner test only, then run one real W8.8 worktree turn.
+
+The trusted current-host turn completed successfully. Codex invoked `SessionStart`, `UserPromptSubmit` and `Stop`;
+the first event created the Local-only W8.8 execution binding from Git-private identity, and the inbox recorded only
+bounded lifecycle transitions. Prompt, transcript and assistant-message values were not persisted, and the Orrery
+bridge reported `model_calls=0`. The canary model itself consumed 12,052 tokens; that cost is separate from the
+zero-model coordination path.
 
 ## 2026-09-03 scope amendment 7 — installed-project translator parity
 

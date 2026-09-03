@@ -672,6 +672,28 @@ class PlatformSessionBindingTests(unittest.TestCase):
             self.assertEqual(health["status"], "stopped")
             self.assertEqual(health["model_calls"], 0)
 
+            auto_project = Path(temporary) / "auto-project"
+            auto_project.mkdir()
+            subprocess.run(["git", "init", "-q", "-b", "main", str(auto_project)], check=True)
+            auto_runtime = auto_project / "adapters" / "codex" / "scripts" / "coordination_runtime.py"
+            auto_runtime.parent.mkdir(parents=True)
+            auto_runtime.write_bytes(CODEX_RUNTIME_PATH.read_bytes())
+            git_dir = auto_project / ".git"
+            session_path = git_dir / "orrery" / "worktree.json"
+            session_path.parent.mkdir(parents=True)
+            session_path.write_text(json.dumps({
+                "workstream_id": "W8.8-auto-bind", "worktree_id": "worktree:auto-bind",
+                "host_id": "host:local-fixture", "captured_at": "2026-09-03T20:00:00Z",
+            }), encoding="utf-8")
+            auto = _CODEX_BRIDGE.handle_hook_event(auto_project, {
+                "hook_event_name": "SessionStart", "session_id": "thread:auto-bind",
+                "transcript_path": "never-read-auto-transcript",
+            })
+            self.assertTrue(auto["matched"])
+            auto_inbox = load_coordination_inbox(auto_project)
+            self.assertEqual(auto_inbox["current_events"][0]["event_type"], "platform-resumed")
+            self.assertNotIn("never-read-auto-transcript", json.dumps(auto_inbox))
+
     @staticmethod
     def _inspect(bindings, **kwargs):  # type: ignore[no-untyped-def]
         return inspect_platform_session_bindings(

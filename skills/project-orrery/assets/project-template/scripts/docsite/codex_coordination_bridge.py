@@ -160,6 +160,11 @@ def discover_bindings(project_root: Path, runtime) -> list[dict[str, Any]]:
 
 def register_binding(project_root: Path, runtime, *, binding_path: Path, plane: str) -> dict[str, Any]:
     binding = runtime.normalize_platform_session_binding(_load_json(binding_path))
+    return register_binding_value(project_root, runtime, binding=binding, plane=plane)
+
+
+def register_binding_value(project_root: Path, runtime, *, binding: Mapping[str, Any], plane: str) -> dict[str, Any]:
+    binding = runtime.normalize_platform_session_binding(binding)
     if plane not in {"execution", "product-decision"}:
         raise ValueError("coordination plane is invalid")
     root = _runtime_root(project_root)
@@ -177,6 +182,36 @@ def register_binding(project_root: Path, runtime, *, binding_path: Path, plane: 
         raise ValueError("coordination binding count exceeds the bound")
     _atomic_json(path, {"schema_version": 1, "contract_type": "codex-coordination-bindings-v1", "items": items})
     return {"registered": True, "binding_count": len(items), "visibility": "local-only"}
+
+
+def _auto_bind_current_worktree(project_root: Path, runtime, session_id: str) -> dict[str, Any] | None:
+    completed = subprocess.run(
+        ["git", "-C", str(project_root), "rev-parse", "--git-path", "orrery/worktree.json"],
+        stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding="utf-8", errors="replace",
+        timeout=10, check=False, env={**os.environ, "GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0"},
+        **_no_window(),
+    )
+    if completed.returncode:
+        return None
+    path = Path(completed.stdout.strip())
+    if not path.is_absolute():
+        path = project_root / path
+    try:
+        session = _load_json(path.resolve())
+    except (OSError, ValueError, json.JSONDecodeError):
+        return None
+    required = ("workstream_id", "worktree_id", "host_id", "captured_at")
+    if any(not isinstance(session.get(field), str) or not session.get(field) for field in required):
+        return None
+    binding = {
+        "schema_version": 1, "contract_type": "platform-session-binding",
+        "workstream_id": session["workstream_id"], "worktree_id": session["worktree_id"],
+        "adapter": "codex", "host_id": session["host_id"], "opaque_session_id": session_id,
+        "capabilities": ["status", "open"], "is_primary": True,
+        "observed_status": "active", "observed_at": _timestamp(), "visibility": "local-only",
+    }
+    register_binding_value(project_root, runtime, binding=binding, plane="execution")
+    return {"binding": runtime.normalize_platform_session_binding(binding), "plane": "execution"}
 
 
 class AppServer:
@@ -310,6 +345,8 @@ def handle_hook_event(project_root: Path, raw: Mapping[str, Any]) -> dict[str, A
         ),
         None,
     )
+    if selected is None and event_name == "SessionStart":
+        selected = _auto_bind_current_worktree(project_root, runtime, session_id)
     if selected is None:
         return {"matched": False, "reason_code": "binding-absent", "model_calls": 0}
     if event_name in {"UserPromptSubmit", "Stop", "Interrupt"} and (

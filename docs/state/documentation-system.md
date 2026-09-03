@@ -10,7 +10,9 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 - ADR-0036 selects Codex project Hooks for Desktop lifecycle delivery. The handler reads only opaque
   hook/session/turn identity and never consumes hook prompt, transcript path, assistant message, tool output or diff.
-  Hook trust remains an explicit user gate.
+  Hook trust remains an explicit user gate. The current exact project Hook set is trusted by explicit maintainer
+  authorization, and a real W8.8 turn passed SessionStart/UserPromptSubmit/Stop delivery with automatic Local-only
+  binding and no sensitive payload persistence.
 
 - Orrery 已用自身权威链管理本仓库。Agent 入口为根 `AGENTS.md`；维护者入口为 `docs/PROGRESS.md`、`docs/HANDOFF.md` 与本地 Observatory。
 - ADR-0018 已把 authority-first 分发纳入权威链：首次任务和中途实质变更都必须先形成并提交 Plan／dated amendment 与 Pending Validation，必要时先完成 ADR／Approved Design；task transcript 只传 exact SHA／路径并不承担作者文档职责。U2.3 与 W7.3 是第一批按此规则补录的在途任务。
