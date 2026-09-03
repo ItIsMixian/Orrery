@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1 candidate-frozen/validation authorized; W8.2 implementation complete/freeze blocked; W8.3 next; W8.4 queued
+Status: W8.1 independently validated; W8.2 implementation preserved/freeze blocked; W8.3 ready; W8.4 queued
 
 Date: 2026-09-02
 
@@ -726,3 +726,50 @@ validation→integration-request playbook, and Execution Coordination as the onl
 separate validator task is permitted.
 
 Pending Validation: [W8.3 Worktree Participation and Auxiliary Session Lifecycle](../../validation/2026-09-02-w8-3-worktree-participation.md).
+
+## 2026-09-02 scope revision 15 — dispatch one W8.3 primary task
+
+The unique integration worktree allocated ADR-0034 and created the required clean inputs without a helper task:
+
+- common baseline `09eb8ca22f83d1f170551b5ad429edfbe5fdaf62` has exact W8.1
+  `5dc7e54b0a97810611904954b8f129f871cabedb` and exact G2
+  `8cce2e2723d44aef2cc21c62d7297e4c7f39c92b` as ancestors;
+- every W8.1 product/test blob and every G2 product/test/Validation blob matches its exact source;
+- Python compile, W8.1 Draft 2020-12 schema check, `git diff --check` and repository gates passed without replaying
+  either focused suite;
+- schema bootstrap `815111ffd9314e5aed32dcff70b8dc6ca1dddbe9` is a one-file child of that common baseline and adds only
+  `packages/project-orrery-core/src/project_orrery_core/schema/worktree-participation-v1.json`; JSON decode, Draft
+  2020-12 self-check, operational/auxiliary sample validation and `git diff --check` passed.
+
+W8.3 task code is `W8.3`; Workstream ID is `W8.3-worktree-participation-auxiliary-lifecycle`; repository owner is
+Project Orrery. Its product baseline is exact `815111ffd9314e5aed32dcff70b8dc6ca1dddbe9`; its task-description version is the commit containing this
+revision. It is series `internal-coordination-efficiency`, intended order 3, and explicitly depends on validated W8.1
+plus the G1/G2 guard corrections in the common baseline. It does not depend on W8.2 dirty Graph bytes.
+
+### Exact implementation and validation boundary
+
+W8.3 consumes the integrator-owned schema read-only and may write only the revision-14 W8.3 paths. The W8.2-owned
+cache/presentation and two dirty Graph tests remain forbidden. Focused validation is limited to the new participation
+owner plus the listed collaboration/relation/CLI/Personal/provider owners, `git diff --check`, strict schema byte
+parity and zero-network/no-author-document-write checks. Test selection must be named and bounded before execution;
+failure inside the approved paths returns to the same task and never creates a helper.
+
+### Complete no-helper lifecycle
+
+1. Create exactly one W8.3 task/worktree from baseline `815111ffd9314e5aed32dcff70b8dc6ca1dddbe9`; bind this authority and register its exact scope.
+2. Implement and run bounded development checks, then create one clean Worktree Candidate commit. Do not call it
+   frozen while operational/auxiliary Unknowns remain.
+3. Execution Coordination inspects that exact Candidate and, using only its bounded CLI/API, writes explicit current
+   Local-only participation events for the clean Product/Decision and Execution Coordination operational worktrees
+   and the consumed/released/retired W8.2-INT auxiliary under parent W8.2. Exact HEAD/worktree/dirty/current claim
+   preconditions must pass; otherwise stop. No title/path inference, fake Workstream session or peer mutation is
+   permitted.
+4. Resume the same W8.3 task, refresh scope, require the three role Unknowns to disappear without suppressing any
+   unrelated Unknown, then perform Candidate Freeze with validation pending.
+5. Resume the same task for one immutable-SHA focused validation. PASS may request common-baseline integration; FAIL
+   may correct only within the same paths and task, with no unchanged-SHA retry.
+
+All task events return to Execution Coordination and then to the current coordinating conversation while Product/
+Decision remains paused. `create_thread` is authorized exactly once for the W8.3 primary task; no INT/G/validator or
+successor task is allowed. No W8.2 resume, W8.4, integration, push, main, release, automatic cleanup or worktree
+removal is authorized by this revision.

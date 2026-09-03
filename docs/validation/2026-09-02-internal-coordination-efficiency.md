@@ -1,6 +1,6 @@
 # Validation: Internal Coordination Efficiency
 
-Status: Operational cutover PASS; W8.1 exact-SHA validation authorized; W8.2 freeze blocked pending W8.3
+Status: Operational cutover and W8.1 validation PASS; W8.2 freeze blocked; W8.3 ready
 
 Date: 2026-09-02
 
@@ -193,6 +193,12 @@ candidate/parent/branch/clean-tree and schema-parity inspection, one
 `python -m unittest tests.test_platform_session_binding`, and one `git diff --check`. Only a Local-only validation
 receipt and corresponding Git-private lifecycle/evidence transition may be written. No product, author document,
 commit, integration, closure, cleanup, release or unchanged-SHA retry is permitted.
+
+The exact validation completed under authority `5105309...`: receipt
+`candidate-validation-receipt-2520d5c772f7ef7549a04c16` has SHA-256
+`33b12dd50bd39c9281431b3447a18c63e7fab287f6cc5e2078f01813b892365d`; 10/10 focused methods and
+`git diff --check` passed once. W8.1 is review-ready/paused/evidence-current with zero findings and remains separate
+from integration, closure and cleanup.
 
 ## 2026-09-02 W8.2 Graph repair — Pending
 

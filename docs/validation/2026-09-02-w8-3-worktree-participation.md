@@ -1,6 +1,6 @@
 # Validation: W8.3 Worktree Participation and Auxiliary Session Lifecycle
 
-Status: Pending common baseline and schema bootstrap
+Status: Ready for one primary W8.3 task
 
 Date: 2026-09-02
 
@@ -9,6 +9,16 @@ Governing ADR: [ADR-0034](../decisions/0034-explicit-worktree-participation-and-
 Design: [Worktree Participation and Auxiliary Session Lifecycle](../design/worktree-participation-and-auxiliary-session-lifecycle.md)
 
 Plan: [Internal Coordination Efficiency](../implementation/plans/2026-09-02-internal-coordination-efficiency.md)
+
+Product baseline: `815111ffd9314e5aed32dcff70b8dc6ca1dddbe9` (one-file participation-schema bootstrap over common baseline `09eb8ca22f83d1f170551b5ad429edfbe5fdaf62`)
+
+## Baseline and bootstrap evidence — PASS
+
+- common baseline has validated W8.1 and exact G2 as Git ancestors; imported product/test blobs match their sources;
+- merge validation used compile/schema/diff/repository structure only and did not replay focused suites;
+- bootstrap changes exactly `worktree-participation-v1.json`;
+- JSON decode, Draft 2020-12 self-check and valid operational/auxiliary samples pass;
+- no task/helper, network, W8.2 dirty-byte import, push, release or cleanup occurred.
 
 ## Contract and CAS
 
@@ -48,3 +58,12 @@ Plan: [Internal Coordination Efficiency](../implementation/plans/2026-09-02-inte
 - W8.2-owned dirty Graph presentation/test paths remain untouched until explicit handoff;
 - one clean Candidate Freeze and independent immutable-SHA validation bind the exact W8.3 result;
 - failure or scope expansion stops without a helper task or unchanged-SHA retry.
+
+## Self-host participation gate
+
+- one clean W8.3 Worktree Candidate precedes any self-host event write;
+- Execution Coordination declares only the two exact clean operational role worktrees and the exact consumed/released
+  W8.2-INT auxiliary, using candidate-owned bounded tooling and exact identity/currentness checks;
+- the three known no-session Unknown findings disappear after W8.3 refresh, while unrelated Unknown findings remain;
+- the same W8.3 task freezes and validates; no bootstrap, validator, G/INT or replacement conversation is created;
+- operational/auxiliary events return to Execution Coordination only and do not wake Product/Decision.
