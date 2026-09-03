@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1-W8.5 locally validated and integrated; W8.6 transport/inspection authorized
+Status: W8.1-W8.5 locally validated and integrated; W8.6 exact L2 scope confirmation pending
 
 Date: 2026-09-02
 
@@ -1398,6 +1398,30 @@ Events return first to Execution Coordination.
 No helper/INT/validator task, actual task send/read/open/steer/archive, full-history retrieval, W8.4/W8.5 product
 change, host adapter/UI, AGENTS/template or installed Skill change, role-aware evaluation, later finisher, push, main,
 Promotion, release, cleanup, stash deletion or worktree removal is authorized.
+
+## 2026-09-03 scope revision 46 — authorize only the exact W8.6 inherited L2 set
+
+The sole W8.6 task remains clean with no Git-private session or write. A pure in-memory revision-45 scope evaluation
+produced fingerprint `8c197919ed8851c8f9dd855269b84de66e3006ebb274c742c24b23c46e3932e3` and exactly six open L2
+findings. W8.1, W8.4 and W8.5 are current/paused with empty active expected writes; no Direct/L3/Unknown, unavailable
+peer or exclusive resource exists.
+
+Reuse the same W8.6 task. It may register the exact revision-45 session at scope revision 1 and then confirm one set
+only when these logical IDs and surfaces match:
+
+- `finding-2cd1a37fc4a6ca5220bc` — W8.1/W8.6 Authority L2 on this Plan;
+- `finding-2fa8c9461e8885c56a04` — W8.1/W8.6 Authority L2 on project-structure State;
+- `finding-bad89dffb030b2993bf0` — W8.1/W8.6 Authority L2 on DEVLOG;
+- `finding-bdf40b83fc325561e461` — W8.1/W8.6 Authority L2 on documentation-system State;
+- `finding-7bbb5817f91e508008b7` — W8.4/W8.6 Semantic L2 on exactly the ten existing
+  `PlatformSessionBindingTests` IDs;
+- `finding-8d40a0a015a03137ab0e` — W8.5/W8.6 Semantic L2 on the same ten IDs plus
+  `python scripts/ci/test_inventory.py --json`.
+
+All paths, kind/severity, Workstream pairs, scope bindings and empty non-listed surfaces must remain exact after this
+authority import. One member-local `scope refresh --confirm-l2` may acknowledge the set without erasing history or
+transferring claims. Any peer currentness/write change or set drift stops. Only `local_work_allowed=true` authorizes
+revision 45 implementation. All revision-45 hard boundaries remain.
 
 ## 2026-09-03 scope revision 42 — dispatch one W8.5 compact control snapshot task
 

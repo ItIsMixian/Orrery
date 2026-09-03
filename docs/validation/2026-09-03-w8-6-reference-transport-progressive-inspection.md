@@ -34,3 +34,10 @@ Implementation Plan: [Internal Coordination Efficiency](../implementation/plans/
 - existing owner IDs, source Skill structure, compile, privacy negatives, 495-ID inventory and `git diff --check` pass;
 - no installed Skill copy, task, host adapter, UI, AGENTS/template, later finisher, push, main, Promotion, release,
   cleanup or worktree removal changes.
+
+## Pre-write scope gate
+
+The clean W8.6 worktree has no session or product write. Its pure in-memory proposed scope produced exactly four W8.1
+Authority L2 records, one W8.4 semantic ten-owner record and one W8.5 semantic ten-owner-plus-inventory record. All
+three peers are current/paused/zero-write; no Direct/L3/Unknown or exclusive resource exists. Plan revision 46 permits
+session registration and one exact-set member-local confirmation; any drift remains a refusal.
