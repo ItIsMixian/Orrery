@@ -1458,6 +1458,13 @@
   and independently passed `tests.test_candidate_freeze` 8/8 in 207.214 seconds, changed-owner compile and
   `git diff --check`. This integration fact authorizes only the corrected W8.3 Freeze predicate; it is not W8.3
   immutable-SHA validation, Canonical promotion, release or cleanup evidence.
+- Revision 24 corrected only the checkout portability of W8.3 schema parity evidence. Integration had found that the
+  same committed schema blob appeared as LF in its checkout and CRLF in W8.3, so the owner test now hashes canonical
+  `HEAD:<schema-path>` bytes (`eac91a6a...559`) and separately proves working-tree variance is line-ending-only. The
+  schema, product loader/event contract and `.gitattributes` remain unchanged. One allowed inherited W8.1 Authority L2
+  finding limited to this DEVLOG path was confirmed at scope revision 6 without claim transfer. The exact 13-ID,
+  affected-test compile and canonical-blob validation surface is unchanged; Freeze and immutable-SHA validation remain
+  pending at this pre-freeze snapshot.
 
 ## 2026-09-01 — W7.4 durable history and relation-decision preview
 

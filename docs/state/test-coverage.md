@@ -7,7 +7,10 @@ Updated: 2026-09-02
 - W8.3 Worktree 已新增 8 个 participation owner tests，覆盖 strict schema/cross-field、deterministic hash、
   append-only CAS、CLI dry-run、zero-network、operational currentness、auxiliary lifecycle/parent 和只读 folding；
   三个既有 Collaboration/Relation/Personal 精确回归与两个 Graph provider 精确回归通过。它们属于 development
-  evidence，不是 immutable-SHA Validation。revision-18 self-host preflight 另以 exact authority path／semantic
+  evidence，不是 immutable-SHA Validation。revision-24 将 schema parity 修正为以 committed Git blob bytes
+  （SHA-256 `eac91a6a...559`）为 canonical，并独立证明 checkout 差异至多为 CRLF/LF；schema/product/loader/
+  event contract 与 `.gitattributes` 均不改变。它的语义 surface 仍仅为 exact 13 IDs、affected-test compile 和
+  canonical blob hash，`git diff --check` 仅作 hygiene。revision-18 self-host preflight 另以 exact authority path／semantic
   validation surface、三条 source Candidate ancestor、零 active expected write 和 3/3 current participation
   store 证明六条且仅六条 L2；唯一 confirming refresh 在 scope revision 2 将六条全部 acknowledge，保持
   current/active/local-work-allowed。W3.1 acknowledged-L2 Freeze correction `01c8d5ebd0697855456f65b1609506b07888a2b5`

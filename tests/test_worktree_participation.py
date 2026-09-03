@@ -4,6 +4,7 @@ import copy
 import hashlib
 import json
 import socket
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -73,10 +74,25 @@ class WorktreeParticipationTests(unittest.TestCase):
         value = _valid_event()
         Draft202012Validator(WORKTREE_PARTICIPATION_SCHEMA, format_checker=FormatChecker()).validate(value)
         validate_worktree_participation_event(value)
-        schema_path = CORE_SOURCE / "project_orrery_core" / "schema" / "worktree-participation-v1.json"
+        schema_relative = Path(
+            "packages/project-orrery-core/src/project_orrery_core/schema/worktree-participation-v1.json"
+        )
+        schema_path = REPOSITORY_ROOT / schema_relative
+        committed_bytes = subprocess.run(
+            ["git", "cat-file", "blob", f"HEAD:{schema_relative.as_posix()}"],
+            cwd=REPOSITORY_ROOT,
+            check=True,
+            stdout=subprocess.PIPE,
+        ).stdout
         self.assertEqual(
-            hashlib.sha256(schema_path.read_bytes()).hexdigest(),
-            "14a3d33ac57a0ab5d5e7b5aaaf8cb1c443a61c5a103c1d93c6d83e06e105a849",
+            hashlib.sha256(committed_bytes).hexdigest(),
+            "eac91a6a5a9462aad4e99d6085be96bcd94aaf9fd837e2f8d585f830471eb559",
+        )
+        working_bytes = schema_path.read_bytes()
+        self.assertNotIn(b"\r", working_bytes.replace(b"\r\n", b""))
+        self.assertEqual(
+            working_bytes.replace(b"\r\n", b"\n"),
+            committed_bytes.replace(b"\r\n", b"\n"),
         )
 
     def test_strict_cross_field_and_lifecycle_rejection_matrix(self) -> None:

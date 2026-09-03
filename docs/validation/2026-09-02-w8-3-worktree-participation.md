@@ -137,3 +137,18 @@ acknowledged and scope fingerprint
 mutation, W8.2 resume, W8.4, integration, push, release or cleanup occurred. Candidate Freeze and the
 single immutable-SHA focused validation are the next bounded operations; this pre-freeze record does
 not claim either result.
+
+## Revision-24 checkout-portable schema parity correction
+
+Integration validation of the prior Candidate exposed a platform-only test defect: the schema remained the same Git
+blob, but the Windows W8.3 checkout presented CRLF bytes while the integration checkout presented LF bytes. Exact
+committed blob `c2ca7ba2af7c1d9ded38f7875132b075694ce890` has 4,883 bytes and SHA-256
+`eac91a6a5a9462aad4e99d6085be96bcd94aaf9fd837e2f8d585f830471eb559`; the local 5,046-byte checkout normalizes
+to those exact bytes by CRLF-to-LF conversion. No schema, loader, event contract or `.gitattributes` change is needed.
+
+The corrected owner test reads `HEAD:<schema-path>` through Git and treats those committed bytes as canonical, while
+separately proving that any working-tree byte difference is line-ending-only. Scope revision 6 acknowledges exactly
+one inherited W8.1 Authority L2 finding limited to this DEVLOG path; it has no surface/resource evidence and transfers
+no active claim or product-write authority. The bounded validation surface remains the exact 13 registered test IDs,
+the affected test-file compile and the canonical Git-blob SHA-256 check. `git diff --check` remains a hygiene check,
+not a semantic validation surface. Freeze and one immutable-SHA run remain pending at this pre-freeze record.
