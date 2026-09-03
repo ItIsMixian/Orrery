@@ -10,6 +10,11 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- The current Graph can project registered Workstreams independently of folded auxiliary sessions, but it does not
+  yet model one host conversation taking sequential roles or participating in multiple Workstreams. Proposed
+  ADR-0037/Draft Design treat conversations, roles, worktrees and Workstreams as separate identities; no new binding
+  or Graph behavior is implemented yet.
+
 - W8.8 current Candidate source makes the single Console supervise bounded Graph and Codex coordination components.
   Fresh Graph generation 6 contains W8.1-W8.8 primary nodes and folds W8.1-INT/W8.2-INT/W8.2-G1/W8.2-G2; Desktop
   event delivery uses trusted project Hooks because a second App Server writer is rejected. A trusted real W8.8

@@ -33,4 +33,4 @@ Draft Design may explore options. Only Approved Design can constrain an Implemen
 
 ## Draft designs
 
-- No active Draft Design is registered.
+- [Adaptive Conversation Routing and Direct Worker Collaboration](adaptive-conversation-routing-and-direct-worker-collaboration.md) — high-priority Solo/Adaptive/Coordinated proposal, task-local direct feedback, conversation-independent Graph identity and explicit consent before central/task-creation authority, under Proposed ADR-0037.

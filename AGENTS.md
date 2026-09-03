@@ -84,6 +84,8 @@
 
 **Codex Desktop event transport**: [ADR-0036](docs/decisions/0036-codex-hooks-for-desktop-coordination-events.md)。Desktop-owned tasks use trusted project/plugin Hooks rather than a competing App Server writer; hook prompt/transcript/message fields are never consumed by Orrery.
 
+**adaptive conversation routing — high priority, not implemented**: [Proposed ADR-0037](docs/decisions/0037-adaptive-conversation-routing-and-direct-worker-collaboration.md) | [Draft Design](docs/design/adaptive-conversation-routing-and-direct-worker-collaboration.md)。角色分离不等于强制拆会话；任务内直连 Worker、单会话正式化、Graph 身份与显式调度授权仍待维护者接受和后续 Plan。
+
 ## context-routing research
 
 **ID**: `context-routing-research`

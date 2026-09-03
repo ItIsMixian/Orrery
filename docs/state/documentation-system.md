@@ -8,6 +8,11 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- Proposed ADR-0037 and its Draft Design record a high-priority gap after W8.8: Orrery does not yet provide a
+  general task-local direct-feedback policy, Solo/Adaptive/Coordinated conversation routing, or explicit consent UX
+  for promoting one conversation to a central entry and creating platform tasks. These documents are not accepted or
+  implemented and create no task authority.
+
 - ADR-0036 selects Codex project Hooks for Desktop lifecycle delivery. The handler reads only opaque
   hook/session/turn identity and never consumes hook prompt, transcript path, assistant message, tool output or diff.
   Hook trust remains an explicit user gate. The current exact project Hook set is trusted by explicit maintainer

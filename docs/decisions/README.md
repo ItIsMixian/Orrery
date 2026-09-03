@@ -12,6 +12,7 @@ Use `0000-template.md` as the starting point.
 
 ## Project Orrery decisions
 
+- [ADR-0037: Adaptive Conversation Routing and Direct Worker Collaboration](0037-adaptive-conversation-routing-and-direct-worker-collaboration.md) — Proposed, high priority; keeps role separation independent of chat count, defines a task-local direct-feedback envelope and requires explicit consent before formalization or session creation.
 - [ADR-0036: Codex Hooks for Desktop Coordination Events](0036-codex-hooks-for-desktop-coordination-events.md) — Accepted; uses trusted project/plugin Hooks instead of a competing App Server writer for existing Desktop tasks and forbids reading hook transcript/message fields.
 - [ADR-0035: Console-managed Local Coordination Runtime](0035-console-managed-local-coordination-runtime.md) — Accepted; makes the single Orrery launcher supervise bounded Graph refresh and a Local-only Codex event bridge, with installed/package parity and real host acceptance required before consumer-ready claims.
 - [ADR-0034: Explicit Worktree Participation and Auxiliary Session Lifecycle](0034-explicit-worktree-participation-and-auxiliary-session-lifecycle.md) — Accepted; separates operational/primary/auxiliary worktree participation from Workstream/DAG identity, preserves fail-closed conflict safety and folds consumed helpers under their parent without history deletion.

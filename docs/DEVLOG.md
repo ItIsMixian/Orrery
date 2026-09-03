@@ -1,5 +1,14 @@
 # 开发日志
 
+## 2026-09-03 — high-priority adaptive conversation routing gap recorded
+
+- 维护者指出用户直连 Worker 并非 UI 特例：高频、可逆、任务内反馈，用户独占环境诊断和中间验收都应走
+  最短反馈路径；跨 Workstream、长期产品决定、scope/依赖/安全/发布变化仍升级中央。
+- Proposed ADR-0037 与 Draft Design 将“角色始终分离、会话按需分离”记录为高优先级方向；Graph 记录独立
+  Workstream 而非聊天数量，单会话在讨论转实施、定位中央或创建任务前必须获得明确、有界用户授权。
+- 当前只登记问题、边界、模式与接受问题；未接受 ADR、未建立 Implementation Plan/Workstream、未修改产品
+  代码或 W8.8 scope，也未执行 task creation、push、main、release 或 cleanup。
+
 ## 2026-09-03 — W8.8 trusted Hook acceptance
 
 - 维护者远程显式授权当前 hash-bound project Hook set；Codex `/hooks` 显示 SessionStart、SessionEnd、

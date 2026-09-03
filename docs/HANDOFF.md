@@ -4,6 +4,10 @@ Updated: 2026-09-03
 
 ## 当前停止点
 
+- 高优先级后续已记录为 Proposed ADR-0037 与 Draft Design：一般化的用户直连 Worker envelope、单会话
+  Solo/Adaptive/Coordinated 路由、conversation-independent Graph 和显式中央/建任务授权尚未实现。下一步是
+  维护者审阅开放问题并接受或修订；没有创建新 Workstream，也不得把它追加到已完成 W8.8。
+
 - W8.8 final exact `c55cd238558effbaaa816b8907098f60ddbf3e80` 已本地验证/整合。Graph generation 6 为
   fresh ready，W8.1-W8.8 primary visible，W8.1-INT/W8.2-INT/W8.2-G1/W8.2-G2 auxiliary folded；Console Hook
   helper、21 focused tests、final correction owner 1/1、fresh scaffold 与 Adapter package parity PASS。维护者
