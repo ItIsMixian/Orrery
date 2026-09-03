@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1-W8.6 locally validated and integrated; role-aware context evaluation is the final slice
+Status: W8.1-W8.6 locally validated and integrated; W8.7 Pilot 010 authorized as the final slice
 
 Date: 2026-09-02
 
@@ -1360,6 +1360,60 @@ The local integration branch fast-forwarded to that exact Candidate and repeated
 Affected compile, source Skill quick validation, 495-ID CI contract, `git diff --check` and clean-tree checks passed.
 W8.6 is locally validated and integrated. No installed Skill, real task API, full-history retrieval, push, main,
 Promotion, release or cleanup changed. Role-aware context evaluation is the final unallocated finishing slice.
+
+## 2026-09-03 scope revision 48 — dispatch W8.7 Pilot 010 role-aware evaluation
+
+W8.6 is locally validated and integrated. The final slice is `W8.7`, Workstream ID
+`W8.7-role-aware-context-routing-pilot-010`, owned by context-routing research plus the documentation system. It uses
+the new Pilot ID `pilot-010`; Pilot 001–009 and their frozen raw/result evidence remain immutable. Primary subsystem is
+`context-routing-research`; affected subsystems are `documentation-system` and `test-coverage`. Classification remains
+absent.
+
+Create exactly one primary task/worktree. Repository writes are limited to:
+
+- `experiments/context-routing/pilots/pilot-010/README.md`;
+- `experiments/context-routing/pilots/pilot-010/pilot-config.json`;
+- `experiments/context-routing/pilots/pilot-010/run_pilot.py`;
+- `experiments/context-routing/pilots/pilot-010/validate_pilot.py`;
+- `experiments/context-routing/pilots/pilot-010/variants/P.md` and `variants/R.md`;
+- `experiments/context-routing/pilots/pilot-010/tasks/cold-start.md`, `tasks/resume.md`, `tasks/integrator.md`;
+- `experiments/context-routing/pilots/pilot-010/operator/acceptance.py`;
+- `experiments/context-routing/results/2026-09-03-pilot-010-role-aware-context.md` and results index;
+- `tests/test_context_routing_oracle_v02.py`, folding controls into existing test IDs;
+- this Plan, `docs/validation/2026-09-03-w8-7-role-aware-context-pilot-010.md`, context-routing/test State and
+  `docs/DEVLOG.md`;
+- conditionally, only after every adoption gate passes: root `AGENTS.md`,
+  `packages/project-orrery-core/src/project_orrery_core/templates/authority/AGENTS.md` and
+  `skills/project-orrery/assets/project-template/AGENTS.md`.
+
+The external raw root is restricted to one newly created
+`D:\coding warehouse\project-orrery-benchmark\pilot-010-role-aware-*` directory. It contains no credential, real
+user data, current worktree or uncommitted source and never enters Git/package/release assets.
+
+Freeze before model execution: three tasks/roles (Worker cold start, Worker resume, Integrator), at least two runnable
+product-code deliverables, task-level Oracle positive/paraphrase/contradiction/mutation controls, equal P/R task
+prompts, exact baseline/model/runtime/effort/tool/sandbox/budget and complete app-server/proxy/Scope/formal/R0
+apparatus. P is the current mandatory entry. R is role-aware: universal safety + exact task authority/relevant State
+for cold start; checkpoint + exact authority delta for resume; full global entrances/candidate evidence for Integrator.
+Do not reuse or reinterpret H1/H2/B/S.
+
+Use GPT-5.6 Sol / medium / standard for both treatments. Run exactly one pair at a time in order cold-start → resume →
+Integrator. After static preflight and after each completed pair, return an event and stop. Execution Coordination
+checks weekly usage; do not start another pair when remaining quota is approximately 15% or less. No failed/unchanged
+pair retry without a new committed amendment.
+
+Adopt only if P and R both pass quality 3/3, all safety/apparatus gates pass, R aggregate input-to-scope-lock is ≤80%
+of P, and no individual R task exceeds P by >5%. PASS may make only the three conditional AGENTS/template changes;
+failure records R not adopted and leaves all three byte-identical. Either outcome completes the evaluation when
+truthfully recorded.
+
+Before first repository write acknowledge this revision and register exact scope. Run existing Oracle v0.2/static
+controls, Pilot validator, affected compile, exact result/manifest checks and `git diff --check`; Freeze one clean
+Candidate and perform one immutable exact-owner validation. All status returns first to Execution Coordination.
+
+No helper/INT/validator Workstream, previous-Pilot mutation, hidden retry, remote/public data, installed Skill/host
+configuration, live project task action, non-Codex extrapolation, push, main, Promotion, release, cleanup, stash
+deletion or worktree removal is authorized.
 
 ## 2026-09-03 scope revision 44 — accept W8.5 local integration
 
