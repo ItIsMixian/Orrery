@@ -161,3 +161,14 @@ lanes, required checks, workflows, leases or reuse policy.
 Evidence is exact discovery parity, existing CI7 owner, `validate_ci.py --all` and `git diff --check`. Return one clean
 commit; no formal W8.2 validation request, Fast/Checkpoint/Candidate/Promotion, task creation, integration, push,
 release or cleanup is authorized in CI7.
+
+## 2026-09-03 Scope Amendment — validate against the frozen W8.2 test tree
+
+The two-path registry edit contains all 28 required IDs, but the authority-only baseline discovers 493 because the
+two W8.2 Graph methods exist only in frozen Candidate `917ff765...`. CI7 must not delete those entries or claim the
+authority tree is the final inventory.
+
+Preserve the exact two dirty CI7 files, merge the current task-description plus `917ff765...` as a validation-only
+baseline, and restore the same bytes. Run the existing registry checks on that 495-method tree and commit only the two
+CI7 paths. W8.2 bytes are read-only ancestry; its failed validation status remains unchanged until the same W8.2 task
+fast-forwards the CI7 result and creates a new Candidate.

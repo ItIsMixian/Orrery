@@ -1089,3 +1089,27 @@ OID and resumes the same W8.2 task. W8.2 must merge the registry correction, cre
 retry validation of unchanged `917ff765...`. After updating only its existing Validation, it performs a new Freeze
 and exactly one immutable focused validation. The revision-22 conditional W8.2 integration rule then applies. No
 W8.4 product write, push, release, cleanup, stash deletion or worktree removal is authorized here.
+
+## 2026-09-03 scope revision 26 — validate registry parity on the frozen W8.2 test tree
+
+The existing CI7 task added exactly 28 registry entries in its two authorized files, but correctly stopped without a
+commit when discovery on authority baseline `7f23871...` reported 493 methods against 495 entries. The only two stale
+entries were W8.2's manifest-drift and current-attention methods, which exist in frozen Candidate `917ff765...` but
+not yet in the integration tree. Removing those entries would recreate W8.2's registry refusal; importing W8.2 into
+Canonical before validation would violate the lifecycle gate.
+
+Keep the same CI7 task and its exact two dirty paths. It may stash only those files, require a clean worktree, merge
+the exact task-description commit containing this revision and exact frozen W8.2 Candidate
+`917ff765d9764dd8fc8afd81249b99583ee260df` as a validation-only development baseline, then restore the two files and
+prove their byte/path set unchanged. This ancestry does not mark W8.2 validated or integrated and must retain its
+failed receipt and no-retry fact.
+
+On that combined tree, CI7 runs the unchanged revision-25 evidence: 495/495 discovery parity with zero missing/stale,
+existing `tests.test_ci_validation`, `scripts/ci/validate_ci.py --all` and `git diff --check`. It may then commit only
+`scripts/ci/change-mapping.json` and its existing CI7 Validation. No W8.2 product/test byte may be edited by CI7.
+
+If the clean CI7 commit passes and has both this task-description and exact `917ff765...` as ancestors, Execution
+Coordination resumes the same W8.2 task and fast-forwards to that commit. W8.2 updates only its existing Validation,
+creates a new Freeze Candidate SHA and performs one immutable focused validation; this is not a retry of unchanged
+`917ff765...`. The revision-22 conditional integration applies only after the new receipt passes. No new task,
+formal CI tier, W8.4, push, release, cleanup, stash deletion or worktree removal is authorized.

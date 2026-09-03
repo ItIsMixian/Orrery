@@ -272,3 +272,15 @@ Plan revision 25 routes only the data registry correction to the existing CI7 ta
 parity, zero unregistered/stale IDs, unchanged shard/stage/budget/lane/check/workflow contracts, existing CI7 owner
 PASS and a clean two-path commit. W8.2 remains frozen/validation-failed until a new Candidate descends from the
 integrated registry correction.
+
+### CI7 authority-tree parity stop
+
+CI7 added exactly 28 entries within its two authorized dirty paths and changed no registry contract. Read-only
+discovery on authority baseline `7f23871...` then returned 493 discovered versus 495 registered: the only stale IDs
+were the two W8.2 Graph methods present in frozen `917ff765...`. CI7 stopped without commit and did not run W8.2
+validation or a formal tier.
+
+Revision 26 permits the same CI7 task to preserve its two files and use exact `917ff765...` only as the test-tree
+baseline. Acceptance requires 495/495, zero missing/stale, unchanged non-test registry structure, existing CI owner
+PASS and a clean two-path commit whose ancestry retains both authority and the frozen W8.2 Candidate. This remains
+development evidence until W8.2 creates and validates a new SHA.
