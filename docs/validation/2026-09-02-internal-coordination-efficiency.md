@@ -212,3 +212,22 @@ PASS, but produced no commit or Candidate because Freeze remained blocked by thr
 Local-only inspection mapped them to two operational role worktrees and one retired auxiliary worktree, not product
 Workers. Plan scope revision 13 therefore preserves the dirty W8.2 implementation and advances W8.3 participation
 modeling before W8.2 Freeze. This does not waive Unknown or count the W8.2 implementation as Candidate evidence.
+
+## 2026-09-03 W8.3 immutable Candidate — PASS, integration pending
+
+- Candidate: `e4b07d3485fd6b89e6cf677bbd91ba6ad3020478`; parent
+  `9761865fa0bde8bf8688a794cc05264430c74b01`; clean named branch.
+- Freeze receipt `candidate-freeze-receipt-f40c6d13edf5f6726faf0da0` independently hashes to
+  `8f53232276912998a2ea2d7dbfa7200b2b72c82cc9d66a48de6d954a498f006f`, binds task-description
+  `b19f63df595ae9ccb19a87a482787e7bd12e03dd`, records all structural checks true, zero network and no worktree
+  removal.
+- Validation receipt `candidate-validation-receipt-1c79580c5e26fc131db97120` independently hashes to
+  `6be7354507eeaa06e5431d94202f414362df886090cd3bba8fef938ec345a0a2`: focused 13/13 PASS, zero failures/errors,
+  Candidate unchanged, no retry and no product write.
+- Git inspection confirms the integration baseline is an ancestor and the Candidate diff is limited to the recorded
+  W8.3 Core/CLI/Observatory/test and five closeout paths. The Worker worktree is clean. The recoverable closeout stash
+  remains present and is not cleanup evidence.
+
+Plan revision 22 authorizes unique local integration review of this exact Candidate and then same-task W8.2
+stash/merge/restore, participation-aware scope refresh, bounded Graph adjustment, Freeze and immutable validation.
+W8.3 is validated but not yet integrated; W8.2 remains dirty implementation evidence until that sequence completes.

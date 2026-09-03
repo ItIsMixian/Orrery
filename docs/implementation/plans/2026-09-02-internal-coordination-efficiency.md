@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1 independently validated; W8.2 implementation preserved/freeze blocked; acknowledged-L2 Freeze correction integrated; W8.3 ready to resume; W8.4 queued
+Status: W8.1 independently validated; W8.3 independently validated and ready for integration; W8.2 implementation preserved for same-task completion; W8.4 queued
 
 Date: 2026-09-02
 
@@ -958,3 +958,38 @@ integration fact to test-coverage State and DEVLOG while preserving its existing
 No new task/helper, W8.2 product resume, W8.4, unrelated test suite, push, release, cleanup or worktree removal is
 authorized. A W8.3 PASS returns the exact Candidate/freeze/validation receipts to Execution Coordination for unique
 integration review.
+
+## 2026-09-03 scope revision 22 — integrate validated W8.3 and complete the existing W8.2
+
+W8.3 completed revision 21 without another task. Clean Candidate
+`e4b07d3485fd6b89e6cf677bbd91ba6ad3020478` descends from pre-Freeze merge
+`9761865fa0bde8bf8688a794cc05264430c74b01`, which contains exact integration/task-description
+`b19f63df595ae9ccb19a87a482787e7bd12e03dd`. Candidate Freeze receipt
+`candidate-freeze-receipt-f40c6d13edf5f6726faf0da0` has independently recomputed SHA-256
+`8f53232276912998a2ea2d7dbfa7200b2b72c82cc9d66a48de6d954a498f006f`; immutable validation receipt
+`candidate-validation-receipt-1c79580c5e26fc131db97120` has independently recomputed SHA-256
+`6be7354507eeaa06e5431d94202f414362df886090cd3bba8fef938ec345a0a2`. It records 13 selected/13 passed,
+zero failed/errors, `candidate_unchanged=true` and `writes_product=false`. The worktree is clean; its recoverable
+pre-merge stash remains preserved and is not cleanup authority.
+
+The unique integrator may merge only exact W8.3 Candidate `e4b07d...` after this revision is committed, preserve this
+revision and the Candidate's five closeout documents, and require the complete diff to remain limited to the recorded
+W8.3 implementation/test/closeout surface. Integration verification is the same 13-method W8.3 focused selection,
+changed-owner compile, canonical participation-schema hash, `git diff --check` and a clean integration tree. It must
+not consume or delete the Worker stash, archive/remove a task/worktree, push, release or promote `main`.
+
+After W8.3 integration, Execution Coordination refreshes existing W8.2 and W8.2-INT Git-private sessions only to the
+final integration OID, preserving the three participation chains. Resume only the existing W8.2 primary task and
+preserve its exact four dirty Graph files by a path-bounded stash/merge/restore byte check. W8.2 may then use the now
+integrated participation projection to refresh its existing scope, remove only the three role/auxiliary Unknowns and
+retain every unrelated finding. One member-local confirmation is preauthorized only when no Direct/L3/Unknown,
+unavailable peer, exclusive resource or active peer write remains and all L2 entries are confined to its already
+authorized Graph/currentness scope.
+
+The same W8.2 task may make only the minimum in-scope cache-manifest/presentation adjustment required by the integrated
+W8.3 participation source, update its existing Validation, run its already recorded focused Graph matrix plus
+`git diff --check`, and perform corrected Candidate Freeze followed by one immutable-SHA focused validation. Failure
+returns to Execution Coordination without another task. If the exact W8.2 Candidate passes immutable validation and
+changes only its preauthorized paths, the unique integrator is conditionally authorized to import that exact SHA,
+rerun the same bounded owners and synchronize current State/DEVLOG/PROGRESS/HANDOFF. This conditional integration does
+not authorize push, release, cleanup or W8.4 product writes.
