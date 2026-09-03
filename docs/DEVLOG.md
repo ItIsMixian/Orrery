@@ -1,5 +1,19 @@
 # 开发日志
 
+## 2026-09-03 — W8.6 Reference Transport and Progressive Inspection Development
+
+- 从 exact authority `375e798...` 登记 revision-45 scope；revision-46 精确六条 L2 在唯一 confirmation 后成为
+  scope revision 2／fingerprint `99b1a7d8...`／`local_work_allowed=true`。W8.1/W8.4/W8.5 均保持
+  current/paused/zero-write，confirmation 未转移 claim 且不会重跑。
+- Core 新增纯函数 strict reference notice 与 progressive inspection plan；CLI 只读取单个 bounded JSON。
+  notice 拒绝 requirement/checklist、uncommitted revision、Prompt/transcript/source/diff body、credential/private
+  path；inspection 默认 summary/final receipt no-output，named/full-history 逐级要求 reason/target/bounds。
+- source `orrery-dispatch` 优先使用两个新 CLI action，并保留 committed-authority/host fallback；两文件 inventory
+  不变且 quick validation PASS，未写本机 installed copy。
+- 首次 development owner run 因新增 test helper 的 return placement 错误为 0/10；局部修正后原十个 ID
+  10/10 PASS。affected compile、privacy negatives、495-ID/27-shard/10-lane contract 与 diff check 通过。
+  Candidate Freeze 与唯一 immutable owner validation 尚待执行；无真实 task/history、push/main/release/cleanup。
+
 ## 2026-09-03 — W8.5 Compact Control Snapshot Development
 
 - revision 43 以两路径 stash `05cb07c...` 保全 premature-write bytes；authority fast-forward 后只 apply 不

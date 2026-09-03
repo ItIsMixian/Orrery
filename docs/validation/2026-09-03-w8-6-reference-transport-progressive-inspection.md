@@ -1,6 +1,6 @@
 # W8.6 Reference-only Transport and Progressive Inspection
 
-Status: Pending
+Status: Development gates passed; Candidate Freeze and immutable owner validation pending
 
 Date: 2026-09-03
 
@@ -41,3 +41,22 @@ The clean W8.6 worktree has no session or product write. Its pure in-memory prop
 Authority L2 records, one W8.4 semantic ten-owner record and one W8.5 semantic ten-owner-plus-inventory record. All
 three peers are current/paused/zero-write; no Direct/L3/Unknown or exclusive resource exists. Plan revision 46 permits
 session registration and one exact-set member-local confirmation; any drift remains a refusal.
+
+## Development evidence
+
+- Authority baseline `375e798b26f48b0e99d968ac10c9ae76d867fbac`; session scope revision 2; exact-set fingerprint
+  `99b1a7d8c5fc7458bffac2e63632029566dec02d56b678b4be11f18fba39c678`; all six authorized findings are
+  acknowledged 1/1 and `local_work_allowed=true`.
+- The unchanged `tests.test_platform_session_binding` owner module passed 10/10 after correcting a local test-helper
+  return-placement regression found by the first development run. No test ID or registry entry changed.
+- affected Python compile, `skill-creator` source validation, strict transport/privacy negatives, the exact
+  495-ID/27-shard/10-lane inventory and `git diff --check` pass.
+- No host task API, real task send/read/open/steer/archive, full-history retrieval, installed Skill write, network,
+  model call or out-of-scope product change occurred. These are development facts, not immutable Candidate evidence.
+
+## Pending acceptance evidence
+
+- Freeze one clean exact Candidate using the current acknowledged scope.
+- Run exactly one immutable exact-owner validation and prove the Candidate is unchanged with no retry.
+- Return the exact Candidate and receipt identities to Execution Coordination; integration and all release actions
+  remain outside this task.

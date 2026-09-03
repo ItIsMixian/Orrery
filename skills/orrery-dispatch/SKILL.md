@@ -24,11 +24,22 @@ Create a task reference, not a second copy of its requirements.
    user-facing text; keep its full Git commit SHA in technical details.
 5. Create or continue the task using the host's task tool when available. Preserve the target project's worktree,
    model and reasoning conventions.
-6. Send only the task identity, code base when different, task-description version, exact authority paths, execution
-   configuration and hard safety boundary. Do not repeat the requirements in the task message.
+6. When the current Project Orrery CLI exposes `coordination reference-notice`, generate the initial or resume
+   payload through that strict contract before using the host tool. Send only the task identity, committed code and
+   task-description revisions, exact authority paths, execution configuration, Local-only return route/capabilities
+   and boundary tokens. Do not repeat requirements or acceptance criteria in the task message. If the CLI command is
+   unavailable, construct the same compact reference shape manually and keep the host fallback below.
 7. Require the implementation Agent to read the exact committed sources, preserve dirty work, acknowledge the source
    version and register or refresh its Git-private scope before first or resumed product writes.
 8. Do not poll, wait on, or repeatedly read the task unless the user explicitly asks for monitoring.
+
+## Inspection
+
+When status or monitoring is explicitly requested, prefer `coordination inspection-plan` when the current CLI
+provides it. Start with summary/status and the final structured receipt with outputs excluded. Expand to one exact
+named turn or named command only with a diagnostic reason and target. Full history is an explicit bounded last resort
+with an audit reason. If the command or host capability is unavailable, keep that capability Unknown and apply the
+same sequence manually; never guess a task result or substitute broad history retrieval.
 
 If the host cannot create or message tasks, return the compact reference message for the user to send; do not invent
 a task or claim dispatch succeeded.

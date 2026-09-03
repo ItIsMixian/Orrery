@@ -48,6 +48,11 @@ from project_orrery_core.control_snapshot import (  # noqa: E402
     ControlSnapshotError,
     build_control_snapshot,
 )
+from project_orrery_core.coordination_transport import (  # noqa: E402
+    CoordinationTransportError,
+    build_progressive_inspection_plan,
+    build_reference_notice,
+)
 
 _CODEX_SPEC = importlib.util.spec_from_file_location("orrery_coordination_runtime", CODEX_RUNTIME_PATH)
 assert _CODEX_SPEC and _CODEX_SPEC.loader
@@ -82,6 +87,25 @@ def _snapshot_item(index: int, *, attention: bool = False, stale: bool = False, 
     }
 
 
+def _reference_notice(kind: str = "initial"):  # type: ignore[no-untyped-def]
+    return {
+        "schema_version": 1,
+        "notice_kind": kind,
+        "task": {"task_code": "W8.6", "workstream_id": "W8.6-reference-transport-progressive-inspection"},
+        "revisions": {
+            "code": {"sha": "a" * 40, "state": "committed"},
+            "task_description": {"sha": "b" * 40, "state": "committed"},
+        },
+        "authority_paths": ["docs/validation/w8-6.md", "docs/implementation/plans/w8-6.md"],
+        "execution": {"model": "gpt-5.6-sol", "reasoning_effort": "medium", "service_tier": "standard"},
+        "return_route": {
+            "target": "task:execution-coordination", "visibility": "local-only",
+            "capabilities": ["status", "message"],
+        },
+        "hard_boundary": ["no-host-task-api", "no-prompt-or-transcript", "execution-coordination-first"],
+    }
+
+
 class PlatformSessionBindingTests(unittest.TestCase):
     def test_registered_schema_accepts_minimal_fixture(self) -> None:
         from jsonschema import Draft202012Validator, FormatChecker
@@ -106,6 +130,13 @@ class PlatformSessionBindingTests(unittest.TestCase):
         self.assertEqual(snapshot["count"]["total"], 4)
         self.assertEqual(snapshot["current"], "current")
         self.assertLessEqual(len(json.dumps(snapshot, separators=(",", ":")).encode()), 2048)
+        notice = build_reference_notice(_reference_notice())
+        self.assertEqual(notice["type"], "reference-only-task-notice")
+        default_inspection = build_progressive_inspection_plan({
+            "schema_version": 1, "available_capabilities": ["summary", "final-receipt"],
+        })
+        self.assertEqual([step["level"] for step in default_inspection["steps"]], ["summary", "final-receipt"])
+        self.assertTrue(all(not step["include_outputs"] for step in default_inspection["steps"]))
 
     def test_contract_fails_closed_for_version_shape_identity_and_currentness(self) -> None:
         valid = _fixture("minimal-valid.json")
@@ -178,6 +209,27 @@ class PlatformSessionBindingTests(unittest.TestCase):
             mutation(changed_snapshot)
             with self.subTest(snapshot=label), self.assertRaises(ControlSnapshotError):
                 build_control_snapshot(changed_snapshot)
+        notice = _reference_notice()
+        notice_cases = []
+        for label, mutation, error in (
+            ("requirements", lambda value: value.update({"requirements": ["copy"]}), "shape"),
+            ("uncommitted", lambda value: value["revisions"]["task_description"].update({"state": "working-tree"}), "committed"),
+            ("malformed-revision", lambda value: value["revisions"]["code"].update({"sha": "main"}), "object ID"),
+            ("prompt", lambda value: value["task"].update({"prompt": "copy"}), "forbidden field"),
+            ("private-path", lambda value: value["authority_paths"].__setitem__(0, "C:/private/plan.md"), "private path"),
+            ("requirements-text", lambda value: value["hard_boundary"].__setitem__(0, "implement another feature"), "boundary tokens"),
+        ):
+            changed_notice = copy.deepcopy(notice)
+            mutation(changed_notice)
+            notice_cases.append((label, changed_notice, error))
+        for label, changed_notice, error in notice_cases:
+            with self.subTest(notice=label), self.assertRaisesRegex(CoordinationTransportError, error):
+                build_reference_notice(changed_notice)
+        with self.assertRaisesRegex(CoordinationTransportError, "explicit"):
+            build_progressive_inspection_plan({
+                "schema_version": 1, "available_capabilities": ["named-turn"],
+                "level": "named-turn", "target": {"turn_ref": "turn:1"},
+            })
 
     def test_normalization_is_deterministic_and_does_not_mutate_input(self) -> None:
         value = _fixture("minimal-valid.json")
@@ -212,6 +264,18 @@ class PlatformSessionBindingTests(unittest.TestCase):
         self.assertEqual(eight, original_snapshot)
         self.assertEqual(first_snapshot, build_control_snapshot(copy.deepcopy(eight)))
         self.assertLessEqual(len(json.dumps(first_snapshot, separators=(",", ":")).encode()), 3072)
+        notice = _reference_notice()
+        original_notice = copy.deepcopy(notice)
+        first_notice = build_reference_notice(notice)
+        self.assertEqual(notice, original_notice)
+        self.assertEqual(first_notice, build_reference_notice(dict(reversed(list(notice.items())))))
+        inspection = {
+            "schema_version": 1, "available_capabilities": ["summary", "final-receipt", "named-turn"],
+            "level": "named-turn", "diagnostic_reason": "Inspect the source-linked blocker.",
+            "target": {"turn_ref": "turn:blocker-1"},
+        }
+        self.assertEqual(build_progressive_inspection_plan(inspection),
+                         build_progressive_inspection_plan(copy.deepcopy(inspection)))
 
     def test_platform_status_is_independent_from_workstream_axes(self) -> None:
         axes = {
@@ -244,6 +308,9 @@ class PlatformSessionBindingTests(unittest.TestCase):
             "schema_version": 1, "as_of": "2026-09-03T12:04:00Z", "items": [item],
         })["items"][0]["a"]
         self.assertEqual(axes, ["idle", "candidate-frozen", "paused", "current", "pending", "protected"])
+        dispatch = build_reference_notice(_reference_notice())["dispatch"]
+        self.assertFalse(dispatch["monitor"])
+        self.assertEqual(dispatch["terminal_outcomes"], ["accepted", "immediate-blocker"])
 
     def test_candidate_frozen_binding_is_historical_not_active_ownership(self) -> None:
         report = self._inspect([_fixture("minimal-valid.json")], candidate_frozen=True)
@@ -268,6 +335,10 @@ class PlatformSessionBindingTests(unittest.TestCase):
         })["items"][0]
         self.assertEqual(frozen["r"], ["a" * 40, "0" * 39 + "1", "b" * 40, 1])
         self.assertEqual(frozen["a"][4], "pending")
+        resumed = build_reference_notice(_reference_notice("resume"))
+        self.assertEqual(resumed["notice_kind"], "resume")
+        self.assertEqual(resumed["revisions"]["task_description_sha"], "b" * 40)
+        self.assertEqual(resumed["task_actions_performed"], [])
 
     def test_duplicate_primary_active_is_stably_ambiguous(self) -> None:
         bindings = _fixture("duplicate-primary-active.json")
@@ -331,6 +402,18 @@ class PlatformSessionBindingTests(unittest.TestCase):
             "platform-session-primary-ambiguous", "platform-session-primary-ambiguous",
         ])
         self.assertTrue(all(item["q"] for item in ambiguous["items"]))
+        named_turn = build_progressive_inspection_plan({
+            "schema_version": 1, "available_capabilities": ["summary", "final-receipt", "named-turn"],
+            "level": "named-turn", "diagnostic_reason": "Inspect one blocker turn.",
+            "target": {"turn_ref": "turn:blocker-1"},
+        })
+        named_command = build_progressive_inspection_plan({
+            "schema_version": 1, "available_capabilities": ["summary", "final-receipt", "named-command"],
+            "level": "named-command", "diagnostic_reason": "Inspect one failing command.",
+            "target": {"command_ref": "command:test-owner"},
+        })
+        self.assertFalse(named_turn["steps"][-1]["include_outputs"])
+        self.assertTrue(named_command["steps"][-1]["include_outputs"])
 
     def test_missing_archived_and_unavailable_are_explicit(self) -> None:
         missing = self._inspect([])
@@ -371,6 +454,13 @@ class PlatformSessionBindingTests(unittest.TestCase):
         self.assertEqual(missing_item["i"][1], "Unknown")
         self.assertEqual(missing_item["a"][0], "Unknown")
         self.assertEqual(missing_item["b"], "execution-channel-missing")
+        unavailable = build_progressive_inspection_plan({
+            "schema_version": 1, "available_capabilities": ["summary"],
+            "level": "named-turn", "diagnostic_reason": "Inspect one blocker turn.",
+            "target": {"turn_ref": "turn:blocker-1"},
+        })
+        self.assertEqual(unavailable["steps"][1]["capability"], "Unknown")
+        self.assertEqual(unavailable["steps"][-1]["capability"], "Unknown")
 
     def test_stale_or_missing_source_evidence_never_claims_availability(self) -> None:
         stale = self._inspect([_fixture("stale-channel.json")])
@@ -409,6 +499,27 @@ class PlatformSessionBindingTests(unittest.TestCase):
         self.assertEqual(stale_snapshot["current"], "Unknown")
         self.assertEqual(stale_snapshot["items"][0]["a"][1:], ["Unknown"] * 5)
         self.assertEqual(stale_snapshot["items"][0]["n"], "Unknown")
+        full = build_progressive_inspection_plan({
+            "schema_version": 1, "available_capabilities": ["summary", "final-receipt", "full-history"],
+            "level": "full-history", "diagnostic_reason": "Recover an otherwise unresolved audit gap.",
+            "target": {"history_ref": "task:w8-6"}, "last_resort": True,
+            "bounds": {"max_turns": 4, "max_items": 20, "max_bytes": 16384},
+        })
+        self.assertTrue(full["steps"][-1]["last_resort"])
+        self.assertEqual(full["steps"][-1]["bounds"]["max_bytes"], 16384)
+        for mutation, error in (
+            (lambda value: value.update({"last_resort": False}), "last_resort"),
+            (lambda value: value["bounds"].update({"max_bytes": 65537}), "max_bytes"),
+        ):
+            changed_full = copy.deepcopy({
+                "schema_version": 1, "available_capabilities": ["full-history"],
+                "level": "full-history", "diagnostic_reason": "Bounded recovery audit.",
+                "target": {"history_ref": "task:w8-6"}, "last_resort": True,
+                "bounds": {"max_turns": 4, "max_items": 20, "max_bytes": 16384},
+            })
+            mutation(changed_full)
+            with self.assertRaisesRegex(CoordinationTransportError, error):
+                build_progressive_inspection_plan(changed_full)
 
     def test_inspection_has_no_file_subprocess_network_or_input_mutation(self) -> None:
         bindings = [_fixture("minimal-valid.json")]
@@ -429,6 +540,10 @@ class PlatformSessionBindingTests(unittest.TestCase):
             delivery = plan_coordination_delivery([event], focus_active=False)
             initialization = _CODEX_RUNTIME.initialization_request()
             snapshot = build_control_snapshot(snapshot_payload)
+            notice = build_reference_notice(_reference_notice())
+            inspection = build_progressive_inspection_plan({
+                "schema_version": 1, "available_capabilities": ["summary", "final-receipt"],
+            })
         self.assertEqual(bindings, original)
         self.assertFalse(report["writes_performed"])
         self.assertFalse(report["subprocesses_performed"])
@@ -444,6 +559,11 @@ class PlatformSessionBindingTests(unittest.TestCase):
         self.assertFalse(snapshot["network_performed"])
         self.assertFalse(snapshot["model_calls_performed"])
         self.assertEqual(snapshot["task_actions_performed"], [])
+        for value in (notice, inspection):
+            self.assertFalse(value["writes_performed"])
+            self.assertFalse(value["network_performed"])
+            self.assertFalse(value["model_calls_performed"])
+            self.assertEqual(value["task_actions_performed"], [])
 
     def test_bootstrap_and_existing_contracts_are_byte_identical(self) -> None:
         expected = {
@@ -482,6 +602,27 @@ class PlatformSessionBindingTests(unittest.TestCase):
             cli_snapshot = json.loads(completed.stdout)
             self.assertEqual(cli_snapshot["data"]["type"], "compact-control-snapshot")
             self.assertFalse(cli_snapshot["data"]["writes_performed"])
+            reference_path = Path(temporary) / "reference.json"
+            reference_path.write_text(json.dumps(_reference_notice()), encoding="utf-8")
+            inspection_path = Path(temporary) / "inspection.json"
+            inspection_path.write_text(json.dumps({
+                "schema_version": 1, "available_capabilities": ["summary", "final-receipt"],
+            }), encoding="utf-8")
+            for action, input_path, expected_type in (
+                ("reference-notice", reference_path, "reference-only-task-notice"),
+                ("inspection-plan", inspection_path, "progressive-inspection-plan"),
+            ):
+                completed = subprocess.run(
+                    [sys.executable, "-X", "utf8", "-m", "project_orrery_cli", "coordination", action,
+                     str(input_path), "--json"], cwd=REPOSITORY_ROOT, env=environment,
+                    check=True, capture_output=True, text=True, encoding="utf-8",
+                )
+                self.assertEqual(json.loads(completed.stdout)["data"]["type"], expected_type)
+        skill = (REPOSITORY_ROOT / "skills" / "orrery-dispatch" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("coordination reference-notice", skill)
+        self.assertIn("coordination inspection-plan", skill)
+        self.assertNotIn("C:\\Users\\", skill)
+        self.assertNotIn("Prompt or transcript", skill)
 
     @staticmethod
     def _inspect(bindings, **kwargs):  # type: ignore[no-untyped-def]

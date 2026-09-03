@@ -64,7 +64,12 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 - W8.5 Worktree 已实现 compact control snapshot 的 Core/CLI development surface：派生 JSON 只含 identity、exact
   revisions、独立 axes、blocker/attention/next event 与 bounded source refs，不读取 transcript/history，也不产生
   作者事实或执行权。4/8/9-task size/pagination/privacy checks 与原十个 owner IDs 在 exact `c3c7ec5...` 已
-  immutable validation 和本地 integration PASS；progressive inspection/reference-only transport 未实现。
+  immutable validation 和本地 integration PASS。
+- W8.6 Worktree 已实现 reference-only initial/resume notice 与 progressive inspection plan 的 Core/CLI
+  development surface，并更新 source-only `orrery-dispatch` 指令。默认只请求 summary/final receipt 且不含输出；
+  named expansion 需要 exact target/reason，full history 还需 last-resort bounds。当前仅有 10/10 development、
+  source Skill/compile/privacy/495-ID/diff evidence；Candidate Freeze/immutable validation 尚未完成，也未调用真实
+  task API、读取 task/history 或改写已安装 Skill。
 - U2.3 local integrated Candidate 将 app rail 收敛为七个固定入口，把路线与趋势从作者文档树移入 app 区，并以唯一 floating Ask Docs 和顶栏只读帮助／系统状态面板替代独立问答／Authority 页面。Personal 使用 Git registry、Git-common-private 有界 session metadata 与现有 Maintenance cache 的轻量 active-task projection；启动不逐 worktree 读取源码、Scope、ignored 或 diff，重证据只在目标详情／刷新时读取。
 - W7.2.3 integrated Candidate 将真实只读 Graph 改为单一从左到右 DAG：固定可读卡片、中文 rank lane、工程图式实线／虚线／复合线、固定 10px 箭头、每链独立展开和收起、锚点式 `Ctrl + 滚轮` 缩放，以及默认关闭的画布内技术详情抽屉。dependency／conflict 只从各自真实端点建图；空 dependency 不显示孤立 active tips。桌面以 88px rank 通道和 44px 独立链间隔显示主图并保留 1×1px 语义 ledger，390px 用同事实列表替代微型图；文档根、侧栏、画布与详情滚动条共享深浅主题变量。
 - Team 页面没有远程执行权；W7 Graph 没有 apply／undo／close／delete 按钮；Maintenance 不把建议或 receipt 升级成作者事实。

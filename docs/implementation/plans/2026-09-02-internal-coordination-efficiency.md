@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1-W8.5 locally validated and integrated; W8.6 exact L2 scope confirmation pending
+Status: W8.1-W8.5 locally validated and integrated; W8.6 implementation ready for Candidate Freeze
 
 Date: 2026-09-02
 
@@ -1488,6 +1488,27 @@ supersede the premature acknowledgement without erasing history or transferring 
 Only after the new current session returns `local_work_allowed=true` may the two preserved files be treated as
 authorized development and revision 42 continue. No new task, additional path, broader confirmation, test-ID/registry
 change, later finisher, push, main, Promotion, release, cleanup, stash deletion or worktree removal is authorized.
+
+## 2026-09-03 execution record 46 — W8.6 implementation ready for Candidate Freeze
+
+The sole W8.6 task registered the exact revision-45 scope, refreshed against authority
+`375e798b26f48b0e99d968ac10c9ae76d867fbac`, and found exactly the six revision-46 L2 records. W8.1, W8.4 and W8.5
+remained current/paused with empty expected writes. The one authorized exact-set confirmation produced scope revision
+2, fingerprint `99b1a7d8c5fc7458bffac2e63632029566dec02d56b678b4be11f18fba39c678` and
+`local_work_allowed=true`; it transferred no claim and will not be repeated.
+
+Within the revision-45 paths, Core now builds strict reference-only initial/resume notices and progressive inspection
+plans. The CLI reads one explicit bounded JSON input and performs no host task API, task read, model call or network
+action. Default inspection is summary plus final receipt with outputs excluded; named expansion requires an exact
+target and reason, and full history additionally requires explicit last-resort bounds. The source dispatch Skill
+prefers these commands while retaining the committed-authority and unavailable-host fallback rules.
+
+Development evidence is the unchanged ten `PlatformSessionBindingTests` owner IDs at 10/10, affected compile, valid
+two-file source Skill, privacy/strict-shape negatives, the exact 495-ID/27-shard/10-lane inventory and
+`git diff --check`; all passed. One initial development run failed only because the test helper return was displaced,
+then the same ten IDs passed after that in-scope correction. Candidate Freeze and exactly one immutable exact-owner
+validation remain next. No real task operation/history retrieval, installed Skill or adapter/UI change, later slice,
+push, main, Promotion, release, cleanup, stash deletion or worktree removal occurred.
 
 ## 2026-09-03 execution record 43 — W8.5 implementation ready for Candidate Freeze
 

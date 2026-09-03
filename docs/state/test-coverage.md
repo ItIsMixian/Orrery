@@ -4,6 +4,11 @@ Updated: 2026-09-03
 
 ## 当前验证体系
 
+- W8.6 将 reference-only notice strict shape/committed revision/privacy、initial/resume、monitor=false、progressive
+  default/named/full-history/Unknown/zero-action 与两个 bounded CLI action 折叠进原十个
+  `PlatformSessionBindingTests` IDs；development 10/10 PASS。affected compile、source Skill quick validation、
+  exact 495-ID/27-shard/10-lane inventory 与 `git diff --check` PASS；immutable Candidate evidence 尚未产生。
+
 - W8.5 将 deterministic compact projection、4/8-task size、9-task stable pagination/attention counts、missing/
   duplicate binding、stale→Unknown、privacy、zero-action 与 bounded CLI assertions 折叠进既有十个
   `PlatformSessionBindingTests` IDs；Candidate/integration 均 10/10 PASS（1.060／1.143 秒），affected compile、

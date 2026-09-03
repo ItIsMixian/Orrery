@@ -42,6 +42,9 @@ Governing ADRs: [ADR-0004](../decisions/0004-platform-neutral-core-and-adapter-b
 - Unified Observatory 的单一连续中文导航、规则帮助、轻量活动任务、关系待确认、全局 stop、Maintenance
   与 pinned-ELK/explicit-legacy Graph 已公开包含在 v0.3.1；完整英文模式、scheduler 与自动删除仍不存在。
 - S0 新增未发布 `skills/orrery-dispatch/` source Candidate，只包含 `SKILL.md` 与 `agents/openai.yaml`。它把 ADR-0018 的 authority handoff 投影为 Codex Skill 指令，面向用户称“任务说明版本”；没有 script／asset／reference／service／schema／network，也未进入当前 `project-orrery` Skill、installer、release manifest 或 v0.3.0 范围。
+- W8.6 Worktree 在该 source Skill 中优先使用 Core/CLI 的 strict reference notice 与 progressive inspection plan，
+  同时保留命令/host capability unavailable 时的手工 fallback。Skill inventory 仍精确为 `SKILL.md` 与
+  `agents/openai.yaml`；本机已安装副本、adapter manifest、组件版本、installer 与 release manifest 均未改变。
 - PO1 在同一 `SKILL.md` 内补充 ADR-0007 PO allocation；仍无新 Skill 文件或发布资产。local integration `8b73f26` 后，两文件已按 SHA-256 一致性校验复制到当前本机 `C:\Users\1\.codex\skills\orrery-dispatch`，但没有进入 release manifest 或公共分发。
 - ADR-0031/0032 的 S1 仍是独立、未发布的只读 Codex panel compatibility layer。ADR-0033 的 W8.4 Worktree 已
   实现 provider-neutral event/inbox/focus/lifecycle Core/CLI 与首个 Codex bounded notification translator；Codex
