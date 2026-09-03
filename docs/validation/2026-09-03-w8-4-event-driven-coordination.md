@@ -1,0 +1,53 @@
+# W8.4 Event-driven Execution Coordination
+
+Status: Pending
+
+Date: 2026-09-03
+
+Governing ADR: [ADR-0033](../decisions/0033-dual-plane-event-driven-orrery-coordination.md)
+
+Approved Design: [Dual-plane Event-driven Orrery Coordination](../design/dual-plane-event-driven-orrery-coordination.md)
+
+Implementation Plan: [Internal Coordination Efficiency](../implementation/plans/2026-09-02-internal-coordination-efficiency.md)
+
+## Contract and storage evidence
+
+- the integrator-owned `coordination-event-v1` schema remains byte-identical and is registered by Core;
+- normalization rejects invalid delivery/escalation combinations, private paths, secrets, Prompt/response/transcript,
+  source/diff bodies and oversized source references;
+- append-only event chains use revision/CAS, stable event keys and deterministic hashes;
+- replay of the same logical revision creates no duplicate inbox event or delivery;
+- Git-private Local-only storage is atomic, bounded and zero-network.
+
+## Focus-safe delivery evidence
+
+- Product `turn/started` acquires a focus lease and `turn/completed` releases only that exact lease;
+- informational/milestone events queue while focus is active; attention surfaces once afterward;
+- critical events may alert but never become user input, `turn/steer` or execution authority;
+- unchanged state creates no event or model call;
+- reconciliation repairs a missed revision without loading Worker item, diff or transcript history.
+
+## Execution-first lifecycle evidence
+
+- every Worker/Integrator event routes first to Execution Coordination;
+- implementation, Freeze, immutable validation, in-scope correction and integration request follow the committed
+  lifecycle playbook without Product traffic;
+- only authority delta, product choice, acceptance change or safety boundary creates one Product attention item;
+- Validation PASS requests integration but never grants merge, push, closure, cleanup or release;
+- platform status remains independent from Workstream lifecycle/runtime/validation/cleanup axes.
+
+## Codex Adapter evidence
+
+- the adapter consumes stable App Server `thread/status/changed`, `turn/started`, `turn/completed` and explicit Orrery
+  lifecycle receipts;
+- initialization opts out of agent-message deltas, turn diffs and other unneeded payloads;
+- opaque Codex IDs remain Local-only and never enter authored facts;
+- fixture replay covers reconnect, duplicate notification, interrupted/failed/completed turn and unsupported method;
+- tests create, message, steer, archive or interrupt no real Codex task.
+
+## Exit and non-claims
+
+- existing owner tests, compile/schema checks and `git diff --check` pass on one clean Candidate;
+- no model daemon, polling conversation, full-history read, Team network, non-Codex claim, S1 plugin change,
+  public/default switch, push, main, release, cleanup or worktree removal occurs;
+- fixture protocol compatibility is not live desktop deployment without a separate exact host acceptance receipt.

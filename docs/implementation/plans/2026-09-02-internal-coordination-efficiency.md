@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1/W8.2/W8.3 locally validated and integrated; W8.4 is the next implementation slice
+Status: W8.1/W8.2/W8.3 locally validated and integrated; W8.4 authorized for one primary task
 
 Date: 2026-09-02
 
@@ -1346,3 +1346,48 @@ diff and receipt hashes. The same two owner modules passed 30/30 in 50.473 secon
 integrated. This does not claim protected main, Promotion, release, closure or cleanup; both W8.2 preservation stashes
 remain retained. W8.4 is now the next unallocated implementation slice and receives no product-write authority from
 this closeout alone.
+
+## 2026-09-03 scope revision 35 — dispatch one W8.4 event-driven coordination task
+
+The maintainer's stop condition explicitly includes W8.4 and W8.1/W8.2/W8.3 are locally validated and integrated.
+Official OpenAI App Server documentation confirms stable initialization, thread start/resume/read/list and streamed
+`thread/status/changed`, `turn/started` and `turn/completed` notifications; full turn/item loading is optional or
+experimental and is not required. The repository owner is Project Orrery; the first host implementation is the
+existing Codex adapter, while Core semantics remain provider-neutral.
+
+The unique integrator bootstraps strict schema
+`packages/project-orrery-core/src/project_orrery_core/schema/coordination-event-v1.json` in this task-description
+commit. W8.4 consumes it read-only and may register it in Core but must not change its bytes. Task code is `W8.4`;
+Workstream ID is `W8.4-event-driven-execution-coordination`; primary subsystem is
+`multi-worktree-collaboration`; affected subsystems are `release-and-toolchain`, `documentation-system` and
+`test-coverage`. Program/phase classification remains absent rather than inferred.
+
+W8.4 may write only:
+
+- `packages/project-orrery-core/src/project_orrery_core/schema.py`;
+- new `packages/project-orrery-core/src/project_orrery_core/coordination_events.py`;
+- new `packages/project-orrery-cli/src/project_orrery_cli/coordination.py` and minimal command registration in
+  `packages/project-orrery-cli/src/project_orrery_cli/__main__.py`;
+- new `adapters/codex/scripts/coordination_runtime.py` plus minimal capability/version documentation in the existing
+  Codex adapter manifest/README only when mechanically required;
+- `tests/test_platform_session_binding.py`, folding assertions into existing methods so final unittest inventory
+  remains 495, and bounded fixtures under `tests/fixtures/coordination-events/v1/`;
+- this Plan, `docs/validation/2026-09-03-w8-4-event-driven-coordination.md`, affected State Docs and `docs/DEVLOG.md`.
+
+Implement the strict event envelope, append-only CAS inbox, transition deduplication, focus lease, delivery classes,
+Execution-first return routing and complete lifecycle playbook described by ADR-0033/Approved Design. The Codex
+adapter accepts stable App Server notifications as bounded input and emits Core events; it must opt out of and never
+persist agent-message deltas, turn diffs, Prompt, transcript, source/diff bodies, credentials or private paths.
+Unchanged state uses no model call and emits no event. Product escalation is limited to authority delta, product
+choice, acceptance change or safety boundary and never uses `turn/steer`.
+
+Create exactly one primary task/worktree from this exact task-description commit using GPT-5.6 Sol / medium /
+standard. Before first product write it acknowledges this revision and registers the exact scope. Run only the
+existing `PlatformSessionBindingTests` owner IDs, affected compile/schema checks and `git diff --check`; no new test ID
+or CI registry mutation. Freeze one clean Candidate and perform one immutable exact-owner validation in the same task.
+Every blocker/milestone returns first to Execution Coordination.
+
+No helper/INT/validator task, real task creation/message/steer/archive/interrupt from the implementation, background
+model polling, full-history read, non-Codex adapter, S1 plugin change, later finishing slice, push, main, Promotion,
+release, cleanup, stash deletion or worktree removal is authorized. Fixture/App Server compatibility does not claim
+live desktop deployment; that fact requires a separate exact host acceptance receipt.
