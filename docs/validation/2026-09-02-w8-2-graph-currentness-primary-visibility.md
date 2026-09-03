@@ -201,3 +201,36 @@ mutable worktree.
 Only this existing W8.2 Validation is changed after the combined clean pre-freeze HEAD. A new Candidate and its one
 immutable focused-validation receipt remain pending below; nothing here claims integration, cleanup, protected-main
 status, release or public/default support.
+
+## 2026-09-03 revision-29 routing correction and second failed Candidate preservation
+
+- the next clean Candidate was `b845e3c6a97bd5e95f6ff20921acc80b92afb702`. Freeze receipt
+  `candidate-freeze-receipt-58763226aefdc3c5117d39a4` independently hashes to
+  `3764b52aa73df11db5efe3e75d8c34bf65939173df76879074591558130fcbf5`;
+- its only immutable focused validation stopped before test selection in 2.736089 seconds because
+  `packages/project-orrery-observatory/src/project_orrery_observatory/workstream_graph_cache.py` was absent from the
+  existing generic `observatory-graph` path mapping. Failed receipt
+  `candidate-validation-receipt-ec555bb9b715f0f66db8fdec` independently hashes to
+  `39ee0d36ed625b099331f31eeba617da808d8a7ad10c53d0d6eca0acafd4911d`; it records `runner-error`, zero
+  selected/executed IDs, Candidate unchanged and no retry. This is routing-metadata incompleteness, not a product-test
+  result, and `b845e3c6...` is never retried, rewritten or amended;
+- clean CI7 correction `fbdece9fc7f69f2e3a2f18f5c141b5a0a6fd7a54` adds only that cache-module path to the
+  existing mapping and changes exactly `scripts/ci/change-mapping.json` plus the existing CI7 Validation. Its
+  combined-tree evidence is 495 discovered / 495 registered, zero missing/stale IDs,
+  `tests.test_ci_validation` 25/25 PASS in 20.188 seconds, `scripts/ci/validate_ci.py --all` PASS, focused router
+  dry-run for the exact W8.2 cache surface with `unknown_paths=[]` and timing allowed, and `git diff --check` PASS;
+- importing exact `fbdece9...` changed no W8.2 product/test byte. Their Git blob OIDs remain cache
+  `c8fbae69c4107e6ba97f1cd112db722d70e13e49`, presentation
+  `c487d7bc35c649c14e545214d71f7878d2dd1f60`, unified test
+  `cfd1bd82a2205c632d556f12de273b056e047916`, and relation-Graph test
+  `4dbc6ee69c23a808a935348c4930b18c58e9cecf`; the imported registry blob is
+  `d4b4c1939560614b317cbb11f4fb159d003194a0`;
+- the first post-import scope refresh captured exact observation fingerprint
+  `d5dd464f0138eeef00f528ad1a5f4a5844401c3b1858cfe4a3e9110e2120023c`, zero findings and only the
+  revision-29-authorized ancestry/Validation L2 confirmation gate. The one explicitly authorized member-local
+  confirmation then returned `local_work_allowed=true`, zero findings and an active Git-private session at exact HEAD
+  `fbdece9...`, integration `398e5f70742e6a0ced1d8aee5416b7eec0a15857`, scope revision 6 and fingerprint
+  `8f495423140c375f6874ef8ed0ffb838bef04a66cf3b2bb8b597a833bb60e602`.
+
+A new descendant Candidate and exactly one immutable focused validation are pending. No prior failed SHA is eligible
+for retry, and this evidence grants no integration, push, release, cleanup, stash disposal or W8.4 authority.
