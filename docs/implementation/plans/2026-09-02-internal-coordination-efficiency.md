@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1 independently validated; W8.3 product Candidate validated but integration EOL-portability correction pending; W8.2 implementation preserved; W8.4 queued
+Status: W8.1/W8.3 complete; W8.2 frozen Candidate awaits exact CI registry reconciliation; W8.4 queued
 
 Date: 2026-09-02
 
@@ -1048,3 +1048,44 @@ After `local_work_allowed=true`, execute the unchanged revision-23 correction an
 unregistered-but-mandatory `git diff --check`, then Freeze and immutable-validate once. The revision-23 conditional
 integration rule remains in force. No new task, schema/product/`.gitattributes` edit, W8.2/W8.4, push, release,
 cleanup, stash deletion or worktree removal is authorized.
+
+## 2026-09-03 scope revision 25 — reconcile integrated exact test IDs through the existing CI7 owner
+
+W8.3 corrected Candidate `40be96334763f2652c274dbd979c2fec36eab128` is now the clean integration HEAD after a
+fresh 13/13 PASS, test compile, canonical Git-blob SHA-256 and `git diff --check`. The existing W8.2 task subsequently
+converged its participation-aware scope, preserved four exact Graph paths, passed its 30/30 development matrix and
+froze clean Candidate `917ff765d9764dd8fc8afd81249b99583ee260df`. Freeze receipt
+`candidate-freeze-receipt-c66216ee8ad150a9b7178475` independently hashes to
+`5b4b66be331ba2a94024aee30830830efa06bfd055affef3a8d9d75f6aa181e6`.
+
+The one immutable validation request correctly stopped before loading tests because final unittest discovery at the
+Candidate found 495 methods while `scripts/ci/change-mapping.json` registered 467. Failed receipt
+`candidate-validation-receipt-9be8d5215bdc83b11adf9af5` independently hashes to
+`ca6f762a2aa607357ebaaa2dfec1c6b0a5b527483c313f9eca7b631924c7e467`; it records `runner-error`, Candidate
+unchanged, no retry, zero passed/failed and one registry-consistency error. A read-only discovery/set comparison—not a
+validation retry—proved exactly 28 unregistered IDs and zero stale IDs:
+
+- one new W3.1 acknowledged-L2 Candidate Freeze method;
+- seven W8.2-G1/G2 collaboration ownership/confirmation methods;
+- all ten `PlatformSessionBindingTests` methods from W8.1;
+- W8.2's manifest-drift and current-attention Graph regression methods;
+- all eight `WorktreeParticipationTests` methods from W8.3.
+
+Reuse existing CI7 task/branch `codex/ci7-validation-routing-precision-total-cost`; do not create another task. Its
+clean source `111f4abc47b8122aee5469db4489ad6fb0dee75a` is already an integration ancestor, although the former linked
+worktree directory is absent. The unique integrator may recreate exactly that linked worktree at its recorded Local-
+only path on the same existing branch, then CI7 fast-forwards to the task-description commit containing this revision.
+
+CI7 may write only `scripts/ci/change-mapping.json` and
+`docs/validation/2026-08-30-ci7-validation-routing-precision-total-cost.md`. Add exactly those 28 current IDs using
+the existing owner surface/shard/dependency vocabulary and conservative existing stage/cost conventions. Do not add
+or remove a shard, path mapping, portfolio, test method, stage, budget, lane, required check, workflow or reuse rule.
+Run read-only discovery parity (495/495, unregistered/stale zero), existing `tests.test_ci_validation`,
+`scripts/ci/validate_ci.py --all` and `git diff --check`, then return one clean commit through Execution Coordination.
+
+If the exact two-path CI7 correction passes, the unique integrator may import it, repeat those same registry checks
+and synchronize CI7 State/DEVLOG. Execution Coordination then refreshes W8.2/W8.2-INT sessions to the new integration
+OID and resumes the same W8.2 task. W8.2 must merge the registry correction, creating a new Candidate SHA; it may not
+retry validation of unchanged `917ff765...`. After updating only its existing Validation, it performs a new Freeze
+and exactly one immutable focused validation. The revision-22 conditional W8.2 integration rule then applies. No
+W8.4 product write, push, release, cleanup, stash deletion or worktree removal is authorized here.

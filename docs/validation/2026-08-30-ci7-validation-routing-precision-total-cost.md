@@ -2,7 +2,7 @@
 
 Date: 2026-08-30
 
-Status: PASS — CI7 feature Candidate and Phase 0 revision-11 product/mapping Fast/Checkpoint evidence are green
+Status: Prior CI7 evidence PASS; integrated exact-registry reconciliation pending
 
 Fact scope: `codex/ci7-validation-routing-precision-total-cost`, exact base
 `3fc7e7aacedafa8fbd20f9f79ddb8cf5784a0ef3`. Implementation and validation used GPT-5.6 Sol with medium reasoning.
@@ -149,3 +149,14 @@ Current Phase 0 exact `74afb989...` / fingerprint `4b4c56c...` completes one Fas
 both evidence-eligible with zero reruns. The actual-path deep check runs in Checkpoint; Fast retains inventory and
 registry-mutation sentinels. Formal test runtimes are 0.170343s and 7.119383s. Prior refusal/failure receipts remain
 unchanged, and complete Promotion is still owned by Final RC.
+
+## 2026-09-03 integrated registry reconciliation gate
+
+Current frozen W8.2 discovery reports 495 final unittest IDs, 467 exact registry entries, 28 unregistered and zero
+stale. The missing set is exactly one W3.1 Candidate Freeze method, seven collaboration ownership/confirmation
+methods, ten W8.1 platform-session-binding methods, two W8.2 Graph regressions and eight W8.3 participation methods.
+No target test ran in the failed W8.2 validation request.
+
+Pending CI7 evidence must change only `change-mapping.json` plus this record, preserve all non-test registry contracts,
+and prove 495 discovered equals 495 registered with no missing/stale ID. Existing CI7 owner and `validate_ci.py --all`
+must pass; no formal tier or unchanged W8.2 validation is part of this correction.

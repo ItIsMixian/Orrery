@@ -255,3 +255,20 @@ overlap appeared. Participation remained exactly three events/chains.
 Revision 24 removes only the generic structural command from semantic surface registration while retaining it as a
 mandatory executed check. The refreshed finding set must be empty or exactly the single named DEVLOG Authority L2
 before one local confirmation and the revision-23 correction may proceed.
+
+## W8.3 integration complete; W8.2 registry refusal
+
+Corrected W8.3 exact `40be96334763f2652c274dbd979c2fec36eab128` completed immutable 13/13 validation and a fresh
+integration 13/13 run. The integration tree also passed affected compile, canonical schema Git-blob SHA-256
+`eac91a6a5a9462aad4e99d6085be96bcd94aaf9fd837e2f8d585f830471eb559`, `git diff --check` and clean-tree checks.
+W8.3 is locally integrated; its preserved stash is not cleanup authority.
+
+W8.2 then produced clean frozen Candidate `917ff765d9764dd8fc8afd81249b99583ee260df` after 30/30 development
+tests. Its sole immutable validation request loaded no tests: exact registry parity refused 495 discovered versus 467
+registered methods. Freeze/failed-validation receipt hashes are `5b4b66be...` and `ca6f762a...`; Candidate remained
+unchanged and was not retried. Read-only discovery found exactly 28 unregistered IDs and no stale entry.
+
+Plan revision 25 routes only the data registry correction to the existing CI7 task. Acceptance requires exact 495/495
+parity, zero unregistered/stale IDs, unchanged shard/stage/budget/lane/check/workflow contracts, existing CI7 owner
+PASS and a clean two-path commit. W8.2 remains frozen/validation-failed until a new Candidate descends from the
+integrated registry correction.

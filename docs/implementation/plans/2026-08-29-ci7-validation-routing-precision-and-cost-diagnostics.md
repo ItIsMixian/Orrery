@@ -1,6 +1,6 @@
 # 实施计划：CI7 Validation Routing Precision & Total-Cost Diagnostics
 
-Status: Amendment implemented; `290482f` Fast non-green / Checkpoint PASS recorded; diagnostic follow-up requires fresh central evidence
+Status: Implemented; integrated exact-registry reconciliation authorized
 
 Date: 2026-08-29
 
@@ -144,3 +144,20 @@ activation 仍不在授权内。
   Validation；完整 Promotion 不作为本地开发循环。
 - [ ] hosted/public enforcement 继续为独立维护者决定；中央整合后 push exact non-main SHA 并取得 Windows／
   Ubuntu required checks，根 PROGRESS/HANDOFF 只由唯一整合者更新。
+
+## 2026-09-03 Scope Amendment — integrated exact registry reconciliation
+
+The internal-coordination line integrated new W8.1/W8.2/W8.3 and W3.1 tests without extending the exact CI registry.
+W8.2's immutable validation therefore refused before test loading at 495 discovered versus 467 registered, with 28
+unregistered and zero stale IDs. This is an exact registry-owner correction, not permission to weaken discovery or
+retry the unchanged W8.2 Candidate.
+
+Reuse the existing CI7 task and branch. Active writes are only `scripts/ci/change-mapping.json` and the existing CI7
+Validation. Add the exact 28 IDs grouped as one Candidate Freeze, seven collaboration, ten platform-binding, two W8.2
+Graph and eight worktree-participation methods. Reuse existing owner surfaces, shards, dependencies, conservative
+stages/costs and explanatory style. Registry-only intake must not alter tests, mappings, shards, profiles, budgets,
+lanes, required checks, workflows, leases or reuse policy.
+
+Evidence is exact discovery parity, existing CI7 owner, `validate_ci.py --all` and `git diff --check`. Return one clean
+commit; no formal W8.2 validation request, Fast/Checkpoint/Candidate/Promotion, task creation, integration, push,
+release or cleanup is authorized in CI7.
