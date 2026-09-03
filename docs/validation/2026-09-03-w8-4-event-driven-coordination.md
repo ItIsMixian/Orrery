@@ -51,3 +51,11 @@ Implementation Plan: [Internal Coordination Efficiency](../implementation/plans/
 - no model daemon, polling conversation, full-history read, Team network, non-Codex claim, S1 plugin change,
   public/default switch, push, main, release, cleanup or worktree removal occurs;
 - fixture protocol compatibility is not live desktop deployment without a separate exact host acceptance receipt.
+
+## Pre-write scope gate
+
+The first W8.4 refresh stopped with no product/test write. After parent/operational currentness repair, the target
+Unknown disappeared and exactly four W8.1/W8.4 Authority L2 findings remained on this Plan, DEVLOG,
+project-structure State and documentation-system State. W8.1 is current, paused and has zero active expected writes;
+there is no Direct/L3/Unknown, validation surface or exclusive resource. Plan revision 36 permits one exact-set
+member-local confirmation before implementation; any drift remains a refusal.

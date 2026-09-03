@@ -1391,3 +1391,25 @@ No helper/INT/validator task, real task creation/message/steer/archive/interrupt
 model polling, full-history read, non-Codex adapter, S1 plugin change, later finishing slice, push, main, Promotion,
 release, cleanup, stash deletion or worktree removal is authorized. Fixture/App Server compatibility does not claim
 live desktop deployment; that fact requires a separate exact host acceptance receipt.
+
+## 2026-09-03 scope revision 36 — confirm only the inherited W8.1 authority set
+
+The sole W8.4 task registered revision-35 scope and stopped before product writes. After Execution Coordination made
+W8.1/W8.2/W8.2-INT/CI7 current and released active W8.1/W8.2/CI7 expected writes, one fresh unconfirmed W8.4 refresh
+removed the retired-auxiliary Unknown. The remaining set is exactly four Authority L2 findings between
+`W8.1-provider-neutral-platform-binding-contract` and `W8.4-event-driven-execution-coordination`, with no Direct/L3/
+Unknown, validation surface, exclusive resource or active peer write:
+
+- `finding-04ca9be91c0a048b3680` — `docs/DEVLOG.md`;
+- `finding-36df5d7e999b4e62d1db` — `docs/state/documentation-system.md`;
+- `finding-7c65557d0c782ef5646a` — this Plan;
+- `finding-dd11002e862202c56862` — `docs/state/project-structure.md`.
+
+Reuse the same W8.4 task. After importing this exact task-description revision and refreshing currentness, it may
+confirm one set only when those four IDs, paths, kind/severity, two Workstream IDs and empty validation/resource
+surfaces still match; W8.1 must remain current, paused and have empty active expected writes. One member-local
+`scope refresh --confirm-l2` may acknowledge the exact set without transferring claims or erasing history. Any set
+addition/removal or identity/currentness drift stops.
+
+Only after `local_work_allowed=true` may W8.4 execute revision 35. No new task, broader L2 confirmation, schema edit,
+later finishing slice, push, main, release, cleanup, stash deletion or worktree removal is authorized.
