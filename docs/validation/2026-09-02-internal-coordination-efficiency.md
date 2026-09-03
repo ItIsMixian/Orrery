@@ -284,3 +284,15 @@ Revision 26 permits the same CI7 task to preserve its two files and use exact `9
 baseline. Acceptance requires 495/495, zero missing/stale, unchanged non-test registry structure, existing CI owner
 PASS and a clean two-path commit whose ancestry retains both authority and the frozen W8.2 Candidate. This remains
 development evidence until W8.2 creates and validates a new SHA.
+
+### CI7 PASS and post-Freeze W8.2 session gate
+
+CI7 combined commit `ce16688bbacbb4eb58218178780b62adb471a49e` changes only the registry and CI7 Validation.
+Its tree reports 495/495 exact parity, CI7 owner 25/25 PASS in 21.085 seconds, `validate_ci.py --all` PASS and
+`git diff --check` PASS. Non-test registry contracts and W8.2 bytes are unchanged.
+
+The first W8.2 continuation preflight made no write because its session remained bound to pre-Freeze dirty HEAD
+`40be963...`, while its actual branch is clean at frozen `917ff765...`; stale reasons are exactly head, integration OID
+and dirty fingerprint. W8.2-INT differs only by integration OID. Revision 27 permits those exact Git-private
+currentness updates while preserving the failed receipt and all lifecycle/scope history. A new W8.2 SHA, Freeze and
+single validation PASS remain required.
