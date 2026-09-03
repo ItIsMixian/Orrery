@@ -124,3 +124,35 @@ At the stop point, W8.2 primary and W8.2-G1 both resolve to exact `6159b064...`;
 W8.2-G2 retains a two-path dirty correction with two identical 37-test fixture errors and no commit. None of those
 facts is Graph implementation evidence. The primary acceptance matrix above remains unchanged and may run only after
 the revision-10 recovery gate succeeds.
+
+## 2026-09-03 revision-22 recovery and pre-freeze evidence
+
+- imported the exact integrated task-description/code baseline
+  `40be96334763f2652c274dbd979c2fec36eab128` after preserving only the four registered dirty product/test paths in
+  bounded stash `ff1d49222158df133f3ab08bea8f725a220cd24a`;
+- the four preserved byte hashes were identical before and after the fast-forward/restore:
+  `5cfa69486e5da77c3d576025fca2e7225f29f2068dfc140fb7cdf5a95022fae0`,
+  `5f89bd023298e7aa772a6f0525c7ad23314c4ede959773edfef67a0761a0b1ee`,
+  `21618e236c947686485db966f1b548c6b31c662af39891f66660e07a3fda5a86`, and
+  `64129fbc32853af6b811e653e3b3afdefe6e14881827f73232e2e9d84464aac3`;
+- the participation-aware scope refresh retired the legacy role finding. One authorized L2 confirmation bound the
+  exact six-path revision-3 surface and those restored hashes without transferring authority. Resulting scope revision
+  4 has fingerprint `d8c89cc25a05c04309ad6c083fede1112a3f69358564876c781fd5cfd8d0ec09`,
+  `local_work_allowed=true`, zero findings and `review_ready_blocked=false`;
+- the cache manifest now treats Git-private `worktree-participation-v1` JSON events as bounded Graph inputs and ignores
+  non-JSON atomic-write temporaries. The latter rule was added after the first development matrix reproduced a real
+  transient-fingerprint race and remained stuck honestly at stale/refreshing rather than publishing a false ready;
+- auxiliary sessions remain absent from top-level DAG nodes and synthetic edges. The presentation folds their count into
+  the parent node and semantic ledger, and exposes lifecycle/claim/source-link detail only in the parent inspector;
+- the isolated race regression passed in 25.591 seconds. The complete focused command
+  `python -m unittest tests.test_unified_observatory tests.test_workstream_relation_graph_observatory` then passed all
+  30 tests in 49.732 seconds;
+- `git diff --check` passed. The only dirty paths before Candidate Freeze are the two registered Graph implementation
+  files, two registered focused test files, and this Validation file; `scripts/docsite/serve_orrery.py` was not needed;
+- no network, relation/session mutation, task creation, integration, push, release, cleanup, worktree removal or stash
+  deletion occurred. The preservation stash remains intact until the coordinating/integration authority decides its
+  disposition.
+
+Candidate identity and the one independent immutable-SHA focused validation receipt are intentionally pending until
+Candidate Freeze. This section records development evidence only and does not claim integration or validation of a
+mutable worktree.

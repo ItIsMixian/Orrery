@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import http.client
 import json
 import logging
@@ -9,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from dataclasses import replace
 from pathlib import Path
@@ -39,6 +41,7 @@ from project_orrery_observatory.personal_observatory import inject_personal_obse
 from project_orrery_observatory.relation_inbox import RELATION_INBOX_JS, inject_relation_inbox  # noqa: E402
 from project_orrery_observatory.team_observatory import inject_team_observatory  # noqa: E402
 from project_orrery_observatory.workstream_relation_graph import project_core_relation_graph  # noqa: E402
+from project_orrery_observatory.workstream_graph_cache import WorkstreamGraphDelivery  # noqa: E402
 
 
 class FakeIdentity:
@@ -583,6 +586,142 @@ class UnifiedRuntimeTests(unittest.TestCase):
         self.assertEqual(second["projection"]["revision"], "r2")
         self.assertIn("NEW-second", second["fragment"])
         self.assertNotIn(str(ROOT), second_body.decode("utf-8"))
+
+    def test_graph_delivery_detects_manifest_drift_and_reconciles_latest_state(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="orrery-graph-currentness-") as temporary:
+            project = Path(temporary)
+            subprocess.run(["git", "init", "-q", "-b", "main", str(project)], check=True)
+            subprocess.run(["git", "-C", str(project), "config", "user.name", "Orrery Test"], check=True)
+            subprocess.run(["git", "-C", str(project), "config", "user.email", "orrery@example.invalid"], check=True)
+            (project / ".project-orrery.json").write_text(
+                json.dumps({"collaboration": {"integration_ref": "refs/heads/main"}}) + "\n",
+                encoding="utf-8",
+            )
+            (project / "README.md").write_text("bounded fixture\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(project), "add", "."], check=True)
+            subprocess.run(["git", "-C", str(project), "commit", "-q", "-m", "fixture"], check=True)
+            common = Path(subprocess.check_output(
+                ["git", "-C", str(project), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                text=True,
+            ).strip())
+            private_root = common / "orrery"
+            private_root.mkdir(parents=True, exist_ok=True)
+            session_path = private_root / "worktree.json"
+            session_path.write_text(json.dumps({"session": "current"}) + "\n", encoding="utf-8")
+            participation_root = private_root / "worktree-participation-v1"
+            participation_root.mkdir(parents=True, exist_ok=True)
+            participation_path = participation_root / "fixture.json"
+
+            def write_revision(revision: int) -> None:
+                temporary_path = participation_path.with_suffix(".tmp")
+                temporary_path.write_text(json.dumps({"revision": revision}) + "\n", encoding="utf-8")
+                os.replace(temporary_path, participation_path)
+
+            write_revision(0)
+            graph_provider = dict(self.server.state.graph_provider_payload)
+            graph_provider.pop("relation_capture", None)
+            base_projection = project_core_relation_graph(lambda: graph_provider)
+            control_lock = threading.Lock()
+            control = {"runs": 0, "block_next": False}
+            provider_entered = threading.Event()
+            release_provider = threading.Event()
+
+            def provider() -> dict:
+                with control_lock:
+                    control["runs"] += 1
+                    block = control["block_next"]
+                    control["block_next"] = False
+                revision = json.loads(participation_path.read_text(encoding="utf-8"))["revision"]
+                if block:
+                    provider_entered.set()
+                    self.assertTrue(release_provider.wait(5), "blocked provider was not released")
+                return {"provider_schema_version": 1, "fixture_revision": revision}
+
+            def projector(payload_provider) -> dict:
+                payload = payload_provider()
+                projection = copy.deepcopy(base_projection)
+                projection["authority"] = "derived-read-only"
+                projection["nodes"][0]["display_name"] = f"revision-{payload['fixture_revision']}"
+                return projection
+
+            def await_snapshot(delivery: WorkstreamGraphDelivery, predicate, timeout: float = 8.0) -> dict:
+                deadline = time.monotonic() + timeout
+                while time.monotonic() < deadline:
+                    snapshot = delivery.snapshot()
+                    if predicate(snapshot):
+                        return snapshot
+                    time.sleep(0.02)
+                self.fail(f"Graph delivery did not reach the expected state: {delivery.snapshot()}")
+
+            delivery = WorkstreamGraphDelivery(project)
+            try:
+                delivery.start(provider=provider, projector=projector)
+                initial = await_snapshot(delivery, lambda value: value["status"] == "ready")
+                self.assertEqual((initial["generation"], initial["provider_runs_since_start"]), (0, 1))
+                time.sleep(0.7)
+                idle = delivery.snapshot()
+                self.assertEqual((idle["generation"], idle["provider_runs_since_start"]), (0, 1))
+
+                write_revision(1)
+                time.sleep(0.05)
+                write_revision(2)
+                refreshed = await_snapshot(
+                    delivery,
+                    lambda value: value["status"] == "ready" and value["generation"] == 1,
+                )
+                self.assertEqual(refreshed["provider_runs_since_start"], 2)
+                self.assertEqual(refreshed["projection"]["nodes"][0]["display_name"], "revision-2")
+
+                with control_lock:
+                    control["block_next"] = True
+                write_revision(3)
+                self.assertTrue(provider_entered.wait(8), "drift did not start one bounded refresh")
+                stale = delivery.snapshot()
+                self.assertEqual(stale["status"], "refreshing")
+                self.assertEqual(stale["cache_state"], "cached-stale")
+                self.assertEqual(stale["generation"], 1)
+                write_revision(4)
+                release_provider.set()
+                final = await_snapshot(
+                    delivery,
+                    lambda value: (
+                        value["status"] == "ready"
+                        and value["generation"] == 2
+                        and value["provider_runs_since_start"] == 4
+                    ),
+                )
+                self.assertEqual(final["projection"]["nodes"][0]["display_name"], "revision-4")
+
+                with self.server.state.state_lock:
+                    previous_delivery = self.server.state.graph_delivery
+                    self.server.state.graph_delivery = delivery
+                try:
+                    status, _headers, body = self.request("GET", "/api/v1/workstreams/graph")
+                finally:
+                    with self.server.state.state_lock:
+                        self.server.state.graph_delivery = previous_delivery
+                api_value = json.loads(body)
+                self.assertEqual(status, 200)
+                self.assertEqual(api_value["generation"], 2)
+                self.assertEqual(api_value["projection"]["nodes"][0]["display_name"], "revision-4")
+                self.assertIn("revision-4", api_value["browser_delivery"]["panel_html"])
+
+                session_path.write_bytes(b"x" * (2 * 1024 * 1024 + 1))
+                unknown = await_snapshot(delivery, lambda value: value["status"] == "failed")
+                self.assertEqual(unknown["cache_state"], "cached-stale")
+                self.assertEqual(unknown["reason_codes"], ["bounded-manifest-unknown"])
+                self.assertEqual(unknown["provider_runs_since_start"], 4)
+
+                self.assertTrue(delivery.close(timeout=2.0))
+                closed = delivery.snapshot()
+                write_revision(5)
+                time.sleep(0.7)
+                after_close = delivery.snapshot()
+                self.assertEqual(after_close["generation"], closed["generation"])
+                self.assertEqual(after_close["provider_runs_since_start"], closed["provider_runs_since_start"])
+            finally:
+                release_provider.set()
+                delivery.close(timeout=2.0)
 
     def test_close_reclaims_owned_state_and_bound_port(self) -> None:
         for expected_status in ("ready", "starting", "failed"):
