@@ -1,6 +1,6 @@
 # Implementation Plan: W3.1 Fast Candidate Freeze and Asynchronous Validation
 
-Status: Approved for implementation
+Status: Implemented; acknowledged-L2 Freeze correction integrated and revalidated
 
 Date: 2026-09-01
 
@@ -187,3 +187,37 @@ Git-private expected-write set and run the complete local-worktree scope guard. 
 retire inherited findings; `--no-local-worktrees`, L3 acknowledgement, peer deletion and fabricated lineage remain
 prohibited. Only focused affected owners are allowed; no Fast/Checkpoint/Candidate/Promotion, integration, cleanup,
 push or release.
+
+## 2026-09-02 scope revision 6 — acknowledged L2 is not an unresolved Freeze blocker
+
+The internal-coordination self-host exposed a narrow mismatch in the already integrated Candidate Freeze owner.
+W8.3 had a current active session and six fully acknowledged local L2 findings, with
+`local_work_allowed=true`, but `freeze_candidate()` refused solely because `session.findings` was non-empty. The
+Approved Design says only unresolved findings block Freeze; the collaboration contract deliberately retains accepted
+L2 records for audit and integration review.
+
+The existing W3.1 task may resume once from the exact current integration/task-description baseline and rewrite its
+Git-private scope to only `candidate_freeze.py`, `tests/test_candidate_freeze.py`, this Validation, the affected
+release/test State files and DEVLOG. Replace the list-presence check with a fail-closed predicate that accepts an empty
+list or entries that are all exact acknowledged L2 records with complete acknowledgement and both blocking flags
+false. Every malformed, incomplete, stale, L3, Direct, Unknown, open or blocking entry remains a refusal, as does a
+blocked scope expansion or non-active runtime.
+
+Run only the focused Candidate Freeze owner, compile the changed Python owner and `git diff --check`. Return a clean
+commit through Execution Coordination. This correction does not authorize another task, schema/receipt change,
+participation mutation, W8.3/W8.2 write, integration, push, release or cleanup.
+
+## 2026-09-02 scope revision 7 — product/test-only correction slice
+
+The revision-6 six-path refresh stopped before writes because W8.3 currently owns dirty DEVLOG and test-coverage
+closeout. W3.1 must therefore remove DEVLOG and both State files from its active expected-write set. The unique
+integrator owns those later synchronization writes. The remaining exact slice is `candidate_freeze.py`,
+`tests/test_candidate_freeze.py` and this W3.1 Validation only.
+
+Because the current integrated Core predates explicit worktree participation, the existing W3.1 task may use exact
+W8.3 `8e57632255756e65177ccc6d9f578d5b26366900` Core/CLI only as an external read-only scope/session evaluator after
+byte-parity inspection. It does not import W8.3 into its branch. Execution Coordination first refreshes the two
+participation-dependent legacy sessions to the current integration OID without changing their events. W3.1 then
+rewrites its own scope monotonically and performs one full-local refresh. Product writes require no W3.1 Direct,
+L3, Unknown or unavailable peer and an allowed local result. The revision-6 predicate and focused validation remain
+unchanged.

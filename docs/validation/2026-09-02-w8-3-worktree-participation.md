@@ -1,6 +1,6 @@
 # Validation: W8.3 Worktree Participation and Auxiliary Session Lifecycle
 
-Status: Pre-freeze Candidate complete; exact inherited L2 confirmation authorized
+Status: Pre-freeze Candidate confirmed; blocked by Candidate Freeze acknowledged-L2 guard mismatch
 
 Date: 2026-09-02
 
@@ -105,3 +105,21 @@ two State files, plus one G1 and one G2 semantic overlap limited to the existing
 All three exact source Candidates must remain ancestors, with no active expected writes, Direct/L3/Unknown finding or
 exclusive resource. A single member-local confirming refresh may then bind the exact current fingerprints and scope
 revision. Any set drift is a refusal, not permission to acknowledge a broader result.
+
+## Confirmed scope and Freeze guard refusal
+
+Revision 18 passed its exact-set comparison. W8.3 scope revision 2 is current, active and locally allowed; all six
+authorized L2 records remain visible and are completely acknowledged with neither blocking flag set. The zero-write
+Freeze dry-run then refused before structural inspection because the current W3.1 implementation treats any retained
+finding as unresolved. No commit, Freeze receipt or immutable-SHA test run occurred, and the five W8.3 closeout
+documents remain preserved in the same worktree.
+
+Internal-coordination scope revision 19 routes the narrow predicate correction to the existing W3.1 owner and requires
+negative coverage for every non-acknowledged or non-L2 case. W8.3 remains stopped until that exact correction is
+integrated, the final integration-OID-only session refresh succeeds and the same task can retry Freeze without
+discarding its acknowledged audit records.
+
+The first W3.1 correction refresh made no product write and refused Direct/L3 overlap with W8.3's dirty closeout
+documents. Revision 20 removes those shared documents from W3.1 ownership and leaves all five W8.3 closeout edits
+untouched in the original worktree. W8.3 remains paused while the existing W3.1 task produces only the disjoint
+Candidate Freeze code/test correction and its own Validation evidence.

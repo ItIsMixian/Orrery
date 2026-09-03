@@ -1,6 +1,6 @@
 # Validation: W3.1 Fast Candidate Freeze and Asynchronous Validation
 
-Status: Pending implementation; W7.4 manual adoption pending
+Status: Acknowledged-L2 Freeze correction integrated; focused owner revalidated
 
 Date: 2026-09-01
 
@@ -173,3 +173,89 @@ Candidate, Promotion, push, release, worktree removal, branch deletion or networ
 
 Result: W3.1 implementation and focused owner evidence are complete in this Worktree. This is not Canonical integration,
 hosted validation, closure, cleanup authorization, Promotion or release evidence.
+
+## 2026-09-02 acknowledged-L2 correction gate
+
+Self-host W8.3 proved that scope revision 2 was current and locally allowed with six retained findings, each
+`severity=l2`, `disposition=acknowledged`, `acknowledgement_complete=true`, `blocking=false` and
+`review_ready_blocked=false`. The existing Freeze guard still refused on list non-emptiness before any Git write.
+
+Pending correction evidence must prove that an empty set and a set containing only complete acknowledged L2 records
+reach the existing structural Freeze checks, while malformed, partial, stale, L3, Direct, Unknown, open/blocking and
+blocked-expansion cases still refuse without staging or committing. The focused owner, changed-file compile and
+`git diff --check` must pass on one clean correction commit from the existing W3.1 task. No broader lifecycle,
+receipt, schema, validation, integration or release claim is implied.
+
+The first revision-6 resume made no product or author-document write. Its scope revision 11 correctly refused seven
+findings, including Direct/L3 overlap on W8.3-owned dirty DEVLOG and test-coverage State plus unavailable-session
+evidence that the pre-participation integrated Core cannot classify. Revision 7 removes the overlapping closeout
+files, delegates their later synchronization to the unique integrator and permits exact W8.3 Candidate Core only as
+the read-only scope evaluator. Acceptance still requires a clean three-path correction commit and the same focused
+positive/negative owner evidence.
+
+## 2026-09-02 revision-7 acknowledged-L2 correction evidence
+
+Authority and scope:
+
+- resumed the existing W3.1 branch at exact baseline `e8dead200b28af350dab9269952d1a2c28d6e60e`;
+- verified exact W8.3 evaluator HEAD `8e57632255756e65177ccc6d9f578d5b26366900`, zero Core/CLI worktree
+  delta and byte parity for the five Core/CLI evaluator owners used by the refresh;
+- rewrote only W3.1's Git-private session to the exact three-path correction set at scope revision 12;
+- the first full-local participation-aware refresh returned only the expected local L2 confirmation requirement;
+  the single maintainer-delegated `--confirm-l2` refresh advanced to scope revision 13 with `allowed=true`,
+  `local_work_allowed=true`, `findings=[]`, no unavailable peer and no review-ready block;
+- no W8.3/W8.2 worktree, session, participation event or product byte was modified.
+
+Correction behavior:
+
+- Candidate Freeze now accepts an empty finding list or a list consisting entirely of schema-valid Authority/Semantic
+  L2 records whose required members have acknowledged the current finding fingerprint at a bound scope revision and
+  whose disposition/completion/blocking flags all describe a complete non-blocking acknowledgement;
+- malformed finding collections or records, duplicate/partial acknowledgements, stale fingerprint or scope binding,
+  L3, Direct, Unknown, open/blocking findings and blocked scope expansion continue to refuse before staging or commit;
+- the existing runtime, branch/session currentness, exact expected-path, structural, acceptance-fingerprint and
+  timeout gates remain unchanged.
+
+Bounded validation (the only test command run):
+
+- `python -X utf8 -m unittest tests.test_candidate_freeze` — **8/8 PASS in 189.529 seconds**;
+- changed Core owner Python compile — PASS;
+- one `git diff --check` — PASS.
+
+Result: the acknowledged-L2 predicate correction and focused Worktree evidence are complete in the existing W3.1
+task. This is not Candidate Freeze, asynchronous validation, integration, push, release, cleanup or W8.3/W8.2
+mutation evidence.
+
+## 2026-09-02 bounded review correction
+
+Review of exact commit `3318a384263574596b0e595bc4ae42801e9f3df6` found that acknowledgement currentness
+was checked against any finding binding revision rather than the current session binding. The corrected predicate and
+its caller now bind the current session's `workstream_id`, `scope_revision` and `member_id`; each retained finding
+must contain exactly one binding for that Workstream, and the current member's acknowledgement must match that exact
+revision and the current finding fingerprint.
+
+The focused negative regression uses a schema-valid peer binding revision in the acknowledgement while the current
+session binding has a different revision. The predicate refuses it, while retaining all prior empty/acknowledged-L2
+positive cases and malformed, partial, stale, L3, Direct, Unknown, open/blocking and blocked-expansion refusals.
+
+Bounded revalidation:
+
+- `python -X utf8 -m unittest tests.test_candidate_freeze` — **8/8 PASS in 195.964 seconds**;
+- changed Core owner Python compile — PASS;
+- one `git diff --check` — PASS.
+
+The review correction remains confined to the same three W3.1 paths and creates no Freeze, integration, push,
+release, cleanup, W8.3/W8.2 mutation or additional task evidence.
+
+## Unique-integration verification
+
+Exact reviewed correction `01c8d5ebd0697855456f65b1609506b07888a2b5` was fast-forwarded into the local integration
+line from parent `e8dead200b28af350dab9269952d1a2c28d6e60e`. The unique integrator inspected the complete and
+incremental diffs, including the current-session/peer-revision negative case, before import.
+
+- `python -X utf8 -m unittest tests.test_candidate_freeze` — **8/8 PASS in 207.214 seconds**;
+- changed Core owner Python compile — PASS;
+- `git diff --check` and clean integration worktree — PASS.
+
+This proves the local integrated correction and focused owner only. It does not itself prove the previously blocked
+W8.3 Freeze, immutable-SHA W8.3 Validation, Canonical/main Promotion, publication or release.
