@@ -1170,8 +1170,10 @@ def load_legacy_session_projection(
 ) -> dict[str, Any]:
     """Project W5D lineage sessions read-only; never writes relation storage or sessions."""
     from .collaboration import inspect_worktree_status
+    from .worktree_participation import inspect_worktree_participation
 
     live_sessions: dict[str, tuple[dict[str, Any], str]] = {}
+    auxiliary_sessions: list[dict[str, Any]] = []
     for worktree in _worktree_paths(project_root):
         if not worktree.is_dir():
             continue
@@ -1181,6 +1183,30 @@ def load_legacy_session_projection(
             continue
         session = status.get("session", {})
         record = session.get("record")
+        try:
+            participation = inspect_worktree_participation(worktree)
+        except ValueError:
+            participation = {"status": "unknown", "event": None}
+        event = participation.get("event")
+        if participation.get("evidence_status") != "absent" and participation.get("status") != "current":
+            if isinstance(record, dict) and isinstance(record.get("workstream_id"), str):
+                live_sessions[record["workstream_id"]] = (record, "stale")
+            continue
+        if participation.get("status") == "current" and isinstance(event, Mapping):
+            if participation.get("participant_effect") == "operational-non-workstream":
+                continue
+            if participation.get("participant_effect") == "auxiliary-folded":
+                auxiliary_sessions.append({
+                    "participation_id": str(event["participation_id"]),
+                    "auxiliary_workstream_id": str(event["workstream_id"]),
+                    "parent_workstream_id": str(event["parent_workstream_id"]),
+                    "participation_state": str(event["participation_state"]),
+                    "claim_state": str(event["claim_state"]),
+                    "worktree_id": str(event["worktree_id"]),
+                    "head_oid": str(event["head_oid"]),
+                    "source_links": list(participation.get("source_links", [])),
+                })
+                continue
         if isinstance(record, dict) and isinstance(record.get("workstream_id"), str):
             live_sessions[record["workstream_id"]] = (record, str(session.get("state", "stale")))
     referenced = {
@@ -1240,6 +1266,10 @@ def load_legacy_session_projection(
         "contract_type": "workstream-legacy-relation-projection",
         "records": sorted(relations, key=_record_sort_key),
         "nodes": sorted(nodes, key=lambda item: item["workstream_id"]),
+        "auxiliary_sessions": sorted(
+            auxiliary_sessions,
+            key=lambda item: (item["parent_workstream_id"], item["auxiliary_workstream_id"]),
+        ),
         "writes_performed": False,
         "storage_writes_performed": False,
     }
@@ -1702,6 +1732,7 @@ def load_relation_graph(
     native = load_relation_history(project_root)
     records = list(native["current_records"])
     nodes: list[dict[str, Any]] = []
+    auxiliary_sessions: list[dict[str, Any]] = []
     archived_lineage: dict[str, Any] | None = None
     if include_legacy:
         native_endpoints = sorted({
@@ -1723,6 +1754,7 @@ def load_relation_graph(
             if (record["relation_type"], record["source_workstream_id"], record["target_workstream_id"]) not in native_triples
         )
         nodes.extend(legacy["nodes"])
+        auxiliary_sessions = list(legacy.get("auxiliary_sessions", []))
         archived_lineage = load_archived_lineage_projection(project_root)
         existing_evidence = {
             (
@@ -1752,6 +1784,8 @@ def load_relation_graph(
             existing_nodes[workstream_id] = item
     nodes = list(existing_nodes.values())
     graph = build_relation_graph(records, nodes=nodes)
+    graph["auxiliary_sessions"] = auxiliary_sessions if include_legacy else []
+    graph["graph_hash"] = _digest({key: value for key, value in graph.items() if key != "graph_hash"})
     graph["storage"] = native["storage"]
     graph["storage_ref"] = native["storage_ref"]
     graph["legacy_projection_included"] = include_legacy

@@ -2619,6 +2619,7 @@ def inspect_worktree_overlap(
     current = collect_scope_observation(root, session=session)
     scopes = [current]
     unavailable: list[dict[str, str]] = []
+    participation_diagnostics: list[dict[str, Any]] = []
     inherited_frozen_ancestor_ids: list[str] = []
     if include_local_worktrees:
         config = load_collaboration_config(root)
@@ -2638,6 +2639,30 @@ def inspect_worktree_overlap(
             try:
                 peer_status = inspect_worktree_status(candidate)
                 peer_session = peer_status["session"]["record"]
+                from .worktree_participation import inspect_worktree_participation
+
+                participation = inspect_worktree_participation(candidate)
+                if participation.get("evidence_status") != "absent":
+                    participation_diagnostics.append({
+                        "worktree_id": peer_status["identity"]["worktree_id"],
+                        "status": participation["status"],
+                        "participant_effect": participation["participant_effect"],
+                        "source_links": list(participation.get("source_links", [])),
+                        "findings": list(participation.get("findings", [])),
+                    })
+                    if participation["status"] != "current":
+                        unavailable.append({
+                            "workstream_id": peer_hint,
+                            "reason": "local-worktree-participation-unknown",
+                        })
+                        continue
+                    if participation["participant_effect"] == "operational-non-workstream":
+                        continue
+                    if (
+                        participation["participant_effect"] == "auxiliary-folded"
+                        and participation["event"]["participation_state"] in {"consumed", "retired"}
+                    ):
+                        continue
                 if not isinstance(peer_session, Mapping):
                     unavailable.append(
                         {"workstream_id": peer_hint, "reason": "local-worktree-session-unavailable"}
@@ -2684,6 +2709,9 @@ def inspect_worktree_overlap(
         "findings": reconciled["active"],
         "retired_findings": reconciled["retired"],
         "unavailable_peers": unavailable,
+        "participation_diagnostics": sorted(
+            participation_diagnostics, key=lambda item: str(item["worktree_id"])
+        ),
         "inherited_frozen_ancestor_ids": sorted(set(inherited_frozen_ancestor_ids)),
         "review_ready_blocked": review_ready_blocked,
         "writes_performed": False,

@@ -21,6 +21,11 @@ from project_orrery_core.collaboration import (
     transition_workstream_session,
     write_workstream_session,
 )
+from project_orrery_core.worktree_participation import (
+    declare_worktree_participation,
+    inspect_worktree_participation,
+    transition_worktree_participation,
+)
 
 from .protocol import JsonExitCode, emit, issue, response
 
@@ -143,6 +148,35 @@ def build_parser() -> argparse.ArgumentParser:
     attach.add_argument("--adapter-manifest", required=True, type=Path)
     attach.add_argument("--platform-session-id", required=True)
     attach.add_argument("--rebind", action="store_true")
+
+    participation = actions.add_parser(
+        "participation", help="declare, transition, or inspect explicit Local-only participation"
+    )
+    participation_actions = participation.add_subparsers(dest="participation_action", required=True)
+    participation_inspect = participation_actions.add_parser("inspect")
+    _add_common_target(participation_inspect)
+    participation_declare = participation_actions.add_parser("declare")
+    _add_common_target(participation_declare)
+    participation_declare.add_argument("--participant-kind", required=True, choices=("workstream", "operational"))
+    participation_declare.add_argument("--workstream-id")
+    participation_declare.add_argument("--workstream-role", choices=("primary", "auxiliary"))
+    participation_declare.add_argument("--parent-workstream-id")
+    participation_declare.add_argument(
+        "--operational-role", choices=("product-decision", "execution-coordination", "integration")
+    )
+    participation_declare.add_argument("--participation-state", choices=("active", "consumed", "retired"), default="active")
+    participation_declare.add_argument("--claim-state", choices=("active", "released"), default="active")
+    participation_declare.add_argument("--participation-id")
+    participation_declare.add_argument("--expected-revision", type=int, default=0)
+    participation_declare.add_argument("--recorded-at")
+    participation_declare.add_argument("--dry-run", action="store_true")
+    participation_transition = participation_actions.add_parser("transition")
+    _add_common_target(participation_transition)
+    participation_transition.add_argument("--expected-revision", type=int, required=True)
+    participation_transition.add_argument("--participation-state", choices=("active", "consumed", "retired"))
+    participation_transition.add_argument("--claim-state", choices=("active", "released"))
+    participation_transition.add_argument("--recorded-at")
+    participation_transition.add_argument("--dry-run", action="store_true")
     return parser
 
 
@@ -193,6 +227,48 @@ def _exact_copy_pairs(values: list[str]) -> list[tuple[str, str]]:
 
 def main(argv: list[str] | None = None) -> int:
     arguments = build_parser().parse_args(argv)
+    if arguments.action == "participation":
+        command = f"worktree-participation-{arguments.participation_action}"
+        try:
+            if arguments.participation_action == "inspect":
+                data = inspect_worktree_participation(arguments.target)
+            elif arguments.participation_action == "declare":
+                data = declare_worktree_participation(
+                    arguments.target,
+                    participant_kind=arguments.participant_kind,
+                    workstream_id=arguments.workstream_id,
+                    workstream_role=arguments.workstream_role,
+                    parent_workstream_id=arguments.parent_workstream_id,
+                    operational_role=arguments.operational_role,
+                    participation_state=arguments.participation_state,
+                    claim_state=arguments.claim_state,
+                    participation_id=arguments.participation_id,
+                    expected_revision=arguments.expected_revision,
+                    recorded_at=arguments.recorded_at,
+                    apply=not arguments.dry_run,
+                )
+            else:
+                data = transition_worktree_participation(
+                    arguments.target,
+                    expected_revision=arguments.expected_revision,
+                    participation_state=arguments.participation_state,
+                    claim_state=arguments.claim_state,
+                    recorded_at=arguments.recorded_at,
+                    apply=not arguments.dry_run,
+                )
+        except ValueError as exc:
+            return _failure(command, arguments.json_output, exc)
+        if arguments.json_output:
+            emit(response(command, status="ok", exit_code=JsonExitCode.OK, data=data))
+        else:
+            event = data.get("event")
+            if event:
+                print(f"Participation: {event['participation_id']} revision {event['revision']}")
+                print(f"Writes performed: {'yes' if data.get('writes_performed') else 'no'}")
+            else:
+                print(f"Participation status: {data['status']}")
+                print(f"Participant effect: {data['participant_effect']}")
+        return int(JsonExitCode.OK)
     if arguments.action == "status":
         command = "worktree-status"
         try:

@@ -1,6 +1,6 @@
 # Validation: W8.3 Worktree Participation and Auxiliary Session Lifecycle
 
-Status: Pre-freeze Candidate confirmed; blocked by Candidate Freeze acknowledged-L2 guard mismatch
+Status: Pre-freeze acceptance evidence complete; exact inherited L2 confirmed
 
 Date: 2026-09-02
 
@@ -106,20 +106,34 @@ All three exact source Candidates must remain ancestors, with no active expected
 exclusive resource. A single member-local confirming refresh may then bind the exact current fingerprints and scope
 revision. Any set drift is a refusal, not permission to acknowledge a broader result.
 
-## Confirmed scope and Freeze guard refusal
+## Revision-18 exact-set preflight and confirmation
 
-Revision 18 passed its exact-set comparison. W8.3 scope revision 2 is current, active and locally allowed; all six
-authorized L2 records remain visible and are completely acknowledged with neither blocking flag set. The zero-write
-Freeze dry-run then refused before structural inspection because the current W3.1 implementation treats any retained
-finding as unresolved. No commit, Freeze receipt or immutable-SHA test run occurred, and the five W8.3 closeout
-documents remain preserved in the same worktree.
+The task merged exact authority `b0b01fc605fc5a1265a959a3fc0e3dd8c74ae856`; the resulting clean W8.3
+HEAD was `8e57632255756e65177ccc6d9f578d5b26366900`. A fresh read-only preflight returned exactly six L2
+findings and no unavailable peer, Direct/L3/Unknown finding or exclusive resource. The finding IDs were
+`finding-75f651da045114b04f90`, `finding-949836558da683767e48`,
+`finding-bd46641347b6443ad06d`, `finding-bf403852ede1b6069f29`,
+`finding-c98a803e52b8b6a46eae` and `finding-f0089769d2457ff0aa9a`.
 
-Internal-coordination scope revision 19 routes the narrow predicate correction to the existing W3.1 owner and requires
-negative coverage for every non-acknowledged or non-L2 case. W8.3 remains stopped until that exact correction is
-integrated, the final integration-OID-only session refresh succeeds and the same task can retry Freeze without
-discarding its acknowledged audit records.
+The exact pre-confirmation fingerprint set was
+`0ae2e680b80cb2e0d16418ccf5676f5a952c3f01b3dc30e5b7687c5514bd3b89`,
+`5f6bdfe8e21cd1173e913e19e3ef27230338512bb5dfb7c43f019e147c53c926`,
+`90c13632f0a3febdb6ed85bde7522d3e7674154ab99a61824cbe769ee56acc48`,
+`987ce62c8a6c6cdab52511bd62f9a9772340fdfb14b90d17401438548fc4aaaa`,
+`be2cec911adb9993f456f870af1c8a3d2b26e9644a4717c86a0b990ecefeb9a8` and
+`efde57f2bdb8096624c29e3133d3b434554150a2342cd6f0794d24968975503f`.
+Four findings were authority overlaps limited to the shared Plan, DEVLOG, project-structure State and
+documentation-system State. G1 and G2 each contributed one semantic overlap limited to
+`python -m unittest tests.test_collaboration_contract`. Exact source Candidates
+`5dc7e54b0a97810611904954b8f129f871cabedb`, `6159b06438cce16fe7fe65b23e2c93e9b43cb7f1`
+and `8cce2e2723d44aef2cc21c62d7297e4c7f39c92b` remained ancestors with empty active expected-write sets.
+The participation store and projection both remained exactly 3/3 current chains.
 
-The first W3.1 correction refresh made no product write and refused Direct/L3 overlap with W8.3's dirty closeout
-documents. Revision 20 removes those shared documents from W3.1 ownership and leaves all five W8.3 closeout edits
-untouched in the original worktree. W8.3 remains paused while the existing W3.1 task produces only the disjoint
-Candidate Freeze code/test correction and its own Validation evidence.
+Exactly one member-local `scope refresh --confirm-l2` then bound those six fingerprints, the three
+ancestor SHAs and the non-transfer of active claims/product-write authority. It returned allowed L2,
+scope revision 2, current session/runtime `active`, `local_work_allowed=true`, all six findings
+acknowledged and scope fingerprint
+`5ae5c28f68879e7c70b8bf6c76d87fc6f91dfb28d40f99054220b7a263c3c66f`. No helper task, peer
+mutation, W8.2 resume, W8.4, integration, push, release or cleanup occurred. Candidate Freeze and the
+single immutable-SHA focused validation are the next bounded operations; this pre-freeze record does
+not claim either result.
