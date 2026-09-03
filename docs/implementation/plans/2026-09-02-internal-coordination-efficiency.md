@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1-W8.6 locally validated and integrated; W8.7 static-ready at pair-1 quota gate
+Status: W8.1-W8.6 locally validated and integrated; W8.7 static-ready with validation-surface correction pending
 
 Date: 2026-09-02
 
@@ -1370,6 +1370,23 @@ returns pair receipt/manifest/quality/scope/cost evidence before resume or Integ
 No resume is authorized while usage is unavailable or at/below 15%. No pair retry, second pair, repository/AGENTS
 write, previous Pilot mutation, push, main, Promotion, release, cleanup, stash deletion or worktree removal is
 authorized by this revision.
+
+## 2026-09-03 scope revision 51 — replace the unsupported inventory argument before model runs
+
+The static checkpoint and integration replay preserved one expected non-green fact: exact baseline
+`scripts/ci/test_inventory.py` rejects unsupported `--json` with exit 2, while its supported no-flag form proves the
+same 495-ID/27-shard/10-lane inventory. W8.7 must not carry an impossible validation surface into paired execution or
+Candidate Freeze.
+
+Reuse the same W8.7 task. Import this task-description revision, rewrite only its Git-private
+`validation_surfaces` entry from `python scripts/ci/test_inventory.py --json` to
+`python scripts/ci/test_inventory.py`, preserving all other scope/session/finding/history fields, then perform one
+unconfirmed full-local refresh. Return the resulting exact L2 IDs/surfaces and peer currentness to Execution
+Coordination; do not confirm them under this revision.
+
+No model pair, external raw-root creation, repository/AGENTS write, test rerun, new task, previous Pilot mutation,
+push, main, Promotion, release, cleanup, stash deletion or worktree removal is authorized. The pair-1 quota gate in
+revision 50 remains closed while usage is unavailable.
 
 ## 2026-09-03 scope revision 47 — accept W8.6 local integration
 

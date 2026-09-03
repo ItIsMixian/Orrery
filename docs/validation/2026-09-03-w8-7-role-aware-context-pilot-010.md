@@ -81,3 +81,7 @@ conditional AGENTS/template surfaces remain unchanged. Return to Execution Coord
 The unique integration branch replayed the static checkpoint with the same PASS results: validator, Oracle 2/2,
 compile, supported 495-ID inventory, diff and clean-tree. Plan revision 50 fixes one exact external root and permits
 only the cold-start pair after an explicit successful quota reading above 15%; unavailable usage is a hard no-start.
+
+Revision 51 requires the Git-private validation surface to use the supported no-flag inventory command before any
+model pair. The historical `--json` exit 2 remains recorded rather than relabeled. This is session/currentness repair
+only; paired-run evidence remains absent.
