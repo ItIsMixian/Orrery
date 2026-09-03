@@ -231,3 +231,15 @@ modeling before W8.2 Freeze. This does not waive Unknown or count the W8.2 imple
 Plan revision 22 authorizes unique local integration review of this exact Candidate and then same-task W8.2
 stash/merge/restore, participation-aware scope refresh, bounded Graph adjustment, Freeze and immutable validation.
 W8.3 is validated but not yet integrated; W8.2 remains dirty implementation evidence until that sequence completes.
+
+### W8.3 integration EOL portability failure — correction authorized
+
+Integration `b99ceac` ran the exact 13 selected methods once. Twelve produced no failure; the schema-parity method
+failed because its expected SHA-256 described the W8.3 checkout's CRLF materialization, while the integration
+checkout contained LF bytes. Git inspection proves both paths reference the same exact blob
+`c2ca7ba2af7c1d9ded38f7875132b075694ce890`; no schema or loaded JSON difference was found. The unittest command
+exited nonzero, so the chained compile/hash/diff checks did not run and no integration PASS is claimed.
+
+Plan revision 23 authorizes only a same-task test/evidence correction that hashes canonical Git blob bytes and retains
+an EOL-only working-tree comparison. Product code, schema and `.gitattributes` remain immutable. A new frozen and
+independently validated W8.3 Candidate plus a fresh integration 13/13 PASS are required before W8.2 resumes.

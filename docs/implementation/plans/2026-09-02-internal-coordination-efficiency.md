@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1 independently validated; W8.3 independently validated and ready for integration; W8.2 implementation preserved for same-task completion; W8.4 queued
+Status: W8.1 independently validated; W8.3 product Candidate validated but integration EOL-portability correction pending; W8.2 implementation preserved; W8.4 queued
 
 Date: 2026-09-02
 
@@ -993,3 +993,33 @@ returns to Execution Coordination without another task. If the exact W8.2 Candid
 changes only its preauthorized paths, the unique integrator is conditionally authorized to import that exact SHA,
 rerun the same bounded owners and synchronize current State/DEVLOG/PROGRESS/HANDOFF. This conditional integration does
 not authorize push, release, cleanup or W8.4 product writes.
+
+## 2026-09-03 scope revision 23 — make W8.3 schema parity checkout-portable
+
+The unique integrator merged exact validated W8.3 Candidate `e4b07d...` under revision 22, producing integration
+`b99ceac`. The exact 13-method integration run stopped with one failure in
+`test_registered_schema_and_bootstrap_bytes_are_exact`: the root checkout hashed LF working-tree bytes as
+`eac91a6a5a9462aad4e99d6085be96bcd94aaf9fd837e2f8d585f830471eb559`, while the W8.3 worktree hashed CRLF bytes as
+the recorded `14a3d33a...`. Both checkouts resolve the schema to the same Git blob
+`c2ca7ba2af7c1d9ded38f7875132b075694ce890`; only checkout EOL materialization differs. The other 12 methods produced
+no second failure, and no follow-on compile/hash/diff command ran after the failing unittest exit.
+
+Reuse the same W8.3 task; do not create a correction task. From the exact commit containing this revision it may
+change only:
+
+- `tests/test_worktree_participation.py`;
+- `docs/validation/2026-09-02-w8-3-worktree-participation.md`;
+- `docs/state/test-coverage.md`;
+- `docs/DEVLOG.md`.
+
+The test must treat the committed Git blob as canonical parity evidence and may additionally prove that working-tree
+bytes differ only by platform EOL normalization. It must not change the schema, loader, event contract, product code,
+`.gitattributes` or accepted behavior. Run the same exact 13 methods, affected test compile, canonical Git-blob
+SHA-256, and `git diff --check`; then Freeze and validate one new exact Candidate in the same task. Any semantic JSON
+difference, blob mismatch, extra path or second test failure stops.
+
+If the corrected Candidate has the current integration/task-description commit as an ancestor, changes only the four
+paths above, carries a valid Freeze receipt and passes the immutable 13-method validation with Candidate unchanged,
+the unique integrator is conditionally authorized to fast-forward that exact SHA and rerun the same 13 methods plus
+blob/compile/diff checks. No new task, W8.2 resume, W8.4, push, release, cleanup, stash deletion or worktree removal is
+authorized until this portability correction is integrated.
