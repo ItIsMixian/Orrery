@@ -1,6 +1,6 @@
 # 测试覆盖 State
 
-Updated: 2026-09-02
+Updated: 2026-09-03
 
 ## 当前验证体系
 
@@ -16,6 +16,13 @@ Updated: 2026-09-02
   current/active/local-work-allowed。W3.1 acknowledged-L2 Freeze correction `01c8d5ebd0697855456f65b1609506b07888a2b5`
   已由唯一 integration line 独立取得 `tests.test_candidate_freeze` 8/8（207.214 秒）、changed-owner compile 与
   `git diff --check` PASS；该门仍不构成 Canonical、release 或 peer 产品写入证据。
+- W8.3 single-pass correction Candidate `aef91335e70e0a5e559d8db93866082e9fb42a84` 的 immutable receipt 记录
+  exact 9/9 PASS、Candidate unchanged、zero retry。相同 9 IDs 在本地 integration tree 重放为 9/9 PASS
+  （231.439 秒），并通过 affected-owner compile、canonical participation schema Git-blob SHA-256
+  `eac91a6a5a9462aad4e99d6085be96bcd94aaf9fd837e2f8d585f830471eb559`、`git diff --check` 与 clean-tree。
+  regression 折叠在既有 test method 内，unittest method inventory 不因本次修正扩张。当前 integration tree 尚未
+  导入 W8.2 combined branch 上的 CI7 registry correction，因此此处不宣称 registry parity；这些证据不替代
+  W8.2 的新 Freeze/immutable validation，也不证明 W8.4、Promotion 或 release。
 - ADR-0033 当前只有 Accepted ADR、Approved Design、无 task identity 的 planning record、Pending Validation
   和 dated audit Snapshot；没有 binding/event/inbox/control-snapshot schema、runtime、Adapter、task/worktree
   或测试证据。角色化文档入口在新 context Pilot 通过前不得修改当前 `AGENTS.md` mandatory chain。

@@ -18,8 +18,10 @@ sys.path.insert(0, str(CORE_SOURCE))
 sys.path.insert(0, str(CLI_SOURCE))
 
 from project_orrery_cli.worktree import main as worktree_main  # noqa: E402
+from project_orrery_core import collaboration as collaboration_module  # noqa: E402
 from project_orrery_core.collaboration import (  # noqa: E402
     inspect_worktree_overlap,
+    inspect_worktree_status,
     transition_workstream_session,
     write_workstream_session,
 )
@@ -198,6 +200,72 @@ class WorktreeParticipationTests(unittest.TestCase):
             self.assertNotIn("W8-aux", {node["workstream_id"] for node in projection["nodes"]})
             self.assertEqual(projection["auxiliary_sessions"][0]["parent_workstream_id"], "W8-parent")
             self.assertEqual(projection["records"], [])
+
+            operational = fixture.root / "worktree-operational"
+            unrelated = fixture.root / "worktree-unrelated-auxiliary"
+            fixture.git(
+                fixture.repository, "worktree", "add", "-b", "codex/fixture-operational",
+                str(operational), "main",
+            )
+            fixture.git(
+                fixture.repository, "worktree", "add", "-b", "codex/fixture-unrelated-auxiliary",
+                str(unrelated), "main",
+            )
+            declare_worktree_participation(
+                operational, participant_kind="operational", operational_role="execution-coordination",
+                claim_state="released", recorded_at="2026-09-02T20:03:00Z",
+            )
+            write_workstream_session(
+                unrelated, workstream_id="W8-unrelated-aux", primary_subsystem_id="project-structure",
+                expected_writes=[], captured_at="2026-09-02T20:03:00Z",
+            )
+            transition_workstream_session(
+                unrelated, reason="unrelated auxiliary retired", runtime_condition="offline",
+                evidence_freshness="current", occurred_at="2026-09-02T20:04:00Z",
+            )
+            declare_worktree_participation(
+                unrelated, participant_kind="workstream", workstream_id="W8-unrelated-aux",
+                workstream_role="auxiliary", parent_workstream_id="W8-missing-parent",
+                participation_state="retired", claim_state="released", recorded_at="2026-09-02T20:05:00Z",
+            )
+            (fixture.worktree_a / "parent-head-refresh.txt").write_text("new parent head\n", encoding="utf-8")
+            self.assertEqual(inspect_worktree_status(fixture.worktree_a)["session"]["state"], "stale")
+
+            with mock.patch.object(
+                collaboration_module, "_worktree_records", wraps=collaboration_module._worktree_records
+            ) as inventory_spy, mock.patch.object(
+                collaboration_module, "inspect_worktree_status", wraps=inspect_worktree_status
+            ) as status_spy:
+                single_pass = inspect_worktree_overlap(fixture.worktree_a)
+
+            self.assertEqual(inventory_spy.call_count, 1)
+            inspected_paths = [Path(call.args[0]).resolve() for call in status_spy.call_args_list]
+            self.assertEqual(len(inspected_paths), len(set(inspected_paths)))
+            self.assertEqual(
+                set(inspected_paths),
+                {fixture.worktree_a.resolve(), fixture.worktree_b.resolve(), operational.resolve(), unrelated.resolve()},
+            )
+            diagnostics = {
+                item["worktree_id"]: item for item in single_pass["participation_diagnostics"]
+            }
+            auxiliary_id = inspect_worktree_status(fixture.worktree_b)["identity"]["worktree_id"]
+            operational_id = inspect_worktree_status(operational)["identity"]["worktree_id"]
+            unrelated_id = inspect_worktree_status(unrelated)["identity"]["worktree_id"]
+            self.assertEqual(diagnostics[auxiliary_id]["participant_effect"], "auxiliary-folded")
+            self.assertEqual(diagnostics[operational_id]["participant_effect"], "operational-non-workstream")
+            self.assertEqual(diagnostics[unrelated_id]["status"], "unknown")
+            self.assertEqual(
+                diagnostics[unrelated_id]["findings"][0]["code"], "auxiliary-parent-evidence-missing"
+            )
+            self.assertNotIn(
+                operational_id,
+                {scope["worktree_id"] for scope in single_pass["scopes"]},
+            )
+            self.assertIn(
+                "local-worktree-participation-unknown",
+                {item["reason"] for item in single_pass["unavailable_peers"]},
+            )
+            self.assertTrue(single_pass["review_ready_blocked"])
 
     def test_auxiliary_parent_missing_and_active_expected_writes_remain_unknown(self) -> None:
         with CollaborationGitFixture() as fixture:
