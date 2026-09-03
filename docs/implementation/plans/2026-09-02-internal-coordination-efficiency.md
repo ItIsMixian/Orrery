@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1-W8.4 locally validated and integrated; compact control snapshot is the next finishing slice
+Status: W8.1-W8.4 locally validated and integrated; W8.5 compact control snapshot authorized
 
 Date: 2026-09-02
 
@@ -1346,6 +1346,37 @@ diff and receipt hashes. The same two owner modules passed 30/30 in 50.473 secon
 integrated. This does not claim protected main, Promotion, release, closure or cleanup; both W8.2 preservation stashes
 remain retained. W8.4 is now the next unallocated implementation slice and receives no product-write authority from
 this closeout alone.
+
+## 2026-09-03 scope revision 42 — dispatch one W8.5 compact control snapshot task
+
+W8.4 is locally validated and integrated; its event inbox can now supply bounded current tips without transcript
+replay. The first finishing slice is `W8.5`, Workstream ID `W8.5-compact-control-snapshot`, owned by Project Orrery
+Core/CLI. Primary subsystem is `multi-worktree-collaboration`; affected subsystems are `documentation-system` and
+`test-coverage`. Classification remains absent rather than inferred. Exact code and authority baseline is the commit
+containing this revision.
+
+Create exactly one primary task/worktree. It may write only:
+
+- new `packages/project-orrery-core/src/project_orrery_core/control_snapshot.py`;
+- the existing `packages/project-orrery-cli/src/project_orrery_cli/coordination.py`;
+- `tests/test_platform_session_binding.py`, folding assertions into existing methods so inventory remains 495;
+- this Plan, `docs/validation/2026-09-03-w8-5-compact-control-snapshot.md`, affected State Docs and `docs/DEVLOG.md`.
+
+Build one deterministic, provider-neutral read-only projection from supplied current platform binding/session/event/
+receipt facts. Its ordinary four-to-eight-active-task payload targets roughly 1–2 KiB and contains identity, exact
+revisions, independent axes, blocker, attention, next event and bounded source references only. Larger inputs use
+stable pagination/counts; attention items are not silently omitted. Stale/missing evidence stays Unknown. The module
+must reject Prompt/transcript/source/diff bodies, command output, credentials and private paths, and perform no file,
+network, model or task action. CLI exposes only bounded JSON inspection over explicit input.
+
+Use GPT-5.6 Sol / medium / standard. Before first write, acknowledge this revision and register the exact scope. Run
+the unchanged 10 `PlatformSessionBindingTests` IDs, affected compile, explicit 4/8/9-task size/pagination/privacy
+checks, 495-ID inventory and `git diff --check`; Freeze one clean Candidate and perform one immutable exact-owner run
+in the same task. Every event returns first to Execution Coordination.
+
+No helper/INT/validator task, W8.4 change, host adapter/UI/live task operation, reference-only dispatch/progressive
+inspection implementation, AGENTS/template change, later finisher, push, main, Promotion, release, cleanup, stash
+deletion or worktree removal is authorized.
 
 ## 2026-09-03 scope revision 35 — dispatch one W8.4 event-driven coordination task
 
