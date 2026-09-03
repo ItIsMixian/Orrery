@@ -8,6 +8,7 @@ from . import (
     authority_migrate,
     authority_restore,
     collaboration_contract,
+    coordination,
     integration,
     maintenance,
     operating_rules,
@@ -27,7 +28,7 @@ def main(argv: list[str] | None = None) -> int:
         print(
             "usage: project-orrery "
             "{scaffold|validate|check-update|operating-rules|authority-consumer|migrate-authority-model|"
-            "restore-authority-model|collaboration-contract|worktree|relations|integrate|review|team|maintenance} [options]"
+            "restore-authority-model|collaboration-contract|coordination|worktree|relations|integrate|review|team|maintenance} [options]"
         )
         return 0
     command = arguments.pop(0)
@@ -40,6 +41,7 @@ def main(argv: list[str] | None = None) -> int:
         "migrate-authority-model": authority_migrate.main,
         "restore-authority-model": authority_restore.main,
         "collaboration-contract": collaboration_contract.main,
+        "coordination": coordination.main,
         "worktree": worktree.main,
         "relations": workstream_relations.main,
         "integrate": integration.main,

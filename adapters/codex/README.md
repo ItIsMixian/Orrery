@@ -9,6 +9,15 @@ Codex discovery metadata and invocation guidance only. It does not bundle the
 Orrery Core, CLI, canonical templates, Observatory, or compatibility
 rules.
 
+The source-only coordination runtime translates the stable App Server
+`thread/status/changed`, `turn/started`, and `turn/completed` notifications and
+explicit Orrery lifecycle receipts into provider-neutral
+`coordination-event-v1` envelopes. Initialization opts out of agent-message
+deltas, turn diffs, and command/file output streams. The runtime performs no
+task action, model polling, full-history read, or `turn/steer`; opaque Codex IDs
+remain Local-only. Current evidence is bounded fixture compatibility, not live
+desktop deployment or a public Adapter release.
+
 ## Prerequisite
 
 Install a compatible `project-orrery-cli` distribution first. The compatible

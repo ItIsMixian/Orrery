@@ -22,10 +22,15 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
   Browser Panel 均因不够原生被维护者拒绝。任务现长期暂停，等待受支持的 Codex native sidebar/toolbar
   extension point；没有 live U2.5 binding、原生兼容、发布或 Release。
 - ADR-0033 已接受 Product/Decision 与 Execution Coordination 双平面、focus-safe 事件收件箱、provider-neutral
-  task/worktree 绑定和有界 control snapshot。未来 implementation 的 task code 与 repository owner 尚未由维护者
-  分配；没有 schema/runtime/Adapter 实现，且该方向与只读 S1 DAG plugin 无依赖。operational cutover 已从
+  task/worktree 绑定和有界 control snapshot。W8.4 Worktree 已在 Project Orrery owner 下实现 strict
+  coordination envelope、Git-common-private CAS inbox、focus lease、Execution-first lifecycle 与 Codex bounded
+  notification translator；当前只有 10/10 owner development evidence，尚未完成 immutable Candidate acceptance、
+  live desktop deployment、整合或发布，且该方向与只读 S1 DAG plugin 无依赖。operational cutover 已从
   exact `7e1be0a...` 创建两个无产品 scope 的隔离 Codex role sessions；两者确认职责后保持 idle，旧中央已按
   `dc21ef7...` 改名为可恢复、未归档的历史任务。
+- W8.4 的历史 Freeze glob blocker 已由 revisions 37–39 收口：Git-private scope 现在登记两个 exact fixture
+  path，单次 rebind 后 scope revision 3／`local_work_allowed=true`，development checks 全 PASS。两个 W8.4
+  preservation/recovery stash 均保留；Candidate Freeze 与 immutable validation 尚未执行。
 - 当前 self-host 的两个同路径 Codex saved projects 是 Local-only 部署选择：项目级 1M 配置用于 Product/Decision，
   实现项目用于调度与 Worker。它们不是两个 Git 仓库，也不创建 Workstream 关系或公共产品默认。
 - ADR-0034 已接受显式 Git-private worktree participation：operational role、primary Workstream 与 parent-bound

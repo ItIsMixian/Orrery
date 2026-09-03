@@ -1477,6 +1477,32 @@
   watcher/refresh manifest scans while retaining external debounce and post-publication currentness, and makes close
   reclaim its owned activation worker. No failed SHA was retried; both preservation stashes, tasks and worktrees remain.
 
+## 2026-09-03 — W8.4 event-driven coordination implementation
+
+- The sole W8.4 task imported exact authority `c2a1de8...`, verified W8.1 current/paused with zero expected writes and
+  confirmed exactly the four revision-36 Authority L2 findings once. Scope revision 2 became current/active and
+  `local_work_allowed=true`; no claim transferred and the integrator-owned coordination schema blob remained unchanged.
+- Core now provides a strict provider-neutral coordination envelope, deterministic hash, bounded append-only
+  Git-common-private CAS chains, exact duplicate suppression, delivery acknowledgement, exact focus lease and
+  Execution-first lifecycle projection. CLI exposes inspect/validate/append/delivery/playbook/focus operations.
+- The Codex source adapter translates bounded `thread/status/changed`, `turn/started`, `turn/completed` and explicit
+  lifecycle receipts, opts out of unnecessary payload streams and rejects Prompt/transcript/source/diff bodies,
+  credentials and private paths. It emits no real task action, network request, model call or `turn/steer`.
+- Development evidence is existing owner IDs 10/10 PASS, affected compile, Draft 2020-12 schema self-check, source CLI
+  help, canonical schema blob SHA-256 `f68cd03e...23eb6`, exact 495-ID inventory and `git diff --check`. Candidate Freeze
+  and one immutable exact-owner run remain pending; this creates no live host, integration, push, release or cleanup fact.
+- The first standard Freeze dry-run stopped before staging because registered expected write
+  `tests/fixtures/coordination-events/v1/**` is not an exact repository path. The task preserved the dirty Worktree,
+  did not rewrite scope after its one L2 confirmation, bypass Freeze, alter W3.1, or create a manual commit/receipt.
+  Execution Coordination must commit an exact scope/confirmation amendment before this same task resumes.
+- Revisions 37–39 resumed that same task. Recovery stash `41a1cf53...` and preservation stash `e4a2fd1...` both retain
+  the exact 17-path recovery history; neither was popped/dropped/deleted. The session now carries two exact fixture
+  paths, and the sole rebind confirmation again covered exactly four W8.1/W8.4 Authority L2 findings at scope revision
+  3 with `local_work_allowed=true`.
+- The unchanged post-recovery surface passed owner 10/10 in 2.384 seconds, affected compile, Draft 2020-12/schema blob,
+  CLI help, Codex adapter JSON/EOL-only parity, canonical manifest blob `edbe93f7...2c9`, 495-ID inventory and diff gate.
+  Candidate Freeze and the single immutable run remain the next bounded steps; no integration/push/release/cleanup ran.
+
 ## 2026-09-01 — W7.4 durable history and relation-decision preview
 
 - 从 U2.4 exact Candidate `00b2eb4...` 建立独立 W7.4 分支，并在首次产品写入前读取 task-description

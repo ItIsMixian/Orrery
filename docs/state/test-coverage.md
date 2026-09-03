@@ -27,9 +27,14 @@ Updated: 2026-09-03
   checkout 30/30 PASS（48.371 秒），相同两模块在 integration tree 30/30 PASS（50.473 秒）；CI registry
   contract、`git diff --check` 与 clean-tree 均 PASS。既有 drift test 同时保留 8 秒 readiness、provider-run/
   generation/currentness 断言并增加 same-delivery manifest scan 不并发的检查，没有新增 test ID。
-- ADR-0033 当前只有 Accepted ADR、Approved Design、无 task identity 的 planning record、Pending Validation
-  和 dated audit Snapshot；没有 binding/event/inbox/control-snapshot schema、runtime、Adapter、task/worktree
-  或测试证据。角色化文档入口在新 context Pilot 通过前不得修改当前 `AGENTS.md` mandatory chain。
+- W8.4 Worktree 将 event/inbox/focus/lifecycle 与 Codex translator 断言折叠进既有
+  `PlatformSessionBindingTests` 10 个 owner IDs，development run 10/10 PASS；affected compile、Draft 2020-12
+  schema self-check、CLI help、canonical schema Git-blob hash、`git diff --check` 均 PASS。unittest inventory 保持
+  495 unique IDs／27 shards／10 lanes。immutable Candidate validation 与 live host acceptance 仍 Pending；角色化
+  文档入口在新 context Pilot 通过前不得修改当前 `AGENTS.md` mandatory chain。
+- W8.4 post-recovery development surface 再次取得既有 owner IDs 10/10 PASS（2.384 秒），compile/schema/CLI/
+  adapter canonical parity、495-ID inventory 与 diff gate 同步 PASS。Candidate SHA/Freeze receipt 和唯一 immutable
+  exact-owner run 尚未产生，因此这些结果仍不能升级为 immutable acceptance。
 - ADR-0030 将 Candidate Freeze 从验证执行中分离：freeze 目标 `<30s` 且禁止运行 unittest/Fast/Checkpoint/
   Candidate/Promotion、临时 Git fixture、site/package/provider scan；异步阶段继续使用现有 exact-SHA 路由、
   budgets、leases 与 no-repeat。W3.1 Worktree 的 Core/CLI/adapter 与 Personal/Graph/Maintenance 投影已由四个

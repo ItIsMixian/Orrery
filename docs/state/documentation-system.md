@@ -35,10 +35,15 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
   该实现未进入 Canonical、默认站点或公开 release，缺失新格式 receipt 时保持 Unknown／not-frozen。
 - ADR-0033 已接受一个人类入口、两个隔离上下文：Product/Decision 只处理讨论与权威，Execution Coordination
   只处理 committed handoff、platform binding、事件收件箱和有界 control snapshot。Worker 状态变化不得插入
-  活跃维护者讨论；不变状态不重复播报。implementation task/repository owner 尚未分配，当前 `AGENTS.md` 全量入口
+  活跃维护者讨论；不变状态不重复播报。W8.4 Worktree 已实现事件 inbox/focus lease/Execution-first playbook 与
+  Codex bounded translator，并保持 Prompt/transcript/source/diff body 不进入事件；immutable Candidate 与 live host
+  acceptance 仍 Pending，当前 `AGENTS.md` 全量入口
   继续生效。一次不复制 transcript 的双 role-session cutover 已完成：两个新任务分别位于 1M Product/Decision
   与 implementation 项目、各用独立 worktree 并确认边界；旧中央保留为可恢复历史。这是 Local-only 运行安排，
   不是事件收件箱、自动 binding 或角色化文档入口已经实现。
+- W8.4 的 fixture glob／exact-path Freeze 不兼容已由 committed revisions 37–39 修复为两个 exact session path；
+  current scope revision 3 的四个原 Authority L2 已一次重绑确认，development checks 全 PASS。文档仍不把尚未
+  生成的 Candidate、Freeze receipt 或 immutable acceptance 写成完成。
 - 角色化文档入口只是经验证后的目标，不是当前产品事实。新的 context treatment 必须用独立 Pilot/Oracle
   证明质量与安全后才能修改 `AGENTS.md` 或模板；Pilot 009 的 S 未采纳结论保持不变。
 - ADR-0034/Approved Participation Design 已接受 operational/primary/auxiliary worktree 的显式 Local-only 角色、
@@ -53,8 +58,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
   W8.4 event/inbox 的 Pending 状态。
 - W8.2 exact `c789d106ba7d0a995704b297d0858a90243e70c0` 已本地验证并整合；Graph cache 现在从 versioned
   Git-private manifest/participation 输入重建且不把 stale generation 写成 ready，当前 attention Workstream 不再因
-  无 relation/active-tip 而消失。W8.4 Execution-first inbox/focus lease 与后续 control snapshot/context routing
-  仍未实现。
+  无 relation/active-tip 而消失。W8.4 Execution-first inbox/focus lease 已在独立 Worktree 完成 development
+  verification，尚未 immutable validation 或整合；后续 control snapshot/context routing 仍未实现。
 - U2.3 local integrated Candidate 将 app rail 收敛为七个固定入口，把路线与趋势从作者文档树移入 app 区，并以唯一 floating Ask Docs 和顶栏只读帮助／系统状态面板替代独立问答／Authority 页面。Personal 使用 Git registry、Git-common-private 有界 session metadata 与现有 Maintenance cache 的轻量 active-task projection；启动不逐 worktree 读取源码、Scope、ignored 或 diff，重证据只在目标详情／刷新时读取。
 - W7.2.3 integrated Candidate 将真实只读 Graph 改为单一从左到右 DAG：固定可读卡片、中文 rank lane、工程图式实线／虚线／复合线、固定 10px 箭头、每链独立展开和收起、锚点式 `Ctrl + 滚轮` 缩放，以及默认关闭的画布内技术详情抽屉。dependency／conflict 只从各自真实端点建图；空 dependency 不显示孤立 active tips。桌面以 88px rank 通道和 44px 独立链间隔显示主图并保留 1×1px 语义 ledger，390px 用同事实列表替代微型图；文档根、侧栏、画布与详情滚动条共享深浅主题变量。
 - Team 页面没有远程执行权；W7 Graph 没有 apply／undo／close／delete 按钮；Maintenance 不把建议或 receipt 升级成作者事实。

@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "contract_type": "coordination-event",
+  "event_id": "coord-event-111111111111111111111111",
+  "event_key": "lifecycle:W8.4-fixture",
+  "revision": 1,
+  "previous_event_sha256": null,
+  "workstream_id": "W8.4-fixture",
+  "worktree_id": "worktree:fixture-04",
+  "binding_ref": "0000000000000000000000000000000000000000000000000000000000000000",
+  "event_type": "candidate-frozen",
+  "delivery_class": "milestone",
+  "attention_required": false,
+  "escalation_reason": "none",
+  "occurred_at": "2026-09-03T12:00:00Z",
+  "source_references": ["candidate-freeze-receipt:fixture"],
+  "facts": {
+    "lifecycle_phase": "candidate-frozen",
+    "validation_status": "pending",
+    "candidate_sha": "1111111111111111111111111111111111111111",
+    "next_event": "immutable-focused-validation"
+  },
+  "route": {
+    "first_target": "execution-coordination",
+    "product_escalation": false,
+    "model_call_required": false,
+    "turn_steer_allowed": false
+  },
+  "visibility": "git-private-local-only"
+}

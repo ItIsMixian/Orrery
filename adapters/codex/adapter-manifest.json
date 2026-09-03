@@ -31,6 +31,18 @@
     "visibility": "local-only",
     "observability": "local"
   },
+  "coordination_events": {
+    "schema_version": 1,
+    "contract_type": "codex-coordination-event-adapter",
+    "inputs": ["thread/status/changed", "turn/started", "turn/completed", "orrery/lifecycle/receipt"],
+    "output_contract": "coordination-event-v1",
+    "focus_lease": true,
+    "full_history": false,
+    "turn_steer": false,
+    "task_actions": false,
+    "visibility": "local-only",
+    "support_status": "fixture-compatible-unreleased"
+  },
   "runtime_compatibility": {
     "runtime": "Codex",
     "status": "verified",
@@ -72,6 +84,7 @@
       "adapter-manifest.json",
       "agents/openai.yaml",
       "scripts/check_cli_dependency.py",
+      "scripts/coordination_runtime.py",
       "scripts/install_adapter.py"
     ]
   },

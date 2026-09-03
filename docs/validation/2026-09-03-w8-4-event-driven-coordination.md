@@ -1,6 +1,6 @@
 # W8.4 Event-driven Execution Coordination
 
-Status: Pending
+Status: Worktree implementation verified; immutable Candidate validation pending
 
 Date: 2026-09-03
 
@@ -60,12 +60,17 @@ project-structure State and documentation-system State. W8.1 is current, paused 
 there is no Direct/L3/Unknown, validation surface or exclusive resource. Plan revision 36 permits one exact-set
 member-local confirmation before implementation; any drift remains a refusal.
 
-## Exact-fixture scope correction
+## Worktree development evidence
 
-Development owner tests passed 10/10 and compile/schema/CLI/adapter/inventory/diff checks passed, but Freeze dry-run
-rejected the authorized fixture glob before commit. Plan revision 37 replaces it with the two actual JSON fixture paths
-and preserves the current dirty set by aggregate hash. No implementation behavior or acceptance changes; Candidate
-Freeze and immutable validation remain Pending.
+- the initial confirmation and the single revision-39 exact-path rebind acknowledged exactly the same four revision-36
+  Authority L2 IDs; the current scope is revision 3 with `local_work_allowed=true`, while W8.1 remains current/paused
+  with zero expected writes;
+- `tests.test_platform_session_binding.PlatformSessionBindingTests` passed 10/10 after the bounded implementation;
+- affected Core/CLI/Codex Python modules compiled, the schema passed Draft 2020-12 self-check, CLI coordination help
+  loaded from the source checkout, and `git diff --check` passed;
+- final discovery/registry inventory remains exactly 495 unique unittest IDs, 27 shards and 10 lanes;
+- the committed canonical `coordination-event-v1.json` Git blob remains SHA-256
+  `f68cd03eed312cd04d3d9591c9e0ae66ae8d372eadd740e196490359cd223eb6`.
 
 Revision 38 clarifies that the unchanged 17-file set uses case-sensitive Unicode-code-point path ordering. Its exact
 UTF-8/LF aggregate is `e9d9bd7d843415d07a28fc7bd7d5d76031b20ccfc34dfb337910f0f06ea91ef7`; the prior differing
@@ -76,3 +81,21 @@ Revision 39 replaces only the non-portable mixed-EOL adapter-manifest working ha
 LF SHA-256 `edbe93f70b0f5dc844cbabf96bd730ef652ef7fff355aaba34864eb6562232c9`; the current CRLF checkout
 normalizes to the same JSON/canonical bytes. Candidate evidence must bind that Git blob and prove checkout EOL-only
 variance. All fields, paths, fixture hashes and behavior remain unchanged.
+
+These are Worktree development results, not immutable-SHA acceptance. The next and only authorized validation step is
+one clean Candidate Freeze followed by one exact-owner immutable run in this same task. Live Codex desktop deployment,
+integration, push, Promotion, release, closure and cleanup remain unclaimed.
+
+## Exact-path recovery evidence
+
+The first Freeze dry-run failed before staging with `expected write is not one exact repository path` for the
+registered `tests/fixtures/coordination-events/v1/**` entry. The current Freeze contract accepts exact repository
+paths only. Revisions 37–39 resolved that historical blocker without changing behavior: recovery stash
+`41a1cf53e7c69da1d886361bf62a5c70b0fb0c1c` and preservation stash
+`e4a2fd1a0208fb001592fb5513ebeb95ab3aa65f` remain retained; the session now carries the two exact fixture paths; and
+the only repeated confirmation covered the same four logical findings at current HEAD/integration `ebd49a2d...`.
+
+The post-recovery development run passed 10/10 in 2.384 seconds. Compile, Draft 2020-12 schema validation, canonical
+schema blob `f68cd03e...23eb6`, CLI help, adapter JSON/EOL parity, canonical manifest blob `edbe93f7...2c9`, exact 495-ID
+inventory and `git diff --check` all passed. Candidate Freeze and immutable exact-owner validation remain pending at
+this pre-commit evidence point.

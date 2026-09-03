@@ -1478,3 +1478,50 @@ Plan/Validation overlap by retaining revisions 37–39 plus existing W8.4 eviden
 rewrite/currentness/confirmation and remaining revision-37 validation/Freeze flow. No new task, product behavior,
 scope path, schema byte, test ID, registry entry, later slice, push, main, Promotion, release, cleanup, stash deletion
 or worktree removal is authorized.
+
+## 2026-09-03 execution record 37 — W8.4 implementation ready for Candidate Freeze
+
+The same W8.4 task imported revision 36, verified W8.1 current/paused with empty expected writes, and used its single
+authorized member-local confirmation for exactly the four listed Authority L2 findings. Scope revision 2 records
+`local_work_allowed=true` without transferring claims.
+
+Within revision-35 paths, the Worktree now implements the provider-neutral coordination envelope, deterministic
+event hash, append-only Git-common-private CAS chains, delivery acknowledgement, exact Product focus lease,
+Execution-first lifecycle projection and Codex notification translator. The translator consumes only bounded stable
+status/turn notifications or explicit lifecycle receipts, opts out of unnecessary payload streams, and performs no
+task action, network request, transcript/history load or model call. The integrator-owned schema blob remains
+unchanged.
+
+Development evidence is limited to the 10 existing `PlatformSessionBindingTests` owner IDs, affected Python compile,
+Draft 2020-12 schema self-check, CLI registration/help, exact 495-ID inventory and `git diff --check`; all passed.
+This record adds no scope. Candidate Freeze and one immutable exact-owner validation remain the only next steps; no
+integration, push, main, release, closure, cleanup or live desktop compatibility claim follows from development
+evidence.
+
+Candidate Freeze dry-run then failed closed before staging because the registered expected-write entry
+`tests/fixtures/coordination-events/v1/**` is a glob, while the accepted Freeze contract requires every expected write
+to be one exact repository path. The two realized fixture paths are
+`tests/fixtures/coordination-events/v1/minimal-valid.json` and
+`tests/fixtures/coordination-events/v1/codex-replay.json`. This task did not rewrite Git-private scope, bypass Freeze,
+commit manually or edit the out-of-scope Freeze implementation. Resumption requires committed coordination authority
+that resolves this exact scope/Freeze mismatch and states whether/how the already-used exact-set L2 confirmation may
+be rebound; until then the Worktree remains dirty and uncommitted.
+
+## 2026-09-03 execution record 39 — exact-path recovery complete
+
+The same W8.4 task preserved the 17-path tree in recovery stash
+`41a1cf53e7c69da1d886361bf62a5c70b0fb0c1c` and retained the earlier
+`e4a2fd1a0208fb001592fb5513ebeb95ab3aa65f`; neither stash was popped, dropped or deleted. It imported exact
+authority `ebd49a2d4e0798c3db0061ea255870ec7c41cc13`, retained revisions 37–39 plus existing W8.4 evidence, and restored
+both fixtures to their accepted LF hashes.
+
+The Git-private session now names the two exact fixture paths. A fresh inspection again found only the four authorized
+W8.1/W8.4 Authority L2 IDs with empty validation/resource surfaces; W8.1 remained current/review-ready/paused with
+zero expected writes. The single revision-39 rebind confirmation produced scope revision 3, fingerprint
+`3c2fe51082c56423a3a1199333498e88a5062bd1600cf26d2142f682ae6354e8` and
+`local_work_allowed=true`, without claim transfer.
+
+The unchanged development surface then passed 10/10 owner IDs, affected compile, Draft 2020-12 schema and canonical
+schema-blob checks, source CLI help, Codex adapter JSON/EOL-only parity, exact 495-ID inventory and `git diff --check`.
+The canonical adapter-manifest bytes are SHA-256 `edbe93f70b0f5dc844cbabf96bd730ef652ef7fff355aaba34864eb6562232c9`.
+The next steps remain the bounded commit, Candidate Freeze and exactly one immutable exact-owner validation.
