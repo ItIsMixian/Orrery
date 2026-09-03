@@ -4,10 +4,10 @@ Updated: 2026-09-03
 
 ## 当前停止点
 
-- Internal Coordination Efficiency 当前本地 integration 已包含 W8.3 single-pass exact `aef91335...` 与 W8.2
-  validated exact `c789d106...`；W8.2 Candidate/integration owner 均 30/30 PASS，CI registry/diff/clean-tree PASS。
-  两个 W8.2 preservation stash 仍保留。下一步只应先为 W8.4 写 committed task scope/Pending Validation 并复用
-  单一 primary task；不得从本事实外推 main、release、cleanup 或自动开始后三个收尾切片。
+- Internal Coordination Efficiency 当前本地 integration 已包含 W8.3 `aef91335...`、W8.2 `c789d106...` 与
+  W8.4 `bf88b34...`；W8.2 为 30/30，W8.4 Candidate/integration 均 10/10。所有 preservation/recovery stash
+  仍保留。下一步先为 compact control snapshot 写 committed scope/Pending Validation 并创建一个 primary task；
+  后续两个收尾切片仍不得并行启动，不外推 main、release、cleanup 或 live desktop deployment。
 
 - U2.5 `f28cf6d...` + W3.1 `2296853...` 已由唯一 integrator 完成最短合流，最终 exact
   `dc21ef74a8f2b4b479ba40f810ad880eeade1b04` 的 Promotion run `33679714896`、Windows/Ubuntu required

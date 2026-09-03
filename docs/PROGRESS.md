@@ -4,10 +4,10 @@ Updated: 2026-09-03
 
 ## 当前阶段
 
-Internal Coordination Efficiency 的 W8.1、W8.2、W8.3 已完成本地 immutable validation 与 integration。
-W8.2 exact `c789d106...` 在 Candidate 30/30、integration 30/30，并通过 CI registry/diff/clean-tree；W8.4
-Execution-first event inbox/focus-safe lifecycle 是下一实现切片，control snapshot、reference-only/progressive
-inspection 与 role-aware context evaluation 仍是三个后续收尾工作。无 push/main/Promotion/release/cleanup。
+Internal Coordination Efficiency 的 W8.1–W8.4 已完成本地 immutable validation 与 integration。W8.2 exact
+`c789d106...` 为 Candidate/integration 30/30；W8.4 exact `bf88b34...` 为 Candidate/integration 10/10。
+compact control snapshot、reference-only/progressive inspection 与 role-aware context evaluation 是三个后续
+收尾工作。无 push/main/Promotion/release/cleanup；W8.4 仍是 fixture-compatible，不冒充 live desktop deployment。
 
 Orrery v0.3.1 已于 2026-09-01 公开发布；protected `main`、annotated tag 与 Release source 均绑定 exact
 `1d9223cb07b94674b58471e0c19addf748b16221`。Promotion run `33465321477` 与 tag workflow

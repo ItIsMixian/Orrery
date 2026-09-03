@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1/W8.2/W8.3 locally validated and integrated; W8.4 authorized for one primary task
+Status: W8.1-W8.4 locally validated and integrated; compact control snapshot is the next finishing slice
 
 Date: 2026-09-02
 
@@ -1550,3 +1550,20 @@ immutable-validate one new exact Candidate in the same task. If it passes and de
 description line with only those four changed paths, the unique integrator may fast-forward and rerun the same checks.
 No later slice, push, main, Promotion, release, cleanup, stash deletion or worktree removal is authorized until this
 portability correction is integrated.
+
+## 2026-09-03 scope revision 41 — accept W8.4 local integration
+
+Portability Candidate `bf88b34ca7eea7333c7135798ca994c5879a9d00` changes only the revision-40 four-path surface and
+descends directly from task-description/integration `2dee5d7fcf1092c4b2f103dc4f72b61f13d0e905`. Freeze receipt
+`candidate-freeze-receipt-5fb9f85612ff60f73a1d89a4` has SHA-256
+`9c9d32ce42eb9c6f831e918322ac4a336467555bf0d230268ef93b80de3213c8`; immutable Validation receipt
+`candidate-validation-receipt-88e2ccfd2b235a0cb45a3f91` has SHA-256
+`bb5bab2a834c57b717db7d95ab2ee044a92f6bda86601867bb4debe94e891c38`, records 10/10 PASS,
+Candidate unchanged and no retry.
+
+The unique local integration branch fast-forwarded to that exact Candidate and reran the unchanged owner 10/10 PASS
+in 0.984 seconds. Affected compile, exact 495-ID CI contract, `git diff --check` and clean-tree checks passed. W8.4 is
+locally validated and integrated. Its Core/CLI/Codex adapter evidence remains fixture-compatible/unreleased rather
+than live desktop deployment; no real task action, full-history read, push, main, Promotion, release or cleanup was
+performed. The compact control snapshot is the next unallocated finishing slice and gains no write authority from
+this closeout alone.

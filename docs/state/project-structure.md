@@ -30,7 +30,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
   `dc21ef7...` 改名为可恢复、未归档的历史任务。
 - W8.4 的历史 Freeze glob blocker 已由 revisions 37–39 收口：Git-private scope 现在登记两个 exact fixture
   path，单次 rebind 后 scope revision 3／`local_work_allowed=true`，development checks 全 PASS。两个 W8.4
-  preservation/recovery stash 均保留；Candidate Freeze 与 immutable validation 尚未执行。
+  preservation/recovery stash 均保留。最终 portability Candidate `bf88b34...` 已 immutable 10/10 并完成本地
+  integration 10/10；Core/CLI/Codex translator 仍为 fixture-compatible/unreleased，非 live desktop deployment。
 - 当前 self-host 的两个同路径 Codex saved projects 是 Local-only 部署选择：项目级 1M 配置用于 Product/Decision，
   实现项目用于调度与 Worker。它们不是两个 Git 仓库，也不创建 Workstream 关系或公共产品默认。
 - ADR-0034 已接受显式 Git-private worktree participation：operational role、primary Workstream 与 parent-bound

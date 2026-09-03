@@ -1509,6 +1509,10 @@
   unchanged owner 10/10 in 1.112 seconds, affected-test compile, all five Plan-bound blob hashes, exact 495-ID／27-shard／
   10-lane inventory and `git diff --check`. No schema/product/fixture/manifest/test-ID/registry/acceptance change occurred;
   a new clean Freeze and exactly one immutable run remain pending at this pre-freeze record.
+- Portability Candidate `bf88b34...` then passed immutable 10/10 with unchanged Candidate and zero retry. The unique
+  integration branch fast-forwarded that exact SHA and repeated 10/10 in 0.984 seconds, plus affected compile,
+  canonical schema blobs, 495-ID CI contract, diff and clean-tree PASS. W8.4 is locally integrated but remains
+  fixture-compatible/unreleased rather than live desktop deployment; both W8.4 stashes remain retained.
 
 ## 2026-09-01 — W7.4 durable history and relation-decision preview
 

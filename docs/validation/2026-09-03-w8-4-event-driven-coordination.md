@@ -123,3 +123,15 @@ and `git diff --check` PASS. Canonical SHA-256 values are `15584da9...4f66`, `0a
 `1bf13631...176a`, `7ec9373f...a51` and `f68cd03e...23eb6` in the Plan's listed order. No schema, product,
 fixture, manifest, `.gitattributes`, test ID, registry or acceptance changed. A new clean Candidate Freeze and exactly
 one immutable exact-owner run remain pending at this development-evidence point.
+
+## Revision 40 immutable validation and local integration — PASS
+
+Clean portability Candidate `bf88b34ca7eea7333c7135798ca994c5879a9d00` passed immutable 10/10. Freeze and
+Validation receipt SHA-256 values are `9c9d32ce...13c8` and `bb5bab2a...1c38`; Candidate remained unchanged and
+was not retried. The local integration branch fast-forwarded to the exact Candidate and repeated 10/10 in 0.984
+seconds. Affected compile, canonical schema blobs, 495-ID CI contract, diff hygiene and clean-tree checks passed.
+
+W8.4 is locally integrated. The implementation provides provider-neutral event/CAS inbox, deduplication, focus-safe
+delivery, Execution-first lifecycle routing and a bounded stable-notification Codex translator. It remains
+fixture-compatible/unreleased, not live desktop activation; no real task operation, full-history read, push, main,
+Promotion, release, cleanup or stash disposal occurred.

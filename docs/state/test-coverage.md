@@ -37,8 +37,9 @@ Updated: 2026-09-03
   exact-owner run 尚未产生，因此这些结果仍不能升级为 immutable acceptance。
 - W8.4 revision-40 portability correction 将同一既有 owner method 的五个 schema parity 检查统一到 canonical
   `HEAD:<path>` Git blob；development owner 10/10（1.112 秒）、affected-test compile、五个 exact blob hash、
-  495-ID／27-shard／10-lane inventory 与 `git diff --check` 均 PASS。schema、产品、fixture、manifest、test ID、
-  registry 与 acceptance 未变；新 Candidate Freeze／唯一 immutable exact-owner run 在此 State 快照仍 Pending。
+  495-ID／27-shard／10-lane inventory 与 `git diff --check` 均 PASS。最终 Candidate `bf88b34...` immutable 10/10，
+  local integration 10/10（0.984 秒），Candidate unchanged/no retry；schema、产品、fixture、manifest、test ID、
+  registry 与 acceptance 未变。
 - ADR-0030 将 Candidate Freeze 从验证执行中分离：freeze 目标 `<30s` 且禁止运行 unittest/Fast/Checkpoint/
   Candidate/Promotion、临时 Git fixture、site/package/provider scan；异步阶段继续使用现有 exact-SHA 路由、
   budgets、leases 与 no-repeat。W3.1 Worktree 的 Core/CLI/adapter 与 Personal/Graph/Maintenance 投影已由四个

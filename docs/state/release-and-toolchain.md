@@ -45,8 +45,9 @@ Governing ADRs: [ADR-0004](../decisions/0004-platform-neutral-core-and-adapter-b
 - PO1 在同一 `SKILL.md` 内补充 ADR-0007 PO allocation；仍无新 Skill 文件或发布资产。local integration `8b73f26` 后，两文件已按 SHA-256 一致性校验复制到当前本机 `C:\Users\1\.codex\skills\orrery-dispatch`，但没有进入 release manifest 或公共分发。
 - ADR-0031/0032 的 S1 仍是独立、未发布的只读 Codex panel compatibility layer。ADR-0033 的 W8.4 Worktree 已
   实现 provider-neutral event/inbox/focus/lifecycle Core/CLI 与首个 Codex bounded notification translator；Codex
-  manifest 仅登记 experimental/source-only capability，Adapter 版本仍为 0.1.1。当前只有 fixture-compatible
-  development evidence，没有 live host acceptance、整合、公开 support/default 或 release；DAG plugin 不拥有该实现。
+  manifest 仅登记 experimental/source-only capability，Adapter 版本仍为 0.1.1。exact `bf88b34...` 已本地
+  immutable validation 与 integration 10/10；仍没有 live host acceptance、公开 support/default 或 release，
+  DAG plugin 不拥有该实现。
 - v0.3.1 release manifest、tag、ZIP、checksum 与 phase fixture 已同步；Git-private session、cache、凭据与
   生成站点继续排除。U2.3/CI7 的测试路由策略没有因 launcher patch 改变。
 - U2.4 exact `00b2eb4...` 已本地整合；其 Observatory adapter 仅省略 graph node set 外的显式 program membership；node set
