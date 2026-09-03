@@ -1,6 +1,6 @@
 # Validation: W8.3 Worktree Participation and Auxiliary Session Lifecycle
 
-Status: Ready for one primary W8.3 task; package-inventory integration blocker preserved
+Status: Worktree implementation complete; self-host participation gate blocked before event write
 
 Date: 2026-09-02
 
@@ -62,6 +62,37 @@ blocker, not counted in W8.3 focused evidence, and grants no release-manifest or
 - W8.2-owned dirty Graph presentation/test paths remain untouched until explicit handoff;
 - one clean Candidate Freeze and independent immutable-SHA validation bind the exact W8.3 result;
 - failure or scope expansion stops without a helper task or unchanged-SHA retry.
+
+## Worktree development evidence
+
+- `tests.test_worktree_participation`: 8/8 PASS in 171.415s. After the sole development failure clarified CAS error
+  ordering, the affected append/CAS plus operational and retired-auxiliary subset passed 3/3 in 147.695s.
+- Existing exact owners passed 3/3 in 217.762s:
+  `test_scope_refresh_ignores_conflicts_between_other_local_workstreams`,
+  `test_legacy_task_base_projects_read_only_without_session_rewrite`, and
+  `test_projection_reuses_w1_w2_contracts_without_network_or_writes`.
+- Graph provider exact methods passed 2/2 in 3.666s; Python compile and Draft 2020-12 schema self-check passed.
+- The final combined Worktree-focused run passed all 13/13 owner and regression methods in 405.447s; it remains
+  development evidence because no immutable Candidate SHA was available at execution time.
+- Bootstrap schema SHA-256 remains
+  `14a3d33ac57a0ab5d5e7b5aaaf8cb1c443a61c5a103c1d93c6d83e06e105a849`; its bytes were not edited.
+- W8.2 dirty paths remain exactly `workstream_graph_cache.py`, `workstream_graph_presentation.py`,
+  `test_unified_observatory.py`, and `test_workstream_relation_graph_observatory.py`; none was modified here.
+
+These are bounded development checks, not immutable-SHA Validation or Candidate Freeze evidence.
+
+## Self-host gate — BLOCKED before writes
+
+Read-only exact identity inspection found Product/Decision (`local-287fe6aa...`) and Execution Coordination
+(`local-039b8af0...`) clean with no Workstream sessions, which is compatible with operational/released declarations.
+The third required declaration is not currently provable: W8.2-INT exact `5b40b732...` (`local-88d1553a...`) has no
+current Workstream session, and parent W8.2's preserved dirty worktree has a session stale for both integration OID
+and dirty fingerprint. Consequently released claims, empty active expected writes, non-active runtime and current
+parent evidence cannot all be established.
+
+No participation event, fake Workstream session, peer mutation, title/path inference, W8.2 resume, helper task,
+archive, cleanup, integration, push, release or network action occurred. The blocker must return to Execution
+Coordination. Candidate Freeze and one immutable-SHA focused validation remain pending.
 
 ## Self-host participation gate
 

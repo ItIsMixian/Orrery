@@ -656,6 +656,7 @@ class WorkstreamRelationTests(unittest.TestCase):
             child_session = Path(fixture.git(child, "rev-parse", "--git-path", "orrery/worktree.json").stdout.strip())
             before = (parent_session.read_bytes(), child_session.read_bytes())
             projection = load_legacy_session_projection(fixture.repository)
+            self.assertEqual(projection["auxiliary_sessions"], [])
             edge = next(item for item in projection["records"] if item["source_workstream_id"] == "child")
             self.assertEqual(edge["relation_type"], "derived_from")
             self.assertEqual(edge["target_workstream_id"], "parent")

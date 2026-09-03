@@ -53,6 +53,7 @@ def core_relation_provider(project_root: Path) -> dict[str, Any]:
     )
     from project_orrery_core.workstream_program_hierarchy import inspect_program_hierarchy
     from project_orrery_core.workstream_history import inspect_workstream_history
+    from project_orrery_core.worktree_participation import inspect_all_worktree_participation
     from project_orrery_observatory.active_task_projection import candidate_lifecycle_by_workstream
 
     root = Path(project_root).resolve()
@@ -70,6 +71,7 @@ def core_relation_provider(project_root: Path) -> dict[str, Any]:
         "program_hierarchy": inspect_program_hierarchy(root),
         "workstream_history": inspect_workstream_history(root),
         "candidate_lifecycle": candidate_lifecycle_by_workstream(root),
+        "worktree_participation": inspect_all_worktree_participation(root),
     }
     if capture_storage_root(root).is_dir():
         payload["relation_capture"] = inspect_relation_capture(root)

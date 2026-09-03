@@ -29,8 +29,10 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 - 当前 self-host 的两个同路径 Codex saved projects 是 Local-only 部署选择：项目级 1M 配置用于 Product/Decision，
   实现项目用于调度与 Worker。它们不是两个 Git 仓库，也不创建 Workstream 关系或公共产品默认。
 - ADR-0034 已接受显式 Git-private worktree participation：operational role、primary Workstream 与 parent-bound
-  auxiliary 不再靠标题/分支推断。当前只有权威与 Pending Validation；schema/Core/CLI/Graph 实现尚未产生，
-  因此 operational/retired worktree 仍会被现有 scope scanner 保守报告为 Unknown。
+  auxiliary 不再靠标题/分支推断。W8.3 Worktree 已实现 strict Core event/CAS、CLI、scope scanner、Personal
+  声明投影和 Graph auxiliary folding，但尚未 frozen、独立验证或进入 Canonical。self-host gate 只读检查发现
+  W8.2-INT 无当前 Workstream session、dirty W8.2 parent session stale；因此三条目标 Unknown 仍保留，未写
+  participation event，也未伪造 session 或改写 peer。
 - PO1 在不增加文件角色或号码服务的前提下，把 decision proposal/number allocation 边界投影进 dispatch Skill，并在 repository gate 检查当前树 numeric ADR 唯一性；它不扫描或锁定 peer Candidate 编号。
 - 当前本机 Codex home 有一份从 local integration `8b73f26` 复制的 `orrery-dispatch` 两文件安装；该外部本机副本不属于 Git tree 或发布资产。
 - 未发布的平台中立源码位于 `packages/project-orrery-{core,cli,observatory}/`。A4/U2.3/W7.3 local integrated Candidate 声明 Core 0.1.19、CLI 0.1.22、Observatory 0.1.19。Core API 为 1，组件总状态为 `unreleased`。

@@ -789,3 +789,17 @@ inventory without rewriting historical assets.
 
 W8.3 dispatch, paths, lifecycle and no-helper ceiling remain exactly revision 15. The task must not run or claim the
 failing package methods as W8.3 evidence.
+
+## W8.3 Worktree execution receipt
+
+The single W8.3 task acknowledged exact task-description `bdc0522e13eb5a82d1ba05828635755b100875e4`, registered
+scope revision 1 and implemented the revision-14 paths without touching W8.2's four dirty Graph paths. Bounded
+development evidence covers the new eight-test owner suite, three existing owner regressions, two Graph-provider
+regressions, Python compile, schema byte parity and diff checks.
+
+The required self-host event step is currently fail-closed before any event write: exact W8.2-INT worktree
+`5b40b73285d23ba0b6bdd5879ee18ac9e9bf0f93` has no current Workstream session, while the dirty W8.2 parent session is
+stale for integration OID and dirty fingerprint. Those inputs cannot prove released/empty/non-active auxiliary state
+and current parent evidence. W8.3 must not fabricate a session, infer parentage or mutate the peer. The clean
+pre-freeze Candidate therefore returns this blocker to Execution Coordination; Freeze and immutable-SHA validation
+remain pending exact authority or external-state correction.

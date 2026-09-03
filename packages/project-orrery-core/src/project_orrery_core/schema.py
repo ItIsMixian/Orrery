@@ -30,4 +30,5 @@ DOCUMENTATION_GOVERNANCE_FINDING_SCHEMA = _read_schema("documentation-governance
 CANDIDATE_FREEZE_RECEIPT_SCHEMA = _read_schema("candidate-freeze-receipt-v1.json")
 CANDIDATE_VALIDATION_RECEIPT_SCHEMA = _read_schema("candidate-validation-receipt-v1.json")
 PLATFORM_SESSION_BINDING_SCHEMA = _read_schema("platform-session-binding-v1.json")
+WORKTREE_PARTICIPATION_SCHEMA = _read_schema("worktree-participation-v1.json")
 REQUIRED_SCAFFOLD_FILES = tuple(AUTHORITY_SCHEMA["required_scaffold_files"])

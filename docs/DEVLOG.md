@@ -1431,6 +1431,22 @@
 - W8.2 remains paused. W8.3 requires a clean W8.1+G2 common baseline and one-file integrator schema bootstrap before a
   single primary implementation task; W8.4 event/lifecycle automation and later snapshot/context work remain required.
 
+## 2026-09-02 — W8.3 worktree participation implementation and self-host stop
+
+- The single W8.3 task fast-forwarded from product baseline `815111f...` to exact committed authority `bdc0522...`,
+  registered Git-private scope revision 1 and changed only revision-14 product/test/closeout paths. Integrator-owned
+  `worktree-participation-v1.json` stayed byte-identical; W8.2's four dirty Graph paths stayed untouched.
+- Core now owns strict Local-only participation validation, normalized event hashes, append-only per-chain CAS with an
+  exclusive writer lock, exact Git identity/currentness inspection and operational/primary/auxiliary conflict effects.
+  CLI adds bounded declare/transition/inspect; Graph folds current auxiliaries under one explicit parent and omits
+  operational roles from DAG nodes; Personal only shows explicitly supplied declarations as unverified lightweight
+  metadata and never performs startup folding without currentness evidence.
+- Development evidence is 8/8 new owner, 3/3 existing Collaboration/Relation/Personal and 2/2 Graph provider PASS,
+  plus compile/schema checks. These results do not claim immutable-SHA validation.
+- Self-host stopped before event writes: W8.2-INT `5b40b73...` has no current Workstream session and dirty parent W8.2
+  has stale integration/dirty evidence. The task did not fabricate a session, mutate a peer, waive Unknown, create a
+  helper, freeze, validate, integrate, push, release or clean up.
+
 ## 2026-09-01 — W7.4 durable history and relation-decision preview
 
 - 从 U2.4 exact Candidate `00b2eb4...` 建立独立 W7.4 分支，并在首次产品写入前读取 task-description

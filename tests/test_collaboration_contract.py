@@ -1287,6 +1287,7 @@ class CollaborationContractTests(unittest.TestCase):
             )
 
             topology = inspect_worktree_overlap(fixture.worktree_b)
+            self.assertEqual(topology["participation_diagnostics"], [])
             self.assertTrue(
                 any(
                     set(finding["workstream_ids"]) == {"W2-peer-a", "W2-peer-c"}

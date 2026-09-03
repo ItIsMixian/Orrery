@@ -42,8 +42,9 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 - 角色化文档入口只是经验证后的目标，不是当前产品事实。新的 context treatment 必须用独立 Pilot/Oracle
   证明质量与安全后才能修改 `AGENTS.md` 或模板；Pilot 009 的 S 未采纳结论保持不变。
 - ADR-0034/Approved Participation Design 已接受 operational/primary/auxiliary worktree 的显式 Local-only 角色、
-  parent binding、claim release 与折叠投影；实现仍 Pending。它不会把 sidebar、标题、分支或辅助提交升级为
-  Workstream 关系，也不会自动归档或删除 worktree。
+  parent binding、claim release 与折叠投影。W8.3 Worktree Candidate 源码已实现这些边界并保留零网络／零作者
+  写入 inspection；它尚未 frozen、独立验证或进入 Canonical。缺失 W8.2-INT session 与 stale W8.2 parent
+  evidence 使 self-host 声明安全失败关闭；没有从 task title、branch、sidebar 或历史提交推断身份。
 - U2.3 local integrated Candidate 将 app rail 收敛为七个固定入口，把路线与趋势从作者文档树移入 app 区，并以唯一 floating Ask Docs 和顶栏只读帮助／系统状态面板替代独立问答／Authority 页面。Personal 使用 Git registry、Git-common-private 有界 session metadata 与现有 Maintenance cache 的轻量 active-task projection；启动不逐 worktree 读取源码、Scope、ignored 或 diff，重证据只在目标详情／刷新时读取。
 - W7.2.3 integrated Candidate 将真实只读 Graph 改为单一从左到右 DAG：固定可读卡片、中文 rank lane、工程图式实线／虚线／复合线、固定 10px 箭头、每链独立展开和收起、锚点式 `Ctrl + 滚轮` 缩放，以及默认关闭的画布内技术详情抽屉。dependency／conflict 只从各自真实端点建图；空 dependency 不显示孤立 active tips。桌面以 88px rank 通道和 44px 独立链间隔显示主图并保留 1×1px 语义 ledger，390px 用同事实列表替代微型图；文档根、侧栏、画布与详情滚动条共享深浅主题变量。
 - Team 页面没有远程执行权；W7 Graph 没有 apply／undo／close／delete 按钮；Maintenance 不把建议或 receipt 升级成作者事实。
