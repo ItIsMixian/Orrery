@@ -1,5 +1,11 @@
 # 开发日志
 
+## 2026-09-03 — W8.8 scope amendment for stale retired auxiliary
+
+- W8.8 首次 scope refresh 零产品写入，发现 retired/released W8.2-INT 因 integration ref 前进导致 session stale
+  而再次被判 Unknown；scope amendment 1 将该精确 participation currentness 规则纳入同一任务，不授权通用
+  Unknown waiver。
+
 ## 2026-09-03 — W8.6 Reference Transport and Progressive Inspection Development
 
 - 从 exact authority `375e798...` 登记 revision-45 scope；revision-46 精确六条 L2 在唯一 confirmation 后成为

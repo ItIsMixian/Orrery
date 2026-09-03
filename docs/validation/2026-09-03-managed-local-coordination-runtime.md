@@ -18,6 +18,8 @@ Implementation Plan: [Managed Local Coordination Runtime](../implementation/plan
 - Git-private inspection found W8.1-W8.7 session registrations, proving missing nodes were stale delivery rather than
   absent registration;
 - W8.3 and W8.1-INT still exposed stale active-write claims after integration/retirement;
+- W8.2-INT had a current retired/released parent-bound auxiliary participation event but a session stale only from an
+  advanced integration ref; the first W8.8 scope refresh incorrectly elevated it to blocking Unknown;
 - the current Codex runtime only replays bounded fixtures and does not connect to App Server.
 
 ## Required automated evidence

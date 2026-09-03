@@ -20,7 +20,9 @@ Use one primary branch/worktree and no INT/helper/validator task. Implement the 
 
 1. reproduce and fix the Graph provider hang so an old cache becomes bounded `degraded`, owned stuck work is stopped,
    a retry is single-flight, and a successful refresh includes W8.2-W8.7 primary registrations;
-2. release the stale active claims for integrated W8.3 and retired W8.1-INT without deleting their scope/history;
+2. release the stale active claims for integrated W8.3 and retired W8.1-INT without deleting their scope/history, and
+   keep an evidence-complete retired/released W8.2-INT auxiliary folded when only its historical session is stale
+   because the integration ref advanced;
 3. add an owned Codex App Server client/bridge to the Unified supervisor with strict notification opt-out, binding-
    only subscription, focus-safe inbox routing, zero-model idle behavior, bounded restart and clean stop;
 4. expose compact component health in the existing HTTP/status surface;
@@ -34,6 +36,8 @@ Use one primary branch/worktree and no INT/helper/validator task. Implement the 
 - Codex bridge code under `adapters/codex/scripts/` and its manifest/README;
 - only narrowly required Core/CLI coordination modules under `packages/project-orrery-core/src/project_orrery_core/`
   and `packages/project-orrery-cli/src/project_orrery_cli/`;
+- `packages/project-orrery-core/src/project_orrery_core/worktree_participation.py` for the exact retired/released
+  auxiliary currentness rule;
 - managed project-template/runtime assets and packaging allowlists needed for parity;
 - existing focused tests in `tests/test_unified_observatory.py`, `tests/test_platform_session_binding.py`,
   `tests/test_workstream_relation_graph_observatory.py` and bounded new fixtures without adding a new test module;
@@ -54,3 +58,17 @@ Use one primary branch/worktree and no INT/helper/validator task. Implement the 
 One clean Candidate, immutable focused validation, local integration, current-host acceptance receipt, fresh Graph
 evidence and install/package parity are required. Passing unit tests without the real host and installed-user path is
 not completion.
+
+## 2026-09-03 scope amendment 1 — stale retired auxiliary must not block W8.8
+
+The first W8.8 scope refresh performed no product write. It found three expected W8.1 Authority L2 records and one
+blocking Unknown for worktree `D:\tool\Codex\.j-b3194a416d82ed8b\worktrees\a08b\project-orrery`. Exact inspection
+identifies it as W8.2-INT: its versioned participation event is current, `auxiliary`, parent-bound to
+`W8.2-graph-currentness-primary-visibility`, `retired` and `claim_state=released`; only its historical Workstream
+session is stale because the integration ref advanced. Treating that combination as an unknown active safety peer
+contradicts ADR-0034 and reproduces the Graph/scope currentness defect this task must close.
+
+W8.8 may change only the participation inspector and existing focused tests needed to preserve fail-closed behavior
+for active, missing, unbound or unreleased participants while folding this exact evidence-complete retired/released
+case. It may then refresh scope once. The three W8.1 Authority L2 records may be confirmed locally only if they retain
+the same paths, pair and fingerprints and no other finding remains. No broader Unknown waiver is authorized.
