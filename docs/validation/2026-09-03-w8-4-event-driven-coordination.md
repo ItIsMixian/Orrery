@@ -66,3 +66,8 @@ Development owner tests passed 10/10 and compile/schema/CLI/adapter/inventory/di
 rejected the authorized fixture glob before commit. Plan revision 37 replaces it with the two actual JSON fixture paths
 and preserves the current dirty set by aggregate hash. No implementation behavior or acceptance changes; Candidate
 Freeze and immutable validation remain Pending.
+
+Revision 38 clarifies that the unchanged 17-file set uses case-sensitive Unicode-code-point path ordering. Its exact
+UTF-8/LF aggregate is `e9d9bd7d843415d07a28fc7bd7d5d76031b20ccfc34dfb337910f0f06ea91ef7`; the prior differing
+aggregate was an ordering-locale ambiguity, not byte drift. No stash, merge or product write occurred in the refused
+dispatch.

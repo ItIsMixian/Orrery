@@ -1441,3 +1441,18 @@ After `local_work_allowed=true`, rerun the unchanged 10 existing owner IDs, comp
 495-ID inventory and `git diff --check`; then commit the authorized set, Freeze one clean Candidate and perform one
 immutable exact-owner validation. No new task/test ID/registry entry, schema-byte edit, requirement change, later
 slice, push, main, Promotion, release, cleanup, stash deletion or worktree removal is authorized.
+
+## 2026-09-03 scope revision 38 — define the dirty-set aggregate ordering
+
+Revision 37 dispatch stopped before task resume or stash because two implementations interpreted `sorted path`
+differently. Independent comparison proves all 17 paths and every individual file SHA-256 are unchanged, including
+both fixture hashes. The earlier `67d820b0...` used PowerShell culture/case-insensitive ordering; the coordinator's
+`e9d9bd7d...` used case-sensitive ordinal ordering, which places `README.md` before `adapter-manifest.json`.
+
+The authoritative aggregate algorithm is now: normalize paths to `/`; sort unique path strings by Unicode code point
+with case sensitivity (equivalent to Python `sorted` for these ASCII paths); encode each lowercase
+`path<TAB>sha256<LF>` row as UTF-8; hash the complete byte sequence. The exact accepted aggregate is
+`e9d9bd7d843415d07a28fc7bd7d5d76031b20ccfc34dfb337910f0f06ea91ef7`.
+
+Reuse the same W8.4 task and revision-37 procedure with only this aggregate correction. No file content, individual
+hash, path, scope, confirmation set, behavior or acceptance changes. All revision-37 hard boundaries remain.
