@@ -1413,3 +1413,31 @@ addition/removal or identity/currentness drift stops.
 
 Only after `local_work_allowed=true` may W8.4 execute revision 35. No new task, broader L2 confirmation, schema edit,
 later finishing slice, push, main, release, cleanup, stash deletion or worktree removal is authorized.
+
+## 2026-09-03 scope revision 37 — replace the fixture glob with two exact paths
+
+W8.4 completed its in-scope implementation and existing owner tests 10/10, but Freeze dry-run correctly rejected
+`tests/fixtures/coordination-events/v1/**` because the Candidate contract requires each expected write to be one exact
+repository path. No product/test commit or immutable validation occurred. The only actual fixture files are:
+
+- `tests/fixtures/coordination-events/v1/codex-replay.json`, SHA-256
+  `235e755b4c92898147ea7dacbf0348cbe908a6f9f02e7e170dd9d12fec855e96`;
+- `tests/fixtures/coordination-events/v1/minimal-valid.json`, SHA-256
+  `8a852ab6ffa50f79b7cff3206121702be69c6339113b3a676d89073ae43dc207`.
+
+Revision 35's fixture glob is replaced by exactly those two paths. Reuse the same W8.4 task and preserve its current
+17-file authorized dirty set in one path-bounded stash before importing this task-description revision. The sorted
+`path<TAB>sha256<LF>` aggregate of that set is
+`67d820b0fd86260fb025b623e88d8b73014aae36fd20aa01e7d8c54ace34b963`. Apply, never pop/drop, the exact stash after
+the authority merge. Every non-Plan file must retain its pre-stash SHA-256; if the Plan conflicts, resolve only by
+retaining this revision plus the task's already written W8.4 evidence, without changing requirements or another path.
+
+Rewrite the existing Git-private W8.4 session monotonically with the same subsystem/governing/validation metadata,
+same scope revision and all existing exact expected writes, replacing only the glob by the two exact fixture paths;
+refresh currentness afterward. The revision-36 four-finding confirmation may be repeated only if the logical IDs,
+paths, Workstream pair and empty validation/resource surfaces remain exact and W8.1 remains current/paused/zero-write.
+
+After `local_work_allowed=true`, rerun the unchanged 10 existing owner IDs, compile/schema/CLI/adapter checks,
+495-ID inventory and `git diff --check`; then commit the authorized set, Freeze one clean Candidate and perform one
+immutable exact-owner validation. No new task/test ID/registry entry, schema-byte edit, requirement change, later
+slice, push, main, Promotion, release, cleanup, stash deletion or worktree removal is authorized.

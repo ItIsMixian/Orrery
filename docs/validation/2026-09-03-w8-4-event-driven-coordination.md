@@ -59,3 +59,10 @@ Unknown disappeared and exactly four W8.1/W8.4 Authority L2 findings remained on
 project-structure State and documentation-system State. W8.1 is current, paused and has zero active expected writes;
 there is no Direct/L3/Unknown, validation surface or exclusive resource. Plan revision 36 permits one exact-set
 member-local confirmation before implementation; any drift remains a refusal.
+
+## Exact-fixture scope correction
+
+Development owner tests passed 10/10 and compile/schema/CLI/adapter/inventory/diff checks passed, but Freeze dry-run
+rejected the authorized fixture glob before commit. Plan revision 37 replaces it with the two actual JSON fixture paths
+and preserves the current dirty set by aggregate hash. No implementation behavior or acceptance changes; Candidate
+Freeze and immutable validation remain Pending.
