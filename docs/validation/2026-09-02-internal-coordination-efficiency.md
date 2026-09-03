@@ -345,3 +345,16 @@ one Authority L2 for the committed CI7/W8.2 Validation provenance. It is exact f
 `docs/validation/2026-09-02-w8-2-graph-currentness-primary-visibility.md`; there is no second finding,
 Direct/L3/Unknown, active CI7 claim or product/test/registry drift. Plan revision 31 permits one member-local
 confirmation of only this exact source-bound record before the revision-30 owner-runner path continues.
+
+### W8.2 deterministic drift-refresh correction — Pending
+
+Candidate `a0aacfc37e2b9fc5449ff4afe8058faeedf11031` produced a real exact-owner result: 29/30 PASS and one
+manifest-drift readiness failure, with Candidate unchanged and no retry. An initial five-line watcher-skip hypothesis
+passed the isolated ID but failed the 30-owner order and was reverted. A bounded close-lifecycle correction then
+proved an owned activation worker can outlive the former one-second join, but the deterministic lifecycle-class +
+Graph reproducer still fails because the watcher re-debounces its own generation advance.
+
+Plan revision 32 preserves the two current dirty files by exact hash and authorizes only the post-debounce fast path:
+external drift remains debounced; the successful local generation write immediately supplies one rebuilt manifest to
+the same refresh; post-provider/publication currentness checks remain mandatory. Evidence is the unchanged eight-
+second/readiness/provider-run assertions, then the original exact 30-owner surface. Status remains Pending.
