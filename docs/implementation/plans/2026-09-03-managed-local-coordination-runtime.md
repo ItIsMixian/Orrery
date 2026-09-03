@@ -118,7 +118,14 @@ W8.8 declaration used `skills/project-orrery/**`. That glob acquires the release
 broader than the implementation requires. No Skill file has been modified.
 
 Replace that expected-write glob with the exact template `serve_orrery.py` and new
-`codex_coordination_bridge.py` paths listed above. Keep `scripts/package_release.py` and
-`scripts/package_codex_adapter.py` declared but unchanged unless a focused parity test proves an allowlist change is
-necessary. Rebind the narrowed scope observation, refresh once and confirm only the three amendment-3 Authority IDs
+  `codex_coordination_bridge.py` paths listed above. Remove `scripts/package_release.py` from the declared write scope;
+keep `scripts/package_codex_adapter.py` declared but unchanged unless a focused parity test proves an allowlist change
+is necessary. Rebind the narrowed scope observation, refresh once and confirm only the three amendment-3 Authority IDs
 when no exclusive/Direct/L3/Unknown finding remains.
+
+## 2026-09-03 scope amendment 5 — do not pre-acquire release authority
+
+After the Skill glob was removed, the only exclusive entry was the still-declared `scripts/package_release.py` with
+resource `release`. W8.8 neither needs nor has authority to publish a release. Remove that path from the Git-private
+write declaration before confirmation. Package parity should first use existing read-only/dry-run surfaces; any
+future proven need to change release machinery requires a separate committed amendment.

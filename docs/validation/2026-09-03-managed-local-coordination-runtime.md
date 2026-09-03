@@ -28,6 +28,8 @@ Implementation Plan: [Managed Local Coordination Runtime](../implementation/plan
   artifact and is corrected only through the committed scope amendment, not a finding waiver;
 - the remaining L3 expansion reason was the unnecessarily broad `skills/project-orrery/**` exclusive declaration;
   amendment 4 narrows it to two exact template runtime files before any Skill write;
+- after that narrowing, `scripts/package_release.py` remained the sole `release` exclusive declaration; amendment 5
+  removes it because current delivery requires parity evidence, not release machinery or publication authority;
 - the current Codex runtime only replays bounded fixtures and does not connect to App Server.
 
 ## Required automated evidence

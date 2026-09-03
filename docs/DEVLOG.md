@@ -12,6 +12,8 @@
   W8.1 Authority L2。amendment 3 绑定这三个 logical IDs，并修正 W8.8 自己漏登记新路径的 stale observation。
 - 三条 finding 外仍显示 L3 的原因是 W8.8 过宽的 `skills/project-orrery/**` 独占声明；amendment 4 在任何
   Skill 写入前将其缩为两个 exact template runtime 文件。
+- glob 移除后唯一 exclusive 是预登记的 `scripts/package_release.py:release`；amendment 5 将它移出当前 scope，
+  package parity 先使用既有只读/dry-run 路径，不提前取得发布权。
 
 ## 2026-09-03 — W8.6 Reference Transport and Progressive Inspection Development
 
