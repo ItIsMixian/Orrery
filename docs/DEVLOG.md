@@ -1664,3 +1664,17 @@
   33／35／27，strict history 37 records 为 29／30，full 可见 25 nodes 为 17／21／14。14 张可见卡明确显示
   “组织分类未登记”，技术详情逐轴显示“未登记”；没有按编号、名称、视觉顺序或 lineage 推断，没有写 program
   membership／task-series event，也没有把 `derived_from` 当 series。
+
+## 2026-09-03 — W8.7 Pilot 010 static freeze
+
+- 从 exact authority `2cb6d834...` 创建唯一 W8.7 分支，登记 revision-48 写面并以 Plan revision 49 授权的
+  唯一 exact set 确认四条 inherited L2；scope revision 2 fingerprint 为 `54c7d107...`，无 Direct/L3/Unknown。
+- 新建 Pilot 010 P/R 静态包：Worker cold-start、Worker resume、Integrator 三项有序 task，前两项要求代码
+  主交付；任务 Prompt 在 P/R 间 byte-equal，P 为当前强制链，R 为 universal safety + role-specific authority。
+- Oracle v0.2 20-case baseline 保持通过；新 task Oracle 24/24 覆盖每任务 negative、三 paraphrase、
+  contradiction、behavior/data/State mutation、scope mutation 与 contamination。既有 unittest 2/2 IDs 通过。
+- nested Git、event validator、Scope analyzer、proxy proof、formal validation 与临时 R0 seal/verify 合成链通过；
+  `codex-cli 0.153.0-alpha.5` 只完成 initialize handshake，`model_calls=0`。未创建外部 raw root、未启动 pair、
+  未触碰 conditional AGENTS/template、Pilot 001–009、push/main/Promotion/release/cleanup。
+- 登记的共享 inventory 命令带 `--json`，但 exact baseline 脚本无该参数并在 argparse exit 2；支持入口仍为
+  495 IDs／27 shards／10 lanes。该 CLI 不属 W8.7 写面，因此只保留不可用证据，不跨界修补。

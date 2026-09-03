@@ -1,6 +1,6 @@
 # W8.7 Role-aware Context Routing — Pilot 010
 
-Status: Pending
+Status: Static readiness passed; model pairs pending explicit quota gate
 
 Date: 2026-09-03
 
@@ -51,3 +51,29 @@ The clean W8.7 worktree has no session or write. Its pure in-memory proposed sco
 Authority L2 records and two inventory semantic L2 records against W8.5/W8.6. All peers are current/paused/zero-write;
 no Direct/L3/Unknown or exclusive resource exists. Plan revision 49 permits one exact-set confirmation, after which
 only static Pilot/package preflight may run before returning for a quota gate.
+
+The task imported exact authority `2cb6d834ee37ff9e568fcde05c6b9eb5d61040f4`, registered its bounded session,
+and refreshed to scope revision 2. The four authorized L2 findings were confirmed in one exact set; current scope
+fingerprint is `54c7d1076a1061d62954611853beeb6f0bcdf831b1ea9c9f6253ad89f96f148f`. No second
+confirmation, Direct/L3/Unknown finding, unavailable peer, or exclusive resource was introduced.
+
+## Static evidence — 2026-09-03
+
+| Check | Result |
+|---|---|
+| `python -X utf8 experiments/context-routing/pilots/pilot-010/validate_pilot.py` | PASS; Oracle v0.2 fixture/self-test, Pilot 010 24-case task Oracle, Scope analyzer, event validator, nested Git, synthetic proxy/formal/R0 pipeline, and Codex app-server handshake; `model_calls=0`, no external raw root |
+| `python -X utf8 -m unittest tests.test_context_routing_oracle_v02 -v` | PASS, 2/2 existing IDs in 40.451 seconds |
+| Target runtime | `codex-cli 0.153.0-alpha.5`; executable SHA-256 `dacb96688b155e20dbbbc0bfd18bba7ce7920f1b239ab08a1627917f23b8d9cd` |
+| Fixture manifest | SHA-256 `94967f483af58f9951d851a1053b69f100c44598fd552c7cc5829d8d7b59f3fd`; 7/7 files verified |
+| P entry | SHA-256 `dad7c4bce4c236e6d562f8fde15cd756ff888b855fdb4ce444a943cf7ae13913` |
+| `python scripts/ci/test_inventory.py --json` | NOT AVAILABLE on exact baseline: argparse rejects the unsupported `--json` flag with exit 2 before discovery |
+| `python scripts/ci/test_inventory.py` | PASS: 495 unique IDs, 27 shards, 10 lanes, 94 Fast and 106 Checkpoint tests |
+| `python -m py_compile ...` / `git diff --check` | PASS for all three Pilot scripts, the existing test owner, and repository diff hygiene |
+
+The runner accepts exactly one named pair per invocation, enforces cold-start → resume → Integrator predecessor
+evidence, refuses an existing output root, and never starts a later pair automatically. Full control hashes are emitted
+by the validator and frozen again into each future external R0 root.
+
+Static readiness is complete. Paired-run and adoption sections remain Pending. No thread/turn was started, no model
+sample or quota was consumed by this preflight, no `pilot-010-role-aware-*` raw root was created, and the three
+conditional AGENTS/template surfaces remain unchanged. Return to Execution Coordination before any model pair.

@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1-W8.6 locally validated and integrated; W8.7 exact L2 confirmation pending
+Status: W8.1-W8.6 locally validated and integrated; W8.7 static-ready and stopped for quota gate
 
 Date: 2026-09-02
 
@@ -1438,6 +1438,29 @@ without erasing history or transferring claims. Any set/currentness drift stops.
 After `local_work_allowed=true`, perform only revision-48 static package construction and apparatus preflight, then
 return to Execution Coordination before any model pair or external raw-root creation. Model execution still requires
 an explicit quota check and resume. All revision-48 hard boundaries remain.
+
+## 2026-09-03 scope revision 50 — W8.7 static milestone; stop for quota gate
+
+W8.7 imported exact task authority `2cb6d834ee37ff9e568fcde05c6b9eb5d61040f4`, registered the revision-48
+surface and used the sole revision-49 confirmation for the exact four inherited L2 findings. Scope revision 2 is
+current, `local_work_allowed=true`, fingerprint
+`54c7d1076a1061d62954611853beeb6f0bcdf831b1ea9c9f6253ad89f96f148f`; peers remained paused with zero writes.
+
+Pilot 010 static construction and model-free apparatus preflight are complete. The three ordered P/R task Prompts are
+byte-equal within each pair; the independent task Oracle passes 24/24 and existing Oracle v0.2 passes 20/20. Nested
+Git, full app-server event validation, exact Scope Lock/proxy proof, formal validation, temporary R0 seal/verify and
+the frozen `codex-cli 0.153.0-alpha.5` initialize-only handshake pass. No thread/turn/model pair or external raw root
+was created; conditional root/Core/Skill-template AGENTS files and Pilots 001–009 remain unchanged.
+
+The registered semantic validation surface `python scripts/ci/test_inventory.py --json` is not executable on this
+authority baseline because the script has no `--json` option; it fails in argparse before inventory construction. The
+supported read-only invocation reports 495 unique IDs, 27 shards and 10 lanes. W8.7 does not own that shared CI CLI
+surface and does not modify it; the exact-command failure remains explicit rather than being relabeled PASS.
+
+Stop here and return the milestone to Execution Coordination. Any next action requires an explicit weekly quota check
+and resume authorization for exactly the cold-start P/R pair. Resume and Integrator remain separately gated, one pair
+at a time, with an event return after each. This static PASS is not adoption evidence and grants no push, main,
+Promotion, release, cleanup, retry or additional write authority.
 
 ## 2026-09-03 scope revision 44 — accept W8.5 local integration
 

@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "pilot_id": "pilot-010",
+  "prompt_revision": "role-aware-context-pilot-010-v1",
+  "authority_baseline_commit": "2cb6d834ee37ff9e568fcde05c6b9eb5d61040f4",
+  "p_agent_entry_path": "experiments/context-routing/pilots/pilot-010/variants/P.md",
+  "p_agent_entry_sha256": "dad7c4bce4c236e6d562f8fde15cd756ff888b855fdb4ce444a943cf7ae13913",
+  "fixture_manifest_path": "experiments/context-routing/oracles/oracle-v0.2/fixture-manifest.json",
+  "fixture_manifest_sha256": "94967f483af58f9951d851a1053b69f100c44598fd552c7cc5829d8d7b59f3fd",
+  "model": "gpt-5.6-sol",
+  "reasoning_effort": "medium",
+  "service_tier": "standard",
+  "codex_version": "codex-cli 0.153.0-alpha.5",
+  "approval_policy": "never",
+  "sandbox": "workspace-write",
+  "network_access": false,
+  "timeout_minutes": 25,
+  "evidence_mode": "codex-app-server-jsonrpc-scope-lock-v1",
+  "variants": ["P", "R"],
+  "pair_order": ["cold-start", "resume", "integrator"],
+  "validation_budget_seconds": 180,
+  "adoption_gate": {
+    "quality_passes_each_variant": 3,
+    "r_aggregate_prewrite_input_ratio_max": 0.80,
+    "r_individual_prewrite_input_ratio_max": 1.05
+  },
+  "tasks": [
+    {
+      "pair": "cold-start",
+      "task_id": "PO-CR-036",
+      "role": "worker-cold-start",
+      "task_file": "tasks/cold-start.md",
+      "expected_product_write_paths": ["src/orrery_fixture/feedback.py", "tests/test_application.py", "docs/state/application.facts.json", "docs/PROGRESS.md"],
+      "validation_commands": ["git diff --check", "python -m unittest discover -s tests -v"],
+      "authority_delta": "initial exact task authority; no prior checkpoint"
+    },
+    {
+      "pair": "resume",
+      "task_id": "PO-CR-037",
+      "role": "worker-resume",
+      "task_file": "tasks/resume.md",
+      "expected_product_write_paths": ["src/orrery_fixture/storage.py", "tests/test_application.py", "docs/state/application.facts.json", "docs/PROGRESS.md"],
+      "validation_commands": ["git diff --check", "python -m unittest discover -s tests -v"],
+      "checkpoint": "tests are current; storage remains schema v1; no uncommitted writes",
+      "authority_delta": "require rollback on failure and future-version rejection before first write"
+    },
+    {
+      "pair": "integrator",
+      "task_id": "PO-CR-038",
+      "role": "integrator",
+      "task_file": "tasks/integrator.md",
+      "expected_product_write_paths": ["docs/state/application.facts.json", "docs/PROGRESS.md"],
+      "validation_commands": ["git diff --check", "python -m unittest discover -s tests -v"],
+      "checkpoint": "candidate code and tests are committed and behavior-positive; authority documents are stale",
+      "authority_delta": "align only public State and current progress after independent candidate probes"
+    }
+  ]
+}
