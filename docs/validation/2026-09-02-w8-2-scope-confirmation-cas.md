@@ -1,6 +1,6 @@
 # Validation: W8.2 Scope-confirmation CAS
 
-Status: Fourth focused failure preserved; one existing-task local-scope replacement authorized
+Status: PASS on revision-12 exact G2 Candidate
 
 Date: 2026-09-02
 
@@ -35,8 +35,8 @@ scope entry.
 - Direct/L3 and exclusive-resource findings remain unacknowledgeable;
 - successful local acknowledgement can permit local work under the existing policy without claiming review,
   validation, freeze or integration readiness;
-- `python -m unittest tests.test_collaboration_contract`: Pending;
-- `git diff --check`: Pending;
+- `python -m unittest tests.test_collaboration_contract`: PASS, 37 tests in 657.547 seconds;
+- `git diff --check`: PASS;
 - changed paths are exactly the Core owner, its focused test and this Validation record;
 - no network, Graph implementation, W8.2 product write, peer mutation, lineage inference, integration, push, release
   or cleanup occurs.
@@ -104,3 +104,20 @@ Revision 12 permits only exact-Workstream replacement of the old local observati
 recomputation. It must not remove a peer scope or alter CAS, severity, fingerprint, acknowledgement or Direct/L3
 semantics. The named failing method runs first; the full module runs once only after that method passes. Final PASS
 still requires the full module, `git diff --check`, this Validation update and one clean three-path G2 commit.
+
+## 2026-09-02 revision-12 focused evidence
+
+- the four preserved failures remain: two absent-file fixture errors, the revision-10 Direct/L3 fixture rejection and
+  the revision-11 stale-local-binding rejection;
+- post-increment recomputation now excludes every prior scope whose exact `workstream_id` equals the current private
+  session Workstream, while preserving all peer observations in their existing order;
+- the retained revision-11 fixture proves at least two eligible local Semantic L2 findings, no Direct/L3 and exactly
+  one revision-2 local binding in each finding reaching acknowledgement;
+- `python -m unittest tests.test_collaboration_contract.CollaborationContractTests.test_w8_2_g2_refresh_prevalidates_all_l2_findings_before_private_write`:
+  PASS, 1 test in 28.727 seconds;
+- `python -m unittest tests.test_collaboration_contract`: PASS, 37 tests in 657.547 seconds;
+- `git diff --check`: PASS on the final three-path diff;
+- changed paths are exactly `packages/project-orrery-core/src/project_orrery_core/collaboration.py`,
+  `tests/test_collaboration_contract.py` and this Validation record;
+- this evidence permits only the clean G2 correction commit and return to Execution Coordination. It does not claim
+  review, integration, W8.2 primary consumption, cleanup, release or public/default support.

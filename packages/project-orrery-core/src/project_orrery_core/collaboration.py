@@ -2466,6 +2466,7 @@ def acknowledge_overlap_finding(
     finding: Mapping[str, Any],
     *,
     member_id: str,
+    acknowledging_workstream_id: str | None = None,
     reason: str,
     scope_revision: int,
     acknowledged_at: str | None = None,
@@ -2484,13 +2485,16 @@ def acknowledge_overlap_finding(
         raise ValueError("acknowledging member is not required by this finding")
     if not reason.strip():
         raise ValueError("finding acknowledgement requires a non-empty reason")
-    binding = next(
-        (item for item in value.get("scope_bindings", []) if item["workstream_id"] in value["workstream_ids"]),
-        None,
-    )
-    if binding is not None and scope_revision not in {
-        item["scope_revision"] for item in value["scope_bindings"]
-    }:
+    if not acknowledging_workstream_id:
+        raise ValueError("finding acknowledgement requires an acknowledging Workstream ID")
+    bindings = [
+        item
+        for item in value.get("scope_bindings", [])
+        if item.get("workstream_id") == acknowledging_workstream_id
+    ]
+    if len(bindings) != 1:
+        raise ValueError("finding acknowledgement requires exactly one local Workstream scope binding")
+    if bindings[0]["scope_revision"] != scope_revision:
         raise ValueError("finding acknowledgement scope revision does not match the finding")
     acknowledgements = [
         dict(item) for item in value.get("acknowledgements", []) if item["member_id"] != member_id
@@ -2751,7 +2755,14 @@ def refresh_workstream_scope(
             affected_subsystem_ids=affected,
             captured_at=timestamp,
         )
-        scopes = [observation, *[scope for scope in overlap["scopes"] if scope is not overlap["current_scope"]]]
+        scopes = [
+            observation,
+            *[
+                scope
+                for scope in overlap["scopes"]
+                if scope["workstream_id"] != session["workstream_id"]
+            ],
+        ]
         recomputed = compute_overlap_findings(
             scopes,
             unavailable_peers=overlap["unavailable_peers"],
@@ -2776,6 +2787,7 @@ def refresh_workstream_scope(
                 finding = acknowledge_overlap_finding(
                     finding,
                     member_id=str(session["member_id"]),
+                    acknowledging_workstream_id=str(session["workstream_id"]),
                     reason=str(reason),
                     scope_revision=new_revision,
                     acknowledged_at=timestamp,
@@ -2876,6 +2888,7 @@ def acknowledge_workstream_finding(
     findings[target_index] = acknowledge_overlap_finding(
         findings[target_index],
         member_id=str(session["member_id"]),
+        acknowledging_workstream_id=str(session["workstream_id"]),
         reason=reason,
         scope_revision=int(session["scope_revision"]),
         acknowledged_at=acknowledged_at,
