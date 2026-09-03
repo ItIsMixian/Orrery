@@ -4,10 +4,10 @@ Updated: 2026-09-03
 
 ## 当前停止点
 
-- W8.8 exact `eee5b29...` 已本地验证/整合。Graph generation 6 为 fresh ready，W8.1-W8.8 primary visible，
-  W8.1-INT/W8.2-INT/W8.2-G1/W8.2-G2 auxiliary folded；Console Hook helper、21 focused tests、fresh scaffold 与
-  Adapter package parity PASS。唯一停止点是 Codex 对 `.codex/hooks.json` 的用户信任和一次普通真实 turn；
-  不得以 `--dangerously-bypass-hook-trust` 冒充用户验收。
+- W8.8 final exact `c55cd238558effbaaa816b8907098f60ddbf3e80` 已本地验证/整合。Graph generation 6 为
+  fresh ready，W8.1-W8.8 primary visible，W8.1-INT/W8.2-INT/W8.2-G1/W8.2-G2 auxiliary folded；Console Hook
+  helper、21 focused tests、final correction owner 1/1、fresh scaffold 与 Adapter package parity PASS。维护者
+  显式授权 exact Hook trust，普通真实 turn 已证明自动 Local-only binding 与有界事件投递；本地功能线完成。
 
 - Internal Coordination Efficiency 已在本地 integration 完成 W8.1-W8.7。W8.2 `c789d106...` 为 30/30；
   W8.4 `bf88b34...`、W8.5 `c3c7ec5...` 与 W8.6 `a46892e...` 均为 Candidate/integration 10/10；W8.7 final

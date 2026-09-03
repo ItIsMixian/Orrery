@@ -10,6 +10,8 @@
   Orrery bridge `model_calls=0`。canary 模型自身使用 12,052 tokens，与零模型协调路径分开计量。
 - 未读取完整任务历史或命令输出，未 push/main/tag/Release/cleanup；下一步仅提交、验证并本地整合最终
   correction Candidate。
+- final correction exact `c55cd238558effbaaa816b8907098f60ddbf3e80` 的 immutable owner 1/1、compile、
+  三副本 SHA-256 parity、repository gate 与 diff hygiene 均 PASS；本地 integration 已 fast-forward 到同一 SHA。
 
 ## 2026-09-03 — W8.8 managed Console implementation ready
 

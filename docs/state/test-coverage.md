@@ -8,7 +8,8 @@ Updated: 2026-09-03
   timeout-degraded Graph delivery, launcher/helper ownership, Hook CAS/focus/privacy, template parity and binding
   contracts. Fresh self-host generation 6 and source install/package checks pass. The explicit Hook trust gate and
   one ordinary real W8.8 turn also pass; automatic binding produced bounded lifecycle events, omitted sensitive
-  payloads and caused zero Orrery model calls. Final correction Candidate validation remains.
+  payloads and caused zero Orrery model calls. Final correction exact `c55cd23...` passed its immutable owner 1/1,
+  compile, three-copy byte parity, repository gates and clean local integration.
 
 - W8.7 final no-model closeout 复跑既有两个 `ContextRoutingOracleV02Tests` owner IDs，2/2 PASS（50.280 秒）；
   static validator 通过 Oracle v0.2／Pilot 010 controls、nested Git、Scope/event/proxy/formal/R0 合成链和

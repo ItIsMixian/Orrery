@@ -1,6 +1,6 @@
 # Validation: Managed Local Coordination Runtime
 
-Status: Trusted current-host acceptance PASS; final Candidate integration pending
+Status: PASS — final Candidate validated and locally integrated
 
 Date: 2026-09-03
 
@@ -77,3 +77,7 @@ Implementation Plan: [Managed Local Coordination Runtime](../implementation/plan
   UserPromptSubmit and Stop hooks. SessionStart automatically registered the existing Git-private W8.8 identity;
   the private inbox contains four bounded lifecycle events across two CAS chains, no prompt sentinel, and bridge
   `model_calls=0`. The canary model consumed 12,052 tokens; no task history or command output was loaded by Orrery.
+- Final correction PASS: immutable exact `c55cd238558effbaaa816b8907098f60ddbf3e80` passed the existing
+  platform-binding owner 1/1 in 5.421 seconds, affected Python compile, three-copy bridge SHA-256 parity
+  `abcb33e3333c2cd0caf7e7c60988e5a0d6b24c94a1cb1811b63a4e9978753cf8`, repository gates and diff hygiene.
+  The clean integration branch fast-forwarded to the same exact SHA.
