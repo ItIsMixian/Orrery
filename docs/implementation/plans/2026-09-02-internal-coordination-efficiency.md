@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1 complete; W8.3 single-pass correction integrated; W8.2 exact CI7 provenance L2 confirmation pending; W8.4 queued
+Status: W8.1 complete; W8.3 single-pass correction integrated; W8.2 deterministic drift refresh correction pending; W8.4 queued
 
 Date: 2026-09-02
 
@@ -1261,3 +1261,39 @@ descendant Candidate, run the exact two owner modules once for exact 30/30, emit
 `orrery-test-shard-result-v2`, and record one Candidate Validation receipt. No new task, repeat of any failed SHA,
 formal-tier substitution, product/test/registry edit, W8.4, push, main, release, cleanup, stash deletion or worktree
 removal is authorized.
+
+## 2026-09-03 scope revision 32 — avoid re-debouncing Orrery's own generation advance
+
+Revision 31 exact L2 confirmation passed and W8.2 created clean Candidate
+`a0aacfc37e2b9fc5449ff4afe8058faeedf11031`. Its one exact owner run selected 30 methods, passed 29 and failed only
+`tests.test_unified_observatory.UnifiedRuntimeTests.test_graph_delivery_detects_manifest_drift_and_reconciles_latest_state`;
+the SHA-bound result and Candidate Validation receipt remain failed/non-retriable. The isolated ID passes, while the
+accepted lifecycle-class-before-Graph reproducer fails with the delivery still `refreshing`, generation 0 and provider
+run 2. Increasing the test wait or weakening readiness is not allowed.
+
+Bounded timing inspection shows each manifest build takes approximately 1.1–1.2 seconds on the current Windows
+self-host. The watcher correctly debounces an external source fingerprint twice, then deterministically advances the
+local invalidation generation. It currently treats that own generation write as a second external drift and performs
+another two-observation debounce before starting refresh, leaving the accepted eight-second readiness gate timing-
+critical. This is redundant: the refresh itself already compares pre-build, post-provider and post-publication
+manifests and remains fail-closed when inputs change.
+
+Reuse the same W8.2 task. Preserve its current two-path dirty correction through a path-bounded stash/authority merge/
+restore with exact file SHA-256 `63cb669fcdeec411c7089f05466a1d050e8a1737bf08a1174b52b0186927d419`
+for `scripts/docsite/serve_orrery.py` and
+`0f4690c0cb0a7b2f7a2c459bb830d035d01b266c5922b6b403e993d042b9e77a` for
+`tests/test_unified_observatory.py`. Those changes make close wait a bounded five seconds for its owned graph
+activation worker, fail rather than claim release while it remains alive, and fold a reclamation assertion into the
+existing close test; they do not change the Graph readiness timeout.
+
+Within the already authorized cache path, change only the post-debounce `needs_local_generation` branch so the
+successful local generation advance rebuilds one current manifest and starts the same bounded refresh directly,
+without re-debouncing Orrery's own write. Any failed/Unknown rebuilt manifest stays failed; any later input change is
+still caught by `_refresh` currentness/parity checks and schedules the accepted latest-state reconciliation. Do not
+skip external debounce, remove post-build checks, increase sleeps/timeouts, or relax provider-run/generation/readiness
+assertions.
+
+Run the exact lifecycle-class + Graph regression once, then the original 30-owner development surface once. Only PASS
+may update the existing W8.2 Validation and commit the exact cache/serve/test/Validation paths, followed by a new
+Freeze and the revision-30 single immutable exact-owner validation. No new task, failed-SHA retry, registry or other
+product edit, W8.4, push, main, release, cleanup, stash deletion or worktree removal is authorized.
