@@ -44,3 +44,10 @@ Implementation Plan: [Internal Coordination Efficiency](../implementation/plans/
 - static harness/Oracle owners, exact result validation, links and `git diff --check` pass on a clean Candidate;
 - no previous Pilot is rewritten/reclassified, no public Skill/release/default host routing or non-Codex evidence is
   claimed, and no push/main/Promotion/release/cleanup/worktree removal occurs.
+
+## Pre-write scope gate
+
+The clean W8.7 worktree has no session or write. Its pure in-memory proposed scope produced exactly two W8.1
+Authority L2 records and two inventory semantic L2 records against W8.5/W8.6. All peers are current/paused/zero-write;
+no Direct/L3/Unknown or exclusive resource exists. Plan revision 49 permits one exact-set confirmation, after which
+only static Pilot/package preflight may run before returning for a quota gate.

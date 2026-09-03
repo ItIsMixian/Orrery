@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1-W8.6 locally validated and integrated; W8.7 Pilot 010 authorized as the final slice
+Status: W8.1-W8.6 locally validated and integrated; W8.7 exact L2 confirmation pending
 
 Date: 2026-09-02
 
@@ -1414,6 +1414,30 @@ Candidate and perform one immutable exact-owner validation. All status returns f
 No helper/INT/validator Workstream, previous-Pilot mutation, hidden retry, remote/public data, installed Skill/host
 configuration, live project task action, non-Codex extrapolation, push, main, Promotion, release, cleanup, stash
 deletion or worktree removal is authorized.
+
+## 2026-09-03 scope revision 49 — authorize only the exact W8.7 inherited L2 set
+
+The sole W8.7 task is clean/detached with no session or write. Its pure in-memory revision-48 scope has fingerprint
+`8fccf19ce0cb9ccd9d289b1b79a1a62bd18d1ba56fb526c84fabd66b02fb848d` and exactly four open L2
+findings. W8.1/W8.5/W8.6 are current/paused with empty active expected writes; no Direct/L3/Unknown, unavailable peer
+or exclusive resource exists.
+
+Reuse the same W8.7 task. It may register revision-48 scope revision 1 and confirm one set only when these logical IDs
+and surfaces remain exact:
+
+- `finding-6bac5b324a5db3581b8b` — W8.1/W8.7 Authority L2 on this Plan;
+- `finding-990a87f972fa21c1e6bb` — W8.1/W8.7 Authority L2 on DEVLOG;
+- `finding-b51c0c7dc4ff2a361fa9` — W8.5/W8.7 Semantic L2 on
+  `python scripts/ci/test_inventory.py --json`;
+- `finding-1819e0b3cb15ae60892b` — W8.6/W8.7 Semantic L2 on the same inventory command.
+
+All IDs, kind/severity, path/surface evidence, Workstream pairs and empty non-listed surfaces must match after this
+authority import; peers must remain current/paused/zero-write. One member-local confirmation may acknowledge the set
+without erasing history or transferring claims. Any set/currentness drift stops.
+
+After `local_work_allowed=true`, perform only revision-48 static package construction and apparatus preflight, then
+return to Execution Coordination before any model pair or external raw-root creation. Model execution still requires
+an explicit quota check and resume. All revision-48 hard boundaries remain.
 
 ## 2026-09-03 scope revision 44 — accept W8.5 local integration
 
