@@ -40,6 +40,11 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
   当前 refresh target 的已验证实际 Git identity 作为同事务 provisional parent；整合树 exact 9/9、changed-owner
   compile、canonical schema Git-blob SHA-256、`git diff --check` 与 clean-tree 均 PASS。W8.2 尚未因此完成
   refresh、Freeze、validation 或 integration。
+- W8.2 Graph currentness/primary visibility exact `c789d106ba7d0a995704b297d0858a90243e70c0` 已完成 immutable
+  30/30 和本地 integration 30/30。当前实现包含 manifest drift reconciliation、current attention admission、
+  auxiliary folding、same-delivery manifest scan serialization 与 owned activation close 回收；CI registry contract
+  与 diff/clean-tree 门通过。该事实不等于 main、Promotion、release、closure 或 cleanup，两个 preservation stash
+  继续保留。
 - PO1 在不增加文件角色或号码服务的前提下，把 decision proposal/number allocation 边界投影进 dispatch Skill，并在 repository gate 检查当前树 numeric ADR 唯一性；它不扫描或锁定 peer Candidate 编号。
 - 当前本机 Codex home 有一份从 local integration `8b73f26` 复制的 `orrery-dispatch` 两文件安装；该外部本机副本不属于 Git tree 或发布资产。
 - 未发布的平台中立源码位于 `packages/project-orrery-{core,cli,observatory}/`。A4/U2.3/W7.3 local integrated Candidate 声明 Core 0.1.19、CLI 0.1.22、Observatory 0.1.19。Core API 为 1，组件总状态为 `unreleased`。

@@ -370,3 +370,15 @@ Git and file scans.
 Plan revision 33 combines the accepted post-generation fast path with a pre-scan same-delivery worker guard and adds
 the concurrency assertion to the existing test method. It retains the original readiness deadline and all currentness,
 Unknown, provider-run and publication checks. Status remains Pending until a new exact Candidate passes 30/30 once.
+
+### W8.2 revision-33 immutable validation and local integration — PASS
+
+Clean Candidate `c789d106ba7d0a995704b297d0858a90243e70c0` passed its single immutable exact-owner run 30/30 in
+48.371 seconds. Freeze, owner-result and Candidate Validation receipt SHA-256 values are respectively
+`dd8a1494...3e188`, `3613ff9b...6ac82` and `8470170d...8ed9`; the receipt is validated, Candidate unchanged and
+no retry. Both failed predecessor Candidates and receipts remain immutable.
+
+The unique local integration branch fast-forwarded to the exact Candidate after an eight-path diff/ancestry/receipt
+inspection. The same owner modules passed 30/30 in 50.473 seconds; CI registry contract, diff hygiene and clean-tree
+checks passed. W8.2 is locally integrated but not pushed, promoted, released, closed or cleanup-eligible. W8.4 and the
+three finishing slices remain Pending.

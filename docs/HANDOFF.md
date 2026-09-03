@@ -1,8 +1,13 @@
 # 跨会话交接
 
-Updated: 2026-09-02
+Updated: 2026-09-03
 
 ## 当前停止点
+
+- Internal Coordination Efficiency 当前本地 integration 已包含 W8.3 single-pass exact `aef91335...` 与 W8.2
+  validated exact `c789d106...`；W8.2 Candidate/integration owner 均 30/30 PASS，CI registry/diff/clean-tree PASS。
+  两个 W8.2 preservation stash 仍保留。下一步只应先为 W8.4 写 committed task scope/Pending Validation 并复用
+  单一 primary task；不得从本事实外推 main、release、cleanup 或自动开始后三个收尾切片。
 
 - U2.5 `f28cf6d...` + W3.1 `2296853...` 已由唯一 integrator 完成最短合流，最终 exact
   `dc21ef74a8f2b4b479ba40f810ad880eeade1b04` 的 Promotion run `33679714896`、Windows/Ubuntu required

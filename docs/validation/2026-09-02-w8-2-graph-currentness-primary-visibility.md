@@ -341,3 +341,17 @@ Freeze below commits only this exact-identity note from the already authorized V
 This remains mutable-worktree development evidence. Candidate Freeze and one immutable revision-30 owner run are
 pending. Both preservation stashes remain intact; no failed-SHA retry, formal tier, registry change, W8.4,
 integration, push, main, release, cleanup, worktree removal or stash disposal occurred.
+
+## 2026-09-03 revision-33 immutable validation and local integration — PASS
+
+The serialized watcher/refresh correction produced clean Candidate
+`c789d106ba7d0a995704b297d0858a90243e70c0`. Its Freeze receipt SHA-256 is `dd8a1494...3e188`. The exact owner
+command ran once against the immutable SHA and passed 30/30 in 48.371 seconds; the SHA-bound v2 result hashes to
+`3613ff9b...6ac82`. Candidate Validation receipt `candidate-validation-receipt-bc91ab0c6c4abd2720552276` hashes
+to `8470170d...8ed9`, records `validated`, Candidate unchanged and no retry.
+
+The unique integration branch fast-forwarded to the exact Candidate. The same 30 tests passed in 50.473 seconds,
+`scripts/ci/validate_ci.py --all` passed, and diff/clean-tree checks passed. The integrated behavior keeps external
+drift debounce, serializes same-delivery watcher/refresh manifest scans, immediately consumes Orrery's own generation
+advance, preserves post-publication currentness checks and makes close reclaim its owned activation worker. This is
+local integration evidence only; no push, main, Promotion, release, closure, cleanup or stash disposal occurred.

@@ -1471,6 +1471,11 @@
   changed-owner compile, canonical schema Git-blob SHA-256 `eac91a6a...559`, `git diff --check` and clean-tree PASS.
   This closes W8.3 local integration only; W8.2 still requires one new currentness refresh, Freeze and immutable
   validation, while W8.4 remains queued.
+- W8.2 subsequently converged through preserved failed receipts to revision-33 Candidate `c789d106...`. Its immutable
+  exact-owner run passed 30/30 in 48.371 seconds; the unique integration branch fast-forwarded that SHA and repeated
+  30/30 in 50.473 seconds, with CI registry, diff and clean-tree PASS. The final correction serializes same-delivery
+  watcher/refresh manifest scans while retaining external debounce and post-publication currentness, and makes close
+  reclaim its owned activation worker. No failed SHA was retried; both preservation stashes, tasks and worktrees remain.
 
 ## 2026-09-01 — W7.4 durable history and relation-decision preview
 

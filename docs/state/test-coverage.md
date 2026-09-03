@@ -23,6 +23,10 @@ Updated: 2026-09-03
   regression 折叠在既有 test method 内，unittest method inventory 不因本次修正扩张。当前 integration tree 尚未
   导入 W8.2 combined branch 上的 CI7 registry correction，因此此处不宣称 registry parity；这些证据不替代
   W8.2 的新 Freeze/immutable validation，也不证明 W8.4、Promotion 或 release。
+- W8.2 revision-33 Candidate `c789d106ba7d0a995704b297d0858a90243e70c0` 的 exact owner surface 在 immutable
+  checkout 30/30 PASS（48.371 秒），相同两模块在 integration tree 30/30 PASS（50.473 秒）；CI registry
+  contract、`git diff --check` 与 clean-tree 均 PASS。既有 drift test 同时保留 8 秒 readiness、provider-run/
+  generation/currentness 断言并增加 same-delivery manifest scan 不并发的检查，没有新增 test ID。
 - ADR-0033 当前只有 Accepted ADR、Approved Design、无 task identity 的 planning record、Pending Validation
   和 dated audit Snapshot；没有 binding/event/inbox/control-snapshot schema、runtime、Adapter、task/worktree
   或测试证据。角色化文档入口在新 context Pilot 通过前不得修改当前 `AGENTS.md` mandatory chain。

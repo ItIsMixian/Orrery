@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1 complete; W8.3 single-pass correction integrated; W8.2 manifest-scan serialization correction pending; W8.4 queued
+Status: W8.1/W8.2/W8.3 locally validated and integrated; W8.4 is the next implementation slice
 
 Date: 2026-09-02
 
@@ -1328,3 +1328,21 @@ Run the exact lifecycle-class + Graph regression once, then the original 30-owne
 may update the existing W8.2 Validation and commit the exact cache/serve/test/Validation paths, followed by a new
 Freeze and the revision-30 single immutable exact-owner validation. No new task, failed-SHA retry, registry or other
 product edit, W8.4, push, main, release, cleanup, stash deletion or worktree removal is authorized.
+
+## 2026-09-03 scope revision 34 — accept W8.2 local integration
+
+Revision 33 produced clean Candidate `c789d106ba7d0a995704b297d0858a90243e70c0`. Freeze receipt
+`candidate-freeze-receipt-e8a2b92f40f5d495031f8ccd` has SHA-256
+`dd8a1494d9917e1721de39ff5698efcab676601c164d6a83a97bedcd4483e188`. Its one immutable exact-owner result
+passed 30/30 in 48.371 seconds; result SHA-256 is
+`3613ff9b2625a8bdf2642376d3609191b467474e466466026d8296288e86ac82` and Candidate Validation receipt
+`candidate-validation-receipt-bc91ab0c6c4abd2720552276` has SHA-256
+`8470170de75e19b3c8dbc0a5a8e75ac97dab0064acf2642322f00392a8688ed9`, status validated, Candidate
+unchanged and no retry.
+
+The unique local integration branch fast-forwarded to that exact Candidate after verifying the eight-path bounded
+diff and receipt hashes. The same two owner modules passed 30/30 in 50.473 seconds on the integration tree;
+`scripts/ci/validate_ci.py --all`, `git diff --check` and clean-tree checks passed. W8.2 is locally validated and
+integrated. This does not claim protected main, Promotion, release, closure or cleanup; both W8.2 preservation stashes
+remain retained. W8.4 is now the next unallocated implementation slice and receives no product-write authority from
+this closeout alone.
