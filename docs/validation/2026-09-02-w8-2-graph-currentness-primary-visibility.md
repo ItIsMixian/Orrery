@@ -156,3 +156,48 @@ the revision-10 recovery gate succeeds.
 Candidate identity and the one independent immutable-SHA focused validation receipt are intentionally pending until
 Candidate Freeze. This section records development evidence only and does not claim integration or validation of a
 mutable worktree.
+
+## 2026-09-03 first Candidate and immutable registry refusal
+
+- the first clean Candidate was `917ff765d9764dd8fc8afd81249b99583ee260df`. Freeze receipt
+  `candidate-freeze-receipt-c66216ee8ad150a9b7178475` independently hashes to
+  `5b4b66be331ba2a94024aee30830830efa06bfd055affef3a8d9d75f6aa181e6`;
+- its one immutable focused-validation request stopped before loading tests because exact discovery found 495 methods
+  while `scripts/ci/change-mapping.json` registered 467. Failed receipt
+  `candidate-validation-receipt-9be8d5215bdc83b11adf9af5` independently hashes to
+  `ca6f762a2aa607357ebaaa2dfec1c6b0a5b527483c313f9eca7b631924c7e467` and records `runner-error`, zero
+  passed/failed tests, one registry-consistency error, Candidate unchanged and no retry;
+- read-only set comparison identified exactly 28 unregistered IDs and zero stale IDs. The failed receipt and its
+  no-retry history remain immutable; this Candidate is never retried or rewritten.
+
+## 2026-09-03 corrected registry and participation-refresh evidence
+
+- clean CI7 commit `ce16688bbacbb4eb58218178780b62adb471a49e` contains the exact registry correction and CI7
+  Validation only. Its combined tree reports 495 discovered / 495 registered IDs, zero unregistered/stale IDs,
+  `tests.test_ci_validation` 25/25 PASS in 21.085 seconds, `scripts/ci/validate_ci.py --all` PASS and
+  `git diff --check` PASS;
+- W8.3 corrected Candidate `aef91335e70e0a5e559d8db93866082e9fb42a84` fixed bounded participation-aware refresh. Its
+  immutable 9/9 PASS is recorded by Freeze receipt `candidate-freeze-receipt-9276e44c17b1842b72b8e15e` and
+  validation receipt `candidate-validation-receipt-06d81bc58c35c8ab5efade7e`; the corrected integration is
+  `5471d7319a492814652ea63388a79a9a0cd98f7c`;
+- W8.2 merged that exact integration into its clean code baseline. The resulting pre-freeze HEAD is
+  `5bc50e772905e5e8a5f649b57e4fde7be0e15ca7`, with both
+  `a051dbc4a87a860050561e2e15bd557316418c5c` and `5471d7319a492814652ea63388a79a9a0cd98f7c` as
+  ancestors;
+- the four W8.2 product/test Git blobs remain byte-identical to `a051dbc4...`: Graph cache
+  `c8fbae69c4107e6ba97f1cd112db722d70e13e49`, presentation
+  `c487d7bc35c649c14e545214d71f7878d2dd1f60`, unified test
+  `cfd1bd82a2205c632d556f12de273b056e047916`, and relation-Graph test
+  `4dbc6ee69c23a808a935348c4930b18c58e9cecf`. The corrected registry blob is likewise unchanged at
+  `134ee322fe52879c5ec05b9a6701428f40c114fc`;
+- one corrected scope refresh captured exact HEAD `5bc50e77...`, integration `5471d731...`, scope-observation
+  revision 4/fingerprint `6882cf088ac7bb0c230c49ed607d87128d3cfb772090a434996afd4390c327e9` and zero findings. Its
+  only stop was the already-authorized W8.2/CI7 Validation-path L2 member-local confirmation;
+- the one authorized `--confirm-l2` refresh bound Plan scope revisions 22 and 28 plus those exact identities. It
+  returned `local_work_allowed=true`, zero findings, no review-ready block and no network; the Git-private session is
+  active/current at scope revision 5 with fingerprint
+  `fae252a1b73942f9054c73b6cf188f7e7c6e811890eb63acd68c225c81ce7f71`.
+
+Only this existing W8.2 Validation is changed after the combined clean pre-freeze HEAD. A new Candidate and its one
+immutable focused-validation receipt remain pending below; nothing here claims integration, cleanup, protected-main
+status, release or public/default support.
