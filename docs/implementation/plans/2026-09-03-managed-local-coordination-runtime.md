@@ -10,6 +10,8 @@ Workstream ID: `W8.8-console-managed-local-coordination-runtime`
 
 Governing ADR: [ADR-0035](../../decisions/0035-console-managed-local-coordination-runtime.md)
 
+Host transport amendment: [ADR-0036](../../decisions/0036-codex-hooks-for-desktop-coordination-events.md)
+
 Approved Design: [Console-managed Local Coordination Runtime](../../design/console-managed-local-coordination-runtime.md)
 
 Pending Validation: [Managed Local Coordination Runtime](../../validation/2026-09-03-managed-local-coordination-runtime.md)
@@ -47,6 +49,8 @@ Use one primary branch/worktree and no INT/helper/validator task. Implement the 
   `skills/project-orrery/assets/project-template/scripts/docsite/codex_coordination_bridge.py` plus the exact copied
   `skills/project-orrery/assets/project-template/scripts/docsite/coordination_runtime.py` translator, and packaging
   allowlists only if a focused package test proves they are required;
+- `.codex/hooks.json` and `skills/project-orrery/assets/project-template/.codex/hooks.json` for the exact trusted
+  project lifecycle delivery configuration;
 - existing focused tests in `tests/test_unified_observatory.py`, `tests/test_platform_session_binding.py`,
   `tests/test_workstream_relation_graph_observatory.py`, `tests/test_worktree_participation.py` and bounded new fixtures
   without adding a new test module;
@@ -145,6 +149,17 @@ the bounded parent ID set once, and call `inspect_participation_identity` agains
 participation/legacy Graph tests must prove identical fail-closed semantics and no duplicate status inspection. The
 provider must complete within the bounded host acceptance deadline; a timeout/degraded child boundary remains required
 as defense rather than as a substitute for this performance correction.
+
+## 2026-09-03 scope amendment 8 — use Hooks when Desktop owns the task writer
+
+Current-host App Server initialized successfully, but `thread/resume` for bound W8.4 returned `already has an active
+writer`; an earlier resume also emitted MCP startup and full-history deprecation notifications. Default Desktop
+monitoring must not compete for the writer or hydrate history.
+
+Implement ADR-0036 in the same bridge: add a `--hook-event` stdin path, exact project/template `hooks.json`, strict
+field selection and CAS/focus handling. The long-running Console helper only publishes hook/binding/inbox health and
+must not start App Server for a Desktop-owned binding. Existing fake transport tests may keep App Server protocol
+coverage, but real-host acceptance uses the trusted hook route. No global Codex config or trust state may be written.
 
 ## 2026-09-03 scope amendment 7 — installed-project translator parity
 

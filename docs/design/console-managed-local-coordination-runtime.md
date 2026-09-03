@@ -40,6 +40,13 @@ Execution Coordination owns routine events. Product/Decision receives only autho
 acceptance change or safety-boundary attention. A Product focus lease queues ordinary events until the active turn
 ends.
 
+### Desktop hook transport amendment
+
+For an existing Codex Desktop task, the bridge does not call `thread/resume` because Desktop holds the active writer.
+Trusted project/plugin Hooks deliver `UserPromptSubmit`, `Stop`, `Interrupt`, `SessionStart` and `SessionEnd` to the
+same strict translator. The handler extracts only opaque session/turn/event identity and discards all message,
+transcript, tool and source fields. App Server subscription is reserved for a session Orrery owns.
+
 ## 5. Packaging and lifecycle
 
 Repository source, installed project template and offline package carry the same runtime assets. The launcher starts

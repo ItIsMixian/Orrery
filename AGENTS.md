@@ -82,6 +82,8 @@
 
 **managed local coordination runtime**: [ADR-0035](docs/decisions/0035-console-managed-local-coordination-runtime.md) | [Approved Design](docs/design/console-managed-local-coordination-runtime.md) | [Implementation Plan](docs/implementation/plans/2026-09-03-managed-local-coordination-runtime.md) | [Pending Validation](docs/validation/2026-09-03-managed-local-coordination-runtime.md)。W8.8 is the single final delivery task for bounded Graph recovery, Console-managed Codex events and package/install parity; public release remains separate.
 
+**Codex Desktop event transport**: [ADR-0036](docs/decisions/0036-codex-hooks-for-desktop-coordination-events.md)。Desktop-owned tasks use trusted project/plugin Hooks rather than a competing App Server writer; hook prompt/transcript/message fields are never consumed by Orrery.
+
 ## context-routing research
 
 **ID**: `context-routing-research`

@@ -35,6 +35,9 @@ Implementation Plan: [Managed Local Coordination Runtime](../implementation/plan
   scan inside every worktree, establishing a quadratic local Git inspection defect;
 - installed-project bridge parity requires the exact validated Codex translator beside the managed template bridge;
   the repository adapter and template copies must remain byte-identical;
+- live App Server initialization passed, but resuming bound W8.4 was rejected because Desktop already owns the writer;
+  the attempted path also exposed MCP/full-history activation, so ADR-0036 switches real Desktop acceptance to
+  trusted lifecycle Hooks without reading their prompt/transcript/message fields;
 - the current Codex runtime only replays bounded fixtures and does not connect to App Server.
 
 ## Required automated evidence

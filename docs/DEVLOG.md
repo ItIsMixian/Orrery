@@ -18,6 +18,9 @@
   全 worktree participation scan。amendment 6 授权同一 W8.8 改为单次 inventory/status/participation 投影。
 - amendment 7 仅增加 managed template 内的 exact Codex translator copy，使 scaffolded project 不依赖 repository
   `adapters/` 树；必须与 adapter source byte-identical。
+- real W8.4 binding 证明 App Server 可 initialize，但 Desktop active writer 正确拒绝第二个 `thread/resume`；
+  ADR-0036/amendment 8 改用 project Hooks 投递 session/turn identity，禁止读取 hook 附带的 prompt/transcript/
+  assistant message，也不写用户全局 trust。
 
 ## 2026-09-03 — W8.6 Reference Transport and Progressive Inspection Development
 
