@@ -512,15 +512,17 @@ class WorkstreamGraphDelivery:
                         self.project_root,
                         reason_code="bounded-source-fingerprint-drift",
                     )
+                    manifest = build_input_manifest(self.project_root)
                 except Exception:
+                    manifest = None
+                if manifest is None or manifest.get("currentness") != "current":
                     with self._lock:
                         if not self._cancel.is_set():
                             self._state = "failed"
                             self._reason_codes = ["bounded-manifest-unknown"]
-                with self._lock:
-                    self._pending_source_fingerprint = None
-                    self._pending_observations = 0
-                continue
+                    continue
+                generation = int(manifest["generation"])
+                fingerprint = str(manifest["source_fingerprint"])
             with self._lock:
                 if self._cancel.is_set() or (self._worker is not None and self._worker.is_alive()):
                     continue

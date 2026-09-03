@@ -265,3 +265,40 @@ for retry, and this evidence grants no integration, push, release, cleanup, stas
 A new descendant Candidate and its one exact owner-runner validation remain pending. This evidence does not authorize
 any formal tier, failed-SHA retry, product/test/registry edit, W8.4, integration, push, release, cleanup or stash
 disposal.
+
+## 2026-09-03 revision-32 deterministic drift-refresh development evidence
+
+- the failed immutable Candidate `a0aacfc37e2b9fc5449ff4afe8058faeedf11031` remains unchanged and was not
+  retried. Its two-path close-lifecycle correction was preserved in exact path-bounded stash
+  `0f287e21660eccb1f4b187807f8491398d09e16b`, then restored with `stash apply` after importing exact authority
+  `a994f38168fb8914bfb2de74d426da6596b04373` into pre-Candidate HEAD
+  `a6188c01728566231a09c6a4505445791b417056`;
+- restored working-file SHA-256 values exactly matched the authorized values: `serve_orrery.py`
+  `63cb669fcdeec411c7089f05466a1d050e8a1737bf08a1174b52b0186927d419` and
+  `test_unified_observatory.py` `0f4690c0cb0a7b2f7a2c459bb830d035d01b266c5922b6b403e993d042b9e77a`.
+  The earlier preservation stash `ff1d49222158df133f3ab08bea8f725a220cd24a` and the new stash both remain
+  intact and unconsumed;
+- the six-path scope refresh returned only exact logical finding `finding-2e348075fd0dc6933f80`, authority/L2, on
+  this Validation and exactly the consumed CI7/W8.2 Workstreams. CI7 was current, paused, with zero active expected
+  writes and zero findings. The single revisions 30–32 member-local confirmation returned
+  `local_work_allowed=true`, runtime active, scope revision 8 and fingerprint
+  `52629306c3663cf626242582915c94bd827c9bfe2b2ea8c32eaccd5d9b3ca102`; the finding remains acknowledged,
+  non-blocking and 1/1 with no claim transfer;
+- `UnifiedState.close` now waits at most five seconds for its owned Graph activation worker and raises instead of
+  claiming ownership release if that worker remains alive. The existing close lifecycle test starts and verifies
+  reclamation of that worker without adding a test ID or changing the Graph readiness timeout;
+- after a stable external drift completes its existing two-observation debounce, a successful local invalidation-
+  generation advance rebuilds one current manifest and starts the same bounded refresh directly. A failed or Unknown
+  rebuilt manifest remains failed; the existing post-build, post-provider and post-publication currentness/parity
+  checks and later-input reconciliation are unchanged;
+- the exact deterministic command `python -m unittest
+  tests.test_unified_observatory.UnifiedLifecycleAndLauncherTests
+  tests.test_unified_observatory.UnifiedRuntimeTests.test_graph_delivery_detects_manifest_drift_and_reconciles_latest_state`
+  ran once and passed 8/8 in 33.355 seconds. Only after that PASS, the original exact owner command
+  `python -m unittest tests.test_unified_observatory tests.test_workstream_relation_graph_observatory` ran once and
+  passed exactly 30/30 in 52.120 seconds with zero failures/errors.
+
+This is mutable-worktree development evidence only. A clean descendant Candidate, one revision-30 immutable exact-
+owner run, one SHA-bound focused `orrery-test-shard-result-v2` and one Candidate Validation receipt remain pending.
+No failed-SHA retry, formal tier, registry change, W8.4, push, main, release, cleanup, worktree removal or stash
+disposal occurred.

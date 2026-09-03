@@ -744,6 +744,11 @@ class UnifiedRuntimeTests(unittest.TestCase):
                     state = serve_orrery.UnifiedState(identity=identity, logger=logger)
                 server = serve_orrery.UnifiedServer(("127.0.0.1", 0), state)
                 port = int(server.server_address[1])
+                graph_activation_worker = None
+                if expected_status == "ready":
+                    state.start_graph_activation()
+                    graph_activation_worker = state.graph_activation_worker
+                    self.assertIsNotNone(graph_activation_worker)
                 if expected_status != "ready":
                     state.bind_runtime(port=port)
                 if expected_status == "failed":
@@ -785,6 +790,8 @@ class UnifiedRuntimeTests(unittest.TestCase):
                     connection.close()
                     thread.join(timeout=5)
                     self.assertFalse(thread.is_alive())
+                    if graph_activation_worker is not None:
+                        self.assertFalse(graph_activation_worker.is_alive())
                     self.assertTrue(identity.cleaned)
                     with self.assertRaises(OSError):
                         socket.create_connection(("127.0.0.1", port), timeout=0.5)

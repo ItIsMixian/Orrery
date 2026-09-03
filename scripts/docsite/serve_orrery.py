@@ -50,6 +50,7 @@ TeamUIState = None
 WorkstreamGraphDelivery = None
 _DEFERRED_CORPUS_BUILDER = None
 _RUNTIME_IMPORT_LOCK = threading.Lock()
+_GRAPH_ACTIVATION_CLOSE_TIMEOUT_SECONDS = 5.0
 
 
 def build_active_task_projection(*args, **kwargs):
@@ -669,7 +670,9 @@ class UnifiedState:
                 if self.graph_delivery is not None:
                     self.graph_delivery.close(timeout=1.0)
                 if self.graph_activation_worker is not None and self.graph_activation_worker is not threading.current_thread():
-                    self.graph_activation_worker.join(timeout=1.0)
+                    self.graph_activation_worker.join(timeout=_GRAPH_ACTIVATION_CLOSE_TIMEOUT_SECONDS)
+                    if self.graph_activation_worker.is_alive():
+                        raise RuntimeError("owned Graph activation worker did not stop")
                 if self.corpus_worker is not None and self.corpus_worker is not threading.current_thread():
                     self.corpus_worker.join(timeout=1.0)
                 if self.relation_capture_worker is not None and self.relation_capture_worker is not threading.current_thread():
@@ -680,7 +683,7 @@ class UnifiedState:
                 if legacy_serve is not None:
                     legacy_serve._stop_managed_broker()
                 self.identity.cleanup()
-                self.logger.info("runtime stopped; helper ownership released")
+            self.logger.info("runtime stopped; helper ownership released")
 
 
 class UnifiedServer(ThreadingHTTPServer):
