@@ -184,3 +184,22 @@ captured status. The changed implementation then passed that status through the 
 9-ID run passed 9/9 in 219.577 seconds; the eight `WorktreeParticipationTests` IDs are byte-for-byte identical to the
 pre-correction method inventory, and the ninth ID is the existing bounded collaboration scope-refresh regression.
 Freeze and the one immutable-SHA correction validation remain pending at this pre-freeze record.
+
+## Revision-28 immutable validation and local integration — PASS
+
+The same W8.3 task froze clean exact Candidate `aef91335e70e0a5e559d8db93866082e9fb42a84`, directly parented by
+task-description `91ae873d648b129770a591ea2cb46e8d5f2b4ff5`. Freeze receipt
+`candidate-freeze-receipt-9276e44c17b1842b72b8e15e` independently hashes to
+`93bb1f70ced3e0dc0c2fd28db490aa71a259cbd4e7c5cd46a7c443cbc3f9ed3e`; immutable validation receipt
+`candidate-validation-receipt-06d81bc58c35c8ab5efade7e` independently hashes to
+`4cbb23bafdf2533ee9fabc9afcd003bc5ceb1861e259746e7e9d9789fcb461b9`. It records the exact existing 9 IDs
+selected and passed, zero failures/errors, `candidate_unchanged=true`, `unchanged_retry_performed=false` and
+`writes_product=false`.
+
+The unique local integration branch was clean at the Candidate's exact parent, verified the three-path diff, and
+fast-forwarded to that exact Candidate. The same 9 IDs passed 9/9 in 231.439 seconds. Changed-owner compile,
+canonical participation-schema Git-blob SHA-256
+`eac91a6a5a9462aad4e99d6085be96bcd94aaf9fd837e2f8d585f830471eb559`, `git diff --check` and clean-tree
+checks also passed. No stash was consumed or deleted; no task/worktree was created, archived or removed; no push,
+main, release, W8.2 Freeze/validation or W8.4 write occurred. W8.3 is locally integrated, and the next authorized step
+is the existing W8.2/W8.2-INT currentness refresh followed by resuming the same W8.2 branch.
