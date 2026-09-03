@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "contract_type": "platform-session-binding",
+  "workstream_id": "W8.1-fixture",
+  "worktree_id": "worktree:fixture-01",
+  "adapter": "fixture",
+  "host_id": "host:local-01",
+  "opaque_session_id": "session:archived-01",
+  "capabilities": ["status", "open"],
+  "is_primary": true,
+  "observed_status": "archived",
+  "observed_at": "2026-09-02T16:00:00Z",
+  "visibility": "local-only"
+}

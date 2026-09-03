@@ -20,7 +20,7 @@ Snapshot: [Central Coordination Context and Latency Audit](../snapshots/2026-09-
 - The self-host intentionally retains separate Product/Decision and implementation Codex projects because the current
   desktop workflow applies the 1M setting at project scope. This host profile is not a public default.
 - The read-only Workstream DAG plugin is unrelated to this implementation scope and receives no new authority.
-- A future task identity and repository ownership remain pending explicit maintainer allocation.
+- W8.1 is allocated to Project Orrery Core; ownership of later slices remains pending explicit allocation.
 
 ## Pending contract evidence
 

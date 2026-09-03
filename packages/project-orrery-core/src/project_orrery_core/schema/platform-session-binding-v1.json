@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://project-orrery.local/schema/platform-session-binding-v1.json",
+  "title": "Orrery provider-neutral platform session binding",
+  "description": "A Local-only binding between one Orrery Workstream, one opaque worktree identity, and one opaque platform task or session identity.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "contract_type",
+    "workstream_id",
+    "worktree_id",
+    "adapter",
+    "host_id",
+    "opaque_session_id",
+    "capabilities",
+    "is_primary",
+    "observed_status",
+    "observed_at",
+    "visibility"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "contract_type": {"const": "platform-session-binding"},
+    "workstream_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+    },
+    "worktree_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,255}$"
+    },
+    "adapter": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+    },
+    "host_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}$"
+    },
+    "opaque_session_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,255}$"
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "enum": ["status", "open", "message", "launch", "attach", "rebind"]
+      },
+      "maxItems": 6,
+      "uniqueItems": true
+    },
+    "is_primary": {"type": "boolean"},
+    "observed_status": {
+      "enum": ["active", "idle", "failed", "archived", "unavailable"]
+    },
+    "observed_at": {"type": "string", "format": "date-time"},
+    "visibility": {"const": "local-only"}
+  },
+  "additionalProperties": false
+}
