@@ -196,7 +196,39 @@ class WorktreeParticipationTests(unittest.TestCase):
             self.assertTrue(result["writes_performed"])
             inspected = inspect_worktree_participation(fixture.worktree_b)
             self.assertEqual(inspected["participant_effect"], "auxiliary-folded")
-            projection = load_legacy_session_projection(fixture.worktree_a, include_archived=False)
+
+            write_workstream_session(
+                fixture.worktree_a, workstream_id="W8-parent", primary_subsystem_id="project-structure",
+                expected_writes=[], captured_at="2026-09-02T20:03:00Z",
+            )
+            transition_workstream_session(
+                fixture.worktree_a, reason="parent implementation integrated", runtime_condition="offline",
+                evidence_freshness="current", occurred_at="2026-09-02T20:04:00Z",
+            )
+            (fixture.repository / "integration-advanced.txt").write_text(
+                "integration advanced after auxiliary retirement\n", encoding="utf-8"
+            )
+            fixture.git(fixture.repository, "add", "integration-advanced.txt")
+            fixture.git(fixture.repository, "commit", "-m", "advance integration")
+            stale_parent = inspect_worktree_status(fixture.worktree_a)
+            self.assertEqual(stale_parent["session"]["stale_reasons"], ["integration-oid-changed"])
+            stale_auxiliary = inspect_worktree_status(fixture.worktree_b)
+            self.assertEqual(stale_auxiliary["session"]["state"], "stale")
+            self.assertEqual(stale_auxiliary["session"]["stale_reasons"], ["integration-oid-changed"])
+            inspected_after_integration = inspect_worktree_participation(fixture.worktree_b)
+            self.assertEqual(inspected_after_integration["status"], "current")
+            self.assertEqual(inspected_after_integration["participant_effect"], "auxiliary-folded")
+
+            expected_status_reads = len(collaboration_module._worktree_records(fixture.worktree_a))
+            with mock.patch.object(
+                collaboration_module, "inspect_worktree_status", wraps=inspect_worktree_status
+            ) as legacy_status_spy:
+                projection = load_legacy_session_projection(
+                    fixture.worktree_a,
+                    additional_referenced_workstream_ids=["W8-aux"],
+                    include_archived=False,
+                )
+            self.assertEqual(legacy_status_spy.call_count, expected_status_reads)
             self.assertNotIn("W8-aux", {node["workstream_id"] for node in projection["nodes"]})
             self.assertEqual(projection["auxiliary_sessions"][0]["parent_workstream_id"], "W8-parent")
             self.assertEqual(projection["records"], [])

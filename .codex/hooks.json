@@ -1,0 +1,10 @@
+{
+  "description": "Orrery Local-only coordination lifecycle delivery.",
+  "hooks": {
+    "SessionStart": [{"hooks": [{"type": "command", "command": "python -X utf8 scripts/docsite/codex_coordination_bridge.py --project-root . --hook-event", "timeout": 3}]}],
+    "SessionEnd": [{"hooks": [{"type": "command", "command": "python -X utf8 scripts/docsite/codex_coordination_bridge.py --project-root . --hook-event", "timeout": 3}]}],
+    "UserPromptSubmit": [{"hooks": [{"type": "command", "command": "python -X utf8 scripts/docsite/codex_coordination_bridge.py --project-root . --hook-event", "timeout": 3}]}],
+    "Stop": [{"hooks": [{"type": "command", "command": "python -X utf8 scripts/docsite/codex_coordination_bridge.py --project-root . --hook-event", "timeout": 3}]}],
+    "Interrupt": [{"hooks": [{"type": "command", "command": "python -X utf8 scripts/docsite/codex_coordination_bridge.py --project-root . --hook-event", "timeout": 3}] }]
+  }
+}

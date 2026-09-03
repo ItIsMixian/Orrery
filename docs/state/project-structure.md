@@ -10,6 +10,10 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- W8.8 current Candidate source makes the single Console supervise bounded Graph and Codex coordination components.
+  Fresh Graph generation 6 contains W8.1-W8.8 primary nodes and folds W8.1-INT/W8.2-INT/W8.2-G1/W8.2-G2; Desktop
+  event delivery uses trusted project Hooks because a second App Server writer is rejected.
+
 - 单一 Git 仓库根为 `D:\coding warehouse\project-orrery`；protected `origin/main` 已包含 docs-only SC1 exact `a9369dd`，产品 source baseline 为 `9ee831f`。
 - 项目作者权威根为 `AGENTS.md` 与 `docs/`；`.project-orrery.json` 选择 `authority_status: integrated` 和 `authority_model_version: 1`。
 - ADR-0018 已将任务分发改为 authority-first：创建 Workstream 或追加实质范围前，中央协调者先提交 ADR／Design／Plan scope amendment／Pending Validation；任务消息只引用 exact SHA 和路径。U2.3、W7.3、CI7 与 v0.3.0 Phase 0 已按此流程登记/修订；旧 transcript 只保留为非权威 provenance。

@@ -4,6 +4,11 @@ Updated: 2026-09-03
 
 ## 当前验证体系
 
+- W8.8 focused surface passed 21 tests in 189.935 seconds: single-pass participation/legacy projection,
+  timeout-degraded Graph delivery, launcher/helper ownership, Hook CAS/focus/privacy, template parity and binding
+  contracts. Fresh self-host generation 6 and source install/package checks pass; trusted Hook execution in one
+  ordinary real turn remains the human gate.
+
 - W8.7 final no-model closeout 复跑既有两个 `ContextRoutingOracleV02Tests` owner IDs，2/2 PASS（50.280 秒）；
   static validator 通过 Oracle v0.2／Pilot 010 controls、nested Git、Scope/event/proxy/formal/R0 合成链和
   Codex 0.153.0 handshake，并明确 `model_calls=0`。affected compile、支持的 inventory（495 IDs／27 shards／

@@ -1,5 +1,15 @@
 # 开发日志
 
+## 2026-09-03 — W8.8 managed Console implementation ready
+
+- Graph legacy projection 去除 nested all-worktree scan；generation 6 ready，W8.1-W8.8 primary 可见，四个
+  INT/G1/G2 仅作为 auxiliary folded。
+- Console 托管 Graph provider 与 coordination helper；Desktop 采用 trusted Hooks，handler 只消费
+  hook/session/turn ID。真实本机绑定路径写入一个 W8.4 idle event，Product focus acquire/release，敏感 sentinel
+  未落盘，模型调用 0。
+- 21 focused tests、source Skill、fresh scaffold byte parity 与 Adapter ZIP 均 PASS；剩余为用户信任 exact Hook
+  后的一次真实 turn，未绕过 trust、push/main/tag/Release/cleanup。
+
 ## 2026-09-03 — W8.8 scope amendment for stale retired auxiliary
 
 - W8.8 首次 scope refresh 零产品写入，发现 retired/released W8.2-INT 因 integration ref 前进导致 session stale

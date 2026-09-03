@@ -1,6 +1,6 @@
 # Implementation Plan: Managed Local Coordination Runtime
 
-Status: Authorized for one W8.8 implementation task
+Status: W8.8 implementation and local package path complete; trusted Hook acceptance pending
 
 Date: 2026-09-03
 
@@ -160,6 +160,23 @@ Implement ADR-0036 in the same bridge: add a `--hook-event` stdin path, exact pr
 field selection and CAS/focus handling. The long-running Console helper only publishes hook/binding/inbox health and
 must not start App Server for a Desktop-owned binding. Existing fake transport tests may keep App Server protocol
 coverage, but real-host acceptance uses the trusted hook route. No global Codex config or trust state may be written.
+
+## 2026-09-03 implementation record — ready for Candidate validation
+
+- legacy Graph projection now uses one worktree inventory and one status read per worktree instead of nested scans;
+  the real provider fell from more than five minutes to bounded completion;
+- self-host generation 6 is `ready / atomic-refresh-complete`, with 36 nodes, W8.1-W8.8 primary nodes present and
+  W8.1-INT, W8.2-INT, W8.2-G1 and W8.2-G2 folded as auxiliary sessions;
+- provider timeout becomes explicit `degraded / provider-refresh-timeout` and Console stop reclaims owned children;
+- Desktop delivery uses project Hooks, consumes only hook/session/turn identity, writes the CAS inbox/focus lease and
+  persists no prompt/transcript/assistant-message value;
+- three current-host bindings cover Product/Decision, Execution Coordination and W8.4. The bounded hook path wrote one
+  W8.4 `platform-idle` event, acquired/released Product focus and reported `model_calls=0`;
+- source/template bytes, source Skill validation, fresh scaffold assets and Adapter ZIP client/translator all pass;
+- 21 focused tests passed in 189.935 seconds. Scope revision 9 is current with three acknowledged W8.1 Authority L2
+  IDs and fingerprint `e4a46c64a581e3eb484b41c8dd409624c0999568a769d639180a783b32cdd535`.
+
+The remaining human gate is Codex's hash-bound project Hook trust review followed by one ordinary real task turn.
 
 ## 2026-09-03 scope amendment 7 — installed-project translator parity
 

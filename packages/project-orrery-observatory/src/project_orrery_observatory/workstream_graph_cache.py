@@ -642,6 +642,13 @@ class WorkstreamGraphDelivery:
                 self._state = "ready"
                 self._reason_codes = ["atomic-refresh-complete"]
             self.logger("Graph cache refresh completed")
+        except TimeoutError:
+            with self._lock:
+                if self._cancel.is_set():
+                    return
+                self._state = "degraded"
+                self._reason_codes = ["provider-refresh-timeout"]
+            self.logger("Graph cache refresh timed out; stale cache remains explicit")
         except Exception:
             with self._lock:
                 if self._cancel.is_set():
@@ -656,7 +663,7 @@ class WorkstreamGraphDelivery:
             projection = dict(self._projection) if self._projection is not None else None
             cache_state = (
                 "cached-current" if state == "cached-current" else
-                "cached-stale" if projection is not None and state in {"refreshing", "failed"} else
+                "cached-stale" if projection is not None and state in {"refreshing", "failed", "degraded"} else
                 "empty" if projection is None else state
             )
             result: dict[str, Any] = {

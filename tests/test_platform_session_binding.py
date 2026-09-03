@@ -19,6 +19,7 @@ CORE_SOURCE = REPOSITORY_ROOT / "packages" / "project-orrery-core" / "src"
 FIXTURE_ROOT = REPOSITORY_ROOT / "tests" / "fixtures" / "platform-session-binding" / "v1"
 COORDINATION_FIXTURE_ROOT = REPOSITORY_ROOT / "tests" / "fixtures" / "coordination-events" / "v1"
 CODEX_RUNTIME_PATH = REPOSITORY_ROOT / "adapters" / "codex" / "scripts" / "coordination_runtime.py"
+CODEX_BRIDGE_PATH = REPOSITORY_ROOT / "scripts" / "docsite" / "codex_coordination_bridge.py"
 sys.path.insert(0, str(CORE_SOURCE))
 
 from project_orrery_core.platform_session_binding import (  # noqa: E402
@@ -58,6 +59,10 @@ _CODEX_SPEC = importlib.util.spec_from_file_location("orrery_coordination_runtim
 assert _CODEX_SPEC and _CODEX_SPEC.loader
 _CODEX_RUNTIME = importlib.util.module_from_spec(_CODEX_SPEC)
 _CODEX_SPEC.loader.exec_module(_CODEX_RUNTIME)
+_BRIDGE_SPEC = importlib.util.spec_from_file_location("orrery_codex_coordination_bridge", CODEX_BRIDGE_PATH)
+assert _BRIDGE_SPEC and _BRIDGE_SPEC.loader
+_CODEX_BRIDGE = importlib.util.module_from_spec(_BRIDGE_SPEC)
+_BRIDGE_SPEC.loader.exec_module(_CODEX_BRIDGE)
 
 
 def _fixture(name: str):  # type: ignore[no-untyped-def]
@@ -623,6 +628,49 @@ class PlatformSessionBindingTests(unittest.TestCase):
         self.assertIn("coordination inspection-plan", skill)
         self.assertNotIn("C:\\Users\\", skill)
         self.assertNotIn("Prompt or transcript", skill)
+
+        with tempfile.TemporaryDirectory(prefix="orrery-codex-bridge-") as temporary:
+            project = Path(temporary) / "project"
+            project.mkdir()
+            subprocess.run(["git", "init", "-q", "-b", "main", str(project)], check=True)
+            (project / ".project-orrery.json").write_text("{}\n", encoding="utf-8")
+            runtime_target = project / "adapters" / "codex" / "scripts" / "coordination_runtime.py"
+            runtime_target.parent.mkdir(parents=True)
+            runtime_target.write_bytes(CODEX_RUNTIME_PATH.read_bytes())
+            binding = _fixture("minimal-valid.json")
+            binding.update({
+                "adapter": "codex", "workstream_id": "W8.8-bridge-fixture",
+                "worktree_id": "worktree:bridge-fixture", "host_id": "host:local-fixture",
+                "opaque_session_id": "thread:bridge-fixture", "observed_status": "active",
+                "observed_at": "2026-09-03T20:00:00Z",
+            })
+            binding_path = Path(temporary) / "binding.json"
+            binding_path.write_text(json.dumps(binding), encoding="utf-8")
+            runtime = _CODEX_BRIDGE._load_adapter_runtime(project)
+            registered = _CODEX_BRIDGE.register_binding(
+                project, runtime, binding_path=binding_path, plane="execution"
+            )
+            self.assertEqual(registered["binding_count"], 1)
+            self.assertEqual(_CODEX_BRIDGE.run(project, once=True), 0)
+            result = _CODEX_BRIDGE.handle_hook_event(project, {
+                "hook_event_name": "Stop", "session_id": "thread:bridge-fixture",
+                "turn_id": "turn:bridge-fixture", "transcript_path": "never-read-transcript",
+                "last_assistant_message": "never-persist-message",
+            })
+            self.assertTrue(result["matched"])
+            self.assertEqual(result["consumed_fields"], ["hook_event_name", "session_id", "turn_id"])
+            self.assertEqual(result["model_calls"], 0)
+            inbox = load_coordination_inbox(project)
+            self.assertEqual(inbox["event_count"], 1)
+            self.assertEqual(inbox["current_events"][0]["event_type"], "platform-idle")
+            inbox_text = json.dumps(inbox)
+            self.assertNotIn("never-read-transcript", inbox_text)
+            self.assertNotIn("never-persist-message", inbox_text)
+            health = json.loads((
+                _CODEX_BRIDGE._runtime_root(project) / "health.json"
+            ).read_text(encoding="utf-8"))
+            self.assertEqual(health["status"], "stopped")
+            self.assertEqual(health["model_calls"], 0)
 
     @staticmethod
     def _inspect(bindings, **kwargs):  # type: ignore[no-untyped-def]

@@ -40,8 +40,9 @@
     "full_history": false,
     "turn_steer": false,
     "task_actions": false,
+    "managed_console_client": true,
     "visibility": "local-only",
-    "support_status": "fixture-compatible-unreleased"
+    "support_status": "hook-managed-candidate"
   },
   "runtime_compatibility": {
     "runtime": "Codex",
@@ -84,6 +85,7 @@
       "adapter-manifest.json",
       "agents/openai.yaml",
       "scripts/check_cli_dependency.py",
+      "scripts/coordination_client.py",
       "scripts/coordination_runtime.py",
       "scripts/install_adapter.py"
     ]

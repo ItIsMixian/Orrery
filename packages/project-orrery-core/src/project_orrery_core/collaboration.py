@@ -2658,7 +2658,21 @@ def inspect_worktree_overlap(
             if isinstance(peer_session, Mapping) and peer_status["session"].get("state") == "current":
                 parent_workstream_ids.add(str(peer_session["workstream_id"]))
 
-        from .worktree_participation import inspect_participation_identity
+        from .worktree_participation import (
+            inspect_participation_identity,
+            integration_stale_parent_session_is_current,
+        )
+
+        for _, _, peer_status in captured_peers:
+            peer_session = peer_status["session"]["record"]
+            if (
+                isinstance(peer_session, Mapping)
+                and integration_stale_parent_session_is_current(
+                    identity=peer_status["identity"], session=peer_session,
+                    session_state=str(peer_status["session"].get("state", "absent")),
+                )
+            ):
+                parent_workstream_ids.add(str(peer_session["workstream_id"]))
 
         for candidate, peer_hint, peer_status in captured_peers:
             try:

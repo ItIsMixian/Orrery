@@ -1,6 +1,6 @@
 # Validation: Managed Local Coordination Runtime
 
-Status: Pending
+Status: Automated and bounded current-host path PASS; trusted Hook turn pending
 
 Date: 2026-09-03
 
@@ -58,3 +58,14 @@ Implementation Plan: [Managed Local Coordination Runtime](../implementation/plan
   command output;
 - Product focus queues ordinary events and exposes at most one bounded attention item afterward;
 - no push/main/tag/Release or destructive cleanup occurs.
+
+## Current result
+
+- Graph PASS: generation 6, `ready / atomic-refresh-complete`, 36 nodes, primary W8.1-W8.8 visible and four historical
+  INT/G1/G2 sessions folded as auxiliary only.
+- Coordination/focus PASS: `ready / hook-ready`, three Local-only bindings, one W8.4 idle event, Product focus
+  acquired then released, sensitive sentinels absent and `model_calls=0`.
+- Focused owners PASS: 21 tests in 189.935 seconds.
+- Install/package PASS: source Skill validates; fresh scaffold contains byte-equal Hook/bridge/translator/Console;
+  Adapter 0.1.1 ZIP contains client and translator.
+- Remaining: trust the exact project Hook and run one ordinary real task turn; Orrery does not bypass trust.
