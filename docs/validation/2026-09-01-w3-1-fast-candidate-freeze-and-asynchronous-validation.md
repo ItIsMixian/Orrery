@@ -185,3 +185,10 @@ reach the existing structural Freeze checks, while malformed, partial, stale, L3
 blocked-expansion cases still refuse without staging or committing. The focused owner, changed-file compile and
 `git diff --check` must pass on one clean correction commit from the existing W3.1 task. No broader lifecycle,
 receipt, schema, validation, integration or release claim is implied.
+
+The first revision-6 resume made no product or author-document write. Its scope revision 11 correctly refused seven
+findings, including Direct/L3 overlap on W8.3-owned dirty DEVLOG and test-coverage State plus unavailable-session
+evidence that the pre-participation integrated Core cannot classify. Revision 7 removes the overlapping closeout
+files, delegates their later synchronization to the unique integrator and permits exact W8.3 Candidate Core only as
+the read-only scope evaluator. Acceptance still requires a clean three-path correction commit and the same focused
+positive/negative owner evidence.

@@ -118,3 +118,8 @@ Internal-coordination scope revision 19 routes the narrow predicate correction t
 negative coverage for every non-acknowledged or non-L2 case. W8.3 remains stopped until that exact correction is
 integrated, the final integration-OID-only session refresh succeeds and the same task can retry Freeze without
 discarding its acknowledged audit records.
+
+The first W3.1 correction refresh made no product write and refused Direct/L3 overlap with W8.3's dirty closeout
+documents. Revision 20 removes those shared documents from W3.1 ownership and leaves all five W8.3 closeout edits
+untouched in the original worktree. W8.3 remains paused while the existing W3.1 task produces only the disjoint
+Candidate Freeze code/test correction and its own Validation evidence.

@@ -902,3 +902,31 @@ line, inspect the resulting diff and run the same focused owner once. Execution 
 existing W8.2 and W8.2-INT sessions only for the final integration OID, without changing participation events. The
 same W8.3 task may merge that exact integrated correction, refresh its already confirmed scope and retry Freeze plus
 one immutable-SHA validation. No W8.4 or later slice starts until W8.3 and W8.2 complete their existing gates.
+
+## 2026-09-02 scope revision 20 — isolate the W3.1 correction from W8.3 closeout ownership
+
+The existing W3.1 task fast-forwarded cleanly to revision 19 and rewrote only its own Git-private session at scope
+revision 11. Its full-local refresh correctly refused before product writes: including `docs/DEVLOG.md` and
+`docs/state/test-coverage.md` created Direct/L3 overlap with W8.3's currently dirty closeout. The old integration
+source also could not interpret the three new participation chains, leaving two unavailable-session L2 findings.
+No code, test or author document was changed.
+
+W3.1 remains the correction owner, but its active write set is now reduced to exactly:
+
+- `packages/project-orrery-core/src/project_orrery_core/candidate_freeze.py`;
+- `tests/test_candidate_freeze.py`;
+- `docs/validation/2026-09-01-w3-1-fast-candidate-freeze-and-asynchronous-validation.md`.
+
+The unique integrator will update release/test State and DEVLOG only after importing the correction, so W3.1 does not
+compete with W8.3 for closeout files. Before W3.1 refreshes, Execution Coordination must rebind the existing W8.2 and
+W8.2-INT sessions only to the final task-description integration OID while preserving all other fields and keeping
+the participation store at exactly three events/chains. W3.1 may then run the exact W8.3
+`8e57632255756e65177ccc6d9f578d5b26366900` Core/CLI as read-only scope/session tooling against its own worktree,
+after verifying those Core files have no worktree delta from that commit. It must not merge or copy W8.3 product
+bytes.
+
+Rewrite W3.1's session monotonically to the three paths above and run one full-local participation-aware scope
+refresh. Continue only if no Direct/L3/Unknown or unavailable peer involves W3.1 and local work is allowed. Any L2
+must be limited to the exact three-path correction and explicitly covered by revision 19; otherwise stop. The code
+predicate, focused owner command and all other boundaries remain revision 19. Return one clean correction commit;
+do not Freeze W3.1, mutate participation, touch W8.3/W8.2, create a task, integrate, push, release or clean up.
