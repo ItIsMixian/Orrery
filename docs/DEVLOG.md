@@ -8,6 +8,8 @@
 - 辅助 inspector 回归通过后，refresh 仍因 W8.2 parent session 同样只在 integration OID 上 stale 而拒绝；
   amendment 2 允许单次 inventory 接受 identity-current、paused、zero-write 的该类父记录，任何其他 drift 继续
   Unknown。W8.3 的两条 Direct/L3 不绕过，先释放其已集成旧 claim。
+- W8.3 四条与 W8.1-INT 一条 stale active expected writes 已机械释放并保留历史；corrected refresh 只剩三条
+  W8.1 Authority L2。amendment 3 绑定这三个 logical IDs，并修正 W8.8 自己漏登记新路径的 stale observation。
 
 ## 2026-09-03 — W8.6 Reference Transport and Progressive Inspection Development
 

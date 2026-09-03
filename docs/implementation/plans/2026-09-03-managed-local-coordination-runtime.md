@@ -90,3 +90,20 @@ writes are empty. Any head, branch, worktree, dirty fingerprint, integration ref
 remains Unknown. The participation regression must cover both parent and retired auxiliary sessions becoming stale
 from the same integration advance. This does not confirm the current three Authority L2 or two W8.3 Direct/L3
 findings; W8.3 claims must first be explicitly released because its exact Candidate is already integrated.
+
+## 2026-09-03 scope amendment 3 — bind the corrected three-finding set
+
+The integrator released W8.3's four and W8.1-INT's one stale active expected-write claims while preserving both
+worktrees, sessions and history. The parent/auxiliary correction then removed W8.2-INT Unknown and both W8.3 Direct
+L3 findings. The refreshed active set is exactly three W8.1/W8.8 Authority L2 records:
+
+- `finding-0a08506bf23149b904c9` on `docs/state/project-structure.md`;
+- `finding-767e2efe95981001871b` on `docs/state/documentation-system.md`;
+- `finding-c9ecf20a757ee3d6849f` on `docs/DEVLOG.md`.
+
+The current observation fingerprint is `35a20364bfbcd5911f33d70b9fe57f06a199a4ad600fca34c5747206f89701a4`.
+The reported L3 decision has no active L3 finding; it comes from the pre-amendment stored observation omitting the two
+newly authorized implementation paths. W8.8 may import this revision, rebind its Git-private scope observation to the
+complete declared revision-3 path set without erasing finding history, refresh once and confirm only the three logical
+IDs above if their paths/pair remain exact and no Direct/L3/Unknown/resource finding exists. The confirmation transfers
+no claim and grants no additional path.
