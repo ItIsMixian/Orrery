@@ -1,6 +1,6 @@
 # Validation: W8.3 Worktree Participation and Auxiliary Session Lifecycle
 
-Status: Pre-freeze Candidate complete; legacy self-host session-currentness repair authorized
+Status: Pre-freeze Candidate complete; exact inherited L2 confirmation authorized
 
 Date: 2026-09-02
 
@@ -90,3 +90,18 @@ writes/findings and dirty bytes, a current paused W8.2-INT session with no expec
 revision-1 participation chains. No Codex task may be created, unarchived or run for this repair. The same W8.3 task
 must subsequently merge the committed repair authority, refresh, prove only the three intended Unknowns disappear,
 Freeze and perform one immutable-SHA focused validation.
+
+## Revision-17 repair result and bounded L2 gate
+
+The Git-private repair passed: W8.2 primary is current with its dirty bytes and expected writes preserved; W8.2-INT
+is current/paused with no expected writes; and the participation store has exactly three revision-1 chains for the
+two operational roles and the retired auxiliary. W8.3 clean exact `17ccfed1a40e76621f3ac91941ec5258d6d1bf85` has
+authority `1968cb5e549fd79f40bfe00ea727574b42e1c04d` as a parent. Its read-only overlap result has no unavailable peer,
+and the three intended role Unknowns are absent.
+
+The refresh preserved six open L2 findings and refused Freeze without confirmation. Acceptance of scope revision 18
+requires a pre-confirmation exact-set comparison: four W8.1 authority overlaps limited to the shared Plan, DEVLOG and
+two State files, plus one G1 and one G2 semantic overlap limited to the existing collaboration regression surface.
+All three exact source Candidates must remain ancestors, with no active expected writes, Direct/L3/Unknown finding or
+exclusive resource. A single member-local confirming refresh may then bind the exact current fingerprints and scope
+revision. Any set drift is a refusal, not permission to acknowledge a broader result.

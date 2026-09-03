@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1 independently validated; W8.2 implementation preserved/freeze blocked; W8.3 pre-freeze Candidate blocked on legacy session currentness; W8.4 queued
+Status: W8.1 independently validated; W8.2 implementation preserved/freeze blocked; W8.3 pre-freeze Candidate awaiting bounded L2 confirmation; W8.4 queued
 
 Date: 2026-09-02
 
@@ -832,3 +832,39 @@ known role/auxiliary Unknowns disappear. It may then perform the already authori
 focused validation. A repair refusal, an unrelated disappearing Unknown, an extra changed path or a test failure
 returns to Execution Coordination and stops. No W8.2 product resume, W8.4, helper, new task, integration, push,
 release, cleanup or worktree removal is authorized by this revision.
+
+## 2026-09-02 scope revision 18 — confirm only the inherited W8.3 L2 set
+
+Revision 17 succeeded: W8.2 primary now has a current session preserving its four dirty Graph paths; W8.2-INT has a
+current paused session with no expected writes; and exactly three current participation chains describe
+Product/Decision, Execution Coordination and retired/released W8.2-INT. After W8.3 merged revision 17 at clean exact
+`17ccfed1a40e76621f3ac91941ec5258d6d1bf85`, the three intended role/auxiliary Unknowns disappeared and
+`unavailable_peers` became empty. No unrelated Unknown was suppressed.
+
+The subsequent zero-product-write scope refresh returned only local-member-confirmation-required for six L2
+findings: four authority overlaps with validated W8.1 on this shared Plan, `docs/DEVLOG.md`,
+`docs/state/project-structure.md` and `docs/state/documentation-system.md`; one semantic overlap with W8.2-G1; and
+one semantic overlap with W8.2-G2. Both semantic findings are limited to the existing
+`tests.test_collaboration_contract` validation surface. There is no Direct/L3/Unknown finding, exclusive resource or
+unavailable peer. Exact W8.1 `5dc7e54b0a97810611904954b8f129f871cabedb`, G1
+`6159b06438cce16fe7fe65b23e2c93e9b43cb7f1` and G2 `8cce2e2723d44aef2cc21c62d7297e4c7f39c92b` are all
+ancestors of W8.3 exact `17ccfed...`; their sessions expose no active expected writes. This is inherited baseline and
+authorized closeout overlap, not concurrent product ownership.
+
+The same W8.3 task may merge this exact committed revision, perform a read-only overlap inspection and then issue one
+member-local L2-confirming scope refresh only when the current finding set still consists of exactly:
+
+- four `authority` L2 findings against `W8.1-provider-neutral-platform-binding-contract`, with path evidence limited
+  to the four files named above;
+- one `semantic` L2 finding against `W8.2-G1`, with no path or exclusive-resource evidence;
+- one `semantic` L2 finding against `W8.2-G2-scope-confirmation-cas`, with no path or exclusive-resource evidence.
+
+The confirmation reason must bind the exact refreshed scope revision, current finding fingerprints and the three
+ancestor SHAs above, and state that no active claim or product-write authority is transferred. If the count, peer,
+kind, severity, path, validation surface, exclusive resource, ancestry or participation currentness differs, the
+task must not confirm anything and must return the new evidence to Execution Coordination.
+
+When the exact set is confirmed and `local_work_allowed=true`, the same task may run the already authorized Freeze
+dry-run/apply and one immutable-SHA focused validation. It may update only its existing W8.3 closeout documents and
+Git-private receipts. No W8.2 product resume, W8.4, new task/helper, integration, push, release, cleanup or worktree
+removal is authorized here.
