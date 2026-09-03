@@ -1678,3 +1678,17 @@
   未触碰 conditional AGENTS/template、Pilot 001–009、push/main/Promotion/release/cleanup。
 - 登记的共享 inventory 命令带 `--json`，但 exact baseline 脚本无该参数并在 argparse exit 2；支持入口仍为
   495 IDs／27 shards／10 lanes。该 CLI 不属 W8.7 写面，因此只保留不可用证据，不跨界修补。
+
+## 2026-09-03 — W8.7 Pilot 010 not-adopted closeout
+
+- 导入 revision-53 exact `db454588...` 后，fresh refresh 只出现 Plan/DEVLOG 两条 W8.1/W8.7 Authority L2；
+  W8.1 current/paused/zero-write。唯一 authorized reconfirmation 形成 scope revision 4／fingerprint
+  `be4f1187...2da5`／`local_work_allowed=true`，保留历史且未转移 claim。
+- 只读复核既有 `pilot-010-role-aware-20260903`：control／cold-start summary／P manifest／R manifest 精确为
+  `d5a15a16...1783`／`3124f3ec...5d1f`／`189ec9fa...f65`／`ed056140...d5d`；seal P 76/76、R 73/73，
+  零失败，且没有 resume/Integrator artifact。
+- cold-start P/R 均质量 0/1、access audit contaminated；R/P 写前 input 虽为 `0.4109`，也不能覆盖质量与
+  安全门失败。Pilot 010 最终 `not-adopted`；禁止 retry/resume/Integrator，未调用 runner 或模型。
+- static validator、既有 Oracle owners 2/2、affected compile、495-ID inventory、raw checks 与 diff hygiene
+  全绿。root/Core/Skill template 三份条件 AGENTS SHA-256 前后保持 `e1382891...9e15`／`4946f37a...04d6`／
+  `4946f37a...04d6`；未改 Pilot runner/Oracle/control、旧 Pilot、push/main/Promotion/release/cleanup。

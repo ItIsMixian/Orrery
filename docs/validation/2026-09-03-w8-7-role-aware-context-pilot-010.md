@@ -1,6 +1,6 @@
 # W8.7 Role-aware Context Routing — Pilot 010
 
-Status: Static readiness passed; model pairs pending explicit quota gate
+Status: Final validation passed; role-aware treatment not adopted
 
 Date: 2026-09-03
 
@@ -96,3 +96,37 @@ PO-CR-036-P/R completed once. R/P pre-write input is 0.4109, but both task quali
 audits are contaminated; therefore Pilot 010 cannot meet the 3/3/all-clean adoption gate. Scope/protocol and raw seals
 passed, with no unexpected write or root escape. Plan revision 53 forbids retry and later pairs, keeps all AGENTS
 surfaces unchanged, and authorizes only read-only raw verification plus a `not-adopted` final closeout.
+
+## Final no-model closeout — 2026-09-03
+
+The task fast-forwarded from clean `081a4cb4bba31020cc94178a03628dc0270aeb2d` to exact revision-53 authority
+`db4545887913099ea9f5db396dce202c0b7a6477`. An unconfirmed refresh returned only the two authorized W8.1/W8.7
+Authority L2 IDs on Plan and DEVLOG, with empty validation/resource surfaces; W8.1 remained current/paused with zero
+expected writes. The sole revision-53 reconfirmation produced scope revision 4, fingerprint
+`be4f11873ea0294dcd6b95e73d437bb9c87657ba97ae4f6be2fdf10c3b292da5` and `local_work_allowed=true`, preserving
+finding history and transferring no claim.
+
+Read-only verification of the existing external root reproduced the frozen control SHA-256
+`d5a15a1655e83fbbbc4a57ff3d9e851ad8873cf6b1314097529a4365f7de1783`, cold-start summary
+`3124f3ec0265946dfd8b6c3b74bd2d4316fd4de3b4a228678bf9c481c5885d1f`, P manifest
+`189ec9fa9f1c3aced1a344f3ba45bed8799a2461960ee21ce40f391219e86f65` and R manifest
+`ed0561402b6075848415714f37c609fa35054ede16abc2683ef49a745387cd5d`. Independent seal verification passed P
+76/76 and R 73/73 with zero failures. Only the cold-start P/R directories and summary exist; resume and Integrator
+artifacts do not.
+
+| Check | Result |
+|---|---|
+| `python -X utf8 experiments/context-routing/pilots/pilot-010/validate_pilot.py` | PASS; static controls and runtime handshake, `model_calls=0`, no new external root |
+| Exact two `ContextRoutingOracleV02Tests` owner IDs | PASS, 2/2 in 50.280 seconds |
+| `python scripts/ci/test_inventory.py` | PASS: 495 unique IDs, 27 shards, 10 lanes, 94 Fast and 106 Checkpoint tests |
+| Affected `py_compile` | PASS |
+| Exact R0 hashes and seal verification | PASS; P 76/76, R 73/73, zero failures |
+| `git diff --check` | PASS |
+
+The conditional root/Core/Skill-template `AGENTS.md` files were byte-identical before and after closeout. Their
+SHA-256 values are respectively `e1382891de6d693fd66efdb719d4ae8534dd9e0285b4fdf0134b6273aa149e15`,
+`4946f37a6f2f9487aab34a128938b7844bcc4bc245c342a47e1d4d5a3cee04d6` and
+`4946f37a6f2f9487aab34a128938b7844bcc4bc245c342a47e1d4d5a3cee04d6`.
+
+Pilot 010 is `not-adopted`. No retry, resume pair, Integrator pair, runner invocation, additional model call, new raw
+root, prior-Pilot mutation, push, main, Promotion, release or cleanup occurred during final closeout.

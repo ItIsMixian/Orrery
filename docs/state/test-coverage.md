@@ -4,11 +4,11 @@ Updated: 2026-09-03
 
 ## 当前验证体系
 
-- W8.7 将 Pilot 010 config/fixture hashes、三项 P/R Prompt equality 与 24-case task Oracle 折叠进既有两个
-  `ContextRoutingOracleV02Tests` IDs；2/2 PASS（40.451 秒）。独立静态 preflight 另通过 Oracle v0.2 20 cases、
-  nested Git、Scope/event/proxy/formal/R0 合成链与 Codex 0.153.0 无模型 handshake；test ID inventory 不扩张。
-  当前脚本不支持已登记的 `test_inventory.py --json`（argparse exit 2）；受支持入口仍报告 495 IDs／27 shards／
-  10 lanes。W8.7 不拥有该共享 CI CLI，未越界修补或把不可用命令记为 PASS。
+- W8.7 final no-model closeout 复跑既有两个 `ContextRoutingOracleV02Tests` owner IDs，2/2 PASS（50.280 秒）；
+  static validator 通过 Oracle v0.2／Pilot 010 controls、nested Git、Scope/event/proxy/formal/R0 合成链和
+  Codex 0.153.0 handshake，并明确 `model_calls=0`。affected compile、支持的 inventory（495 IDs／27 shards／
+  10 lanes／94 Fast／106 Checkpoint）、P 76/76 与 R 73/73 raw seal 及 `git diff --check` 全部 PASS。旧
+  `--json` argparse exit 2 仍保留为历史事实；没有新增 test ID、重跑 pair 或修改 runner/Oracle/control。
 
 - W8.6 将 reference-only notice strict shape/committed revision/privacy、initial/resume、monitor=false、progressive
   default/named/full-history/Unknown/zero-action 与两个 bounded CLI action 折叠进原十个

@@ -1381,6 +1381,26 @@ Do not run or retry any model pair, create another external root, modify AGENTS/
 Promotion, release, cleanup, stash deletion or worktree removal. A validated not-adopted Candidate completes the final
 evaluation slice.
 
+## 2026-09-03 execution record 53 — W8.7 not-adopted closeout ready for final Freeze
+
+The same W8.7 task imported exact revision-53 authority `db4545887913099ea9f5db396dce202c0b7a6477`. A fresh
+unconfirmed refresh returned only the Plan/DEVLOG W8.1/W8.7 Authority L2 pair with empty validation/resource
+surfaces; W8.1 remained current/paused/zero-write. The sole authorized reconfirmation produced scope revision 4,
+fingerprint `be4f11873ea0294dcd6b95e73d437bb9c87657ba97ae4f6be2fdf10c3b292da5` and
+`local_work_allowed=true`, preserving history and transferring no claim.
+
+Read-only external verification reproduced the four revision-53 hashes, P 76/76 and R 73/73 seal success with zero
+failures, and absence of resume/Integrator artifacts. The report and current subsystem facts now record Pilot 010 as
+`not-adopted`: both cold-start variants are quality 0/1 with contaminated audits, so the 3/3 all-clean gate cannot be
+recovered and the R/P pre-write input ratio `0.4109` cannot authorize adoption.
+
+Static validation, exact Oracle owners 2/2, affected compile, supported 495-ID inventory, raw checks and
+`git diff --check` pass with `model_calls=0`. The conditional root/Core/Skill-template AGENTS files remain
+byte-identical at SHA-256 `e1382891...9e15`, `4946f37a...04d6` and `4946f37a...04d6`. The only remaining actions are
+one bounded closeout commit, one clean final Candidate Freeze and exactly one immutable exact-owner validation. No
+retry, resume, Integrator, runner/model call, new raw root, prior-Pilot mutation, push, main, Promotion, release or
+cleanup is authorized.
+
 ## 2026-09-03 scope revision 50 — accept static checkpoint and gate cold-start pair
 
 W8.7 static checkpoint `7cdc01d6a5afd9187964d2579096490909dffc53` changes exactly 18 unconditional revision-48

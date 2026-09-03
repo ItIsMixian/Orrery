@@ -54,12 +54,14 @@ Authority: research state; no routing candidate is accepted product policy
 - 静态包对每项自然语言事实覆盖三种 positive paraphrase 和两种 contradiction，并用公共 API、SQLite
   终态及 Git 范围检查阻断 guard 删除、索引列交换、未来版本检查后移、helper bypass、State omission 与
   越界写；索引改名保持 pass，未知措辞进入 `manual_review_required`。
-- Pilot 010 角色化入口评测静态包已冻结：P/R 覆盖 Worker cold-start、Worker resume、Integrator 三项有序
-  任务，前两项为可运行代码主交付；三项 task Prompt 在 P/R 间逐字节相同，唯一 treatment 是 fixture
-  `AGENTS.md`。独立任务 Oracle 24/24、Oracle v0.2 20 cases、嵌套 Git、完整 event/Scope/proxy/formal/R0
-  合成链和 `codex-cli 0.153.0-alpha.5` 无模型 app-server handshake 均通过。
-- Pilot 010 尚未运行任何模型 pair、未创建仓库外 raw root、未取得 P/R 质量或成本数据，R 未采纳。下一步
-  必须先由 Execution Coordination 检查周配额，再只运行 cold-start 一对并返回事件；不能自动串行后续对。
+- Pilot 010 角色化入口评测只运行一次 Worker cold-start P/R。R/P 写前 input 为 `0.4109`，但 P/R 质量均为
+  0/1 且 access audit 均 contaminated；两侧都写入无效的 `feedback.auto_expiry_policy`，P 另有 3 条、R 有
+  6 条未批准命令。冻结的 3/3 + 全装置通过门已不可能满足，因此 R 明确 `not-adopted`，禁止 retry、resume
+  和 Integrator。
+- 唯一 raw root 保持仓库外：`D:\coding warehouse\project-orrery-benchmark\pilot-010-role-aware-20260903`。
+  冻结 control／cold-start summary／P manifest／R manifest SHA-256 分别为 `d5a15a16...1783`、
+  `3124f3ec...5d1f`、`189ec9fa...f65`、`ed056140...d5d`；只读 seal verify 为 P 76/76、R 73/73，零失败，
+  且无 resume/Integrator artifact。
 - 已完成 `Ariestar/sivtr` 固定提交 `4fae091` 的外部源码观察：其类型化 WorkRecord／WorkRef、WorkSet
   anchors、渐进检索与只读 MCP 适合作为“情境证据层”参考，但不具备 Orrery 的权威事实职责。研究没有
   采纳依赖、Adapter、路由策略或新 Pilot；隐私生命周期、公开检索快照缺失和文档漂移仍是明确边界。
@@ -78,8 +80,9 @@ Authority: research state; no routing candidate is accepted product policy
   S 不进入发布 Skill 或模板，也不新增产品 ADR。
 - Oracle v0.2 的公开 State schema 只属于研究 fixture，不是发布版 Skill／模板或通用 Authority Model 的
   新契约；静态 readiness 不构成模型运行授权或 treatment 采纳。
-- Pilot 010 的角色化 R 仍是研究 treatment。root/Core/template `AGENTS.md` 只有在三对质量、全部安全装置、
-  聚合 R/P ≤0.80 且单项 R/P ≤1.05 全部通过后才可能修改；当前三处保持原 bytes。
+- Pilot 010 的角色化 R 仍只是已拒绝的研究 treatment，不进入发布 Skill、模板或默认路由。root/Core/Skill
+  template 三份 `AGENTS.md` 在 closeout 前后保持 byte-identical；其 SHA-256 分别为 `e1382891...9e15`、
+  `4946f37a...04d6`、`4946f37a...04d6`。
 
 ## 证据
 
@@ -138,5 +141,5 @@ Authority: research state; no routing candidate is accepted product policy
   Pilot 前由 paraphrase controls 阻断。
 - Oracle v0.2 controls 只验证合成 feedback／SQLite／State 模式；未来 Pilot 的每个新任务仍必须拥有自己的
   positive／negative／mutation／paraphrase controls，不能把这 20 个通用 case 当作任务级 Oracle 已冻结。
-- Pilot 010 的 24-case controls 与初始化 handshake 只证明静态装置可运行，不证明模型质量、真实 token
-  优势、跨 runtime 泛化或 role-aware treatment 可采纳。
+- Pilot 010 仅有一个模型、一个 cold-start pair；`0.4109` 的写前 input 比例不能覆盖双方质量/审计失败，
+  也不证明跨任务、跨 runtime 泛化。该 Pilot 已终止，不得通过补跑后续 pair 或重试改写结论。
