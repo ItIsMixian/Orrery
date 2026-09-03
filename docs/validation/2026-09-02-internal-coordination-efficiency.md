@@ -296,3 +296,15 @@ The first W8.2 continuation preflight made no write because its session remained
 and dirty fingerprint. W8.2-INT differs only by integration OID. Revision 27 permits those exact Git-private
 currentness updates while preserving the failed receipt and all lifecycle/scope history. A new W8.2 SHA, Freeze and
 single validation PASS remain required.
+
+### W8.2 post-merge circular Unknown — W8.3 correction pending
+
+W8.2 clean merge `a051dbc4a87a860050561e2e15bd557316418c5c` contains CI7 `ce16688...` and authority `55d1d2a...`; its
+four Graph product/test blobs match frozen `917ff765...`. The sole post-merge scope refresh was allowed to finish in
+approximately 11 minutes and produced one `local-worktree-participation-unknown` for the retired W8.2-INT path hint.
+The resulting W8.2 session is current, but local work remains blocked and no Validation edit/Freeze/test occurred.
+
+Targeted evidence shows W8.2-INT's own session/event are current, retired/released and auxiliary-folded once the parent
+refresh has persisted. Revision 28 routes the single-pass inventory/current-target transaction correction to the same
+W8.3 task. Acceptance requires no new test ID, one-pass removal of the false Unknown, bounded peer inspection and
+unchanged fail-closed behavior for unrelated stale parents before W8.2 continues.

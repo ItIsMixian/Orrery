@@ -152,3 +152,16 @@ one inherited W8.1 Authority L2 finding limited to this DEVLOG path; it has no s
 no active claim or product-write authority. The bounded validation surface remains the exact 13 registered test IDs,
 the affected test-file compile and the canonical Git-blob SHA-256 check. `git diff --check` remains a hygiene check,
 not a semantic validation surface. Freeze and one immutable-SHA run remain pending at this pre-freeze record.
+
+## Single-pass parent-currentness correction gate
+
+The integrated implementation currently calls full `inspect_worktree_participation()` from inside each peer loop of
+`inspect_worktree_overlap()`. With many linked worktrees this repeats the inventory quadratically. More importantly,
+when refreshing a parent whose persisted session is stale for a new HEAD, the nested auxiliary scan cannot observe
+that parent as current until the outer refresh completes, so the first pass emits a false circular Unknown and takes
+approximately 11 minutes in the current self-host.
+
+Pending correction evidence must use one captured inventory, recognize only the current refresh target's validated
+provisional parent identity, and preserve Unknown for every unrelated stale/missing parent. The regression is folded
+into an existing W8.3 test method; final test registry count must not change. Product behavior outside participation
+inspection, event bytes and all existing three self-host chains remain unchanged.

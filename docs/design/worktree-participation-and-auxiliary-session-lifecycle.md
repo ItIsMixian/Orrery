@@ -85,6 +85,16 @@ opaque platform binding evidence but cannot invent participation.
 No command automatically creates/archives a task, removes a worktree, edits author documents, confirms a relation or
 performs network access.
 
+Local overlap inspection uses one bounded worktree inventory. It must not call the full all-worktree participation
+scan recursively for every peer. The inventory first captures each peer identity/session once, derives current parent
+Workstream IDs from that snapshot, and then evaluates each participation event directly against the captured inputs.
+
+During a scope refresh of the current parent Workstream, the refresh target's validated actual Git identity and
+existing exact Workstream ID form a provisional current parent input for that same transaction; the refreshed session
+is persisted with those derived identity fields before local work can be allowed. This avoids requiring a second scan
+merely because the pre-refresh parent session was stale. It does not make any other stale/missing parent current:
+unrelated stale parent evidence, identity drift, a failed refresh or a non-current auxiliary session remains Unknown.
+
 ## 7. Migration and self-host use
 
 Existing no-session worktrees remain Unknown until explicitly declared. After W8.3 exact-SHA validation, the

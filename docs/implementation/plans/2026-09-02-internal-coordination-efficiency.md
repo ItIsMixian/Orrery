@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1/W8.3 complete; W8.2 frozen Candidate awaits exact CI registry reconciliation; W8.4 queued
+Status: W8.1 complete; W8.3 integrated with single-pass currentness correction pending; W8.2 combined tree preserved; W8.4 queued
 
 Date: 2026-09-02
 
@@ -1136,3 +1136,40 @@ updates only its existing W8.2 Validation, creates a new Freeze Candidate and pe
 validation. The old `917ff765...` request is never retried or rewritten. Any change to W8.2 product/test bytes,
 registry contents, receipt history or participation evidence stops. Revision-22 conditional integration remains the
 only merge authority after PASS; no new task, W8.4, push, release, cleanup or stash deletion is authorized.
+
+## 2026-09-03 scope revision 28 — single-pass parent currentness and bounded participation inspection
+
+W8.2 merged the validated CI7 registry and revision-27 authority without changing its four product/test blobs. Its
+one authorized post-merge scope refresh ran for approximately 11 minutes and again emitted
+`local-worktree-participation-unknown` for path hint `local-a9ec...`, although the target is the current, retired,
+released W8.2-INT auxiliary. The refresh began while the parent W8.2 session was stale for the new merge HEAD; it
+called the high-level all-worktree participation inspector for each peer, which recursively rescanned all worktrees
+and could not see the parent as current until after the outer refresh persisted its session. The result is both
+quadratic local inspection and a false one-pass circular Unknown. No W8.2 file or validation receipt changed.
+
+Reuse the existing W8.3 task; do not create a correction task. The accepted ADR-0034 behavior remains fail-closed:
+only the current refresh target may use its validated actual Git identity plus existing Workstream ID as a
+provisional parent in that same transaction; every unrelated stale/missing parent remains Unknown. Implement one
+bounded worktree inventory and direct participation evaluation from captured peer status rather than recursively
+invoking the all-worktree inspector for each peer.
+
+W8.3 active writes are limited to:
+
+- `packages/project-orrery-core/src/project_orrery_core/collaboration.py`;
+- `packages/project-orrery-core/src/project_orrery_core/worktree_participation.py` only if a bounded direct-inspection
+  API adjustment is necessary;
+- `tests/test_worktree_participation.py`, folding the regression into an existing test method so final unittest ID
+  inventory remains unchanged;
+- `docs/validation/2026-09-02-w8-3-worktree-participation.md`.
+
+The regression must prove: one parent refresh recognizes its current retired auxiliary without a second pass; each
+peer status is captured once rather than through N-by-N recursive inventory; operational participants remain omitted;
+and an unrelated stale/missing parent still returns blocking Unknown. Run the existing W8.3 participation owner plus
+the bounded collaboration scope-refresh regression, changed-owner compile and `git diff --check`. Freeze and
+immutable-validate one exact W8.3 correction Candidate in the same task.
+
+If the exact Candidate passes, the unique integrator may import it, rerun the same bounded owners and synchronize
+State/DEVLOG. Execution Coordination then refreshes W8.2/W8.2-INT to the new integration OID and resumes the same W8.2
+combined branch; its next single post-merge refresh must complete without `local-a9ec...` or any other
+Direct/L3/Unknown before a new Freeze/validation attempt. No new test ID/registry mutation, task, W8.4, push, release,
+cleanup or stash deletion is authorized.
