@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1-W8.6 locally validated and integrated; W8.7 static-ready with final L2 confirmation pending
+Status: W8.1-W8.6 locally validated and integrated; Pilot 010 failed closed and W8.7 closeout is pending
 
 Date: 2026-09-02
 
@@ -1346,6 +1346,40 @@ diff and receipt hashes. The same two owner modules passed 30/30 in 50.473 secon
 integrated. This does not claim protected main, Promotion, release, closure or cleanup; both W8.2 preservation stashes
 remain retained. W8.4 is now the next unallocated implementation slice and receives no product-write authority from
 this closeout alone.
+
+## 2026-09-03 scope revision 53 — stop Pilot 010 after the non-green cold-start pair
+
+Execution Coordination confirmed weekly remaining 22% and authorized exactly one cold-start P/R invocation. The
+runner created only `D:\coding warehouse\project-orrery-benchmark\pilot-010-role-aware-20260903` and completed
+PO-CR-036-P/R with identical 1,565-byte task prompts, GPT-5.6 Sol/medium/standard and the frozen runtime/controls.
+Both turns completed and stayed within the four allowed write paths, but both quality verdicts are 0/1 and both
+access audits are contaminated. The frozen 3/3 quality plus all-clean apparatus adoption gate is therefore impossible
+for this Pilot even if later pairs pass.
+
+R reduced pre-write input to 0.4109 of P and passed the individual ≤1.05 cost gate, but cost cannot override quality or
+safety. P/R both wrote an invalid free-text `feedback.auto_expiry_policy`; P had 3 and R 6 unapproved commands, with
+failed proxy/postwrite calls. R's frozen bare formal unittest also failed import although its model-side PYTHONPATH run
+passed. These are preserved failures, not grounds to reinterpret or retry the pair.
+
+Raw control/summary/manifest SHA-256 values are respectively
+`d5a15a1655e83fbbbc4a57ff3d9e851ad8873cf6b1314097529a4365f7de1783`,
+`3124f3ec0265946dfd8b6c3b74bd2d4316fd4de3b4a228678bf9c481c5885d1f`,
+P `189ec9fa9f1c3aced1a344f3ba45bed8799a2461960ee21ce40f391219e86f65` and
+R `ed0561402b6075848415714f37c609fa35054ede16abc2683ef49a745387cd5d`; R0 seal checks are P 76/76 and
+R 73/73 with zero seal failures. No resume/Integrator artifacts exist.
+
+Reuse the same W8.7 task for no-model closeout only. Import this task-description revision; refresh and reconfirm only
+the revision-52 Plan/DEVLOG Authority pair if its logical IDs/surfaces and W8.1 current/paused/zero-write state remain
+exact. Validate the external manifests read-only, update the authorized result/Validation/State/DEVLOG/Plan paths to
+record `not-adopted`, and prove all three conditional AGENTS/template files remain byte-identical. Do not change Pilot
+runner/Oracle/control bytes unless a validation bug prevents truthful reading; any such defect requires another
+committed amendment.
+
+Run the static validator, existing Oracle owners, supported inventory, affected compile, raw manifest/seal/result
+checks and `git diff --check`; Freeze one clean final W8.7 Candidate and perform one immutable exact-owner validation.
+Do not run or retry any model pair, create another external root, modify AGENTS/templates, previous Pilots, push, main,
+Promotion, release, cleanup, stash deletion or worktree removal. A validated not-adopted Candidate completes the final
+evaluation slice.
 
 ## 2026-09-03 scope revision 50 — accept static checkpoint and gate cold-start pair
 

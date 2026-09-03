@@ -89,3 +89,10 @@ only; paired-run evidence remains absent.
 The corrected unconfirmed refresh resolved both historical inventory semantic overlaps and left exactly two W8.1
 Authority L2 records on Plan/DEVLOG, with no hard/Unknown/resource gate. Plan revision 52 permits their exact-set
 confirmation while the model-pair quota gate remains closed.
+
+## Cold-start pair — non-green, Pilot stopped
+
+PO-CR-036-P/R completed once. R/P pre-write input is 0.4109, but both task quality results are 0/1 and both access
+audits are contaminated; therefore Pilot 010 cannot meet the 3/3/all-clean adoption gate. Scope/protocol and raw seals
+passed, with no unexpected write or root escape. Plan revision 53 forbids retry and later pairs, keeps all AGENTS
+surfaces unchanged, and authorizes only read-only raw verification plus a `not-adopted` final closeout.
