@@ -13,6 +13,11 @@ Updated: 2026-09-04
   (4) exactly one、no-helper 的端到端 Worker canary；(5) 维护者验收真实交互和零人工中转。不得把每个 finding
   拆成新任务。
 
+- 维护者已于 2026-09-04 指令开始。Gate 1 首个 slice 复用既有 W7.5：从当前 baseline 生成 read-only
+  classification audit/proposal 和真实 Personal 预览，exactly one primary task、zero helper，预览前零测试，
+  并因 W7.4 validation pending 而禁止 apply/Phase B/integration。Relation Inbox、Maintenance、role-routed
+  `AGENTS.md`、长期中央更新与 Canary 不得混入该首个 preview。
+
 - 第 6 项执行/并行 Graph 视图已放入 HANDOFF 后续：机器投影输出 ready/blocked/parallel-eligible/unknown，
   人类视图分离执行、接续、组织、冲突和运行时间，避免一张图穿越全部关系线。它不阻塞首次单 Worker canary，
   也不得在 1–5 完成前自动创建实现任务。

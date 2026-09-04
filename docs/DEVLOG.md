@@ -1,5 +1,15 @@
 # 开发日志
 
+## 2026-09-04 — consumer-readiness Gate 1 dispatch authorized through existing W7.5
+
+- 维护者指令立即推进 gates 1–5，并继续把执行/并行 Graph lens 留作 HANDOFF 第 6 项。
+- 为避免任务膨胀，首个 slice 复用已批准但未创建的 W7.5，只授权一个 primary task 生成 classification
+  audit/proposal 与真实 Personal preview；不创建 Gate-1/INT/helper/validator 身份。
+- current baseline 为 `913defe...`，accepted clean W7.4 为 `fe75fc2...` 且异步 validation pending；因此首个
+  preview 前不跑测试，并禁止 classification apply、Phase B、integration、关系/生命周期写入。
+- task-description commit、现有产品/协调角色的 clean fast-forward 和 reference-only coordinator handoff
+  仍是下一机械步骤；当前记录未创建任务或执行产品写入。
+
 ## 2026-09-04 — current consumer usability rejected and priority bounded
 
 - 维护者拒绝将当前系统称为可用：Personal 显示旧 lifecycle/runtime，并把 W8.1-INT 与 W8.1 primary 并列；

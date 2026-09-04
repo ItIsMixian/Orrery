@@ -14,6 +14,10 @@ auxiliary task 状态、Relation Inbox 的机器化卡片文案和 Maintenance �
 [2026-09-04 consumer usability audit](snapshots/2026-09-04-current-consumer-usability-audit.md) 将 1–5 固定为当前
 优先门，并把完整执行/并行 Graph lens 作为 HANDOFF 第 6 项后续。
 
+维护者已指令立即开始。Gate 1 复用既有 W7.5，不创建新任务家族：当前任务说明只授权一个 primary
+Workstream 完成 classification audit/proposal 与真实 Personal 预览；W7.4 `fe75fc2...` 尚待异步验证，因此
+preview 前不跑测试，preview 后也不得自动 apply、Phase B 或 integration。
+
 高优先级后续已记录为 Proposed ADR-0037／Draft Design：角色职责保持分离，但不强制用户拆分会话；同一
 Workstream 内的低风险高带宽反馈可直达 Worker；Graph 只记录独立可调度/验收的 Workstream，不按聊天数量
 建节点；单会话只能在用户明确确认后正式化当前需求、定位为中央或创建/调度其他任务。尚未分配实现任务。
@@ -57,7 +61,7 @@ operational/primary/auxiliary participation、Graph currentness、event inbox/fo
 | 多 Workstream 协作 | W1–W7 Canonical 基线与 ADR-0017 不变；W7.3 relation capture、program/phase/series projection、pinned ELK 与显式 legacy 后手已进入本地中央 Candidate，Phase 0 exact page 已接受 | Final RC 只消费当前 child receipts；不手工重跑 feature suites |
 | 内部协调效率 | W8.1-W8.8 implementation/component evidence 已本地 validated/integrated；当前 Personal/Relation/Maintenance/长期角色端到端体验未获维护者接受 | 先完成 consumer audit gates 1–5；不把 component PASS 外推为可用，也不继续增建 helper |
 | 自适应会话路由（高优先级） | Proposed ADR-0037 与 Draft Design 已登记；Solo/Adaptive/Coordinated、任务内直连 Worker 和 conversation-independent Graph 尚未实现 | 维护者审阅开放问题并接受/修订 ADR；之后再建立独立 Plan，不在 W8.8 追加范围 |
-| Consumer usability（阻塞可用性） | Personal 状态/辅助折叠、Relation Inbox 文案、Maintenance 刷新体验均未通过；Team 未验收 | 作为同一优先程序的 gate 1–5 收口并由维护者复验；执行/并行 lens 留在第 6 项 |
+| Consumer usability（阻塞可用性） | Personal 状态/辅助折叠、Relation Inbox 文案、Maintenance 刷新体验均未通过；Team 未验收；W7.5 Phase A 已获准 | 先由唯一 W7.5 生成 classification/Personal 预览并停下；其余 gate 1–5 顺序收口，执行/并行 lens 留在第 6 项 |
 | Unified Observatory | U2.5 Phase A clean `6596a9f...` 已完成 Shell/cache 基础设施；W7.4 accepted frozen `fe75fc2...` 可作为 Phase B 精确依赖 | 在原 U2.5 任务导入依赖并生成异步 Graph hydration self-host preview；接受前不跑自动测试 |
 | Context routing 研究 | C1 Oracle v0.2 controls 保持通过；Pilot 010 仅运行 cold-start P/R 后以 `not-adopted` 结束 | 保留 raw/manifest/Oracle 证据；不得补跑 Pilot 010 的 resume/Integrator 或重试来改写结论 |
 | 平台与 Adapter | Codex 精确范围和 DeepSeek rc.8 精确范围已有 runtime evidence；Claude 仍在认证前失败关闭；全部 Adapter 均未独立发布 | Claude 只在认证可用且另行授权时继续；其余工作转向发行设计或新的精确 runtime matrix |

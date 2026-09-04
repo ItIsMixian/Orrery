@@ -1,6 +1,6 @@
 # Validation: W7.5 Workstream Classification Calibration
 
-Status: Pending W7.4 dependency, implementation and maintainer preview
+Status: Phase A task-description authorized; task dispatch and maintainer preview pending
 
 Date: 2026-09-01
 
@@ -60,4 +60,7 @@ alone is not the classification store.
 
 ## Result
 
-Pending. No W7.5 task/worktree, proposal, classification event, product implementation or validation run exists yet.
+Pending. The 2026-09-04 task-description amendment authorizes exactly one W7.5 Phase A task from current baseline
+`913defe...` and accepted clean W7.4 `fe75fc2...`. No W7.5 task/worktree, proposal, classification event, product
+implementation or validation run exists yet. Phase A stops at a real read-only Personal preview; no test or apply
+evidence can precede maintainer acceptance.
