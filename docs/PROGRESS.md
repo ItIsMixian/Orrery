@@ -1,6 +1,6 @@
 # 当前进度
 
-Updated: 2026-09-03
+Updated: 2026-09-04
 
 ## 当前阶段
 
@@ -8,6 +8,11 @@ W8.8 final exact `c55cd23...` 已完成本地 validation、trusted current-host 
 generation 6 fresh/ready，W8.1-W8.8 primary 可见，四个 INT/G1/G2 auxiliary folded；Console-managed Hook
 helper、source/install/package parity、21 focused tests 与 final correction owner 1/1 均 PASS。维护者已授权
 exact hash-bound Hook trust，普通真实 turn 证明自动 Local-only binding 和有界 lifecycle inbox 可用。
+
+上述证据只关闭 W8.8 implementation，不关闭产品可用性。维护者在当前页面拒绝 Personal 的 stale/duplicate
+auxiliary task 状态、Relation Inbox 的机器化卡片文案和 Maintenance 长时间等待/空状态；Team 尚无用户验收。
+[2026-09-04 consumer usability audit](snapshots/2026-09-04-current-consumer-usability-audit.md) 将 1–5 固定为当前
+优先门，并把完整执行/并行 Graph lens 作为 HANDOFF 第 6 项后续。
 
 高优先级后续已记录为 Proposed ADR-0037／Draft Design：角色职责保持分离，但不强制用户拆分会话；同一
 Workstream 内的低风险高带宽反馈可直达 Worker；Graph 只记录独立可调度/验收的 Workstream，不按聊天数量
@@ -50,8 +55,9 @@ operational/primary/auxiliary participation、Graph currentness、event inbox/fo
 | Release／工具链 | v0.3.1 Latest Release 已验证并发布；Windows launcher 闪窗与健康 runtime 复用缺陷关闭，v0.3.0 历史资产未替换 | 仅完成本次 docs closeout；后续通用 release 简化必须另立 Plan |
 | Authority Meta Model | 模型 1、Core evaluator、内部 CLI claims、root-only opt-in projection 与本地 release-candidate gate 已进入 Canonical source；默认 production consumer、稳定公共 API 与公开模型 1 release 尚未发生 | 单独审阅 managed consumer switch／rollback，再由维护者选择真实 SemVer 与 candidate manifest |
 | 多 Workstream 协作 | W1–W7 Canonical 基线与 ADR-0017 不变；W7.3 relation capture、program/phase/series projection、pinned ELK 与显式 legacy 后手已进入本地中央 Candidate，Phase 0 exact page 已接受 | Final RC 只消费当前 child receipts；不手工重跑 feature suites |
-| 内部协调效率 | W8.1-W8.8 已本地 validated/integrated；Graph/Console/helper/package 与 trusted Hook turn PASS | 本地功能线完成；公开发布或其他宿主适配须另立任务，不继续轮询或增建 helper |
+| 内部协调效率 | W8.1-W8.8 implementation/component evidence 已本地 validated/integrated；当前 Personal/Relation/Maintenance/长期角色端到端体验未获维护者接受 | 先完成 consumer audit gates 1–5；不把 component PASS 外推为可用，也不继续增建 helper |
 | 自适应会话路由（高优先级） | Proposed ADR-0037 与 Draft Design 已登记；Solo/Adaptive/Coordinated、任务内直连 Worker 和 conversation-independent Graph 尚未实现 | 维护者审阅开放问题并接受/修订 ADR；之后再建立独立 Plan，不在 W8.8 追加范围 |
+| Consumer usability（阻塞可用性） | Personal 状态/辅助折叠、Relation Inbox 文案、Maintenance 刷新体验均未通过；Team 未验收 | 作为同一优先程序的 gate 1–5 收口并由维护者复验；执行/并行 lens 留在第 6 项 |
 | Unified Observatory | U2.5 Phase A clean `6596a9f...` 已完成 Shell/cache 基础设施；W7.4 accepted frozen `fe75fc2...` 可作为 Phase B 精确依赖 | 在原 U2.5 任务导入依赖并生成异步 Graph hydration self-host preview；接受前不跑自动测试 |
 | Context routing 研究 | C1 Oracle v0.2 controls 保持通过；Pilot 010 仅运行 cold-start P/R 后以 `not-adopted` 结束 | 保留 raw/manifest/Oracle 证据；不得补跑 Pilot 010 的 resume/Integrator 或重试来改写结论 |
 | 平台与 Adapter | Codex 精确范围和 DeepSeek rc.8 精确范围已有 runtime evidence；Claude 仍在认证前失败关闭；全部 Adapter 均未独立发布 | Claude 只在认证可用且另行授权时继续；其余工作转向发行设计或新的精确 runtime matrix |

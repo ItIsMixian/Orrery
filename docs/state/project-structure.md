@@ -1,6 +1,6 @@
 # 项目结构 State
 
-Updated: 2026-09-03
+Updated: 2026-09-04
 
 Governing ADRs: [ADR-0001](../decisions/0001-project-orrery-self-hosting.md), [ADR-0004](../decisions/0004-platform-neutral-core-and-adapter-boundaries.md), [ADR-0007](../decisions/0007-multi-worktree-collaboration-and-branch-fact-scopes.md), [ADR-0008](../decisions/0008-local-first-team-coordination-and-cross-machine-metadata.md), [ADR-0009](../decisions/0009-authority-meta-model-and-semantic-conformance.md), [ADR-0013](../decisions/0013-claude-code-and-deepseek-harness-adapters.md), [ADR-0014](../decisions/0014-dynamic-workstream-succession-contract.md), [ADR-0015](../decisions/0015-orrery-brand-and-compatibility-contract.md), [ADR-0016](../decisions/0016-unified-observatory-shell-and-single-local-entry.md), [ADR-0017](../decisions/0017-workstream-relation-capture-and-confirmation-authority.md), [ADR-0018](../decisions/0018-authority-first-workstream-dispatch.md), [ADR-0019](../decisions/0019-portable-operating-rules-and-authority-route-preflight.md), [ADR-0020](../decisions/0020-workstream-program-and-phase-hierarchy.md), [ADR-0021](../decisions/0021-v0-3-0-release-scope-default-matrix.md), [ADR-0022](../decisions/0022-elkjs-workstream-graph-layout-engine.md), [ADR-0023](../decisions/0023-explicit-legacy-graph-layout-fallback.md), [ADR-0026](../decisions/0026-durable-workstream-history-and-human-readable-relation-decisions.md), [ADR-0027](../decisions/0027-retain-history-without-bulk-ui-and-recover-archived-lineage.md), [ADR-0028](../decisions/0028-shell-first-observatory-and-incremental-graph-cache.md), [ADR-0029](../decisions/0029-explicit-workstream-classification-and-dispatch-registration.md), [ADR-0030](../decisions/0030-fast-candidate-freeze-and-asynchronous-validation.md), [ADR-0031](../decisions/0031-read-only-codex-plugin-surface-for-orrery-conductor.md), [ADR-0033](../decisions/0033-dual-plane-event-driven-orrery-coordination.md)
 
@@ -9,6 +9,11 @@ Additional governing amendment: [ADR-0032](../decisions/0032-codex-right-panel-p
 Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree-participation-and-auxiliary-session-lifecycle.md)
 
 ## 当前事实
+
+- W8.8 infrastructure completion is not a consumer-ready claim. Current Personal does not consistently fold
+  auxiliary participation or reconcile integrated lifecycle facts; W8.4-W8.8 classification is incomplete; the
+  Maintenance page/API state is discrepant; Relation Inbox and Team remain unaccepted. These are one bounded
+  usability program, not evidence for five new peer Workstreams.
 
 - The current Graph can project registered Workstreams independently of folded auxiliary sessions, but it does not
   yet model one host conversation taking sequential roles or participating in multiple Workstreams. Proposed

@@ -1,8 +1,14 @@
 # 测试覆盖 State
 
-Updated: 2026-09-03
+Updated: 2026-09-04
 
 ## 当前验证体系
+
+- A 2026-09-04 bounded live inspection returned Personal in 1,704 ms (19 rows), relations in 15 ms (18 proposals)
+  and Maintenance in 1,195 ms (`ready`, cache current, background refresh running, one contract error). Maintainer
+  screenshots still show incorrect/stale Personal semantics, rejected relation-card readability and approximately
+  twenty seconds of Maintenance waiting/empty UX. Endpoint response evidence therefore does not close consumer
+  usability; Team remains unvalidated.
 
 - W8.8 focused surface passed 21 tests in 189.935 seconds: single-pass participation/legacy projection,
   timeout-degraded Graph delivery, launcher/helper ownership, Hook CAS/focus/privacy, template parity and binding

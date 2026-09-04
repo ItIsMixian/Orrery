@@ -1,8 +1,21 @@
 # 跨会话交接
 
-Updated: 2026-09-03
+Updated: 2026-09-04
 
 ## 当前停止点
+
+- 维护者明确拒绝把当前整体体验称为“可用”。[2026-09-04 consumer usability audit](snapshots/2026-09-04-current-consumer-usability-audit.md)
+  记录 Personal stale/duplicate auxiliary 状态、Relation Inbox 机器化文案、Maintenance 约二十秒等待/空状态与
+  Team 未验收。W8.8 的 Hook/Graph/component PASS 继续有效，但只证明基础设施，不证明 consumer-ready。
+
+- 当前高优先级顺序固定为：先冻结 `693428d...` 功能/成本基线；(1) Graph 分类/lifecycle 与 Dispatch 必填门；
+  (2) 维护者验收 Graph＋Personal＋Relation Inbox＋Maintenance；(3) role-routed `AGENTS.md` 与长期中央基线更新；
+  (4) exactly one、no-helper 的端到端 Worker canary；(5) 维护者验收真实交互和零人工中转。不得把每个 finding
+  拆成新任务。
+
+- 第 6 项执行/并行 Graph 视图已放入 HANDOFF 后续：机器投影输出 ready/blocked/parallel-eligible/unknown，
+  人类视图分离执行、接续、组织、冲突和运行时间，避免一张图穿越全部关系线。它不阻塞首次单 Worker canary，
+  也不得在 1–5 完成前自动创建实现任务。
 
 - 高优先级后续已记录为 Proposed ADR-0037 与 Draft Design：一般化的用户直连 Worker envelope、单会话
   Solo/Adaptive/Coordinated 路由、conversation-independent Graph 和显式中央/建任务授权尚未实现。下一步是
@@ -11,7 +24,8 @@ Updated: 2026-09-03
 - W8.8 final exact `c55cd238558effbaaa816b8907098f60ddbf3e80` 已本地验证/整合。Graph generation 6 为
   fresh ready，W8.1-W8.8 primary visible，W8.1-INT/W8.2-INT/W8.2-G1/W8.2-G2 auxiliary folded；Console Hook
   helper、21 focused tests、final correction owner 1/1、fresh scaffold 与 Adapter package parity PASS。维护者
-  显式授权 exact Hook trust，普通真实 turn 已证明自动 Local-only binding 与有界事件投递；本地功能线完成。
+  显式授权 exact Hook trust，普通真实 turn 已证明自动 Local-only binding 与有界事件投递；该实现任务完成，
+  但当前 consumer usability audit 未通过。
 
 - Internal Coordination Efficiency 已在本地 integration 完成 W8.1-W8.7。W8.2 `c789d106...` 为 30/30；
   W8.4 `bf88b34...`、W8.5 `c3c7ec5...` 与 W8.6 `a46892e...` 均为 Candidate/integration 10/10；W8.7 final

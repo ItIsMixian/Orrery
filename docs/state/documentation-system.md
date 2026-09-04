@@ -1,12 +1,17 @@
 # 文档系统 State
 
-Updated: 2026-09-03
+Updated: 2026-09-04
 
 Governing ADRs: [ADR-0001](../decisions/0001-project-orrery-self-hosting.md) | [ADR-0003](../decisions/0003-provider-bound-credentials-and-optional-local-broker.md) | [ADR-0004](../decisions/0004-platform-neutral-core-and-adapter-boundaries.md) | [ADR-0006](../decisions/0006-broker-only-docsite-provider-gateway.md) | [ADR-0007](../decisions/0007-multi-worktree-collaboration-and-branch-fact-scopes.md) | [ADR-0008](../decisions/0008-local-first-team-coordination-and-cross-machine-metadata.md) | [ADR-0009](../decisions/0009-authority-meta-model-and-semantic-conformance.md) | [ADR-0012](../decisions/0012-document-governance-and-information-lifecycle.md) | [ADR-0014](../decisions/0014-dynamic-workstream-succession-contract.md) | [ADR-0015](../decisions/0015-orrery-brand-and-compatibility-contract.md) | [ADR-0016](../decisions/0016-unified-observatory-shell-and-single-local-entry.md) | [ADR-0017](../decisions/0017-workstream-relation-capture-and-confirmation-authority.md) | [ADR-0018](../decisions/0018-authority-first-workstream-dispatch.md) | [ADR-0019](../decisions/0019-portable-operating-rules-and-authority-route-preflight.md) | [ADR-0020](../decisions/0020-workstream-program-and-phase-hierarchy.md) | [ADR-0022](../decisions/0022-elkjs-workstream-graph-layout-engine.md) | [ADR-0023](../decisions/0023-explicit-legacy-graph-layout-fallback.md) | [ADR-0028](../decisions/0028-shell-first-observatory-and-incremental-graph-cache.md) | [ADR-0029](../decisions/0029-explicit-workstream-classification-and-dispatch-registration.md) | [ADR-0030](../decisions/0030-fast-candidate-freeze-and-asynchronous-validation.md) | [ADR-0031](../decisions/0031-read-only-codex-plugin-surface-for-orrery-conductor.md) | [ADR-0032](../decisions/0032-codex-right-panel-primary-surface-for-orrery-conductor.md) | [ADR-0033](../decisions/0033-dual-plane-event-driven-orrery-coordination.md)
 
 Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree-participation-and-auxiliary-session-lifecycle.md)
 
 ## 当前事实
+
+- The maintainer has not accepted the current Observatory as usable. Personal exposes stale lifecycle/runtime rows
+  and a W8.1 auxiliary beside its primary; Relation Inbox copy remains machine-oriented and rejected; Maintenance can
+  remain visibly waiting/empty despite a bounded ready API response; Team has no maintainer acceptance. The dated
+  [consumer usability audit](../snapshots/2026-09-04-current-consumer-usability-audit.md) is the current evaluation.
 
 - Proposed ADR-0037 and its Draft Design record a high-priority gap after W8.8: Orrery does not yet provide a
   general task-local direct-feedback policy, Solo/Adaptive/Coordinated conversation routing, or explicit consent UX

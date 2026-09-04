@@ -1,5 +1,17 @@
 # 开发日志
 
+## 2026-09-04 — current consumer usability rejected and priority bounded
+
+- 维护者拒绝将当前系统称为可用：Personal 显示旧 lifecycle/runtime，并把 W8.1-INT 与 W8.1 primary 并列；
+  Relation Inbox 卡片仍以机器标识/技术后果为主；Maintenance 刷新等待约二十秒后仍为空；Team 无验收基础。
+- 同一已运行 Console 的有界只读接口为 Personal 1,704 ms／19 rows、relations 15 ms／18 proposals、
+  Maintenance 1,195 ms／ready/cache-current/background-running/one contract error。API 响应不能外推为页面体验
+  正确，Maintenance 的页面/API 差异保持待诊断。
+- Snapshot 固定当前优先门 1–5：Graph/Dispatch 台账正确性、维护者 consumer 复验、role-routed Agent 入口与
+  长期角色基线、one-worker no-helper canary、最终人类交互验收。第 6 项执行/并行 Graph lens 进入 HANDOFF
+  后续，不阻塞首个 canary，也不自动创建任务。
+- 仅更新作者事实；未修改产品/私有关系或分类数据，未创建 Workstream/Worker，未执行远程、发布或清理。
+
 ## 2026-09-03 — high-priority adaptive conversation routing gap recorded
 
 - 维护者指出用户直连 Worker 并非 UI 特例：高频、可逆、任务内反馈，用户独占环境诊断和中间验收都应走
