@@ -18,7 +18,7 @@ Validation: [Pending Validation](../../validation/2026-09-05-durable-task-retent
 
 维护者明确启用目标模式：本夜优先推进至可打开的真实本地页面预览，技术检查由当前产品/唯一整合owner负责，可见体验明早集中验收。当前产品owner、主协调台、原W7.4身份沿用启动修订1/2；不新建helper/validator或重复任务。此节覆盖早期未启动停止点，不将工作包整体自动变为可写范围。
 
-- 软额度上限从2026-09-07 03:42 UTC的codex主周窗口已用5%起，最多新增35个百分点，总已用接近40%时不启动新阶段并安全收尾。按有意义的阶段核对，不循环查额度；全账户并发消耗、取整及采样误差明确保留，不能冒称Astra/Sol严格成本实验。不用reset券、加速或额外付费实验。
+- 维护者2026-09-07直接修订Goal的软额度上限：仍从03:42 UTC的codex主周窗口已用5%起，最多新增45个百分点，总已用接近50%时不启动新阶段并安全收尾，替代先前35/40%上限且不重新计时计量。按有意义的阶段核对，不循环查额度；全账户并发消耗、取整及采样误差明确保留，不能冒称Astra/Sol严格成本实验。不用reset券、加速或额外付费实验，预算增加不扩大产品/权限范围。
 - 2026-09-07维护者审阅并接受重组Goal：目标是明早提供真实页面集中验收，未指定准确时区或起床时刻；撤销此前由Agent自行添加的12:00 UTC/纽约08:00固定期限。提前达到可验收停点可提前交付，不为花满额度继续扩修。重建Goal不重置本夜额度基准或把阶段Graph预览缩成整体成功。
 - 保留人工体验门：预览可以准备，不能代用户接受或越过先预览后测试的既有门。真实历史迁移/分类关系批准、自动回收/删除、push/main/release及宿主权限扩大均不在本夜范围。
 - W7.4首段B返工候选为 `c43b3787247ea1886ea688875d3c727aeb8202cb`。产品owner已审阅增量源码/Validation，并在临时Git fixture独立复核三个合法后缀身份全部出现在catalog、父身份能继续追加至revision2。该结果仅关闭已复现漏项/锁碰撞审阅点；整合与consumer验收尚未完成，不关闭W7.4。
@@ -31,6 +31,33 @@ Validation: [Pending Validation](../../validation/2026-09-05-durable-task-retent
 ## 2026-09-06 启动修订1：新协调入口与有界A/Q1准备
 
 ### 2026-09-07 启动修订5：原W7.4的C/E只读Graph候选预览
+
+#### 2026-09-07 启动修订6：Personal同源接线与可读预览收口
+
+修订5候选 `454aa7796a6962f18f58951e6a5c24947fdcbdb8`（源码 `b60eee6b3ff1f115ca1e703dee942d9d06ea1ca2`）已由产品owner独立打开43871真实页面、核对DOM与截图；计划/实际分区存在，底层仍是50观察身份、0个新版v2记录，不能把旧v1持久历史说成未保存。它未经过用户体验接受、自动suite或root整合。
+
+原W7.4继续同目标下一切片，无新Worker/helper；新写入前仍需原协调台核对1192 clean exact454aa77、唯一平台绑定、旧scope/participation版本，并按修订5的受支持流程刷新当前身份、在原候选分支合入本修订exact authority、登记下列六文件新Scope并fresh放行。root integration不合流产品。新冲突/Unknown不能waive；旧Candidate和运行服务保留，停止/重启仅允许经过PID/命令/工作目录核对的本候选自身服务。
+
+本段exact writes：
+
+1. `packages/project-orrery-core/src/project_orrery_core/planning_context.py`
+2. `packages/project-orrery-observatory/src/project_orrery_observatory/active_task_projection.py`
+3. `packages/project-orrery-observatory/src/project_orrery_observatory/workstream_graph_presentation.py`
+4. `scripts/docsite/build_workstream_relation_graph.py`
+5. `skills/project-orrery/assets/project-template/scripts/docsite/build_workstream_relation_graph.py`
+6. `docs/validation/2026-09-07-w7-4-graph-planning-preview.md`
+
+**共享入口**：补 `collect_project_planning_context(project_root, ...)` 作为Core只读组合入口，复用已有Graph/catalog/participation/succession读取与修订5严格Plan解析，不从Personal/Graph各自推断身份或重建事实库。两消费者输出同样的source/version/coverage与独立观察轴，避免同一请求重复读取相同来源；没有配置规划输入的旧路径保持兼容。底层读取不依赖Observatory，避免循环import。坏输入输出有界Unknown/degraded，不用异常空列表伪装无任务。
+
+**Personal**：仅在现有 `active_task_projection.py` 采集/呈现边界接入上述Core结果，沿用原Personal面板委托和动态fragment接口，不修改W7.5持有的 `personal_observatory.py`、classification模块、CLI __main__或作者文档。已有任务保留其可用本机detail绑定；仅持久历史/无环境任务不伪造本机操作入口。按Workstream ID呈现唯一任务，多个执行位置与观察冲突留详情；无身份的工作区不冒充正式任务。合并来源不得把v1历史、v2登记、会话观察互相升级，统计与实际行数/口径一致。
+
+**可理解性**：默认突出本轮计划、已关联的实际任务及“记录待核对”，中文工作包名和明确来源可用于导航，不把映射当任务改名批准或工作包已完成。Personal可复用同源简短计划/实际摘要并链接同页Graph；正常列表使用已有可读名称，技术ID、版本及迁移统计默认折叠。Graph默认摘要用工作包/实际任务数量，不再把“v2登记0”笼统命名为“持久登记0”；详情明确旧历史已保存与尚未接入新版身份记录是两件事。不要增加强制用户确认墙或操作表单；不借收口重设计W7.5组织编辑体验。
+
+**日常更新**：43871候选继续隔离cache和零外网；去掉原预览固定 `ORRERY_PLANNING_AUTHORITY_SHA`，使用配置integration_ref的已提交Plan（显示实际解析SHA），不读dirty作者文件。原源码/Plan引用与未验证历史保留。用正常页面加载及其已有只读刷新接口观察两消费者输入版本/覆盖一致；不为测试提交虚假Plan或写真实任务事件。计划漂移、无缓存重建等自动情景仍留待正式验证授权，不以一次页面加载宣称全部通过。
+
+**并行判断**：共享入口到位后Graph展示与Personal适配在产品上可分工，但当前适配仍修改同一个Core文件且两处需共同收口，首轮由原Worker接续比新增交接更直接。达到稳定入口并提交后，后续登记收尾E/Q4可独立考虑现有owner复用；不要据此自动创建第二任务。本段不是“不允许以后并行”。
+
+允许同修订5的语法/diff/root-template一致性、必要构建和真实浏览器检查，不运行unittest/pytest/自动suite，不做人工Approve、真实迁移/删除、发布或W7.5写入。返回clean Candidate、Graph和Personal两个URL、服务身份、同源数据对照、DOM/截图及未完成项；本Validation顶部更新为真实当前阶段，旧Pending段落明确为执行前历史，避免新会话误读。技术owner继续审阅，用户明早接受体验；E/Q4登记收尾、真实迁移、正式自动验证与整体发布不冒称完成。
 
 本节是夜间下一段精确范围，覆盖此前仅准备的限制，但不放宽人工体验、真实迁移和发布门。B返工 `c43b3787247ea1886ea688875d3c727aeb8202cb` 已局部审阅通过。为避免预览前修改配置integration_ref及假冒人工整合批准，今晚先在1192原候选分支继续，不合流到root integration，不登记Integrated/Closed。
 
