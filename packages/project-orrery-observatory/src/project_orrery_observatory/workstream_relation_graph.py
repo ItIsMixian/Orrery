@@ -725,6 +725,7 @@ def build_relation_graph_projection(provider_payload: Mapping[str, Any]) -> dict
     # Preserve readable identities before any UI filtering. Missing edges are a
     # coverage gap, not permission to remove retained tasks from module history.
     historical = sorted(history_record_ids)
+    projected_node_ids = node_ids
     archived_lineage = graph.get("archived_lineage", {})
     if not isinstance(archived_lineage, Mapping):
         raise RelationGraphUnavailable("invalid-provider", "Archived lineage diagnostics are malformed.")

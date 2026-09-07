@@ -62,7 +62,7 @@ const retainedHistoryIds=new Set(data.history_candidate_ids||[]);
 const moduleShortLabels={'authority-meta-model':'权威','documentation-system':'文档','multi-worktree-collaboration':'协作','project-structure':'结构','release-and-toolchain':'工具链','test-coverage':'测试'};
 function isHistory(node){return retainedHistoryIds.has(node.workstream_id)||['historical','closed','completed','archived','superseded'].includes(node.lifecycle_phase)||Boolean(node.history_observation)}
 function taskStatus(node){
-  const blocks=(data.blocking_dependencies||[]).filter(edge=>edge.source_workstream_id===node.workstream_id||edge.workstream_id===node.workstream_id);
+  const blocks=(data.edges||[]).filter(edge=>edge.relation_type==='depends_on'&&edge.lifecycle!=='cancelled'&&edge.source_workstream_id===node.workstream_id);
   if(isHistory(node))return'历史观察 · 不判断当前阻塞';
   if(blocks.length)return(node.runtime_condition==='active'?'运行中 · 输入状态待核对':'有依赖观察 · 状态待核对');
   return shown(phaseLabels,node.lifecycle_phase)+' · '+shown(runtimeLabels,node.runtime_condition);
@@ -72,7 +72,7 @@ function renderPlanning(){
   [nodeMap.size+' 个可读任务身份',packages.length+' 个已加载计划项',mappedTaskIds.size+' 个显式关联任务'].forEach(text=>summary.append(el('span',null,text)));
   host.append(summary,el('p',null,'仅覆盖显式配置的计划来源，尚未发现全部有效计划。阶段、交付就绪或完成依据缺失时保持待核对。'));
   const coverage=el('details');coverage.dataset.wgPlanDisclosure='sources';coverage.append(el('summary',null,'计划覆盖清单 · 未映射项不进入执行图'));
-  const sourceRows=planInputs.source_coverage||[];
+  const sourceRows=planInputs.source_coverage||(planInputs.sources||[]).map(source=>({...source,status:'legacy-coverage-unknown'}));
   if(!sourceRows.length)coverage.append(el('p',null,'尚未配置可读计划来源；实际身份仍保留，不代表空项目。'));
   for(const source of sourceRows)coverage.append(el('p',null,source.path+' · '+({loaded:'已加载注解','annotation-missing':'缺少版本化注解','rejected-or-unread':'输入拒绝或尚未读取',unread:'未读取'}[source.status]||'待核对')));
   for(const plan of planInputs.plans||[]){for(const pack of plan.packages){const row=el('div','wg-coverage-row');row.append(el('b',null,pack.label),el('span',null,pack.task_ids.length?'显式关联 '+pack.task_ids.join('、'):'未映射任务身份 · 不补造节点'),el('small',null,plan.source.path+' · '+pack.package_id));
@@ -94,6 +94,7 @@ function taskRelations(){
 }
 function taskView(){
   const all=[...nodeMap.values()],raw=taskRelations(),base=new Set(all.filter(matches).filter(node=>!(state.surface==='execution'||state.surface==='evolution'&&state.graphMode==='compact')||!isHistory(node)).map(node=>node.workstream_id));
+  if(state.surface!=='execution'&&state.lens==='conflict'){const endpoints=new Set(raw.flatMap(edge=>[edge.displayFrom,edge.displayTo]));for(const id of base)if(!endpoints.has(id))base.delete(id)}
   if(state.selection?.kind==='node'&&nodeMap.has(state.selection.item.workstream_id))base.add(state.selection.item.workstream_id);
   const ids=new Set(base),external=new Set();
   // One hop from the original base only, never recursively expand an external endpoint.
@@ -113,7 +114,7 @@ async function renderTaskCanvas(revision){
     if(typeof ELK!=='function')throw new Error('本机 ELK 未加载');
     const cards=new Map(view.nodes.map(node=>{const label=(node.display_prefix||node.workstream_id)+' · '+(node.display_name||node.workstream_id),lines=wrapTaskLabel(label);return[node.workstream_id,{node,lines,width:320,height:80+lines.length*22}]}));
     const graph={id:'task-facts',layoutOptions:{'elk.algorithm':'layered','elk.direction':'RIGHT','elk.edgeRouting':'ORTHOGONAL','elk.spacing.nodeNode':'42','elk.layered.spacing.nodeNodeBetweenLayers':'90'},children:[...cards].map(([id,card])=>({id,width:card.width,height:card.height,layoutOptions:{'elk.portConstraints':'FIXED_SIDE'},ports:[{id:id+'::in',width:1,height:1,layoutOptions:{'elk.port.side':'WEST'}},{id:id+'::out',width:1,height:1,layoutOptions:{'elk.port.side':'EAST'}}]})),edges:view.edges.map(edge=>({id:edge.displayEdgeId,sources:[edge.displayFrom+'::out'],targets:[edge.displayTo+'::in'],labels:[{id:edge.displayEdgeId+'::label',text:taskEdgeLabel(edge),width:240,height:20}]}))};
-    const layout=await new ELK().layout(graph);if(revision!==renderRevision||!page.isConnected)return;
+    const layout=view.nodes.length?await new ELK().layout(graph):{width:1,height:1,children:[],edges:[]};if(revision!==renderRevision||!page.isConnected)return;
     const fragment=document.createDocumentFragment(),defs=se('defs');for(const [id,color]of [['task-cyan','var(--wg-cyan)'],['task-yellow','var(--wg-yellow)']]){const marker=se('marker',{id,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:6,markerHeight:6,orient:'auto'});marker.append(se('path',{d:'M0 0L10 5L0 10z',fill:color}));defs.append(marker)}fragment.append(defs);
     for(const edge of layout.edges||[]){const input=view.edges.find(item=>item.displayEdgeId===edge.id),group=se('g',{'data-wg-edge-group':edge.id});for(const section of edge.sections||[]){const points=[section.startPoint,...(section.bendPoints||[]),section.endPoint],d=points.map((p,i)=>(i?'L':'M')+p.x+','+p.y).join(' '),dependency=input.relation_type==='depends_on';group.append(se('path',{d,class:'wg-edge '+(dependency?'lens-dependency':'lens-succession'),'data-wg-edge-id':edge.id,'marker-end':'url(#task-'+(dependency?'yellow':'cyan')+')'}));const hit=se('path',{d,class:'wg-edge-hit',role:'button',tabindex:0,'aria-label':taskEdgeLabel(input)+' '+input.displayFrom+' 到 '+input.displayTo});keyboardActivate(hit,()=>openInspector('edge',input));group.append(hit)}
       for(const label of edge.labels||[]){const text=se('text',{x:label.x,y:label.y+15,class:'wg-edge-label'});text.textContent=taskEdgeLabel(input);group.append(text)}fragment.append(group)}
@@ -124,7 +125,7 @@ async function renderTaskCanvas(revision){
     page.dataset.wgLayoutReady='true';layoutLoading.hidden=true;applyViewportScale();if(state.viewportAnchor){const anchor=state.viewportAnchor;state.viewportAnchor=null;viewport.scrollLeft=anchor.x*Math.max(0,viewport.scrollWidth-viewport.clientWidth);viewport.scrollTop=anchor.y*Math.max(0,viewport.scrollHeight-viewport.clientHeight)}
     engineStatus.textContent='ELK · 实际尺寸与端口 · '+view.nodes.length+' 任务 / '+view.edges.length+' 关系';
     ledger.replaceChildren();for(const node of view.nodes){const button=el('button','wg-ledger-item',(node.display_name||node.workstream_id)+' · '+taskStatus(node));button.type='button';button.addEventListener('click',()=>openInspector('node',node));ledger.append(button)}for(const edge of view.edges){const button=el('button','wg-ledger-edge',taskEdgeLabel(edge)+'：'+edge.displayFrom+' → '+edge.displayTo);button.type='button';button.addEventListener('click',()=>openInspector('edge',edge));ledger.append(button)}
-    if(!view.nodes.length){const empty=page.querySelector('[data-wg-empty]');empty.replaceChildren(el('b',null,'当前筛选没有可读任务'),el('p',null,'检查模块或状态筛选；缺少来源不等于项目没有任务。'));empty.hidden=false}
+    if(!view.nodes.length){const empty=page.querySelector('[data-wg-empty]');empty.replaceChildren(el('b',null,state.lens==='conflict'?'当前来源未返回已确认冲突':'当前筛选没有可读任务'),el('p',null,state.lens==='conflict'?'不代表全面审计、没有冲突或可以安全并行。':'检查模块或状态筛选；缺少来源不等于项目没有任务。'));empty.hidden=false}
     if(state.selection)renderInspector();applySelectionFocus();
   }catch(error){if(revision!==renderRevision)return;layoutLoading.hidden=true;layoutError.textContent=String(error.message||error);layoutFailure.hidden=false}
 }
