@@ -4,7 +4,7 @@ Updated: 2026-09-07
 
 ## 当前停止点
 
-- 2026-09-07最新：修订9单次投影Git查询复用已解除旧120秒deadline阻塞，源码/真实发布已审阅，普通CLI/guard不启用缓存。当前进入最终fresh waiting-for-user与两页观察，不再启动新产品范围；真实运行记录以主协调台单目标回执为准，不能仅凭旧generation结束。
+- 2026-09-07最终停点：夜间真实预览已到达可供用户验收状态。主协调台完成本任务fresh waiting-for-user；主owner独立确认generation24在原120秒内发布（约95.096秒），两页50身份同源且实际显示等待确认/等待人工确认，Graph两图layout-ready。保留本地预览服务，停止新产品阶段；不把用户接受、一般化E/Q4、正式验证/迁移/发布写成完成。后续generation/revision是可变运行数据，以实际工具记录为准。
 
 - 2026-09-07夜间目标已获授权并经维护者重组确认：当前产品owner继续通过指定主协调台复用原W7.4，先审阅/收口B，再准备C/E真实页面接线；[夜间边界](implementation/plans/2026-09-05-durable-task-retention-and-resumption.md#2026-09-07-夜间目标授权与下一段准备)。维护者最新Goal将额度改为初始主周已用5%、新增最多45个百分点，总接近50%停止启动新阶段并收尾；重建Goal不重置预算，取消Agent自行添加的纽约08:00期限，用户仅要求明早集中验收。可见体验留用户，禁止真实迁移/删除、发布、helper及覆盖W7.5；底层或单独Graph阶段不能冒充整体页面目标完成。
 - 当前预览候选 `3a0a56f3e0d0920eae006f1eed280b69f6f3e8ea`，最后产品源码 `5c8bd6e472ada2e68d308a0b96f0c2dec7de9c8c`；代码位于原1192 / `codex/w7-4-durable-identity`，root仅收口作者文档，未合流产品。原W7.4 task `01a05d61-c0fb-7de1-b9ab-867a38ec3b58` 不重建，W7.5/7ebb未验收dirty仍保留；a7db77a及旧失败/受限证据保持历史。

@@ -4,7 +4,7 @@ Updated: 2026-09-07
 
 ## 当前阶段
 
-2026-09-07最新：修订9候选 `3a0a56f3e0d0920eae006f1eed280b69f6f3e8ea` 已通过单次投影查询复用的源码审阅，真实服务在原120秒上限内发布新快照（约81秒；主owner后续独立观察约92秒的一次自然更新）。普通CLI/guard与发布前后manifest不启用缓存，未丢来源或放宽超时。当前只剩本任务fresh等待反馈登记及页面最终核对；更广产品/自动验证不因此完成。
+2026-09-07夜间可验收预览已准备：候选 `3a0a56f3e0d0920eae006f1eed280b69f6f3e8ea` 已完成有界技术审阅；最终fresh waiting-for-user经原120秒门正常发布为generation24，采集至发布约95.096秒。主owner独立HTTP/DOM确认两页同源50身份，Personal自动显示等待确认、Graph关联任务等待人工确认且两图layout-ready。普通CLI/guard与manifest不启用缓存，未丢来源或放宽超时。用户体验与更广产品/自动验证尚未接受或完成。
 
 夜间预览代码仍在原W7.4/1192候选分支，未合流root/main或发布。[Personal](http://127.0.0.1:43871/#personal-observatory)与[Graph](http://127.0.0.1:43871/#workstream-relation-graph)消费同源已发布快照；50观察身份含37已有历史，0新版v2真实登记，10工作包关联1个实际任务。暖态Personal约0.6秒；后台不是瞬时更新，期间显示上次快照。可见页面自动跟随、过期提示与详情失效已有受控观察。见[夜间技术审阅与剩余验收](validation/2026-09-05-durable-task-retention-and-resumption.md#夜间预览技术审阅2026-09-07)。
 

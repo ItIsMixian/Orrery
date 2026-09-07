@@ -61,6 +61,14 @@ Plan回答“做什么、由谁按什么顺序做”；本文件预先约定证�
 
 ### 夜间预览技术审阅（2026-09-07）
 
+#### 最终fresh等待态已发布：夜间预览停点
+
+- 候选保持clean `3a0a56f3e0d0920eae006f1eed280b69f6f3e8ea`，源码 `5c8bd6e472ada2e68d308a0b96f0c2dec7de9c8c`，没有root产品合流。主协调台支持接口将Scope23→24绑定当时作者基线27a1bb6，primary participation12/current，2026-09-07T07:47:12.306486Z合法transition至waiting-for-user/lifecycle implementing（revision5）；原绑定、角色、claims和六expected_writes保留。主owner独立读取本机session确认HEAD/Scope24/runtime waiting-for-user，未将其当成review-ready、Closed或人工接受。
+- 正常服务随后发布generation24：captured_at `2026-09-07T07:49:08.197416Z`，refreshed_at `2026-09-07T07:50:43.293570Z`，约95.096154秒，保留原120秒deadline。不是active/stale场景替代；实际Core观察为waiting-for-user且scope_status=current。
+- 主owner独立GET Graph/Personal：两者generation24/ready，source_version均 `53211bd6d3add44a1416cf6b09b3a67db82a81f101fae34d787b62c6a25a4dca`，actual_tasks逐值相同，50身份/50行。Personal原页面未重载自动从旧代进入24并显示“等待确认”；Graph真实页点击已声明的B关联后显示“等待人工确认”，actual/plan layout-ready均true。无直接改缓存、虚假任务事件或模型生成图。
+- 完成的是用户所要求的本夜可打开、集中验收预览：两入口、真实同源记录、计划/实际分离、显式Unknown/过期、自动跟随与该任务交付状态。用户尚未验收体验；0真实v2迁移、原U2.5历史修复、一般化E/Q4、完整自动/故障/冷态覆盖与正式整合发布仍未完成。本文件不把夜间停点缩写成整个A–E/Q计划完成。
+- 收尾采样主周已用19%，相对夜间5%起点约新增14个百分点；全账户共享/取整/其他活动不可精确归因，不作严格Astra/Sol成本对照。无reset/加速/helper。后续作者收口会正常推进源版本，不把generation24永远称为最新；实际数据可通过原只读API复核。
+
 **已复现的原阻塞（修订9前，2026-09-07）**：a7db77a曾按修订8置waiting-for-user（Scope21、primary participation10，代码clean未变），但发布停在generation17。主owner读取自有unified.log有界尾部，见连续120秒timeout；只读完整provider/projector调用166.19秒返回ready/valid，前后manifest一致。分段诊断167.733秒：load_relation_graph124.944秒（含legacy85.533、archived29.784）；rev-parse352次/111.627秒，merge-base62次/20.244秒，rev-list40次/13.476秒，status36次/12.271秒。均为嵌套inclusive时间，不可相加；原服务同时运行，不是隔离性能或模型对照。没有真实数据写入，旧候选当时未达到夜间目标。
 
 **修订9候选审阅结果**：当前Candidate `3a0a56f3e0d0920eae006f1eed280b69f6f3e8ea`，源码 `5c8bd6e472ada2e68d308a0b96f0c2dec7de9c8c`。主owner已审阅新增作用域模块和两处只读wrapper差异：默认Core/CLI无作用域就直接执行原subprocess；ContextVar/thread-owner隔离，nested/finally复原；失败/status/diff不缓存，mutable结果deepcopy，容量满旁路；mutation/guard逻辑未改，provider返回后manifest真实复核未缓存。上述边界为源码审阅，不冒充完整分支测试。

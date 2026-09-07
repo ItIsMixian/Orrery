@@ -1,5 +1,10 @@
 # 开发日志
 
+## 2026-09-07 — 夜间待验收页面与最终运行状态已核对
+
+- 候选3a0a56f保持clean；最终fresh waiting-for-user/lifecycle implementing在原120秒门内正常发布为24（约95.096秒），主owner独立API/DOM确认Graph/Personal同源50身份及等待反馈显示，不再以旧快照收尾。
+- 保留两页43871预览与原Worker，停止新产品工作，用户明早体验。正式自动验证、迁移/原历史恢复、一般化登记通知与发布仍未完成。收尾采样主周19%，夜间约+14个百分点，未用reset/加速/helper，非严格模型对照。
+
 ## 2026-09-07 — 后台正常发布恢复，准备最终等待态核对
 
 - 原W7.4候选3a0a56f/源码5c8bd6e仅在单次projection复用白名单Git查询；默认CLI/guard/writer不变。原120秒门内正常发布约81秒，主owner独立观察后续20/ready同源50身份，未丢Unknown。
