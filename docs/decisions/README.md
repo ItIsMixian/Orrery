@@ -10,6 +10,12 @@ Required metadata:
 
 Use `0000-template.md` as the starting point.
 
+## Current local authoring standard
+
+The maintainer accepted single-decision authoring and authorized formal arrangement on 2026-09-06. The [focused ADR authoring decision](proposals/PO-DEC-focused-adr-authoring-contract.md) retains its provisional identifier pending integrator numbering; the root template includes writing/review prompts. This local rule is not a released or mechanically enforced cross-host contract.
+
+For new drafts, ensure the current authoring guidance is available in context: read it on first use; reuse it when already read, still available in context, and unchanged. Do not reread the template for every edit or ADR. If the version changes, read the relevant changes with necessary context; after compaction or a session change, reacquire only missing guidance. State one decision question, describe alternatives/reasons/consequences, and move execution details to Design/Plan/Validation. Before handoff, review thematic focus separately from metadata/link checks. Do not rewrite Accepted history or create one ADR per small implementation detail.
+
 ## Project Orrery decisions
 
 - [ADR-0037: Adaptive Conversation Routing and Direct Worker Collaboration](0037-adaptive-conversation-routing-and-direct-worker-collaboration.md) — Proposed, high priority; keeps role separation independent of chat count, defines a task-local direct-feedback envelope and requires explicit consent before formalization or session creation.

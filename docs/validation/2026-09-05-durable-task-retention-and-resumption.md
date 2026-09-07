@@ -1,0 +1,85 @@
+# 待执行验收清单：持久任务历史与回收后接续
+
+Status: Pending — design only; no product implementation or acceptance claimed
+
+2026-09-06 launch status: 维护者授权A/Q1有界准备，exact authority与新主协调台由Plan启动修订1确定；尚无本轮产品验证结果。原“未派发”段落属于草案阶段，后续投递/接收事实单列，不修改历史结果。准备验收：自身角色真实且无冲突写入、唯一owner查重、来源有界、保留W7.5、输出exact首个scope和验证建议，零产品/真实历史事件写入。
+
+Date: 2026-09-05
+
+Plan: [Draft implementation preparation](../implementation/plans/2026-09-05-durable-task-retention-and-resumption.md)
+
+Design: [Draft Design](../design/durable-task-retention-and-resumption.md)
+
+Decision coverage: [持久任务身份](../decisions/proposals/PO-DEC-durable-task-retention-and-resumption.md)对应身份/历史/接续验收；[同源规划与增量复核](../decisions/proposals/PO-DEC-unified-planning-and-execution-preflight.md)对应工作包E。分篇不意味着已有结果或新增验证任务。
+
+## 为什么此时存在这份文件
+
+这是实现前预先约定的验收清单（Pending Validation），不是测试报告，不是已经完成的最终验收，也不创建独立验证任务。仓库AGENTS.md要求正式派发前有Plan和Pending Validation，目的是先确定怎样证明目标达成，避免实现后自行降低标准。
+
+Plan回答“做什么、由谁按什么顺序做”；本文件回答“需要看到什么证据才能接受”。后续结果按exact版本追加在独立结果区，保留失败与未执行项。这里当前只有诊断线索与拟议验收条件，没有本轮实现PASS。
+
+## 已有诊断线索，不是修复证据
+
+本会话 2026-09-05 只读观察：Graph cache generation 6 为 36 nodes/23 edges，generation 7 为 34/19；退出节点包含 U2.4、U2.5、W7.4（因此总数差不是所有退出数）。U2.5 branch 当时解析为 `f28cf6d1dc9ebb6fbf58a73071c705a4339337d1`，原 7919 工作树不存在，检查的 retired-session/history 存储没有匹配 U2.5；部分 shared relation/series 事件仍存在。
+
+这是 dated Local-only diagnosis，不能证明谁删除目录、证明全部证据永久丢失、或授权复制旧缓存为事实。实现前须重新捕获有界输入、哈希和来源，输出逐项恢复/拒绝理由。
+
+## 必须取得的证据
+
+### 规划输入核对（2026-09-05）
+
+- 主树 `b7d1867370dabe6d01f157a529a6c1c12aef3895`；产品权威与W7.5为 `378284a29acb40ed43ae8372255f73f686aeac04`。主树旧入口不能覆盖新分类授权；尚无新的执行baseline选择。
+- W7.5 `7ebb` private Scope revision 4；实际dirty路径包含Personal、CLI入口、classification模块及State/DEVLOG/Validation。session的implementing/active是存储观察，不证明目前仍在写入或已释放。
+- W7.4 `fe75fc238ebf876d8565cabda0c8e0f8cfb4cfdd`、U2.5 `f28cf6d1dc9ebb6fbf58a73071c705a4339337d1` Git对象可解析；原工作树不在registry。提交存在不证明运行记录齐全。
+- 共享Graph cache generation 7、`refreshed_at=2026-09-05T12:40:07.838016Z`：缺U2.5/W7.4，含W7.5及stale W3.1；blocking_dependencies为空，execution_capability=false。读取了真实共享投影，但不能把不完整输入当作无依赖/可并行证明。
+- `control_snapshot.py` 是from-supplied-facts纯投影；没有运行或声称存在自动全项目规划器。规划文字需区分机器输入和Agent判断。
+
+| 范围 | 验收条件 |
+|---|---|
+| 身份持久 | 无 session、无 worktree、无 cache 时，已正式持久登记的任务仍可查询；缺失历史不可伪装空成功 |
+| 兼容 | 原 strict v1 字节不变，未知版本/字段失败关闭；迁移幂等、CAS、防重复、崩溃恢复 |
+| 关系恢复 | U2.4/U2.5/W7.4 逐项引用依据；缓存线索/命名不能批准关系、分类或 closed 状态 |
+| 展示一致 | Graph与Personal消费同一解析结果；折叠/筛选不删除身份，不新增 bulk history UI |
+| 状态更新 | 阻塞、预览、验证、整合/取消及绑定变化产生最小记录；重复事件不重复输出；失败有可解释结果 |
+| 交付结论 | 验收、验证、整合、发布各自有范围和版本；原验收不因后续bug或新需求被重写 |
+| 回收资格 | 保留成果/必要依据；无需保留全部临时文件；独有未提交成果、未知关键ignored文件、活动写入仍受保护 |
+| 实际动作证据 | 意图/结果和前后检查可查询；caller-attested不能冒充执行证明；失败/部分完成不虚报成功 |
+| 接续 | 同任务换session/worktree不新建任务身份；fresh authority/Scope；讨论不自动reopen、旧权限不复活 |
+| 宿主体验 | 从宿主查询结果/提出接续，不要求浏览器操作；不支持的恢复能力明确降级 |
+| 策略边界 | 首轮真实自动删除关闭；后续策略需验证撤销、hold、漂移和对象界限，不连带删branch/session |
+| 跨Harness | Codex受控案例先通过；Claude和其他适配逐项验证，禁止外推 |
+| 成本 | 单列新增模型调用、读入量、执行时间；不按每次编辑改文档，不新增循环全量扫描 |
+
+## 必测情景
+
+- 合格 fixture：完成/验收/整合、必要引用持久后，回收目录，重启并用空隔离 cache 重建，再建立新绑定继续。
+- 负例：missing/corrupt history、必要引用仅在待删目录、dirty/active、缺少宿主恢复能力、CAS冲突、写记录失败、删除中断。
+- 历史关系、展示分组、修复来源都不自动变为阻塞条件；Unknown 不授予执行权。
+- 分支/commit/session历史及不在目标内的用户文件保持；凭据、transcript和原始benchmark不进入存储导出或发布。
+
+## 当前结果
+
+### 本轮必须完成的Graph计划/实际投影验收
+
+计划未派发时仅显示计划身份；派发后映射真实任务但不复制节点身份；Plan修订和运行事件分别更新两种视角，偏差原因可查。重启/无缓存重建保持映射和历史，不需要临时请求Agent重新绘图；图的新鲜度及Unknown诚实可见。静态安排图只能证明表达可审阅，不关闭此产品验收。
+
+已有自动刷新不是本轮新发明的能力；必须验证本轮新增数据确实接入它。交付验收需通过正常登记/更新路径产生计划变化与运行变化，观察图自动更新及未派发/实际执行的明确区分，不能用Agent手工改HTML或覆盖缓存作为通过证据。
+
+### 工作包E的待执行验收：统一规划接入
+
+- 同一事实输入下，规划入口与Graph/Personal对任务身份、关系来源一致；显示过滤不造成规划端漏掉必要依赖。
+- 入口实际采集既有存储，不只接受Agent自填事实；返回有界范围、版本/时间、分页覆盖与引用，不暴露敏感正文。
+- 已有任务/绑定存在时给出复用依据；缺失、过期、corrupt、分页不完整和Unknown必须区别于无依赖。
+- 无拟写入范围时不声称冲突检查通过；分组、历史来源、建议性顺序不制造执行门。
+- Agent的示例Plan简短呈现工作包、依赖、复用和并行/成本理由，引用对应输入；不重复粘贴全量任务清单。
+- 派发前插入authority/HEAD/Scope/依赖或授权漂移，证明旧输入不能放行；只重算受影响输入，不周期性全量扫描。
+- 所有执行采用stub/fixture；不真实创建Worker、给任务发消息或修改宿主设置。该层通过不外推为完整自动调度或其他Harness已支持。
+- 输入回执只证明输入生成/传输；不能冒称精确审计模型读取或理解。
+- 中央planning与协调台preflight使用同源事实和不同必要范围；A/B并行、C等待的Plan在无变化时直接通过机械复核，不要求协调台重新输出完整计划。B新增冲突时仅暂缓B，A在独立且已授权时可继续。
+- 修改正式工作包、目标、验收或超出并发/成本授权时不允许协调台局部调整绕过中央；自主模式不新增无界建任务权。单会话承担多个角色不产生多个Graph节点。
+- 同目标未完成返工和会话更换保持任务身份；误关闭追加纠正不删除旧结论；已完成后的独立bug输出关联新任务建议。缺少绑定/同名/重复预览不能自动创建身份。
+- 会话复用案例：同任务连续迭代优先相关原会话；独立新任务可在授权下顺序复用会话但身份分开；异常/严重过期会话可更换；有缓存但Scope冲突的候选仍被拒绝。仅通过有界记录选取，不读取完整transcript。
+- 缓存案例：新会话仍可能有共享输入缓存、旧会话也可能不命中；未知用量字段不得当零或宣称节省。输出用量与缓存读写分别核对，API费用和订阅额度不混算；缺遥测不阻塞正常复用选择。
+- 不发送缓存保温消息、不维持空转turn、不为缓存留住无用工作树；选择理由包含恢复/返工/合流代价，不将最高缓存命中率作为唯一目标。以上通过stub/fixture验证，不增加付费模型实验。
+
+Pending。仅编写文档；没有运行本表的产品测试，没有写入历史修复事件，没有删除/恢复工作树，没有更新绑定，没有派发协调台。文档链接/差异检查只证明文档完整性，不构成上述验收 PASS。

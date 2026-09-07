@@ -4,6 +4,8 @@ Updated: 2026-09-04
 
 ## 当前阶段
 
+2026-09-06当前控制更新：维护者授权持久任务/规划与协作体验两线正式安排，并指定原备用协调台 `01a06ef1-b5dd-7280-b922-4790dd453b3e` 作为主执行入口，原协调台停用。当前只开放[持久任务Plan启动修订1](implementation/plans/2026-09-05-durable-task-retention-and-resumption.md#2026-09-06-启动修订1新协调入口与有界aq1准备)的A/Q1有界准备；正式Worker Astra medium标准速度，优先复用且不预建任务。产品写入等待精确scope提交。W7.5未验收dirty预览继续保护，自动回收、模型实验和公开发布未启动。
+
 W8.8 final exact `c55cd23...` 已完成本地 validation、trusted current-host acceptance 与 integration：Graph
 generation 6 fresh/ready，W8.1-W8.8 primary 可见，四个 INT/G1/G2 auxiliary folded；Console-managed Hook
 helper、source/install/package parity、21 focused tests 与 final correction owner 1/1 均 PASS。维护者已授权

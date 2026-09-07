@@ -4,6 +4,12 @@ Design documents turn accepted direction into coherent specifications. Mark each
 
 Draft Design may explore options. Only Approved Design can constrain an Implementation Plan.
 
+## Current designs — accepted direction, staged execution
+
+- [安静协调与按需更新项目上下文](quiet-coordination-and-current-context.md) — Approved 2026-09-06; Q1 preparation authorized, product scopes still gated.
+
+- [持久任务记录与回收后接续](durable-task-retention-and-resumption.md) — Approved 2026-09-06; A/Q1 preparation authorized, product scopes still gated.
+
 ## Approved designs
 
 - [Console-managed Local Coordination Runtime](console-managed-local-coordination-runtime.md) — makes one Orrery launcher supervise isolated Graph and Codex-event components, requires package/install parity and defines real-host acceptance under ADR-0035.

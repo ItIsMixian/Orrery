@@ -1,5 +1,64 @@
 # 开发日志
 
+## 2026-09-06 — 正式安排获准，备用协调台转为主执行入口
+
+- 维护者接受已讨论方案并要求正式安排，随后明确停用异常原协调台、改用原备用会话。五项PO-DEC方向及两份Design更新为Accepted/Approved，仍不抢正式ADR编号。
+- 两条Plan补启动修订：首先只读A/Q1对账、查重复用、exact范围建议和自身operational接续；产品写入另经精确scope提交，W7.5保留。本轮Worker偏好Astra medium标准速度，不启动自动回收/付费模型实验。
+- 任务说明待本次文档检查后提交并reference-only投递指定协调台；投递成功不冒充已接收或已实现。
+
+## 2026-09-06 — 会话复用与上下文成本纳入工作包E
+
+- 按维护者指令补充Design、Plan/E及待执行验收：三类身份分别选择；安全/范围/宿主能力优先，再考虑上下文相关性、恢复与合流成本。
+- 区分模型输入缓存与上下文复用，缓存未知不作零值或费用承诺；不读完整聊天评估复用、不发送保温消息、不新增缓存优化器或模型实验。未提交、未派发。
+
+## 2026-09-06 — 澄清Graph自动呈现是本轮交付要求
+
+- 维护者指出自动呈现已讨论确定，不应再称可选后续。设计/计划/验收明确：复用已有Graph自动刷新，C/E必须接入新增持久记录与计划/实际最小投影；文件范围待准备不等于需求待批准。仍不提交、不派发。
+
+## 2026-09-06 — 跨路线计划图预览与Graph日常接入要求
+
+- 维护者授权静态计划预览，明确未派发/非实际执行；Archify产物保存在本机visualizations，未写Graph运行数据。澄清D/E与E/Q4依赖应按接口交付而非整包结束。
+- 维护者要求基础实施后尽快将计划/实际分视角接入产品Graph日常刷新，不依赖临时手绘。Design及Pending Validation登记该目标，精确实施范围仍待确定；不宣称现已支持。
+
+## 2026-09-06 — 已读未变规范复用
+
+- 维护者明确要求避免每次写ADR都重读规范。根模板/作者入口、写作治理提案、按需上下文提案及Design/待验收清单同步为“掌握当前有效规则”；已读、上下文仍保留且版本未变时直接复用，变化或必要上下文缺失才定向补读。
+- 区分机器新鲜度检查与正文进入模型上下文，不改首次强制入口，不宣称已实现跨宿主读取缓存。仅文档修订，未提交、未派发。
+
+## 2026-09-06 — 固化ADR单主题写作提示
+
+- 应维护者要求新增[文档治理提案](decisions/proposals/PO-DEC-focused-adr-authoring-contract.md)，将单主题、备选方案、理由、代价和分层引用接入根ADR模板与README；区分结构检查和语义审阅。
+- 当前仅根项目草案指导，未改Accepted历史、已安装Skill或发布模板，未实现CI语义强制门；不声称所有Agent已被强制约束。未提交或派发。
+
+## 2026-09-06 — 按单一决策主题重组提案
+
+- 根据维护者认可的审阅方向，将两份未提交多主题草案重组为[四项决策提案](decisions/proposals/README.md)：持久身份、同源规划、安静通知、按需上下文；逐项补充备选方案、理由与代价。
+- 存储细节、更新节点、工作包及验收条件留在既有两组Design/Plan/Validation；更新交叉引用，不新增Worker或实施线路。自动回收授权政策留在后续门，轻量修复和向量索引不扩入本轮。
+- 只修改Proposed草案及其索引/引用，未改Accepted历史；未提交、未派发、未执行产品测试。
+
+## 2026-09-06 — 协作体验讨论整理为独立草案，禁止派发
+
+- 整理维护者认可的四类信息、固定入口、去重/版本/验收分离、宿主能力降级、普通阻塞与禁止helper绕行、按需状态对账及文档变化读取。
+- 新增[决策提案](decisions/proposals/PO-DEC-quiet-coordination-and-current-context.md)、[Draft Design](design/quiet-coordination-and-current-context.md)、[实施准备](implementation/plans/2026-09-06-quiet-coordination-and-current-context.md)、[待执行验收清单](validation/2026-09-06-quiet-coordination-and-current-context.md)，与持久任务主线B/E接口关联，不合并实施范围。
+- 不改State为已实现，不改现行AGENTS入口，不提交、不派发、不安装或启用通知；无产品测试或宿主实测。
+
+## 2026-09-06 — 产品哲学补充第三阶段
+
+- 维护者接受第三阶段叙述并要求写入 [产品哲学](product-philosophy.md)：双向理解、角色分工与成本权衡、单会话正常路径、持久项目记忆和宿主优先体验。
+- 保留原有产品哲学内容；新章节明确属于目标与建设方向，不宣称第三阶段已实现或验收。未改产品代码，未提交或派发实施任务。
+
+## 2026-09-05 — 持久任务与回收接续文档修订，禁止派发
+
+- 继续明确统一规划职责：中央规划、协调台同源状态增量复核、Worker执行；不重复完整规划。补充默认复用未完成任务、绑定更换不增节点、误关闭与独立修复的判定，以及自主/协同下的有界权限；仍只修订文档。
+
+- 维护者同意将“统一规划接入”纳入同组文档：新增拟议决定10、Design第10节、工作包E与待执行验收；依赖可靠持久记录，覆盖实际采集、复用/并行理由和派发前复核，不包含自动调度或执行视图重绘。仍不提交、不派发。
+
+- 当前会话经维护者明确指定承担本轮产品决策；已将讨论整理为 [决策提案](decisions/proposals/PO-DEC-durable-task-retention-and-resumption.md)、[Draft Design](design/durable-task-retention-and-resumption.md)、[实施准备](implementation/plans/2026-09-05-durable-task-retention-and-resumption.md) 和 [Pending Validation](validation/2026-09-05-durable-task-retention-and-resumption.md)。
+- 确认复用既有 history、binding/participation、closure 与 maintenance receipts；任务身份不随执行目录回收，最终 Validation 继续作为有范围的证据入口，不要求永久保存全部开发现场。
+- 首轮限定缺失历史恢复、持久接续和受控回收后恢复验证；自动回收实际启用、多 Harness 支持等留作后续门。没有产品写入、运行状态修复、测试、删除或创建执行任务。
+- 维护者要求修订后先审阅：所有新文档保持 Proposed/Draft/Pending，**不下发协调台**，不分配正式 ADR/Workstream 编号，不把设计写成已实现 State。
+- 同日根据维护者反馈补充实际baseline/dirty overlap、W7.4/W7.5/W6边界、A→B→C→D工作包与首轮单Worker串行收益分析；Pending Validation明确为预先约定的待执行验收清单，不是结果。仍无派发或产品执行。
+
 ## 2026-09-04 — consumer-readiness Gate 1 dispatch authorized through existing W7.5
 
 - 维护者指令立即推进 gates 1–5，并继续把执行/并行 Graph lens 留作 HANDOFF 第 6 项。
