@@ -691,15 +691,34 @@ ACTIVE_TASK_JS = r"""
 (function(){
  const shell=document.querySelector('[data-active-task-projection]');if(!shell)return;
  const list=shell.querySelector('[data-active-task-list]'),status=shell.querySelector('[data-active-task-status]'),button=shell.querySelector('[data-active-task-refresh]');
- async function loadDetail(details){if(details.dataset.loaded==='true')return;const body=details.querySelector('[data-task-detail-body]');body.textContent='正在读取目标 Git 证据…';try{const response=await fetch('/api/v1/personal/tasks/'+encodeURIComponent(details.dataset.taskDetail));if(!response.ok)throw new Error('request failed');const value=await response.json();body.textContent=value.status==='available'?('HEAD '+value.head+' · +'+value.ahead+' / −'+value.behind+' · '+(value.dirty?'有未提交改动':'工作区干净')+' · session '+value.session_state):'技术证据暂不可用：'+value.reason;details.dataset.loaded='true'}catch(error){body.textContent='技术证据读取失败；状态保持 Unknown。'}}
- function bindDetails(){list.querySelectorAll('[data-task-detail]').forEach(item=>item.addEventListener('toggle',()=>{if(item.open)loadDetail(item)},{once:false}))}
+ let evidenceKey='initial';
+ async function loadDetail(details){
+  if(details.dataset.loading==='true'||details.dataset.loaded==='true'&&details.dataset.evidenceKey===evidenceKey)return;
+  const requestedKey=evidenceKey,body=details.querySelector('[data-task-detail-body]');details.dataset.loading='true';body.textContent='正在读取目标 Git 证据…';
+  try{
+   const response=await fetch('/api/v1/personal/tasks/'+encodeURIComponent(details.dataset.taskDetail),{signal:AbortSignal.timeout(10000)});if(!response.ok)throw new Error('request failed');const value=await response.json();
+   if(!details.isConnected||requestedKey!==evidenceKey)return;
+   body.textContent=value.status==='available'?('HEAD '+value.head+' · +'+value.ahead+' / −'+value.behind+' · '+(value.dirty?'有未提交改动':'工作区干净')+' · session '+value.session_state):'技术证据暂不可用：'+value.reason;
+   details.dataset.loaded='true';details.dataset.evidenceKey=requestedKey;
+  }catch(error){if(details.isConnected&&requestedKey===evidenceKey)body.textContent='技术证据读取失败；状态保持 Unknown。'}finally{delete details.dataset.loading}
+ }
+ function bindDetails(){list.querySelectorAll('[data-task-detail]').forEach(item=>item.addEventListener('toggle',()=>{if(item.dataset.restoredOpen){delete item.dataset.restoredOpen;return}if(item.open)loadDetail(item)},{once:false}))}
  let retry=0,timer=null,appliedKey='',nextAttempt=0,failures=0;const delays=[2000,4000,8000,16000,30000,30000,30000,30000];
  const visible=()=>!document.hidden&&!!shell.closest('article.page.on');
  function detailKey(node){return (node.closest('[data-task-id]')?.dataset.taskId||'group')+'|'+(node.dataset.taskDetail||node.querySelector('summary')?.textContent.split(' · ')[0]||'')}
- function replaceFragment(fragment){
-  const saved=new Map([...list.querySelectorAll('details')].map(node=>[detailKey(node),{open:node.open,loaded:node.dataset.loaded,body:node.querySelector('[data-task-detail-body]')?.innerHTML}]));
+ function replaceFragment(fragment,nextEvidenceKey){
+  const saved=new Map([...list.querySelectorAll('details')].map(node=>[detailKey(node),{open:node.open,loaded:node.dataset.loaded,key:node.dataset.evidenceKey,body:node.querySelector('[data-task-detail-body]')?.textContent}]));
+  evidenceKey=nextEvidenceKey;
   list.innerHTML=fragment;
-  for(const node of list.querySelectorAll('details')){const prior=saved.get(detailKey(node));if(!prior)continue;if(prior.loaded==='true'){node.dataset.loaded='true';const body=node.querySelector('[data-task-detail-body]');if(body)body.innerHTML=prior.body}node.open=prior.open}
+  for(const node of list.querySelectorAll('details')){
+   const prior=saved.get(detailKey(node));if(!prior)continue;const body=node.querySelector('[data-task-detail-body]');
+   if(body&&prior.loaded==='true'&&prior.key===evidenceKey){node.dataset.loaded='true';node.dataset.evidenceKey=evidenceKey;body.textContent=prior.body}
+   else if(body){
+    node.dataset.loaded='false';body.textContent='旧 Git 详情已失效或尚未核对；请按需重新读取该位置。';
+    const refresh=document.createElement('button');refresh.type='button';refresh.dataset.taskDetailRefresh='';refresh.textContent='重新核对该位置';refresh.addEventListener('click',()=>loadDetail(node));body.append(' ',refresh);
+   }
+   if(body&&prior.open)node.dataset.restoredOpen='true';node.open=prior.open;
+  }
  }
  function unverified(){appliedKey='';status.textContent='暂未核对更新；保留上次快照。';const note=list.querySelector('[data-active-snapshot-note]');if(note)note.textContent='上次快照，当前更新尚未核实。'}
  window.addEventListener('orrery-graph-health',event=>{if(!visible())return;const info=event.detail;if(!info.ok){unverified();return}if(info.key!==appliedKey&&!button.disabled&&Date.now()>=nextAttempt){button.dataset.healthKey=info.key;button.click()}});
@@ -710,7 +729,8 @@ ACTIVE_TASK_JS = r"""
    const response=await fetch(shell.dataset.endpoint,{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(10000)});if(!response.ok)throw new Error('request failed');
    const value=await response.json(),projection=value.projection,delivery=projection.graph_delivery;
    if(!visible())return;
-   replaceFragment(value.fragment);appliedKey=requestedKey;nextAttempt=0;failures=0;
+   const nextEvidenceKey=JSON.stringify([projection.planning_context?.source_version,delivery?.generation,delivery?.source_fingerprint,delivery?.cache_state,projection.revision]);
+   replaceFragment(value.fragment,nextEvidenceKey);appliedKey=requestedKey;nextAttempt=0;failures=0;
    shell.querySelectorAll('[data-active-count]').forEach(node=>{node.textContent=String(projection.counts[node.dataset.activeCount]??'—')});
    shell.dataset.snapshotGeneration=delivery?.generation??'';
    status.textContent=projection.status==='loading'?'后台快照尚未就绪；尚不能判断为空。':delivery?((['ready','cached-current'].includes(delivery.cache_state)?'当前已发布快照':'上次快照，尚未核实更新')+' · '+String(delivery.captured_at||'').slice(11,16)+' UTC'):(projection.status==='degraded'?'部分来源待核对':'已刷新');
