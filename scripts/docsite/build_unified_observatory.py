@@ -279,20 +279,25 @@ function remember(){
   const graph=window.__orreryWorkstreamGraph,state=graph?.state,article=slot(),viewport=article?.querySelector('[data-wg-viewport]');
   if(!state)return null;
   const item=state.selection?.item||null;
-  return{lens:state.lens,graphMode:state.graphMode,expandedChains:[...(state.expandedChains||[])],expandedFolds:[...(state.expandedFolds||[])],scope:state.scope,subsystem:state.subsystem,runtime:state.runtime,zoom:state.zoom,comparisons:state.comparisons,externalContext:state.externalContext,affectedContext:state.affectedContext,selection:state.selection?{kind:state.selection.kind,id:item?.workstream_id||item?.displayEdgeId||item?.relation_id||item?.id||null,item}:null,scrollX:viewport&&viewport.scrollWidth>viewport.clientWidth?viewport.scrollLeft/(viewport.scrollWidth-viewport.clientWidth):0,scrollY:viewport&&viewport.scrollHeight>viewport.clientHeight?viewport.scrollTop/(viewport.scrollHeight-viewport.clientHeight):0};
+  return{surface:state.surface,planSelection:state.planSelection,planDisclosures:[...article.querySelectorAll('[data-wg-plan-disclosure][open]')].map(item=>item.dataset.wgPlanDisclosure),actualControlsOpen:Boolean(article.querySelector('[data-wg-actual-controls]')?.open),lens:state.lens,graphMode:state.graphMode,expandedChains:[...(state.expandedChains||[])],expandedFolds:[...(state.expandedFolds||[])],scope:state.scope,subsystem:state.subsystem,runtime:state.runtime,zoom:state.zoom,comparisons:state.comparisons,externalContext:state.externalContext,affectedContext:state.affectedContext,selection:state.selection?{kind:state.selection.kind,id:item?.workstream_id||item?.displayEdgeId||item?.relation_id||item?.id||null,item}:null,scrollX:viewport&&viewport.scrollWidth>viewport.clientWidth?viewport.scrollLeft/(viewport.scrollWidth-viewport.clientWidth):0,scrollY:viewport&&viewport.scrollHeight>viewport.clientHeight?viewport.scrollTop/(viewport.scrollHeight-viewport.clientHeight):0};
 }
 function installStyle(text){let style=document.getElementById(styleId);if(!style){style=document.createElement('style');style.id=styleId;document.head.append(style)}if(style.textContent!==text)style.textContent=text}
 function run(text,label){const script=document.createElement('script');script.dataset.wgDeliveryAsset=label;script.textContent=text;document.body.append(script);script.remove()}
 function waitFor(test,timeout=45000){return new Promise((resolve,reject)=>{const started=performance.now();function check(){if(test())return resolve();if(performance.now()-started>timeout)return reject(new Error('Graph delivery layout timed out'));requestAnimationFrame(check)}check()})}
-function restore(article,saved){
+async function restore(article,saved){
   if(!saved)return;
   const current=window.__orreryWorkstreamGraph?.state;if(!current)return;
   current.expandedChains=new Set(saved.expandedChains||[]);current.expandedFolds=new Set(saved.expandedFolds||[]);current.zoom=Number.isFinite(saved.zoom)?saved.zoom:1;current.comparisons=Boolean(saved.comparisons);current.externalContext=Boolean(saved.externalContext);current.affectedContext=Boolean(saved.affectedContext);current.viewportAnchor={x:saved.scrollX,y:saved.scrollY};
-  const mode=article.querySelector(`[data-wg-mode="${saved.graphMode||'full'}"]`);if(mode)mode.click();
+  const mode=article.querySelector(`[data-wg-mode="${saved.graphMode||'compact'}"]`);if(mode)mode.click();
   for(const [selector,value] of [['[data-wg-scope]',saved.scope],['[data-wg-subsystem]',saved.subsystem],['[data-wg-runtime]',saved.runtime]]){const control=article.querySelector(selector);if(control&&[...control.options].some(option=>option.value===value)){control.value=value;control.dispatchEvent(new Event('change'))}}
   for(const [selector,value] of [['[data-wg-semantic-context]',saved.externalContext],['[data-wg-affected-context]',saved.affectedContext]]){const control=article.querySelector(selector);if(control){control.checked=Boolean(value);control.dispatchEvent(new Event('change'))}}
   const lens=article.querySelector(`[data-wg-lens="${saved.lens||'succession'}"]`);if(lens)lens.click();
-  if(saved.selection?.id){const node=article.querySelector(`[data-wg-node-id="${CSS.escape(saved.selection.id)}"]`),edge=article.querySelector(`[data-wg-edge-id="${CSS.escape(saved.selection.id)}"]`);(node||edge)?.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
+  current.planSelection=saved.planSelection||null;
+  for(const disclosure of article.querySelectorAll('[data-wg-plan-disclosure]'))disclosure.open=(saved.planDisclosures||[]).includes(disclosure.dataset.wgPlanDisclosure);
+  article.querySelector('[data-wg-actual-controls]').open=Boolean(saved.actualControlsOpen);
+  const content=article.querySelector('[data-wg-content]');if(content&&[...content.options].some(option=>option.value===saved.surface&&!option.disabled)){content.value=saved.surface;content.dispatchEvent(new Event('change'))}
+  await waitFor(()=>article.dataset.wgLayoutReady==='true'||!article.querySelector('[data-wg-layout-failure]')?.hidden);
+  if(saved.selection?.id){const id=CSS.escape(saved.selection.id),node=article.querySelector(`[data-wg-node-id="${id}"]`),edge=article.querySelector(`[data-wg-edge-id="${id}"]`),plan=article.querySelector(`[data-wg-plan-node="${id}"]`);(plan||node||edge)?.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
 }
 async function activate(envelope){
   const delivery=envelope.browser_delivery;if(!delivery||delivery.contract_type!=='workstream-graph-browser-delivery-v1')return false;
@@ -307,7 +312,7 @@ async function activate(envelope){
     if(typeof ELK!=='function')run(delivery.vendor_script,'elk');
     run(delivery.presentation_script,'presentation');
     await waitFor(()=>article.dataset.wgLayoutReady==='true'||!article.querySelector('[data-wg-layout-failure]')?.hidden);
-    restore(article,saved);
+    await restore(article,saved);
     await waitFor(()=>article.dataset.wgLayoutReady==='true'||!article.querySelector('[data-wg-layout-failure]')?.hidden);
     if(stopped||document.hidden){article.remove();current.id=priorId;window.__orreryWorkstreamGraph=priorRuntime;clearInterval(visualMonitor);return false}
     article.classList.remove('wg-hydration-offscreen');if(current.classList.contains('on'))article.classList.add('on');current.replaceWith(article);sampleVisual();clearInterval(visualMonitor);appliedGeneration=generation;appliedHash=delivery.projection_hash;runtimeReceipt.atomic_swaps+=1;runtimeReceipt.generations.push({generation,projection_hash:delivery.projection_hash,layout_ready:article.dataset.wgLayoutReady==='true',geometry_passed:article.dataset.wgGeometryPassed==='true',node_count:article.querySelectorAll('[data-wg-node-id]').length,edge_count:article.querySelectorAll('[data-wg-edge-id]').length});publishReceipt();return true;
