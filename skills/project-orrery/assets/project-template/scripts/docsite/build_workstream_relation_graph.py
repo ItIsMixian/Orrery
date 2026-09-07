@@ -39,7 +39,18 @@ def relation_graph_enabled() -> bool:
     }
 
 
-def core_relation_provider(project_root: Path) -> dict[str, Any]:
+def core_relation_provider(project_root: Path, *, query_stats: dict[str, int] | None = None) -> dict[str, Any]:
+    from project_orrery_core.projection_git_cache import projection_git_scope
+
+    with projection_git_scope() as stats:
+        try:
+            return _collect_core_relation_provider(project_root)
+        finally:
+            if query_stats is not None:
+                query_stats.update(stats)
+
+
+def _collect_core_relation_provider(project_root: Path) -> dict[str, Any]:
     """Return only the W7A Core graph and plan, without creating the relation root."""
     from project_orrery_core.workstream_relation_capture import (
         capture_storage_root,

@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from .subprocess_policy import no_window_options
+from .projection_git_cache import run_projection_git
 
 
 RELATION_SCHEMA_VERSION = 1
@@ -105,8 +106,8 @@ def _digest(value: Any) -> str:
 def _run_git(repository: Path, *arguments: str, check: bool = True) -> subprocess.CompletedProcess[str]:
     environment = os.environ.copy()
     environment["GIT_OPTIONAL_LOCKS"] = "0"
-    result = subprocess.run(
-        ["git", "-C", str(repository), *arguments],
+    result = run_projection_git(
+        repository, *arguments,
         capture_output=True,
         text=True,
         encoding="utf-8",

@@ -16,6 +16,7 @@ from typing import Any, Mapping, Sequence
 
 from .schema import COLLABORATION_SCHEMA
 from .subprocess_policy import no_window_options
+from .projection_git_cache import run_projection_git
 
 
 COLLABORATION_SCHEMA_VERSION = 1
@@ -330,8 +331,8 @@ def load_collaboration_config(project_root: Path) -> CollaborationConfig:
 
 
 def _run_git(repository: Path, *arguments: str, binary: bool = False) -> str | bytes:
-    completed = subprocess.run(
-        ["git", "-C", str(repository), *arguments],
+    completed = run_projection_git(
+        repository, *arguments,
         stdin=subprocess.DEVNULL,
         capture_output=True,
         text=not binary,
@@ -366,8 +367,8 @@ def _run_git_mutation(repository: Path, *arguments: str) -> None:
 
 
 def _git_succeeds(repository: Path, *arguments: str) -> bool:
-    completed = subprocess.run(
-        ["git", "-C", str(repository), *arguments],
+    completed = run_projection_git(
+        repository, *arguments,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
