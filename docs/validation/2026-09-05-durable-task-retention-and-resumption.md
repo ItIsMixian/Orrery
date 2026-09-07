@@ -59,6 +59,13 @@ Plan回答“做什么、由谁按什么顺序做”；本文件回答“需要�
 
 ## 当前结果
 
+### 2026-09-07 夜间推进基线与审阅结果
+
+- 维护者授权主线夜间推进至待人工验收页面，边界见Plan夜间目标授权。新增最多35个百分点为全账户共享额度软上限，初始已用5%；不是模型token硬上限，也不是严格模型对照实验。
+- 审阅目标 `c43b3787247ea1886ea688875d3c727aeb8202cb`（history blob `f235a90a69b5b8b9da27adb50b97e044b89840e3`）。产品owner通过git diff检查返工三文件，读取Candidate Validation；没有重跑Worker全部suite。
+- 独立针对性复核：PowerShell here-string经 `python -X utf8 -` 在内存加载exact候选模块，在TemporaryDirectory中的Git fixture调用append/inspect/catalog；依次登记review-task、review-task.lock、review-task.lock.lock，断言catalog完整且ready/无诊断，再向review-task追加status并断言revision=2。exit0，输出 `PASS: all three suffix IDs retained; original identity append reaches revision 2`。真实存储零写入，未修改工作树源码。
+- 已复现漏项/锁碰撞审阅点通过；整合、最终组合检查、CLI/Graph、真实历史恢复和用户体验仍Pending。先完成有界接线范围准备，禁止将此局部PASS表述为整体可用。
+
 ### 本轮必须完成的Graph计划/实际投影验收
 
 计划未派发时仅显示计划身份；派发后映射真实任务但不复制节点身份；Plan修订和运行事件分别更新两种视角，偏差原因可查。重启/无缓存重建保持映射和历史，不需要临时请求Agent重新绘图；图的新鲜度及Unknown诚实可见。静态安排图只能证明表达可审阅，不关闭此产品验收。
