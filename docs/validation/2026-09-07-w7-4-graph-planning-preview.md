@@ -12,6 +12,18 @@ Design: [统一规划接入及机器可读契约](../design/durable-task-retenti
 
 ## K1a/K2启动修订2：真实身份执行图（当前候选）
 
+### 同范围标签回退返工（真实页面已核对，人工接受仍Pending）
+
+- 任务说明仍为 `9c034901efdadfaadeb88bbcb93f2c69d876e82c`，clean基线`8a372d41e7ae910a2b4ddcc4b875480e90aa821a`。首写独立inspect session current/stale[]、Scope31原十路径、participation16 current/findings[]；登记本revision，只修正缺简称/泛称身份回退，不更改登记。
+- 标签源码已提交为 `06f517ee54eebbbd3b4a879cf45461196847aca5`。恢复收口前独立核对相同HEAD、session current/stale[]、Scope32及原十路径、integration_oid仍为上述authority；participation17 current/findings[]。首次诊断脚本误用顶层session_state键而报KeyError，按实际嵌套session.state/record参数修正后inspection成功；没有改登记或waive安全门。
+- 真实43871页面：W8.7卡片显示“已登记模块 · 简称待补”和“W8.7 · 任务记录”，详情同时显示`context-routing-research`及缺简称解释，不再把显示字典缺项称作模块未登记。没有猜测或写入新简称/模块登记。
+- 全模块真实卡片分别完整显示`PO-W4-PERSONAL-OBSERVATORY`与`WINDOWS-LAUNCHER-CONSOLE-FLASH-HOTFIX`，详情标题保留相同稳定ID、项目模块分别为`documentation-system`与`release-and-toolchain`。卡片宽320，高分别124/146，长ID按现有换行规则完整显示，不以泛称“任务”覆盖身份。
+- 模块→演化保留所选Windows稳定ID及详情标题，ELK ready、单SVG、14个唯一节点，文字边界越界0、节点矩形重叠0；回到全模块为50节点/50唯一ID/12条来源关系，ELK ready、文字越界0、重叠0。采用Browser技能的真实DOM及截图检查，没有用隐藏状态或模拟图冒充证据。
+- 已核对原PID200276命令/cwd/43871监听，只停止自有树并隐藏重启为PID451408；短命子进程已退出的taskkill提示保留，不涉及其他服务。沿用三份显式Plan输入、`w7-4-night-preview`隔离cache和无网络配置，无固定authority环境覆盖。一次HTTP观察为cached-current/generation36，captured_at=2026-09-07T22:26:12Z、refreshed_at=22:27:13Z；这是已有有效缓存供新标签源码渲染，不声称本次重启重新采集全部事实。
+- 复用标签提交前Python导入/嵌入JS语法检查；本轮只追加有界真实页面检查及diff --check，没有重复reader测试、UI suite或全项目检查。旧43741截图不是本轮验收对象，未恢复其服务。人工可读性接受、完整UI回归、不同generation恢复、阶段AND/就绪/修复对象及全局Plan覆盖等原缺口继续保留；本轮没有新产品写入、身份/关系writer或后续阶段推进。
+
+### 首段实现与既有验证（保留）
+
 - 已读取任务说明 `9c034901efdadfaadeb88bbcb93f2c69d876e82c` 对应 Plan 启动修订2、Approved Design 首段及 Pending Validation。基线 clean `b627b6b6be727778933547700228d007f7390a45`，保留修订10成果。
 - 首写独立 inspect：session current/stale[]，Scope30、integration_oid=`9c034901efdadfaadeb88bbcb93f2c69d876e82c`，十项 expected_writes 与本段一致；primary participation15 current/findings[]。登记本 revision，不扩写 schema/writer/服务/W7.5。
 - 顺序实施 K1a reader 与 K2 真实预览；仅 reader 新文件的 focused 用例获准执行，UI suite/全项目验证须等人工可读性确认。
