@@ -1498,6 +1498,7 @@ def _normalize_node(node: Mapping[str, Any]) -> dict[str, Any]:
         "native", "legacy-session-projection", "archived-session-lineage-projection",
         "relation-only", "discovery",
         "workstream-history-index",
+        "workstream-identity-catalog",
     }:
         raise ValueError("unsupported node origin")
     normalized = {
@@ -1802,7 +1803,7 @@ def load_relation_graph(
             ) not in existing_evidence
         )
         nodes.extend(archived_lineage["nodes"])
-    from .workstream_history import history_nodes, inspect_workstream_history
+    from .workstream_history import history_nodes, inspect_workstream_history, inspect_workstream_catalog
 
     history = inspect_workstream_history(project_root)
     auxiliary_ids = {
@@ -1823,6 +1824,21 @@ def load_relation_graph(
         existing = existing_nodes.get(workstream_id)
         if existing is None or existing.get("origin") == "relation-only":
             existing_nodes[workstream_id] = item
+    catalog = inspect_workstream_catalog(project_root)
+    for identity in catalog["items"]:
+        identifier = identity["workstream_id"]
+        if identifier in existing_nodes or identifier in auxiliary_ids or not identity.get("v2"):
+            continue
+        # Identity existence is not live status, a verified closure or an edge.
+        existing_nodes[identifier] = {
+            "workstream_id": identifier, "origin": "workstream-identity-catalog",
+            "session_state": "unknown", "lifecycle_phase": "unknown",
+            "runtime_condition": "unknown", "evidence_freshness": "unknown",
+            "scope_status": "unknown", "head_oid": None, "closure_reason": None,
+            "primary_subsystem_id": "unknown", "affected_subsystem_ids": [],
+            "visibility": "worktree-local", "observability": "local",
+            "source_links": [{"kind": "other", "ref": f"git-private:identity:{identifier}"}],
+        }
     nodes = list(existing_nodes.values())
     graph = build_relation_graph(records, nodes=nodes)
     graph["auxiliary_sessions"] = auxiliary_sessions if include_legacy else []
@@ -1847,6 +1863,11 @@ def load_relation_graph(
         "storage_ref": history["storage_ref"],
         "read_only": True,
         "writes_performed": False,
+    }
+    graph["identity_catalog"] = {
+        "status": catalog["status"], "identity_count": len(catalog["items"]),
+        "registered_v2_count": sum(item["registered_v2"] for item in catalog["items"]),
+        "diagnostics": catalog["diagnostics"], "read_only": True,
     }
     graph["graph_hash"] = _digest({key: value for key, value in graph.items() if key != "graph_hash"})
     return graph

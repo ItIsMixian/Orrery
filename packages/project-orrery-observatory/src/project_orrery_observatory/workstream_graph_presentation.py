@@ -1,6 +1,7 @@
 """Chinese-first progressive presentation assets for the read-only Workstream graph."""
 
 WORKSTREAM_GRAPH_CSS = r"""
+.wg-planning{padding:22px 24px;border-bottom:1px solid var(--line)}.wg-planning h3{margin:0 0 8px;font-size:20px}.wg-planning p{color:var(--mut);font-size:13px;line-height:1.7}.wg-plan-summary{display:flex;gap:10px;flex-wrap:wrap}.wg-plan-summary span{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg2)}.wg-plan-scroll{overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:14px;background:var(--bg2)}.wg-plan-scroll svg{display:block;max-width:none}.wg-plan-scroll text{fill:var(--fg);font:13px 'Microsoft YaHei UI',sans-serif}.wg-plan-scroll .wg-plan-muted{fill:var(--mut);font-size:11px}.wg-plan-scroll rect{fill:var(--bg);stroke:var(--wg-cyan)}.wg-plan-scroll path{fill:none;stroke:var(--wg-yellow);stroke-width:1.5}.wg-plan-scroll [data-condition="interface-ready"]{stroke-dasharray:5 4}.wg-planning details{margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:7px}.wg-planning summary{cursor:pointer;color:var(--fg)}.wg-planning pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px}.wg-plan-records{display:grid;gap:8px}.wg-plan-records>div{border-left:2px solid var(--wg-cyan);padding:8px 12px;background:var(--bg2)}.wg-plan-warning{color:var(--wg-yellow)!important}.wg-plan-scroll g:focus{outline:none}.wg-plan-scroll g:focus rect{stroke-width:3}
 body:has(#workstream-relation-graph.on) .toc{display:none}body:has(#workstream-relation-graph.on) main.content{min-width:0}#workstream-relation-graph.page.wide.on{width:100%;max-width:none}
 .wg-shell{--wg-cyan:#6ee7dd;--wg-yellow:#f4c96b;--wg-red:#ff786c;--wg-ink:var(--fg);--wg-dim:var(--mut);--wg-node-width:224px;--wg-node-height:96px;position:relative;width:100%;margin:0 0 24px;border:1px solid var(--line);border-radius:15px;overflow:hidden;background:linear-gradient(180deg,rgba(110,231,221,.045),transparent 230px),var(--bg);color:var(--fg)}
 .wg-shell *{box-sizing:border-box}.wg-mast{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;padding:22px 24px 17px;border-bottom:1px solid var(--line)}.wg-kicker,.wg-panel-index{margin:0;color:var(--acc);font:700 10px/1.3 "Cascadia Code",Consolas,monospace;letter-spacing:.12em}.wg-mast h2{margin:4px 0;color:var(--fg);font-size:26px;letter-spacing:-.025em}.wg-mast p{max-width:760px;margin:0;color:var(--mut);font-size:12.5px}.wg-seal{align-self:start;padding:7px 10px;border:1px solid var(--line);border-radius:6px;color:var(--wg-dim);font:700 10px/1.2 "Cascadia Code",Consolas,monospace}.wg-seal.ready::before{content:"◇ ";color:var(--wg-cyan)}.wg-seal.unavailable::before{content:"? ";color:var(--wg-yellow)}
@@ -50,6 +51,61 @@ const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className
 const se=(tag,attrs={})=>{const n=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,String(v)));return n};
 const sorted=value=>[...value].sort((a,b)=>String(a).localeCompare(String(b)));
 function keyboardActivate(target,action){target.addEventListener('click',action);target.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();action()}})}
+async function renderPlanning(){
+  const host=page.querySelector('[data-wg-planning]'),context=data.planning_context;
+  if(!host)return;
+  host.append(el('h3',null,'计划做什么，实际做到哪'));
+  if(!context){host.append(el('p','wg-plan-warning','规划输入尚未配置；不从任务名称猜测安排。'));return}
+  const planning=context.planning||{},coverage=context.coverage||{},tasks=new Map((context.actual_tasks||[]).map(task=>[task.workstream_id,task]));
+  const summary=el('div','wg-plan-summary');
+  [ `已观察 ${coverage.actual_identity_count||0} 个任务身份`, `持久登记 ${coverage.v2_registered_count||0}`, `待补持久登记 ${coverage.v2_unregistered_count||0}`, `计划关联 ${coverage.mapped_task_count||0} 个既有任务` ].forEach(text=>summary.append(el('span',null,text)));
+  host.append(summary,el('p',null,'上方是作者计划，下面是实际关系；计划连线不是任务执行关系，也不证明接口就绪或工作已完成。同一任务服务多个工作包时，实际身份只保留一个。'));
+  if(!coverage.native_relation_root_present)host.append(el('p','wg-plan-warning','尚无原生关系库；已有会话、历史和持久身份仍分别展示。没有关系记录不等于没有任务。'));
+  if(coverage.catalog_status==='degraded'||(context.diagnostics||[]).length)host.append(el('p','wg-plan-warning','部分任务来源缺失或存在冲突，保留 Unknown；未执行修复或迁移。'));
+  if(planning.status!=='ready')host.append(el('p','wg-plan-warning',planning.status==='degraded'?'规划输入读取失败或不符合契约；实际记录保留，不能判断执行就绪。':'规划输入不可用或缺少明确注解；不能判断计划依赖。'));
+  const phaseText=value=>({investigating:'调查中',implementing:'实现中',validating:'验证中','review-ready':'待审阅',integrated:'集成观察',closed:'关闭观察',created:'已创建',unknown:'待确认'})[value]||'待确认';
+  const taskText=task=>{if(!task?.record_present)return'实际记录缺失 · 待确认';const observation=task.graph_observation;if(observation?.origin==='workstream-history-index')return`历史观察：${phaseText(task.history_observation?.observed_lifecycle_phase)} · 非实时状态`;return observation?`${phaseText(observation.lifecycle_phase)} · ${shown(runtimeLabels,observation.runtime_condition)}${observation.evidence_freshness==='current'?'':' · 证据待确认'}`:'已有持久/历史记录 · 当前状态待确认'};
+  const mappedIds=new Set((planning.plans||[]).flatMap(plan=>plan.packages.flatMap(pack=>pack.task_ids)));
+  const records=el('details');records.append(el('summary',null,`关联的实际任务（${mappedIds.size} 个身份，不按工作包复制）`));
+  const recordList=el('div','wg-plan-records');
+  sorted(mappedIds).forEach(id=>{const task=tasks.get(id),card=el('div');card.append(el('b',null,task?.label||id),el('p',null,taskText(task)),el('p',null,task?.registered_v2?'有持久登记；观察不授予执行权':'尚未持久登记；已有会话/历史不视作迁移完成'));if(task?.source_conflicts?.length)card.append(el('p','wg-plan-warning','来源存在差异；未自动选择或覆盖。'));const technical=el('details');technical.append(el('summary',null,'身份、来源与独立观察'),el('pre',null,JSON.stringify(task||{workstream_id:id,record_present:false},null,2)));card.append(technical);recordList.append(card)});
+  records.append(recordList);
+  for(const plan of planning.plans||[]){
+    const heading=el('h4',null,`作者计划 · 修订 ${plan.revision}`),scroll=el('div','wg-plan-scroll'),notice=el('p',null,'计划依赖：实线表示交付条件，虚线表示接口就绪条件；两者是否满足均需独立证据。');
+    scroll.tabIndex=0;scroll.setAttribute('aria-label','可横向滚动的作者计划图');host.append(heading,notice,scroll);
+    const ledger=el('details');ledger.append(el('summary',null,'按文字阅读计划与依赖'));
+    const names=new Map(plan.packages.map(pack=>[pack.package_id,pack.label]));
+    plan.packages.forEach(pack=>{const item=el('p');item.append(el('b',null,pack.label),document.createTextNode(` · ${pack.line}。${pack.depends_on.length?'依赖：'+pack.depends_on.map(edge=>names.get(edge.package_id)+(edge.condition==='interface-ready'?'（接口就绪）':'（交付）')).join('、'):'未声明前置条件，不等于已可执行'}。${pack.task_ids.length?'已关联既有任务':'未声明实际任务映射，不代表从未开展准备'}。`));ledger.append(item)});
+    host.append(ledger);
+    try{
+      if(typeof ELK!=='function')throw new Error('本机 ELK 未加载');
+      const result=await new ELK().layout({id:'planning',layoutOptions:{'elk.algorithm':'layered','elk.direction':'RIGHT','elk.edgeRouting':'ORTHOGONAL','elk.spacing.nodeNode':'36','elk.layered.spacing.nodeNodeBetweenLayers':'100'},children:plan.packages.map(pack=>({id:pack.package_id,width:270,height:132})),edges:plan.packages.flatMap(pack=>pack.depends_on.map((edge,index)=>({id:`${pack.package_id}-${index}`,sources:[edge.package_id],targets:[pack.package_id]})))});
+      if(!host.isConnected)return;
+      const canvas=se('svg',{width:result.width,height:result.height,viewBox:`0 0 ${result.width} ${result.height}`,role:'group','aria-label':'作者计划依赖图（非执行状态）'});
+      const defs=se('defs'),marker=se('marker',{id:'wg-plan-arrow',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'}),arrow=se('polygon',{points:'0,0 10,5 0,10',fill:'var(--wg-yellow)'});marker.append(arrow);defs.append(marker);canvas.append(defs);
+      (result.edges||[]).forEach(edge=>{const pack=plan.packages.find(item=>edge.targets.includes(item.package_id)),condition=pack.depends_on.find(item=>edge.sources.includes(item.package_id)).condition;for(const section of edge.sections||[]){const points=[section.startPoint,...(section.bendPoints||[]),section.endPoint];canvas.append(se('path',{d:points.map((p,index)=>`${index?'L':'M'}${p.x},${p.y}`).join(' '),'marker-end':'url(#wg-plan-arrow)','data-condition':condition}))}});
+      for(const node of result.children||[]){
+        const pack=plan.packages.find(item=>item.package_id===node.id),mapped=pack.task_ids.length>0;
+        const group=se('g',{transform:`translate(${node.x},${node.y})`,role:mapped?'button':'group','aria-label':`${pack.label}${mapped?'，查看关联实际任务':'，未声明任务映射'}`});
+        if(mapped)group.setAttribute('tabindex','0');
+        group.append(se('rect',{width:node.width,height:node.height,rx:9}));
+        const title=se('title');title.textContent=pack.label;group.append(title);
+        const labelLines=(pack.label.match(/.{1,17}/gu)||[]).slice(0,2);if(pack.label.length>34)labelLines[1]+='…';
+        const observation=mapped?(pack.task_ids.length===1?`任务观察：${taskText(tasks.get(pack.task_ids[0]))}`:`关联 ${pack.task_ids.length} 个身份 · 展开查看独立观察`):'未派发状态不作推断';
+        const lines=[pack.line,...labelLines,mapped?'关联既有任务 · 非工作包状态':'未声明实际任务映射',observation];
+        lines.forEach((line,index)=>{const text=se('text',{x:14,y:22+index*23,class:index===0||index>labelLines.length?'wg-plan-muted':''});text.textContent=line.length>23?line.slice(0,22)+'…':line;group.append(text)});
+        if(mapped)keyboardActivate(group,()=>{records.open=true;records.scrollIntoView({block:'nearest'})});canvas.append(group)
+      }
+      scroll.append(canvas);scroll.dataset.layoutReady='true';
+      const toolbar=el('div','wg-plan-summary'),fitButton=el('button','wg-button','适合计划窗口'),actualButton=el('button','wg-button','计划 100%');fitButton.type=actualButton.type='button';
+      const scale=value=>{canvas.setAttribute('width',result.width*value);canvas.setAttribute('height',result.height*value)};
+      fitButton.addEventListener('click',()=>scale(Math.min(1,Math.max(1,scroll.clientWidth-4)/result.width)));actualButton.addEventListener('click',()=>scale(1));toolbar.append(fitButton,actualButton);scroll.before(toolbar);
+    }catch(error){scroll.append(el('p','wg-plan-warning','计划 ELK 布局未完成；请展开同事实文字计划。'));scroll.dataset.layoutReady='false'}
+  }
+  host.append(records);
+  const sources=el('details');sources.append(el('summary',null,'查看计划来源、覆盖范围与缺口'),el('pre',null,JSON.stringify({authority_sha:planning.authority_sha,sources:planning.sources,coverage,planning_diagnostics:planning.diagnostics,catalog_diagnostics:context.diagnostics,read_only:true,execution_capability:false},null,2)));host.append(sources);
+}
+renderPlanning();
 function relationLabel(edge,compact=false){if(edge.relation_type==='series-display')return compact?'系列演进':'同系列演进（仅展示）';if(edge.relation_type==='comparison-suggestion')return compact?'比较建议':'需要比较／证据待刷新';if(state.lens==='conflict')return edge.certainty==='confirmed'?(compact?'确认冲突':'已确认任务冲突'):(compact?'冲突待确认':'冲突事实待确认');if(edge.collapsedHistoryEdge)return'历史接续';if(edge.lifecycle==='proposed'||edge.certainty==='unknown')return state.lens==='dependency'?(compact?'依赖待确认':'依赖等待人工确认'):(compact?'接续待确认':'接续等待人工确认');if(state.lens==='succession'&&edge.relation_type==='derived_from'&&(!edge.effective_active_succession||(edge.evidence_reason_codes||[]).includes('endpoint-not-current')))return compact?'接续待刷新':'接续状态待刷新';if(edge.lifecycle==='stale')return state.lens==='dependency'?(compact?'依赖过期':'依赖证据过期'):(compact?'接续过期':'接续证据过期');return state.lens==='dependency'?'依赖':'接续'}
 function seriesDisplayEdges(){const groups=new Map();(data.nodes||[]).forEach(node=>{if(!node.series_id||node.series_order==null)return;if(!groups.has(node.series_id))groups.set(node.series_id,[]);groups.get(node.series_id).push(node)});const result=[];sorted(groups.keys()).forEach(seriesId=>{const nodes=groups.get(seriesId).sort((a,b)=>a.series_order-b.series_order||a.workstream_id.localeCompare(b.workstream_id));for(let index=1;index<nodes.length;index++){const previous=nodes[index-1],current=nodes[index];result.push({displayEdgeId:`series:${seriesId}:${previous.workstream_id}:${current.workstream_id}`,relation_type:'series-display',lifecycle:'presentation-only',certainty:'explicit-metadata',series_id:seriesId,source_workstream_id:current.workstream_id,target_workstream_id:previous.workstream_id,displayFrom:previous.workstream_id,displayTo:current.workstream_id,presentation_only:true,reason_codes:['explicit-series-adjacency-presentation-only'],source_links:[]})}});return result}
 function comparisonDisplayEdges(){return(data.comparison_suggestions||[]).map((edge,index)=>{const pair=[edge.source_workstream_id,edge.target_workstream_id].sort();return{...edge,displayFrom:pair[0],displayTo:pair[1],displayEdgeId:edge.id||`comparison-${index}`,relation_type:'comparison-suggestion',lifecycle:'derived-review-only',certainty:'unconfirmed',presentation_only:true}})}

@@ -52,7 +52,8 @@ def core_relation_provider(project_root: Path) -> dict[str, Any]:
         inspect_task_series,
     )
     from project_orrery_core.workstream_program_hierarchy import inspect_program_hierarchy
-    from project_orrery_core.workstream_history import inspect_workstream_history
+    from project_orrery_core.workstream_history import inspect_workstream_history, inspect_workstream_catalog
+    from project_orrery_core.planning_context import collect_planning_context
     from project_orrery_core.worktree_participation import inspect_all_worktree_participation
     from project_orrery_observatory.active_task_projection import candidate_lifecycle_by_workstream
 
@@ -75,6 +76,11 @@ def core_relation_provider(project_root: Path) -> dict[str, Any]:
     }
     if capture_storage_root(root).is_dir():
         payload["relation_capture"] = inspect_relation_capture(root)
+    payload["planning_context"] = collect_planning_context(
+        root, graph=graph, catalog=inspect_workstream_catalog(root),
+        participation=payload["worktree_participation"], succession_plan=plan,
+    )
+    payload["planning_context"]["coverage"]["native_relation_root_present"] = relation_root_present
     return payload
 
 

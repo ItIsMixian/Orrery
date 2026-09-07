@@ -1,0 +1,265 @@
+"""Bounded, committed planning annotations joined to read-only task observations.
+
+Nothing here registers a task, proves completion, or grants execution authority.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+from pathlib import Path
+from typing import Any, Mapping, Sequence
+
+MARKER = "<!-- orrery:plan-packages:v1 -->"
+SAFE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}\Z")
+OID = re.compile(r"[0-9a-f]{40}\Z")
+MAX_DOCUMENT_BYTES = 256 * 1024
+
+
+def _git(root: Path, *args: str) -> str:
+    result = subprocess.run(
+        ["git", "-C", str(root), *args], capture_output=True, timeout=15,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+    if result.returncode:
+        raise ValueError("planning-source-unavailable")
+    return result.stdout.decode("utf-8", errors="strict").strip()
+
+
+def _object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    value: dict[str, Any] = {}
+    for key, item in pairs:
+        if key in value:
+            raise ValueError("planning-duplicate-field")
+        value[key] = item
+    return value
+
+
+def _fields(value: Any, fields: str) -> None:
+    if not isinstance(value, dict) or set(value) != set(fields.split()):
+        raise ValueError("planning-invalid-fields")
+
+
+def _id(value: Any) -> str:
+    if not isinstance(value, str) or not SAFE_ID.fullmatch(value):
+        raise ValueError("planning-invalid-id")
+    return value
+
+
+def _label(value: Any) -> str:
+    if (not isinstance(value, str) or not value.strip() or len(value) > 200
+            or any(ord(char) < 32 or 127 <= ord(char) <= 159 for char in value)):
+        raise ValueError("planning-invalid-label")
+    return value
+
+
+def normalize_plan_path(value: Any) -> str:
+    if (not isinstance(value, str) or len(value) > 400 or not value.startswith("docs/")
+            or not value.endswith(".md") or "\\" in value
+            or not re.fullmatch(r"[A-Za-z0-9._/-]+", value)
+            or any(part in {"", ".", ".."} for part in value.split("/"))):
+        raise ValueError("planning-invalid-path")
+    return value
+
+
+def planning_input_paths(inputs: Sequence[str] | None = None) -> list[str]:
+    if inputs is None:
+        raw = os.environ.get("ORRERY_PLANNING_INPUTS", "")
+        if len(raw) > 3208:
+            raise ValueError("planning-input-limit")
+        inputs = raw.split(";") if raw else []
+    if isinstance(inputs, str) or len(inputs) > 8:
+        raise ValueError("planning-input-limit")
+    paths = [normalize_plan_path(value) for value in inputs]
+    if len(set(paths)) != len(paths):
+        raise ValueError("planning-duplicate-input")
+    return paths
+
+
+def _authority(root: Path, exact_sha: str | None) -> str:
+    explicit = exact_sha or os.environ.get("ORRERY_PLANNING_AUTHORITY_SHA")
+    if explicit:
+        if not OID.fullmatch(explicit):
+            raise ValueError("planning-invalid-authority")
+        if _git(root, "cat-file", "-t", explicit) != "commit":
+            raise ValueError("planning-invalid-authority")
+        return explicit
+    path = root / ".project-orrery.json"
+    if path.stat().st_size > 512 * 1024:
+        raise ValueError("planning-config-limit")
+    config = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_object)
+    ref = config.get("collaboration", {}).get("integration_ref", "refs/heads/main")
+    if not isinstance(ref, str) or not re.fullmatch(r"refs/(heads|remotes)/[A-Za-z0-9._/-]+", ref):
+        raise ValueError("planning-invalid-integration-ref")
+    sha = _git(root, "rev-parse", "--verify", ref + "^{commit}")
+    if not OID.fullmatch(sha):
+        raise ValueError("planning-invalid-authority")
+    return sha
+
+
+def _parse_annotation(raw: str) -> dict[str, Any] | None:
+    count = raw.count(MARKER)
+    if not count:
+        return None
+    if count != 1:
+        raise ValueError("planning-duplicate-marker")
+    match = re.match(r"\s*```json\s*\n(.*?)\n```", raw.split(MARKER, 1)[1], re.S)
+    if not match:
+        raise ValueError("planning-invalid-fence")
+    value = json.loads(match.group(1), object_pairs_hook=_object)
+    _fields(value, "schema_version plan_id revision packages")
+    if type(value["schema_version"]) is not int or value["schema_version"] != 1:
+        raise ValueError("planning-invalid-version")
+    _id(value["plan_id"])
+    if type(value["revision"]) is not int or not 1 <= value["revision"] <= 999999999:
+        raise ValueError("planning-invalid-revision")
+    packages = value["packages"]
+    if not isinstance(packages, list) or not 1 <= len(packages) <= 64:
+        raise ValueError("planning-package-limit")
+    ids: set[str] = set()
+    for package in packages:
+        _fields(package, "package_id label line scope_ref depends_on task_ids")
+        identifier = _id(package["package_id"])
+        if identifier in ids:
+            raise ValueError("planning-duplicate-package")
+        ids.add(identifier)
+        _label(package["label"])
+        if not re.search(r"[\u3400-\u9fff]", package["label"]):
+            raise ValueError("planning-label-not-chinese")
+        _label(package["line"])
+        normalize_plan_path(package["scope_ref"])
+        task_ids = package["task_ids"]
+        if not isinstance(task_ids, list) or len(task_ids) > 8:
+            raise ValueError("planning-task-limit")
+        if len({_id(item) for item in task_ids}) != len(task_ids):
+            raise ValueError("planning-duplicate-task-mapping")
+        dependencies = package["depends_on"]
+        if not isinstance(dependencies, list) or len(dependencies) > 128:
+            raise ValueError("planning-dependency-limit")
+        endpoints = set()
+        for edge in dependencies:
+            _fields(edge, "package_id condition")
+            endpoint = _id(edge["package_id"])
+            if endpoint in endpoints:
+                raise ValueError("planning-duplicate-dependency")
+            endpoints.add(endpoint)
+            if edge["condition"] not in {"delivery", "interface-ready"}:
+                raise ValueError("planning-invalid-condition")
+    incoming = {p["package_id"]: {e["package_id"] for e in p["depends_on"]} for p in packages}
+    if sum(map(len, incoming.values())) > 128:
+        raise ValueError("planning-dependency-limit")
+    if any(not deps <= ids for deps in incoming.values()):
+        raise ValueError("planning-unknown-endpoint")
+    remaining = dict(incoming)
+    while remaining:
+        ready = {identifier for identifier, deps in remaining.items() if not deps}
+        if not ready:
+            raise ValueError("planning-cycle")
+        remaining = {identifier: deps - ready for identifier, deps in remaining.items() if identifier not in ready}
+    return value
+
+
+def read_planning_inputs(project_root: Path, *, inputs: Sequence[str] | None = None,
+                         authority_sha: str | None = None) -> dict[str, Any]:
+    """Shared parser/fingerprint input; only committed blobs, never working Plans."""
+    sources: list[dict[str, Any]] = []
+    plans: list[dict[str, Any]] = []
+    diagnostics: list[str] = []
+    sha = None
+    paths: list[str] = []
+    try:
+        paths = planning_input_paths(inputs)
+        if paths:
+            sha = _authority(Path(project_root), authority_sha)
+        for path in paths:
+            blob = _git(project_root, "rev-parse", "--verify", f"{sha}:{path}")
+            if not OID.fullmatch(blob) or _git(project_root, "cat-file", "-t", blob) != "blob":
+                raise ValueError("planning-invalid-blob")
+            size = int(_git(project_root, "cat-file", "-s", blob))
+            if size > MAX_DOCUMENT_BYTES:
+                raise ValueError("planning-document-limit")
+            source = {"sha": sha, "path": path, "blob": blob, "bytes": size}
+            sources.append(source)
+            annotation = _parse_annotation(_git(project_root, "cat-file", "blob", blob))
+            if annotation is None:
+                diagnostics.append("planning-marker-absent")
+            else:
+                plans.append({**annotation, "source": source})
+        if len({p["plan_id"] for p in plans}) != len(plans):
+            raise ValueError("planning-duplicate-plan")
+        if sum(len(p["packages"]) for p in plans) > 64:
+            raise ValueError("planning-package-limit")
+        package_ids = [item["package_id"] for p in plans for item in p["packages"]]
+        if len(set(package_ids)) != len(package_ids):
+            raise ValueError("planning-duplicate-package")
+        if sum(len(item["depends_on"]) for p in plans for item in p["packages"]) > 128:
+            raise ValueError("planning-dependency-limit")
+    except (ValueError, OSError, UnicodeError, subprocess.SubprocessError, TypeError, RecursionError) as error:
+        code = str(error)
+        diagnostics.append(code if re.fullmatch(r"planning-[a-z-]+", code) else "planning-source-unavailable")
+        plans = []  # Partial/invalid planning is not an executable empty DAG.
+    degraded = any(code != "planning-marker-absent" for code in diagnostics)
+    return {"status": "degraded" if degraded else "ready" if plans and not diagnostics else "unavailable",
+            "authority_sha": sha, "sources": sources, "plans": plans,
+            "configured_input_count": len(paths), "diagnostics": diagnostics,
+            "read_only": True, "writes_performed": False, "network_performed": False,
+            "execution_capability": False}
+
+
+def collect_planning_context(project_root: Path, *, graph: Mapping[str, Any],
+                             catalog: Mapping[str, Any], participation: Mapping[str, Any],
+                             succession_plan: Mapping[str, Any]) -> dict[str, Any]:
+    """Keep task identity, status observations and planning mappings independent."""
+    planning = read_planning_inputs(project_root)
+    nodes = {n["workstream_id"]: n for n in graph.get("nodes", [])}
+    identities = {item["workstream_id"]: item for item in catalog.get("items", [])}
+    mapped = {identifier for plan in planning["plans"] for package in plan["packages"] for identifier in package["task_ids"]}
+    actual = []
+    for identifier in sorted(set(nodes) | set(identities) | mapped):
+        node, identity = nodes.get(identifier), identities.get(identifier, {})
+        v2 = identity.get("v2") or {}
+        events = v2.get("events", []) if v2.get("registered_v2") else []
+        registration = events[0]["payload"] if events else {}
+        observations = [{"source_class": e["source_class"], "occurred_at": e["occurred_at"],
+                         "evidence_refs": e["evidence_refs"], "payload": e["payload"]}
+                        for e in events if e["event_type"] == "status-observed"]
+        bindings = [e["payload"] for e in events if e["event_type"] == "binding-observed"]
+        declarations = [{key: event.get(key) for key in
+                         ("worktree_id", "workstream_role", "participation_state", "claim_state", "head_oid", "recorded_at")}
+                        for event in participation.get("current_events", [])
+                        if event.get("workstream_id") == identifier]
+        deliveries = [{"source_class": e["source_class"], "payload": e["payload"]}
+                      for e in events if e["event_type"] == "delivery-referenced"]
+        history = identity.get("v1") or {}
+        conflicts = list(identity.get("source_conflicts", []))
+        if node and observations:
+            last = observations[-1]["payload"]
+            if any(last.get(axis) != node.get(axis) for axis in ("lifecycle_phase", "runtime_condition", "head_oid")):
+                conflicts.append("graph-v2-observation")
+        actual.append({"workstream_id": identifier,
+                       "label": registration.get("label") or history.get("display", {}).get("label") or identifier,
+                       "record_present": bool(node or identity), "registered_v2": bool(v2.get("registered_v2")),
+                       "sources": sorted(set(identity.get("sources", [])) | ({node["origin"]} if node else set())),
+                       "graph_observation": ({axis: node.get(axis) for axis in
+                            ("lifecycle_phase", "runtime_condition", "evidence_freshness", "scope_status", "origin")} if node else None),
+                       "history_observation": history.get("historical_state"),
+                       "identity_observation": observations[-1] if observations else None,
+                       "candidate_bindings": bindings[-8:], "deliveries": deliveries[-8:],
+                       "participation_declarations": declarations,
+                       "source_conflicts": sorted(set(conflicts)), "diagnostics": v2.get("diagnostics", []),
+                       "evidence_status": "unknown", "execution_capability": False})
+    return {"schema_version": 1, "contract_type": "workstream-planning-context",
+            "planning": planning, "actual_tasks": actual,
+            "coverage": {"actual_identity_count": sum(t["record_present"] for t in actual),
+                         "v2_registered_count": sum(t["registered_v2"] for t in actual),
+                         "v2_unregistered_count": sum(t["record_present"] and not t["registered_v2"] for t in actual),
+                         "mapped_task_count": len(mapped), "missing_mapped_task_count": sum(not t["record_present"] for t in actual),
+                         "catalog_status": catalog.get("status", "unknown")},
+            "diagnostics": list(catalog.get("diagnostics", [])),
+            "participation": {"chain_count": participation.get("chain_count", 0), "read_only": True},
+            "blocking_dependencies": list(succession_plan.get("blocking_dependencies", [])),
+            "unknown_workstream_ids": list(graph.get("unknown_workstream_ids", [])),
+            "conflicts": list(graph.get("pair_constraints", [])),
+            "read_only": True, "writes_performed": False, "network_performed": False,
+            "execution_capability": False}

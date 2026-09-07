@@ -734,9 +734,19 @@ def build_relation_graph_projection(provider_payload: Mapping[str, Any]) -> dict
     evidence_origins = sorted({
         str(item.get("origin", "unknown")) for item in [*nodes, *edges]
     })
-    if authority == "derived-read-only" and not (
-        {"native", "legacy-session-projection", "archived-session-lineage-projection"} & set(evidence_origins)
+    planning_context = provider_payload.get("planning_context")
+    if planning_context is not None and (
+        not isinstance(planning_context, Mapping)
+        or planning_context.get("contract_type") != "workstream-planning-context"
+        or planning_context.get("read_only") is not True
+        or planning_context.get("writes_performed") is not False
+        or planning_context.get("network_performed") is not False
+        or planning_context.get("execution_capability") is not False
     ):
+        raise RelationGraphUnavailable("invalid-provider", "Planning context is unsafe.")
+    if authority == "derived-read-only" and not (
+        {"native", "legacy-session-projection", "archived-session-lineage-projection", "workstream-identity-catalog", "workstream-history-index"} & set(evidence_origins)
+    ) and planning_context is None:
         raise RelationGraphUnavailable(
             "relation-evidence-absent",
             "The graph has no native or validated legacy/archive evidence.",
@@ -753,6 +763,8 @@ def build_relation_graph_projection(provider_payload: Mapping[str, Any]) -> dict
         "graph_hash": graph.get("graph_hash"),
         "native_relation_root_present": relation_root_present,
         "evidence_origins": evidence_origins,
+        "planning_context": dict(planning_context) if planning_context is not None else None,
+        "actual_source_status": "present" if node_ids else "unavailable",
         "nodes": sorted(nodes, key=lambda item: item["workstream_id"]),
         "auxiliary_sessions": sorted(
             auxiliary_sessions,
@@ -2081,8 +2093,10 @@ def render_workstream_relation_graph_panel(projection: Mapping[str, Any]) -> str
         '<article class="page wide" id="workstream-relation-graph" data-kind="workstream-relation-graph" '
         'data-title="任务关系" data-authority="%s" data-read-only="true">'
         '<section class="wg-shell"><header class="wg-mast"><div><p class="wg-kicker">任务关系图 · 只读</p>'
-        '<h2>任务关系</h2><p>从左到右阅读：更早历史 → 直接前置／依赖 → 当前任务。每条链可独立展开，本页不会执行任何操作。</p><p>%s</p><p>%s</p></div>'
+        '<h2>任务关系</h2><p>计划与实际关系分层阅读；本页不会执行任何操作。</p>'
+        '<details><summary>实际关系来源与组织分类</summary><p>%s</p><p>%s</p></details></div>'
         '<div class="wg-seal %s">%s · 技术结构版本 2</div></header>%s'
+        '<section class="wg-planning" data-wg-planning aria-label="计划与实际进展"></section>'
         '<section class="wg-controls" aria-label="任务关系控制"><div class="wg-lenses" role="group" aria-label="关系类型">'
         '<button class="wg-lens" type="button" data-wg-lens="succession" aria-pressed="true"><span>01</span><b>接续关系</b></button>'
         '<button class="wg-lens" type="button" data-wg-lens="dependency" aria-pressed="false"><span>02</span><b>依赖关系</b></button>'

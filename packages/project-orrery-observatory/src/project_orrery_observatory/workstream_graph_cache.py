@@ -87,6 +87,11 @@ def _is_link_or_reparse(path: Path) -> bool:
 def _ensure_private_root(project_root: Path) -> Path:
     common = _git_common_dir(project_root)
     root = common / "orrery" / "cache" / "workstream-graph-v1"
+    preview_key = os.environ.get("ORRERY_GRAPH_CACHE_KEY", "")
+    if preview_key:
+        if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,63}", preview_key):
+            raise ValueError("Graph preview cache key is invalid")
+        root = root.with_name("workstream-graph-preview-" + preview_key)
     for ancestor in (common, common / "orrery", common / "orrery" / "cache"):
         if os.path.lexists(ancestor) and (not ancestor.is_dir() or _is_link_or_reparse(ancestor)):
             raise ValueError("Graph cache ancestor must be a real directory")
@@ -316,6 +321,8 @@ def build_input_manifest(project_root: Path) -> dict[str, Any]:
             })
     generation = _read_generation(_ensure_private_root(root))
     live_worktrees = _live_worktree_identity(root)
+    from project_orrery_core.planning_context import read_planning_inputs
+    planning = read_planning_inputs(root)
     fingerprint_input = {
         "manifest_schema_version": MANIFEST_SCHEMA_VERSION,
         "provider_schema_version": PROVIDER_SCHEMA_VERSION,
@@ -324,6 +331,8 @@ def build_input_manifest(project_root: Path) -> dict[str, Any]:
         "integration_ref": integration_ref,
         "integration_oid": integration_oid,
         "live_worktrees": live_worktrees,
+        "planning_inputs": planning,
+        "planning_projection_version": 1,
         "entries": entries,
         "currentness": currentness,
         "reason_codes": sorted(set(reason_codes)),
