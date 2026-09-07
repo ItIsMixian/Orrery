@@ -1,0 +1,263 @@
+"""Durable identity development checks; writes stay in disposable Git fixtures."""
+from __future__ import annotations
+
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "packages/project-orrery-core/src"))
+from project_orrery_core import workstream_history as history
+
+
+class DurableIdentityTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="orrery-identity-")
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        subprocess.run(["git", "init", "-q", str(self.root)], check=True, capture_output=True)
+        self.storage = history.history_storage_root(self.root)
+        self.request = dict(
+            workstream_id="W7.4", expected_revision=0, expected_previous_event_sha256=None,
+            idempotency_key="register", occurred_at="2026-09-06T12:00:00Z",
+            event_type="registration", source_class="agent-reported",
+            evidence_refs=["docs/implementation/task.md"],
+            payload={"label": "持久任务", "authority_ref": "authority:abc123",
+                     "primary_subsystem_id": "multi-worktree-collaboration",
+                     "organization_refs": [], "organization_absence_reason": "classification-pending"},
+        )
+
+    def append(self, **changes):
+        return history.append_workstream_identity_event(self.root, **{**self.request, **changes})
+
+    def next_request(self, previous, kind, payload, key="next"):
+        return {**self.request, "expected_revision": previous["event"]["revision"],
+                "expected_previous_event_sha256": previous["event_sha256"],
+                "event_type": kind, "payload": payload, "idempotency_key": key}
+
+    def snapshot(self):
+        return {p.relative_to(self.storage).as_posix(): p.read_bytes()
+                for p in self.storage.rglob("*") if p.is_file()} if self.storage.exists() else {}
+
+    def test_absent_readers_have_no_side_effects(self):
+        self.assertEqual(history.inspect_workstream_identity(self.root, "W7.4")["status"], "unavailable")
+        self.assertEqual(history.inspect_workstream_catalog(self.root)["status"], "unavailable")
+        self.assertFalse(self.storage.exists())
+
+    def test_all_event_types_are_observations_not_authority(self):
+        first = self.append()
+        status = self.next_request(first, "status-observed", {
+            "lifecycle_phase": "closed", "runtime_condition": "offline",
+            "evidence_freshness": "current", "head_oid": "a" * 40})
+        second = self.append(**status)
+        delivery = self.next_request(second, "delivery-referenced", {
+            "kind": "validation", "result": "passed", "reference": "docs/validation/task.md",
+            "head_oid": "a" * 40}, "delivery")
+        third = self.append(**delivery)
+        binding = self.next_request(third, "binding-observed", {
+            "adapter": "codex", "host_id": "local", "session_id": "original-session",
+            "worktree_id": "fixture-tree", "binding_state": "released"}, "binding")
+        self.append(**binding)
+        before = self.snapshot()
+        result = history.inspect_workstream_identity(self.root, "W7.4")
+        self.assertEqual(result["revision"], 4)
+        self.assertTrue(result["registered_v2"])
+        self.assertFalse(result["evidence_verified"])
+        item = history.inspect_workstream_catalog(self.root)["items"][0]
+        self.assertFalse(item["closure_authorized"])
+        self.assertFalse(item["execution_capability"])
+        self.assertEqual(before, self.snapshot())
+
+    def test_identity_survives_fixture_worktree_exit_and_cache_loss(self):
+        # A linked-worktree-shaped .git points at the shared repository metadata.
+        linked = self.root / "execution"
+        linked.mkdir()
+        metadata = self.root / ".git/worktrees/execution"
+        metadata.mkdir(parents=True)
+        (metadata / "commondir").write_text("../..", encoding="utf-8")
+        (metadata / "HEAD").write_text("ref: refs/heads/fixture\n", encoding="utf-8")
+        (metadata / "gitdir").write_text(str(linked / ".git"), encoding="utf-8")
+        (linked / ".git").write_text("gitdir: " + str(metadata), encoding="utf-8")
+        history.append_workstream_identity_event(linked, **self.request)
+        cache = self.root / ".git/orrery/cache"
+        cache.mkdir()
+        (cache / "obsolete.json").write_text("{}", encoding="utf-8")
+        shutil.rmtree(linked)
+        shutil.rmtree(metadata)
+        shutil.rmtree(cache)
+        result = history.inspect_workstream_catalog(self.root)
+        self.assertEqual([item["workstream_id"] for item in result["items"]], ["W7.4"])
+        self.assertTrue(result["items"][0]["registered_v2"])
+
+    def test_idempotency_and_cas_do_not_change_bytes(self):
+        first = self.append()
+        before = self.snapshot()
+        retry = self.append()
+        self.assertEqual(first["event"], retry["event"])
+        self.assertFalse(retry["writes_performed"])
+        with self.assertRaisesRegex(ValueError, "idempotency"):
+            self.append(occurred_at="2026-09-06T13:00:00Z")
+        with self.assertRaisesRegex(ValueError, "CAS"):
+            self.append(idempotency_key="other")
+        request = self.next_request(first, "status-observed", {
+            "lifecycle_phase": "unknown", "runtime_condition": "unknown",
+            "evidence_freshness": "unknown", "head_oid": None})
+        with self.assertRaisesRegex(ValueError, "CAS"):
+            self.append(**{**request, "expected_previous_event_sha256": "0" * 64})
+        self.assertEqual(before, self.snapshot())
+
+    def test_failed_publication_retry_and_unpublished_temporary(self):
+        with mock.patch.object(history.os, "link", side_effect=OSError("interrupted")):
+            with self.assertRaises(OSError):
+                self.append()
+        directory = self.storage / "identity-events/W7.4"
+        self.assertEqual(list(directory.iterdir()), [])
+        (directory / ".pending-aborted.tmp").write_text('{"partial":', encoding="utf-8")
+        self.assertEqual(history.inspect_workstream_identity(self.root, "W7.4")["status"], "unavailable")
+        self.append()
+        self.assertEqual(history.inspect_workstream_identity(self.root, "W7.4")["revision"], 1)
+
+    def test_lost_acknowledgement_returns_same_committed_event(self):
+        real_link = history.os.link
+        def publish_then_fail(*args):
+            real_link(*args)
+            raise OSError("acknowledgement lost")
+        with mock.patch.object(history.os, "link", side_effect=publish_then_fail):
+            with self.assertRaises(OSError):
+                self.append()
+        self.assertFalse(self.append()["writes_performed"])
+        self.assertEqual(history.inspect_workstream_identity(self.root, "W7.4")["revision"], 1)
+
+    def test_locked_writer_fails_closed(self):
+        self.append()
+        lock = self.storage / "identity-events/W7.4.lock"
+        lock.write_bytes(b"")
+        with self.assertRaisesRegex(ValueError, "locked"):
+            self.append()
+        self.assertTrue(lock.exists())
+
+    def test_corrupt_or_truncated_suffix_is_diagnostic_only(self):
+        first = self.append()
+        directory = self.storage / "identity-events/W7.4"
+        bad = directory / ("2-" + "0" * 64 + ".json")
+        bad.write_bytes(b'{"schema_version":')
+        before = self.snapshot()
+        result = history.inspect_workstream_identity(self.root, "W7.4")
+        self.assertEqual(result["status"], "degraded")
+        self.assertEqual(result["events"], [first["event"]])
+        self.assertFalse(result["registered_v2"])
+        with self.assertRaisesRegex(ValueError, "degraded"):
+            self.append()
+        self.assertEqual(before, self.snapshot())
+
+    def test_valid_hash_cannot_hide_broken_predecessor(self):
+        first = self.append()
+        request = self.next_request(first, "binding-observed", {
+            "adapter": "codex", "host_id": "local", "session_id": "s", "worktree_id": "w",
+            "binding_state": "active"})
+        second = self.append(**request)["event"]
+        directory = self.storage / "identity-events/W7.4"
+        next(directory.glob("2-*.json")).unlink()
+        second["previous_event_sha256"] = "0" * 64
+        second["event_id"] = "identity-event-" + history._digest({k: v for k, v in second.items() if k != "event_id"})[:24]
+        (directory / f"2-{history._digest(second)}.json").write_bytes(history._canonical(second))
+        self.assertEqual(history.inspect_workstream_identity(self.root, "W7.4")["status"], "degraded")
+
+    def test_strict_privacy_and_schema_rejection_before_storage(self):
+        cases = [dict(source_class="trusted"), dict(expected_revision=True),
+                 dict(workstream_id="../escape"), dict(occurred_at="2026-09-06"),
+                 dict(evidence_refs=[]), dict(evidence_refs=["C:/private/report"]),
+                 dict(evidence_refs=["https://example.com"]), dict(evidence_refs=["a//b"])]
+        for key in ("prompt", "transcript", "source_body", "diff", "secret"):
+            cases.append(dict(payload={**self.request["payload"], key: "forbidden"}))
+        for label in ("C:\\private\\task", "/home/private/task", "sk-123456789abcdef", "password=abc"):
+            cases.append(dict(payload={**self.request["payload"], "label": label}))
+        cases.append(dict(payload={**self.request["payload"], "organization_absence_reason": None}))
+        for changes in cases:
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                self.append(**changes)
+        self.assertFalse(self.storage.exists())
+
+    def test_v1_compatibility_and_catalog_conflict_preserve_both_sources(self):
+        record = {"schema_version": 1, "contract_type": "workstream-history-summary", "workstream_id": "W7.4",
+                  "revision": 1, "display": {"task_code": None, "label": "old label"},
+                  "classification": {"primary_subsystem_id": "documentation-system", "program_path": [], "series_id": None, "series_order": None},
+                  "historical_state": {"record_kind": "retired-session", "observed_lifecycle_phase": "validating",
+                                       "runtime_condition": "offline", "closure_reason": None, "captured_at": "2026-09-01T00:00:00Z"},
+                  "git": {"final_head_oid": "a" * 40, "branch_ref": "refs/heads/old"}, "lineage": None,
+                  "references": {"validation_refs": [], "relation_ids": [], "source_evidence_ids": ["archive:old"]},
+                  "visibility": "git-private-local-only"}
+        history.validate_history_record(record)
+        directory = self.storage / "strict-records/W7.4"
+        directory.mkdir(parents=True)
+        path = directory / f"1-{history._digest(record)}.json"
+        path.write_bytes(history._canonical(record))
+        v1_before = history.inspect_workstream_history(self.root)
+        nodes_before = history.history_nodes(self.root)
+        bytes_before = path.read_bytes()
+        old = history.inspect_workstream_catalog(self.root)["items"][0]
+        self.assertFalse(old["registered_v2"])
+        self.append()
+        result = history.inspect_workstream_catalog(self.root)
+        self.assertEqual(result["status"], "degraded")
+        self.assertEqual(len(result["items"]), 1)
+        self.assertEqual(result["items"][0]["sources"], ["v1-history", "v2-identity"])
+        self.assertEqual(result["items"][0]["source_conflicts"], ["label", "primary-subsystem"])
+        first = self.append()
+        self.append(**self.next_request(first, "status-observed", {
+            "lifecycle_phase": "implementing", "runtime_condition": "active",
+            "evidence_freshness": "current", "head_oid": "b" * 40}))
+        conflicts = history.inspect_workstream_catalog(self.root)["items"][0]["source_conflicts"]
+        self.assertIn("status-observation", conflicts)
+        self.assertIn("head-observation", conflicts)
+        self.assertEqual(v1_before, history.inspect_workstream_history(self.root))
+        self.assertEqual(nodes_before, history.history_nodes(self.root))
+        self.assertEqual(bytes_before, path.read_bytes())
+
+    def test_source_class_never_verifies_evidence(self):
+        for source in ("tool-derived", "agent-reported", "maintainer-confirmed"):
+            self.append(workstream_id=source, source_class=source)
+            result = history.inspect_workstream_identity(self.root, source)
+            self.assertFalse(result["evidence_verified"])
+            self.assertEqual(result["evidence_status"], "unknown")
+
+    def test_concurrent_writer_cannot_publish_second_registration(self):
+        real_link = history.os.link
+        def competing_writer(*args):
+            with self.assertRaisesRegex(ValueError, "locked"):
+                self.append(idempotency_key="competing")
+            return real_link(*args)
+        with mock.patch.object(history.os, "link", side_effect=competing_writer):
+            self.append()
+        self.assertEqual(history.inspect_workstream_identity(self.root, "W7.4")["revision"], 1)
+
+    def test_reader_bounds_and_duplicate_json_fail_closed(self):
+        self.append()
+        directory = self.storage / "identity-events/W7.4"
+        record = next(directory.glob("1-*.json"))
+        raw = record.read_bytes()
+        record.write_bytes(b'{"revision":1,' + raw[1:])
+        self.assertEqual(history.inspect_workstream_identity(self.root, "W7.4")["status"], "degraded")
+        record.write_bytes(raw)
+        with mock.patch.object(history, "MAX_RECORD_BYTES", 10):
+            self.assertEqual(history.inspect_workstream_identity(self.root, "W7.4")["status"], "degraded")
+        self.assertEqual(record.read_bytes(), raw)
+
+    def test_unsafe_directory_refuses_reader_and_writer_without_leaking_path(self):
+        self.append()
+        before = self.snapshot()
+        with mock.patch.object(history, "_unsafe", return_value=True):
+            result = history.inspect_workstream_identity(self.root, "W7.4")
+            self.assertEqual(result["status"], "degraded")
+            self.assertNotIn(str(self.root), str(result))
+            with self.assertRaises(ValueError):
+                self.append()
+        self.assertEqual(before, self.snapshot())
+
+
+if __name__ == "__main__":
+    unittest.main()
