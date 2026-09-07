@@ -288,6 +288,9 @@ def collect_project_planning_context(project_root: Path, *, include_sources: boo
             return fallback
 
     graph = read("graph", load_relation_graph, {"nodes": [], "edges": [], "status": "degraded"})
+    graph_valid = bool(graph.get("graph_hash") and graph.get("validation", {}).get("valid") is True)
+    if graph.get("graph_hash") and not graph_valid:
+        diagnostics.append("graph-validation-failed")
     catalog = read("catalog", inspect_workstream_catalog, {"items": [], "status": "degraded", "diagnostics": ["catalog-source-unavailable"]})
     participation = read("participation", inspect_all_worktree_participation, {"current_events": [], "chain_count": 0, "status": "degraded"})
     history = read("history", inspect_workstream_history, {"records": [], "status": "degraded"})
@@ -299,7 +302,7 @@ def collect_project_planning_context(project_root: Path, *, include_sources: boo
                                           or context["planning"]["status"] == "degraded"
                                           or any(item["source_conflicts"] for item in context["actual_tasks"])) else "ready"
     context["coverage"]["native_relation_root_present"] = relation_storage_root(root).is_dir()
-    context["source_statuses"] = {"graph": "ready" if graph.get("graph_hash") else "degraded",
+    context["source_statuses"] = {"graph": "ready" if graph_valid else "degraded",
                                   "catalog": catalog.get("status", "unknown"),
                                   "history": history.get("status", "unknown"),
                                   "participation": "degraded" if "participation-source-unavailable" in diagnostics else "read-only"}
