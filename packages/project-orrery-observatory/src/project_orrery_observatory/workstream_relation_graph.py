@@ -536,6 +536,7 @@ def build_relation_graph_projection(provider_payload: Mapping[str, Any]) -> dict
         if candidate_state == "candidate-frozen" and candidate_sha != node.get("head_oid"):
             continue
         node["candidate_state"] = candidate_state
+        node["candidate_sha"] = candidate_sha if isinstance(candidate_sha, str) and OID.fullmatch(candidate_sha) else None
         node["validation_status"] = validation_status
         node["closure_state"] = closure_state
         node["candidate_status_code"] = status_code
@@ -557,7 +558,18 @@ def build_relation_graph_projection(provider_payload: Mapping[str, Any]) -> dict
             capture_gate_by_relation[str(current.get("relation_id"))] = current.get("required_for")
         for edge in edges:
             if edge["relation_id"] in capture_gate_by_relation:
-                edge["required_for"] = capture_gate_by_relation[edge["relation_id"]]
+                capture_gate = capture_gate_by_relation[edge["relation_id"]]
+                edge["required_for_observations"] = [
+                    {"source_class": edge.get("origin", "core-relation"),
+                     "required_for": edge.get("required_for"), "source_links": edge.get("source_links", [])},
+                    {"source_class": "capture-v2-effective", "required_for": capture_gate,
+                     "relation_id": edge["relation_id"]},
+                ]
+                if edge.get("required_for") and capture_gate and edge["required_for"] != capture_gate:
+                    edge["required_for_conflict"] = True
+                    edge["required_for"] = None
+                else:
+                    edge["required_for"] = capture_gate
         projected_proposals = (
             _capture_proposal_edge(item.get("current"), node_ids)
             for item in pending_values if isinstance(item, Mapping)

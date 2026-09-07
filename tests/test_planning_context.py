@@ -108,6 +108,45 @@ class PlanningContextReaderTests(unittest.TestCase):
         self.assertEqual(joined["coverage"]["actual_identity_count"], 1)
         self.assertEqual(result["source_coverage"][0]["status"], "rejected-or-unread")
 
+    def test_relation_endpoint_is_not_a_task_observation(self):
+        joined = self.join(self.read({}), nodes=[{"workstream_id": "endpoint", "origin": "relation-only"},
+            {"workstream_id": "observed", "origin": "legacy-session-projection", "runtime_condition": "unknown"}])
+        actual = {item["workstream_id"]: item for item in joined["actual_tasks"]}
+        self.assertTrue(actual["endpoint"]["record_present"])
+        self.assertFalse(actual["endpoint"]["task_observation_present"])
+        self.assertTrue(actual["observed"]["task_observation_present"])
+        self.assertFalse(reader.has_task_observation({"origin": "workstream-identity-catalog"}))
+        self.assertTrue(reader.has_task_observation({"origin": "relation-only"}, history={"record_kind": "retired-session"}))
+
+    def test_delivery_source_version_preserved_separately_from_runtime(self):
+        event = {"event_type": "delivery-referenced", "event_id": "event-2", "revision": 2,
+                 "occurred_at": "2026-09-07T00:00:00Z", "source_class": "human-confirmed",
+                 "evidence_refs": ["fixture:delivery"], "payload": {"candidate_sha": "b" * 40}}
+        joined = self.join(self.read({}), nodes=[{"workstream_id": "task", "origin": "legacy-session-projection",
+            "runtime_condition": "paused", "head_oid": "a" * 40}], items=[{"workstream_id": "task",
+            "v2": {"registered_v2": True, "events": [event]},
+            "v1": {"historical_state": {"record_kind": "retired-session", "runtime_condition": "active"}}}])
+        task = joined["actual_tasks"][0]
+        self.assertEqual(task["deliveries"][0], {key: event[key] for key in event if key != "event_type"})
+        self.assertEqual(task["graph_observation"]["runtime_condition"], "paused")
+        self.assertEqual(task["history_observation"]["runtime_condition"], "active")
+        self.assertEqual(task["graph_observation"]["head_oid"], "a" * 40)
+        self.assertNotIn("accepted", task)
+
+    def test_history_and_status_versions_remain_accessible(self):
+        events = [{"event_type": "status-observed", "event_id": "e" + str(revision),
+                   "revision": revision, "occurred_at": "2026-09-07T00:00:00Z",
+                   "source_class": "tool-observed", "evidence_refs": ["fixture:status"],
+                   "payload": {"runtime_condition": runtime}}
+                  for revision, runtime in [(1, "active"), (2, "paused")]]
+        history = {"revision": 3, "git": {"head_oid": "c" * 40},
+                   "references": ["fixture:history"], "historical_state": {"runtime_condition": "active"}}
+        task = self.join(self.read({}), items=[{"workstream_id": "task", "v1": history,
+            "v2": {"registered_v2": True, "events": events}}])["actual_tasks"][0]
+        self.assertEqual([o["revision"] for o in task["identity_observations"]], [1, 2])
+        self.assertEqual(task["history_observation_source"], {key: history[key] for key in ("revision", "git", "references")})
+        self.assertTrue(task["task_observation_present"])
+
 
 if __name__ == "__main__":
     unittest.main()

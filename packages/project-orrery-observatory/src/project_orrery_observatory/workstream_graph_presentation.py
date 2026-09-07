@@ -1,6 +1,7 @@
 """Chinese-first progressive presentation assets for the read-only Workstream graph."""
 
 WORKSTREAM_GRAPH_CSS = r"""
+.wg-inspector pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px}.wg-inspector details{margin:10px 0}.wg-task-observations{font-size:12px;line-height:1.6}
 .wg-planning{padding:22px 24px;border-bottom:1px solid var(--line)}.wg-planning h3{margin:0 0 8px;font-size:20px}.wg-planning p{color:var(--mut);font-size:13px;line-height:1.7}.wg-plan-summary{display:flex;gap:10px;flex-wrap:wrap}.wg-plan-summary span{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg2)}.wg-plan-scroll{overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:14px;background:var(--bg2)}.wg-plan-scroll svg{display:block;max-width:none}.wg-plan-scroll text{fill:var(--fg);font:13px 'Microsoft YaHei UI',sans-serif}.wg-plan-scroll .wg-plan-muted{fill:var(--mut);font-size:11px}.wg-plan-scroll rect{fill:var(--bg);stroke:var(--wg-cyan)}.wg-plan-scroll path{fill:none;stroke:var(--wg-yellow);stroke-width:1.5}.wg-plan-scroll [data-condition="interface-ready"]{stroke-dasharray:5 4}.wg-planning details{margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:7px}.wg-planning summary{cursor:pointer;color:var(--fg)}.wg-planning pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px}.wg-plan-records{display:grid;gap:8px}.wg-plan-records>div{border-left:2px solid var(--wg-cyan);padding:8px 12px;background:var(--bg2)}.wg-plan-warning{color:var(--wg-yellow)!important}.wg-plan-scroll g:focus{outline:none}.wg-plan-scroll g:focus rect{stroke-width:3}
 body:has(#workstream-relation-graph.on) .toc{display:none}body:has(#workstream-relation-graph.on) main.content{min-width:0}#workstream-relation-graph.page.wide.on{width:100%;max-width:none}
 .wg-shell{--wg-cyan:#6ee7dd;--wg-yellow:#f4c96b;--wg-red:#ff786c;--wg-ink:var(--fg);--wg-dim:var(--mut);--wg-node-width:224px;--wg-node-height:96px;position:relative;width:100%;margin:0 0 24px;border:1px solid var(--line);border-radius:15px;overflow:hidden;background:linear-gradient(180deg,rgba(110,231,221,.045),transparent 230px),var(--bg);color:var(--fg)}
@@ -63,8 +64,11 @@ const moduleShortLabels={'authority-meta-model':'权威','documentation-system':
 function taskIdentity(node){return[node.task_code,node.display_prefix].find(value=>typeof value==='string'&&value.trim()&&!['任务','Unknown','unknown'].includes(value))||node.workstream_id}
 function moduleLabel(node){const id=node.primary_subsystem_id;if(!id||['unknown','unregistered'].includes(id))return'模块未登记';return moduleShortLabels[id]||'已登记模块 · 简称待补'}
 function isHistory(node){return retainedHistoryIds.has(node.workstream_id)||['historical','closed','completed','archived','superseded'].includes(node.lifecycle_phase)||Boolean(node.history_observation)}
+function hasTaskObservation(node){const task=planTasks.get(node.workstream_id);return task?.task_observation_present??Boolean(task?.history_observation||task?.identity_observation||['native','session','legacy-session-projection','workstream-history-index','retired-session-archive','archived-session-lineage-projection'].includes(node.origin))}
+function taskEvidenceLabel(node){const task=planTasks.get(node.workstream_id);if(!hasTaskObservation(node))return'仅关系/身份上下文 · 状态缺失';if(node.candidate_status_code)return(node.plain_status||'候选观察待核对');if(task?.deliveries?.length)return'已有交付引用 · 就绪待核对';if(isHistory(node))return'历史记录 · 非当前交付证明';return'交付版本/就绪证据缺失'}
 function taskStatus(node){
   const blocks=(data.edges||[]).filter(edge=>edge.relation_type==='depends_on'&&edge.lifecycle!=='cancelled'&&edge.source_workstream_id===node.workstream_id);
+  if(!hasTaskObservation(node))return'上下文身份 · 无任务状态观察';
   if(isHistory(node))return'历史观察 · 不判断当前阻塞';
   if(blocks.length)return(node.runtime_condition==='active'?'运行中 · 输入状态待核对':'有依赖观察 · 状态待核对');
   return shown(phaseLabels,node.lifecycle_phase)+' · '+shown(runtimeLabels,node.runtime_condition);
@@ -95,9 +99,9 @@ function taskRelations(){
   return edges.filter(edge=>state.lens==='dependency'?edge.relation_type==='depends_on':['derived_from','absorbs'].includes(edge.relation_type));
 }
 function taskView(){
-  const all=[...nodeMap.values()],raw=taskRelations(),base=new Set(all.filter(matches).filter(node=>!(state.surface==='execution'||state.surface==='evolution'&&state.graphMode==='compact')||!isHistory(node)).map(node=>node.workstream_id));
+  const all=[...nodeMap.values()],raw=taskRelations(),base=new Set(all.filter(matches).filter(node=>!(state.surface==='execution'||state.surface==='evolution'&&state.graphMode==='compact')||hasTaskObservation(node)&&!isHistory(node)).map(node=>node.workstream_id));
   if(state.surface!=='execution'&&state.lens==='conflict'){const endpoints=new Set(raw.flatMap(edge=>[edge.displayFrom,edge.displayTo]));for(const id of base)if(!endpoints.has(id))base.delete(id)}
-  if(state.selection?.kind==='node'&&nodeMap.has(state.selection.item.workstream_id))base.add(state.selection.item.workstream_id);
+  if(state.selection?.kind==='node'&&nodeMap.has(state.selection.item.workstream_id)&&(state.surface!=='execution'||hasTaskObservation(nodeMap.get(state.selection.item.workstream_id))))base.add(state.selection.item.workstream_id);
   const ids=new Set(base),external=new Set();
   // One hop from the original base only, never recursively expand an external endpoint.
   for(const edge of raw){if(base.has(edge.displayFrom)&&nodeMap.has(edge.displayTo)&&!base.has(edge.displayTo))external.add(edge.displayTo);if(base.has(edge.displayTo)&&nodeMap.has(edge.displayFrom)&&!base.has(edge.displayFrom))external.add(edge.displayFrom)}
@@ -105,16 +109,18 @@ function taskView(){
   const edges=raw.filter(edge=>ids.has(edge.displayFrom)&&ids.has(edge.displayTo));
   return{nodes:all.filter(node=>ids.has(node.workstream_id)),edges,external,missing:raw.filter(edge=>!nodeMap.has(edge.displayFrom)||!nodeMap.has(edge.displayTo)).length,rawCount:raw.length};
 }
-function taskEdgeLabel(edge){return edge.relation_type==='depends_on'?(edge.lifecycle==='proposed'||edge.certainty!=='confirmed'?'依赖待确认':edge.lifecycle==='stale'?'历史依赖 · 待核对':'交付依赖 · 阶段待核对'):edge.relation_type==='derived_from'?'来源 / 接续':edge.relation_type==='absorbs'?'吸收来源':edge.relation_type==='conflict-fact'?'已登记冲突':edge.relation_type}
+const requiredForLabels={implementation:'实现前置',validation:'验证前置',integration:'整合前置',release:'发布前置'};
+function taskEdgeLabel(edge){return edge.relation_type==='depends_on'?(edge.required_for_conflict?'阶段记录分歧':requiredForLabels[edge.required_for]||'阶段未记录')+'（'+(edge.lifecycle==='proposed'?'提议':edge.lifecycle==='stale'?'历史':edge.certainty!=='confirmed'?'待确认':'已确认记录')+' / 待核对）':edge.relation_type==='derived_from'?'来源 / 接续':edge.relation_type==='absorbs'?'吸收来源':edge.relation_type==='conflict-fact'?'已登记冲突':edge.relation_type}
 function wrapTaskLabel(value,limit=20){const chars=Array.from(String(value)),lines=[];for(let i=0;i<chars.length;i+=limit)lines.push(chars.slice(i,i+limit).join(''));return lines.length?lines:['任务']}
 async function renderTaskCanvas(revision){
   const view=taskView();page.dataset.wgLayoutReady='false';layoutFailure.hidden=true;layoutLoading.hidden=svg.childNodes.length>0;
   page.classList.remove('wg-total-succession');page.classList.toggle('wg-no-facts',!view.nodes.length);
   page.querySelector('[data-wg-empty]').hidden=true;
-  page.querySelector('[data-wg-canvas-note]').textContent=view.nodes.length+' 个任务 · '+view.edges.length+' 条来源关系 · '+view.external.size+' 个一跳上下文。'+(state.surface==='execution'?'只显示实际交付依赖；计划条件、阶段与就绪信息不足，不推断 AND 或无阻塞。':'历史关系不代表当前阻塞；修复对象无明确记录时保持缺失。')+(view.edges.length?'':' 当前筛选没有关系记录，不代表无依赖。')+(view.missing?' 有 '+view.missing+' 条关系缺少可读端点。':'');
+  const dependencies=view.edges.filter(edge=>edge.relation_type==='depends_on').length,provenance=view.edges.filter(edge=>['derived_from','absorbs'].includes(edge.relation_type)).length,contextCount=view.nodes.filter(node=>view.external.has(node.workstream_id)||!hasTaskObservation(node)||state.surface==='execution'&&isHistory(node)).length;
+  page.querySelector('[data-wg-canvas-note]').textContent=view.nodes.length+' 个可读身份 · '+dependencies+' 条依赖 · '+provenance+' 条来源 / 接续 · '+contextCount+' 个上下文。'+(state.surface==='execution'?'前置条件记录不等于当前阻塞；就绪证据不足，不推断 AND 或安全并行。':'历史关系不代表当前阻塞；修复对象无明确记录时保持缺失。')+' 无连线任务：关系尚未补全。'+(view.missing?' 有 '+view.missing+' 条关系缺少可读端点。':'');
   try{
     if(typeof ELK!=='function')throw new Error('本机 ELK 未加载');
-    const cards=new Map(view.nodes.map(node=>{const label=taskIdentity(node)+' · '+(node.display_name||node.workstream_id),lines=wrapTaskLabel(label);return[node.workstream_id,{node,lines,width:320,height:80+lines.length*22}]}));
+    const cards=new Map(view.nodes.map(node=>{const label=taskIdentity(node)+' · '+(node.display_name||node.workstream_id),lines=wrapTaskLabel(label);return[node.workstream_id,{node,lines,width:320,height:100+lines.length*22}]}));
     const graph={id:'task-facts',layoutOptions:{'elk.algorithm':'layered','elk.direction':'RIGHT','elk.edgeRouting':'ORTHOGONAL','elk.spacing.nodeNode':'42','elk.layered.spacing.nodeNodeBetweenLayers':'90'},children:[...cards].map(([id,card])=>({id,width:card.width,height:card.height,layoutOptions:{'elk.portConstraints':'FIXED_SIDE'},ports:[{id:id+'::in',width:1,height:1,layoutOptions:{'elk.port.side':'WEST'}},{id:id+'::out',width:1,height:1,layoutOptions:{'elk.port.side':'EAST'}}]})),edges:view.edges.map(edge=>({id:edge.displayEdgeId,sources:[edge.displayFrom+'::out'],targets:[edge.displayTo+'::in'],labels:[{id:edge.displayEdgeId+'::label',text:taskEdgeLabel(edge),width:240,height:20}]}))};
     const layout=view.nodes.length?await new ELK().layout(graph):{width:1,height:1,children:[],edges:[]};if(revision!==renderRevision||!page.isConnected)return;
     const fragment=document.createDocumentFragment(),defs=se('defs');for(const [id,color]of [['task-cyan','var(--wg-cyan)'],['task-yellow','var(--wg-yellow)']]){const marker=se('marker',{id,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:6,markerHeight:6,orient:'auto'});marker.append(se('path',{d:'M0 0L10 5L0 10z',fill:color}));defs.append(marker)}fragment.append(defs);
@@ -122,11 +128,11 @@ async function renderTaskCanvas(revision){
       for(const label of edge.labels||[]){const text=se('text',{x:label.x,y:label.y+15,class:'wg-edge-label'});text.textContent=taskEdgeLabel(input);group.append(text)}fragment.append(group)}
     for(const node of layout.children||[]){const card=cards.get(node.id),item=card.node,group=se('g',{class:'wg-node '+(isHistory(item)?'history':'current'),'data-wg-node-id':node.id,role:'button',tabindex:0,'aria-label':node.id+' '+(item.display_name||'保留任务'),transform:'translate('+node.x+','+node.y+')'});group.append(se('rect',{width:node.width,height:node.height,rx:8}));
       const module=moduleLabel(item),tag=se('text',{x:14,y:22,class:'wg-node-meta'});tag.textContent=module+(view.external.has(node.id)?' · 一跳外部上下文':'')+(isHistory(item)?' · 历史锚点':'');group.append(tag);
-      card.lines.forEach((line,i)=>{const text=se('text',{x:14,y:46+i*22,class:'wg-node-name'});text.textContent=line;group.append(text)});const status=se('text',{x:14,y:node.height-27,class:'wg-node-meta'});status.textContent=taskStatus(item);const evidence=se('text',{x:14,y:node.height-9,class:'wg-node-meta'});evidence.textContent='交付/阶段待核对 · '+shown(evidenceLabels,item.evidence_freshness);group.append(status,evidence);keyboardActivate(group,()=>openInspector('node',item));fragment.append(group)}
+      card.lines.forEach((line,i)=>{const text=se('text',{x:14,y:46+i*22,class:'wg-node-name'});text.textContent=line;group.append(text)});const status=se('text',{x:14,y:node.height-47,class:'wg-node-meta'});status.textContent=taskStatus(item);const evidence=se('text',{x:14,y:node.height-27,class:'wg-node-meta'});evidence.textContent=taskEvidenceLabel(item);const coverage=se('text',{x:14,y:node.height-9,class:'wg-node-meta'});coverage.textContent=view.edges.some(edge=>[edge.displayFrom,edge.displayTo].includes(node.id))?'关系按来源核对 · 不推断已就绪':'关系尚未补全 · 不推断可并行';group.append(status,evidence,coverage);keyboardActivate(group,()=>openInspector('node',item));fragment.append(group)}
     svg.replaceChildren(fragment);svg.setAttribute('viewBox','0 0 '+Math.max(1,layout.width)+' '+Math.max(1,layout.height));window.__orreryWorkstreamGraph={state,model:{...view,width:Math.max(1,layout.width),height:Math.max(1,layout.height)}};
     page.dataset.wgLayoutReady='true';layoutLoading.hidden=true;applyViewportScale();if(state.viewportAnchor){const anchor=state.viewportAnchor;state.viewportAnchor=null;viewport.scrollLeft=anchor.x*Math.max(0,viewport.scrollWidth-viewport.clientWidth);viewport.scrollTop=anchor.y*Math.max(0,viewport.scrollHeight-viewport.clientHeight)}
     engineStatus.textContent='ELK · 实际尺寸与端口 · '+view.nodes.length+' 任务 / '+view.edges.length+' 关系';
-    ledger.replaceChildren();for(const node of view.nodes){const button=el('button','wg-ledger-item',taskIdentity(node)+' · '+(node.display_name||'任务记录')+' · '+taskStatus(node));button.type='button';button.addEventListener('click',()=>openInspector('node',node));ledger.append(button)}for(const edge of view.edges){const button=el('button','wg-ledger-edge',taskEdgeLabel(edge)+'：'+edge.displayFrom+' → '+edge.displayTo);button.type='button';button.addEventListener('click',()=>openInspector('edge',edge));ledger.append(button)}
+    ledger.replaceChildren();for(const node of view.nodes){const button=el('button','wg-ledger-item',taskIdentity(node)+' · '+(node.display_name||'任务记录')+' · '+taskStatus(node)+' · '+taskEvidenceLabel(node)+(view.edges.some(edge=>[edge.displayFrom,edge.displayTo].includes(node.workstream_id))?'':' · 关系尚未补全'));button.type='button';button.addEventListener('click',()=>openInspector('node',node));ledger.append(button)}for(const edge of view.edges){const button=el('button','wg-ledger-edge',taskEdgeLabel(edge)+'：'+edge.displayFrom+' → '+edge.displayTo);button.type='button';button.addEventListener('click',()=>openInspector('edge',edge));ledger.append(button)}
     if(!view.nodes.length){const empty=page.querySelector('[data-wg-empty]');empty.replaceChildren(el('b',null,state.lens==='conflict'?'当前来源未返回已确认冲突':'当前筛选没有可读任务'),el('p',null,state.lens==='conflict'?'不代表全面审计、没有冲突或可以安全并行。':'检查模块或状态筛选；缺少来源不等于项目没有任务。'));empty.hidden=false}
     if(state.selection)renderInspector();applySelectionFocus();
   }catch(error){if(revision!==renderRevision)return;layoutLoading.hidden=true;layoutError.textContent=String(error.message||error);layoutFailure.hidden=false}
@@ -271,10 +277,29 @@ function renderInspector(){
   const relationSummary=item.relation_type==='series-display'?'只反映显式系列顺序，不构成依赖、接续或 gate。':item.relation_type==='comparison-suggestion'?'只读比较建议，不是冲突事实，也不会阻塞任务。':'记录方向与屏幕阅读方向分开显示';
   const summary=el('p','wg-inspector-summary',kind==='node'?(item.plain_status||'关系证据不足'):relationSummary);
   inspectorBody.append(heading,summary);
+  if(kind==='node'){
+    const task=planTasks.get(item.workstream_id)||{},section=el('section','wg-task-observations');
+    section.append(el('h4',null,'交付与历史观察 · 独立于运行状态'),el('p',null,taskEvidenceLabel(item)+'；不推导 accepted / closed 或当前可消费。'));
+    const appendObservation=(title,value)=>{const details=el('details');details.append(el('summary',null,title),el('pre',null,JSON.stringify(value,null,2)));section.append(details)};
+    if(item.candidate_status_code)appendObservation('候选验证观察 · '+(item.validation_status||'Unknown'),{source_class:'candidate-lifecycle-projection',candidate_state:item.candidate_state,validation_status:item.validation_status,closure_state:item.closure_state,candidate_sha:item.candidate_sha||null,observed_head:item.head_oid,version_gap:item.candidate_sha?null:'当前快照未保留独立candidate_sha；不以HEAD代替',evidence_freshness:item.evidence_freshness,scope_status:item.scope_status,source_links:item.source_links});
+    for(const delivery of task.deliveries||[])appendObservation('交付引用 · '+(delivery.source_class||'来源类别缺失'),delivery);
+    if(!(task.deliveries||[]).length)section.append(el('p',null,'当前来源未提供版本化交付引用与就绪证据。'));
+    if(task.history_observation||isHistory(item))appendObservation('历史观察 · 非当前运行状态',{source_class:'history-observation',observation:task.history_observation||{record_kind:item.history_record_kind,observed_lifecycle_phase:item.history_observed_lifecycle_phase,runtime_condition:item.history_observed_runtime_condition,captured_at:item.history_closed_at},observed_head:item.head_oid,source_links:item.source_links});
+    if(task.history_observation_source)appendObservation('历史记录版本与引用',task.history_observation_source);
+    for(const observation of task.identity_observations||(task.identity_observation?[task.identity_observation]:[]))appendObservation('身份状态观察 · '+observation.source_class+' · revision '+(observation.revision??'未保留'),observation);
+    if(task.source_conflicts?.length)appendObservation('来源矛盾 · 不自动覆盖',task.source_conflicts);
+    inspectorBody.append(section);
+  }else if(item.relation_type==='depends_on'){
+    inspectorBody.append(el('p','wg-inspector-summary',taskEdgeLabel(item)+'；这是消费阶段条件记录，不证明当前阻塞或交付已就绪。'));
+    const alternatives=(data.edges||[]).filter(edge=>edge.relation_type==='depends_on'&&edge.source_workstream_id===item.source_workstream_id&&edge.target_workstream_id===item.target_workstream_id),stages=new Set(alternatives.map(edge=>edge.required_for||'Unknown'));
+    const details=el('details');details.append(el('summary',null,stages.size>1||alternatives.some(edge=>edge.required_for_conflict)?'阶段记录存在分歧 · 保留全部来源，不自动选最新':'当前投影的阶段来源 · 历史覆盖待核对'),el('pre',null,JSON.stringify(alternatives.map(edge=>({relation_id:edge.relation_id,required_for:edge.required_for,required_for_observations:edge.required_for_observations,required_for_conflict:edge.required_for_conflict,lifecycle:edge.lifecycle,certainty:edge.certainty,evidence_status:edge.evidence_status,source_links:edge.source_links})),null,2)));inspectorBody.append(details);
+    inspectorBody.append(el('p',null,'这里只列当前输入保留的阶段来源；未输入的旧版本不能据此判为一致或已解决。'));
+  }
   if(kind==='node'&&moduleLabel(item)==='已登记模块 · 简称待补')inspectorBody.append(el('p','wg-inspector-summary','模块已登记：'+item.primary_subsystem_id+'；显示字典尚无简称，卡片保留已有任务编号或稳定ID。'));
   const conflict=item.conflict_evidence||{},nodeAuxiliaries=kind==='node'?(auxiliaryByParent.get(item.workstream_id)||[]):[];
   const axes=kind==='node'?[['普通状态',item.plain_status],['状态代码',item.plain_status_code],['所属程序',item.program_id||'未登记'],['阶段',item.phase_id||'未登记'],['任务系列',item.series_id||'未登记'],['系列任务码',item.task_code||'未登记'],['生命周期',item.lifecycle_phase],['运行状态',item.runtime_condition],['证据状态',item.evidence_freshness],['范围状态',item.scope_status],['项目模块',item.primary_subsystem_id],['辅助执行',nodeAuxiliaries.length],['可见范围',item.visibility],['观测来源',item.observability]]:[['关系类型',item.relation_type],['版本数',item.relation_revision_count||1],['束线',item.routeBundleId],['系列',item.series_id],['阻塞阶段',item.required_for],['生命周期',item.lifecycle],['确定性',item.certainty],['屏幕方向',item.displayFrom+' → '+item.displayTo],['Core source',item.source_workstream_id],['Core target',item.target_workstream_id],['冲突位置',Array.isArray(conflict.location)?conflict.location.join('；'):conflict.location],['冲突影响',conflict.impact],['冲突来源',conflict.source],['处置',item.disposition||'edge']];
-  axes.forEach(([key,value])=>{const row=el('div','wg-axis');row.append(el('span',null,key),el('b',null,value==null?'Unknown':String(value)));inspectorBody.append(row)});
+  if(kind!=='node')axes.push(['证据时效',item.evidence_status||'Unknown']);
+  axes.forEach(([key,value])=>{const row=el('div','wg-axis');row.append(el('span',null,key==='阻塞阶段'?'要求消费阶段':key),el('b',null,value==null?'Unknown':String(value)));inspectorBody.append(row)});
   const reasons=item.reason_codes||item.evidence_reason_codes||[];
   if(reasons.length){const list=el('ul','wg-reasons');reasons.forEach(reason=>list.append(el('li',null,reasonLabels[reason]||reason)));inspectorBody.append(list)}
   const history=item.relation_history||[];
@@ -404,7 +429,7 @@ async function render(){
   if(taskCanvas)legacyBanner.hidden=true;
   page.querySelector('[data-wg-canvas-title]').textContent={execution:'当前执行 · 真实任务',evolution:'任务演化 · 同一身份',module:'模块关系 · 一跳上下文',actual:'旧版关系追溯'}[state.surface];
   page.querySelector('[data-wg-fit]').textContent=taskCanvas?'100% 回到起点':'适合窗口';
-  page.querySelector('[data-wg-legend]').textContent='青线：来源 / 接续 · 黄虚线：交付依赖 · 历史关系不是当前阻塞';
+  page.querySelector('[data-wg-legend]').textContent=state.surface==='execution'?'黄虚线：消费阶段依赖记录 · 上下文不计为当前任务 · 记录不证明当前阻塞':'青线：来源 / 接续 · 黄虚线：消费阶段依赖记录 · 历史关系不是当前阻塞';
   if(taskCanvas){await renderTaskCanvas(revision);return}
   page.querySelector('[data-wg-canvas-note]').textContent='旧版只读追溯；完整身份仍保留在模块关系和覆盖清单。';
   const hasAcceptedCanvas=page.dataset.wgLayoutReady==='true'&&svg.childNodes.length>0;

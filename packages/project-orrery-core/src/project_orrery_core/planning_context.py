@@ -216,6 +216,15 @@ def read_planning_inputs(project_root: Path, *, inputs: Sequence[str] | None = N
             "execution_capability": False}
 
 
+def has_task_observation(node: Mapping[str, Any] | None, *, history: Mapping[str, Any] | None = None,
+                         observations: Sequence[Mapping[str, Any]] = ()) -> bool:
+    """Identity/relationship existence alone is not a task-state observation."""
+    return bool(history or observations or (node and node.get("origin") in {
+        "native", "session", "legacy-session-projection", "workstream-history-index",
+        "retired-session-archive", "archived-session-lineage-projection",
+    }))
+
+
 def collect_planning_context(project_root: Path, *, graph: Mapping[str, Any],
                              catalog: Mapping[str, Any], participation: Mapping[str, Any],
                              succession_plan: Mapping[str, Any]) -> dict[str, Any]:
@@ -243,6 +252,7 @@ def collect_planning_context(project_root: Path, *, graph: Mapping[str, Any],
         events = v2.get("events", []) if v2.get("registered_v2") else []
         registration = events[0]["payload"] if events else {}
         observations = [{"source_class": e["source_class"], "occurred_at": e["occurred_at"],
+                         "event_id": e.get("event_id"), "revision": e.get("revision"),
                          "evidence_refs": e["evidence_refs"], "payload": e["payload"]}
                         for e in events if e["event_type"] == "status-observed"]
         bindings = [e["payload"] for e in events if e["event_type"] == "binding-observed"]
@@ -250,7 +260,8 @@ def collect_planning_context(project_root: Path, *, graph: Mapping[str, Any],
                          ("worktree_id", "workstream_role", "participation_state", "claim_state", "head_oid", "recorded_at")}
                         for event in participation.get("current_events", [])
                         if event.get("workstream_id") == identifier]
-        deliveries = [{"source_class": e["source_class"], "payload": e["payload"]}
+        deliveries = [{key: e.get(key) for key in
+                       ("source_class", "event_id", "revision", "occurred_at", "evidence_refs", "payload")}
                       for e in events if e["event_type"] == "delivery-referenced"]
         history = identity.get("v1") or {}
         conflicts = list(identity.get("source_conflicts", [])) + sorted(duplicate_conflicts.get(identifier, set()))
@@ -261,12 +272,16 @@ def collect_planning_context(project_root: Path, *, graph: Mapping[str, Any],
         actual.append({"workstream_id": identifier,
                        "label": registration.get("label") or history.get("display", {}).get("label") or identifier,
                        "record_present": bool(node or identity), "registered_v2": bool(v2.get("registered_v2")),
+                       "task_observation_present": has_task_observation(node, history=history.get("historical_state"), observations=observations),
                        "sources": sorted(set(identity.get("sources", [])) | ({node.get("origin", "graph")} if node else set())),
                        "primary_subsystem_id": (node or {}).get("primary_subsystem_id") or registration.get("primary_subsystem_id"),
                        "graph_observation": ({axis: node.get(axis) for axis in
-                            ("lifecycle_phase", "runtime_condition", "evidence_freshness", "scope_status", "origin")} if node else None),
+                            ("lifecycle_phase", "runtime_condition", "evidence_freshness", "scope_status", "origin", "head_oid", "source_links")} if node else None),
                        "history_observation": history.get("historical_state"),
+                       "history_observation_source": ({key: history.get(key) for key in
+                            ("revision", "git", "references")} if history else None),
                        "identity_observation": observations[-1] if observations else None,
+                       "identity_observations": observations[-8:],
                        "candidate_bindings": bindings[-8:], "deliveries": deliveries[-8:],
                        "participation_declarations": declarations,
                        "source_conflicts": sorted(set(conflicts)), "diagnostics": v2.get("diagnostics", []),
