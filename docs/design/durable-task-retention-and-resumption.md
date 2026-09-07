@@ -160,6 +160,20 @@ Core 决定资格和记录语义；宿主 adapter 声明实际支持的 status�
 
 ### 输出与消费
 
+#### 2026-09-07 C/E预览的最小机器可读规划契约
+
+规划仍由作者Plan持有，不建立第二份任务数据库。显式指定的Plan中使用唯一 `<!-- orrery:plan-packages:v1 -->` 标记，其后的一个json围栏承载只读规划注解。Core只解析此标记，不从自由文本、图像、标题或目录猜依赖。无标记为planning-unavailable，错误/重复/超限为degraded；不能因此清空可核对的任务记录或把空依赖当执行就绪。
+
+根对象严格为 `schema_version:1`、`plan_id`、正整数 `revision`、`packages`。每个package严格为 `package_id`、中文 `label`、`line`、`scope_ref`、`depends_on`、`task_ids`；depends_on项严格为 `package_id`、`condition`（`delivery`或`interface-ready`）。ID为有界安全标识；label不含控制字符，scope_ref只允许仓库内docs相对引用。单输入至多8份显式Plan、单文档256KiB、合计64个package/128条依赖、每包8个task_ids；重复ID、未知端点、循环、无效路径/字段失败关闭。接口就绪边仅表达已批准的规划条件，不从任务关闭与否推断接口可用。
+
+规划来源必须读取配置integration_ref所解析的同一exact commit（或调用方显式给定的exact authority commit），同时返回source SHA/path/blob与覆盖范围；不消费未提交Plan。默认没有指定Plan时保持 unavailable，不自动扫整库。预览宿主可用有界环境配置 `ORRERY_PLANNING_INPUTS` 传入分号分隔的相对Plan路径；解析/指纹共用同一Core路径规范，不接收绝对路径或任意Git对象表达式。该选项是预览接线配置，不宣称所有安装项目已默认启用。
+
+新 `planning_context.py` 是有界只读采集入口，复用已有catalog、Graph/participation等必要结构，不新建writer；返回planning注解与实际任务观察分层、source/coverage/diagnostics、read_only=true、execution_capability=false。任务映射仅由task_ids显式表达：同一任务可服务多个工作包，但实际图仍只有一个任务身份；映射不是新任务登记、当前可写Scope或完成证明。实际记录缺失保留unknown和解释，不伪造active节点；本段不批准新的native关系。
+
+Graph页面应直接回答“计划做什么、实际做到哪、哪些记录还缺失”；中文工作包label作为计划默认名称，技术ID/来源默认折叠。计划依赖与实际关系图以切换或清楚分区展示，不能混成一张执行DAG；现有ELK/主题/交互复用，无执行按钮。不以多个新的管理表单代替可读图。Graph与后续Personal消费同一Core结果，不各自推断身份/状态。
+
+已有managed Graph刷新路径必须覆盖所选Plan源码SHA及v2 identity-events；不新建模型轮询器。候选预览必须使用独立Graph派生cache命名空间，不能覆盖当前正式观测台的current/last-known cache。该隔离cache可由经过校验的显式预览key选择，仅存派生内容，不迁移任务记录；主服务默认缓存行为不变。来源读取失败显示Unknown/过期，不发表空任务成功结果。无真实v2记录时诚实展示现有v1/live与未登记缺口；fixture验证不能伪装真实历史修复。
+
 规划输入返回相关任务、候选复用绑定、有效前置条件、冲突/Unknown、来源和证据新鲜度。程序不替Agent选择最优拆分，也不授予未存在的用户授权。
 
 Agent据此形成短Plan：任务复用结论、工作包、输入/交付依赖、串行或并行理由、模型/会话/合流成本权衡以及尚待确认项。详细运行清单通过输入引用定位，不复制为Plan长期正文。输入回执证明工具产出了哪些范围的数据，不证明模型精确读取/理解了每个字段。
