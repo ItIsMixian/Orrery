@@ -4,6 +4,9 @@ Updated: 2026-09-04
 
 ## 当前停止点
 
+- 2026-09-07夜间目标已获授权并经维护者重组确认：当前产品owner继续通过指定主协调台复用原W7.4，先审阅/收口B，再准备C/E真实页面接线；[夜间边界](implementation/plans/2026-09-05-durable-task-retention-and-resumption.md#2026-09-07-夜间目标授权与下一段准备)。初始主周额度5%，新增最多35个百分点，总接近40%停止启动新阶段并收尾；重建Goal不重置预算，取消Agent自行添加的纽约08:00期限，用户仅要求明早集中验收。可见体验留用户，禁止真实迁移/删除、发布、helper及覆盖W7.5；底层或单独Graph阶段不能冒充整体页面目标完成。
+- 当前B返工Candidate `c43b3787247ea1886ea688875d3c727aeb8202cb` 已针对性复核合法.lock任务不丢失且父任务可继续追加；尚未合流，W7.4未关闭。下一步协调台仅有界只读准备C/E精确路径与重叠信息，产品写入另由精确修订放行。以下旧schema启动停止点仅为历史，不能据此误判Worker从未执行。
+
 - 2026-09-06最新schema门处理：授权修订4为 `41f9df6...`，唯一整合者已单文件bootstrap strict v2 schema `85da0e1...`，结构与4正/17负样例通过，v1未改。协调台下一步只读导入并将schema移出W7.4写入范围，缩为history/test/Validation三文件后fresh Scope；尚未宣称Worker已启动。不得改守卫或新增helper。
 
 - 2026-09-06启动修订3：W7.4隔离环境/绑定已恢复，尚未产品写入；唯一阻塞是3735已释放operational声明的HEAD过期。产品owner已核对exact clean identity并授权主协调台单目标追加刷新，随后W7.4 fresh Scope通过才按修订2启动；不waive Unknown、不唤醒旧产品中央。

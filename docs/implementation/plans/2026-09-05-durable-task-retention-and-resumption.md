@@ -14,9 +14,74 @@ Validation: [Pending Validation](../../validation/2026-09-05-durable-task-retent
 
 ## 停止点
 
+### 2026-09-07 夜间目标授权与下一段准备
+
+维护者明确启用目标模式：本夜优先推进至可打开的真实本地页面预览，技术检查由当前产品/唯一整合owner负责，可见体验明早集中验收。当前产品owner、主协调台、原W7.4身份沿用启动修订1/2；不新建helper/validator或重复任务。此节覆盖早期未启动停止点，不将工作包整体自动变为可写范围。
+
+- 软额度上限从2026-09-07 03:42 UTC的codex主周窗口已用5%起，最多新增35个百分点，总已用接近40%时不启动新阶段并安全收尾。按有意义的阶段核对，不循环查额度；全账户并发消耗、取整及采样误差明确保留，不能冒称Astra/Sol严格成本实验。不用reset券、加速或额外付费实验。
+- 2026-09-07维护者审阅并接受重组Goal：目标是明早提供真实页面集中验收，未指定准确时区或起床时刻；撤销此前由Agent自行添加的12:00 UTC/纽约08:00固定期限。提前达到可验收停点可提前交付，不为花满额度继续扩修。重建Goal不重置本夜额度基准或把阶段Graph预览缩成整体成功。
+- 保留人工体验门：预览可以准备，不能代用户接受或越过先预览后测试的既有门。真实历史迁移/分类关系批准、自动回收/删除、push/main/release及宿主权限扩大均不在本夜范围。
+- W7.4首段B返工候选为 `c43b3787247ea1886ea688875d3c727aeb8202cb`。产品owner已审阅增量源码/Validation，并在临时Git fixture独立复核三个合法后缀身份全部出现在catalog、父身份能继续追加至revision2。该结果仅关闭已复现漏项/锁碰撞审阅点；整合与consumer验收尚未完成，不关闭W7.4。
+- 当前先开放主协调台一次有界只读下一段准备：核对自身/1192及相关W7.5的实际HEAD、dirty、Scope/participation与绑定，给出B候选本地整合前提、C/E最小页面接线的精确路径/共享接口/已有测试owner和W7.5重叠情况。可消费本任务相关的紧凑控制状态，不能扫描全部聊天或把Unknown当无冲突。原Worker已停止，准备不唤醒它做产品写入。
+- 准备后由当前唯一整合owner先提交本地B整合及C/E精确范围/验证配置，再交原协调台复用原Worker实施；不让协调台自行扩schema/共享产品文件、不让两个Agent写同目录。不重写旧frozen候选，不覆盖W7.5的Personal/CLI脏改动。无法安全隔离的页面写入面先报告，不以“明早有页面”为由覆盖。
+- 等待只针对本批相关任务；回执状态区分已收到/待审阅/已处理。用户讨论优先，已到达的candidate-ready随后消费，不要求用户重复提醒。没有其他有益工作时使用平台等待，不靠模型持续推理或反复读取聊天维持推进。
+
 2026-09-06维护者解除本轮文档HOLD并要求正式安排，随后明确指定备用协调台替代异常的原协调台。以下启动修订为当前控制；早期“未提交/未派发”描述只保留编写阶段事实。本计划的实现尚未开始，不把方向接受等同于运行/发布事实。
 
 ## 2026-09-06 启动修订1：新协调入口与有界A/Q1准备
+
+### 2026-09-07 启动修订5：原W7.4的C/E只读Graph候选预览
+
+本节是夜间下一段精确范围，覆盖此前仅准备的限制，但不放宽人工体验、真实迁移和发布门。B返工 `c43b3787247ea1886ea688875d3c727aeb8202cb` 已局部审阅通过。为避免预览前修改配置integration_ref及假冒人工整合批准，今晚先在1192原候选分支继续，不合流到root integration，不登记Integrated/Closed。
+
+**接续操作**：主协调台先确认1192实际clean HEAD仍为c43b378、原平台绑定及scope revision10/participation revision4只因旧b7da3c HEAD而过期；仅按受支持Core/CLI核实当前身份并刷新，不继承旧写入权。可在1192现有 `codex/w7-4-durable-identity` 分支非破坏性合入本修订exact authority commit，以保留B源码与本轮作者权威；root与Candidate的变更路径应再次核对，合并冲突停止，不自动选ours/theirs。仅此候选导入不移动root integration ref。协调台自身可在clean/claims released且真实角色不变时快进到本任务说明并刷新自身operational身份。Worker首次产品写入前确认任务说明、code HEAD、新Scope与primary participation，fresh gate必须allowed且无exclusive/L3/Unknown；授权范围内已知L2按受支持确认流程处置。
+
+**唯一执行者**：原W7.4 task `01a05d61-c0fb-7de1-b9ab-867a38ec3b58`，原Workstream ID不变，Astra medium standard，无helper/validator。本段不改W7.5的HEAD/记录/10项dirty；其Unknown不是无冲突，如它阻断当前范围，返回精确原因由产品owner收口，不能代其注册或waive。
+
+**本段可写路径**（仅以下9项；其中一个新Core模块、一个本段结果文档）：
+
+1. `packages/project-orrery-core/src/project_orrery_core/planning_context.py`
+2. `packages/project-orrery-core/src/project_orrery_core/workstream_relations.py`
+3. `scripts/docsite/build_workstream_relation_graph.py`
+4. `skills/project-orrery/assets/project-template/scripts/docsite/build_workstream_relation_graph.py`
+5. `packages/project-orrery-observatory/src/project_orrery_observatory/workstream_relation_graph.py`
+6. `packages/project-orrery-observatory/src/project_orrery_observatory/workstream_graph_presentation.py`
+7. `packages/project-orrery-observatory/src/project_orrery_observatory/workstream_graph_cache.py`
+8. `packages/project-orrery-observatory/src/project_orrery_observatory/workstream_graph_delivery.py`
+9. `docs/validation/2026-09-07-w7-4-graph-planning-preview.md`
+
+第8项只允许为同一projection传递计划/诊断内容及隔离cache适配所必需的改动；不得另造刷新/通知框架。history.py与v1/v2 schema只读；不改Personal、CLI __main__、serve_orrery、State/DEVLOG/全局入口、测试注册表、release/依赖版本或其他shared契约。如实际必须改范围外文件，先返回缺口，不自行扩大。
+
+实现Design第10节“C/E预览的最小机器可读规划契约”：统一catalog进入Core Graph provider、已有历史/live/native事实分别保留；增加明确的计划/实际呈现及无缓存/来源缺失诊断；现有任务的阶段事实不从计划映射推断。计划输入使用本文件下方明确注解，默认没有配置的其他项目保持兼容，不从自由文本自动构造。root/template脚本保持一致，不硬编码Orrery项目工作包内容到产品代码。
+
+**页面与运行授权**：仅在候选工作树用既有 `scripts/docsite/serve_orrery.py --port <空闲loopback端口> --no-browser` 启动真实本地预览，先核对端口/服务身份，不停止或复用8765/8766现有服务；新服务通过受支持运行路径管理，后台进程隐藏窗口并记录PID/端口/启动命令。设置 `ORRERY_PLANNING_INPUTS=docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md`；隔离Graph派生cache key明确采用 `w7-4-night-preview`（具体环境变量与路径在Validation说明），现有current/last-known缓存不得覆盖。禁止AI/网络生成、真实任务/分类/关系/历史写入、Hook/trust变更。允许候选自身生成的站点/缓存/临时pyc，不把它们提交。仅正常页面访问与只读HTTP/DOM检查；不要用fixture填入真实页面。
+
+**先预览后测试**：允许语法、diff/root-template一致性检查、现有构建与真实浏览器预览；本段不运行自动测试suite，也不把浏览器技术检查当维护者接受。未来focused owner为graph observatory/unified graph drift及planning_context的新测试，须在后续精确验证范围另行放行。本段先交可打开URL、源码/Plan版本、输入coverage/缺口、截图或DOM证据以及State/DEVLOG建议事实摘要；代码clean候选但不关闭W7.4。Personal同源接线、收尾登记E/Q4与完整Graph验收仍未完成，不能缩减总Goal。
+
+#### 当前明确规划注解（只读展示，不是新任务登记）
+
+<!-- orrery:plan-packages:v1 -->
+```json
+{
+  "schema_version": 1,
+  "plan_id": "orrery-durable-and-quiet-coordination",
+  "revision": 1,
+  "packages": [
+    {"package_id":"A","label":"核对已有任务和记录","line":"持久任务主线","scope_ref":"docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md","depends_on":[],"task_ids":[]},
+    {"package_id":"B","label":"让任务记录长期保留","line":"持久任务主线","scope_ref":"docs/validation/2026-09-06-w7-4-durable-identity-core.md","depends_on":[{"package_id":"A","condition":"delivery"}],"task_ids":["W7.4-workstream-history-relation-decision-ux"]},
+    {"package_id":"C","label":"在关系图和工作台看见进展","line":"持久任务主线","scope_ref":"docs/validation/2026-09-07-w7-4-graph-planning-preview.md","depends_on":[{"package_id":"B","condition":"interface-ready"}],"task_ids":["W7.4-workstream-history-relation-decision-ux"]},
+    {"package_id":"D","label":"释放工作区后还能接着做","line":"持久任务主线","scope_ref":"docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md","depends_on":[{"package_id":"B","condition":"delivery"},{"package_id":"C","condition":"delivery"}],"task_ids":[]},
+    {"package_id":"E","label":"按项目现状安排和接续任务","line":"持久任务主线","scope_ref":"docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md","depends_on":[{"package_id":"B","condition":"interface-ready"},{"package_id":"C","condition":"interface-ready"}],"task_ids":[]},
+    {"package_id":"Q1","label":"核对宿主通知与已有接口","line":"安静协调","scope_ref":"docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md","depends_on":[],"task_ids":[]},
+    {"package_id":"Q2","label":"保存结果并避免重复提醒","line":"安静协调","scope_ref":"docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md","depends_on":[{"package_id":"Q1","condition":"delivery"},{"package_id":"B","condition":"interface-ready"}],"task_ids":[]},
+    {"package_id":"Q3","label":"在原会话安静交付结果","line":"安静协调","scope_ref":"docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md","depends_on":[{"package_id":"Q2","condition":"delivery"}],"task_ids":[]},
+    {"package_id":"Q4","label":"自动核对变化和补齐登记","line":"安静协调","scope_ref":"docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md","depends_on":[{"package_id":"E","condition":"interface-ready"}],"task_ids":[]},
+    {"package_id":"Q5","label":"一起验收不中断的工作流程","line":"安静协调","scope_ref":"docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md","depends_on":[{"package_id":"Q3","condition":"delivery"},{"package_id":"Q4","condition":"delivery"}],"task_ids":[]}
+  ]
+}
+```
+
+上述工作包沿已批准A–E/Q1–Q5线路，仅明确有据的展示映射。C本次只派发Graph/E输入先行部分，不表示Personal已派发；E/Q2的interface-ready依赖不等于必须等前置整包关闭，也不自动批准并行。无task_ids只表示没有本注解确认的实际任务映射，不能宣称从未执行过准备工作。
 
 ### 身份、权威与执行配置
 
@@ -156,6 +221,7 @@ schema直接沿现有history模块读取方式加载；不需要改不存在的s
 - 会话选择先过滤授权/宿主能力/隔离/写入冲突，再比较上下文相关性、恢复成本及并行/合流收益。仅消费有界摘要与可用遥测，不为查重读取完整聊天；新任务身份不自动新建会话，原会话异常或过期可更换。
 - 缓存遥测按宿主能力可选消费，未提供保持Unknown，不自建缓存优化器或凭会话ID估算费用；已有上下文复用与模型输入缓存分别记录。测试使用固定输入/stub，不为这项优化新开模型对照实验或修改宿主请求配置。
 - 派发前fresh检查输入漂移与写入资格；使用受控fixture验证，不真实派发新任务。
+- 2026-09-06补充：E负责将已授权提交/接入版本/绑定变更/交付停止后的运行登记同步接入确定性流程，并提供漏同步时的有界安全补齐入口；Q4消费结果、调用同一入口，不新建writer。具体权限、CAS、部分失败与验证版本不升级边界见[协作Design 5.1](../../design/quiet-coordination-and-current-context.md#51-关键操作后自动同步登记2026-09-06实施澄清)，验收由[协作清单的关键操作登记同步](../../validation/2026-09-06-quiet-coordination-and-current-context.md#关键操作登记同步待验收2026-09-06)统一持有。此项未实现、未派发，不改变W7.4首段B及当前返工范围。
 - 验证一个已有任务应复用、一个有明确依赖应等待、一个输入缺失只能条件式安排、一个初始可行但派发前发生冲突的案例。不要通过真实创建多个Agent来测试任务膨胀。
 
 ## 实现前必须补充的精确执行配置
