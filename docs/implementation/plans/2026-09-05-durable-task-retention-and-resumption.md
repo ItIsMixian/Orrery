@@ -34,6 +34,21 @@ Validation: [Pending Validation](../../validation/2026-09-05-durable-task-retent
 
 #### 2026-09-07 启动修订6：Personal同源接线与可读预览收口
 
+##### 2026-09-07 启动修订7：复用受管快照，解除Personal请求长等待
+
+修订6候选 `7c1e3a793a4983f155c28261a548bbf1758c2645`、源码 `91f3ebbc441276dc8a6e91a46374ca10dd043cad` 已返回；共享身份/来源当次一致，但一次Personal采集约64秒。产品owner核对服务路由仍在每次 `/api/v1/personal/tasks` 与status请求中同步调用完整Core组合；已有GraphDelivery后台生产同一context且snapshot提供已发布projection。因此该等待作为同目标接线缺口处理，不新开性能项目或模型实验。
+
+继续复用原W7.4/1192候选分支；协调台先确认clean exact7c1e3a7、原绑定和post-commit声明差异，再按修订6流程导入本修订exact authority、登记下列五文件Scope并fresh gate。只处理已授权已知L2，禁止waive Unknown/exclusive/L3；不修改root集成或W7.5。Worker已停止后才续接新范围，旧候选证据保留。
+
+本段exact writes：`packages/project-orrery-observatory/src/project_orrery_observatory/active_task_projection.py`、`packages/project-orrery-observatory/src/project_orrery_observatory/workstream_graph_cache.py`、`scripts/docsite/serve_orrery.py`、`skills/project-orrery/assets/project-template/scripts/docsite/serve_orrery.py`、`docs/validation/2026-09-07-w7-4-graph-planning-preview.md`。Core采集、schema及其他产品路径只读；root/template服务接线保持一致。范围外必要改动先返回依据。
+
+- Graph/Personal通过现有受管GraphDelivery**已验证且已发布的同一snapshot/generation**读取其中的Core planning_context；Personal利用已有planning_loader入口接收该context，不在每个HTTP请求重复完整采集，不新建事实库或后台调度器。不得使用尚未完成projector/发布校验的原始provider回调内容充当有效快照；也不让Core反向依赖Observatory缓存。
+- 前台只做有界投影/必要本机detail索引处理，后台由既有manager完成重采集/失效刷新；不对每次status/tasks请求启动新的worker/provider。无需规划配置的旧路径保持原有行为。保留唯一身份、现有本机绑定/辅助关系和来源冲突，不为速度丢失历史行或把无环境任务变成本机执行目标。
+- snapshot缺失或后台尚未完成时快速返回明确warming/unavailable及可退避的更新提示，不阻塞请求等待整轮扫描；前端保持“加载中/尚不能判断为空”，不显示假0。已有last-known快照可供显示，但明确时间/generation/cache-state与过期/刷新/失败原因，不能标成当前已核实；两页面跟随同一发布版本切换。读取投影不授执行/关闭权。
+- 保留既有异步刷新、取消/关闭语义与原候选隔离cache；不得用长TTL固定数据、忽略Plan变化、放宽hash/安全校验或直接写缓存造PASS。手动刷新只是请求已有刷新路径，不新建模型轮询。界面可按既有受管状态短退避更新，不增加后台无限高频请求。
+- 本段允许一次有界真实只读采集计时/函数级成本诊断，以及修改后至多两轮真实HTTP/浏览器计时对照；不运行自动suite/fixture实验或读取Prompt/源码以作遥测。优先让暖态Personal请求低于5秒；未达时记录分段耗时和具体剩余原因，不以Shell快掩盖任务慢、不反复重跑无变化条件。首轮缺快照也应快速给出诚实加载状态。
+- 仅重启核对后的43871本候选服务，隐藏窗口；不碰8765/8766、真实任务事件/历史/迁移/删除/发布。交付更新后的Graph/Personal两个URL、服务与Candidate版本、同源generation/身份对照、前后台耗时、冷态/过期状态可见性与未验证项；自动suite及维护者可读性仍Pending。
+
 修订5候选 `454aa7796a6962f18f58951e6a5c24947fdcbdb8`（源码 `b60eee6b3ff1f115ca1e703dee942d9d06ea1ca2`）已由产品owner独立打开43871真实页面、核对DOM与截图；计划/实际分区存在，底层仍是50观察身份、0个新版v2记录，不能把旧v1持久历史说成未保存。它未经过用户体验接受、自动suite或root整合。
 
 原W7.4继续同目标下一切片，无新Worker/helper；新写入前仍需原协调台核对1192 clean exact454aa77、唯一平台绑定、旧scope/participation版本，并按修订5的受支持流程刷新当前身份、在原候选分支合入本修订exact authority、登记下列六文件新Scope并fresh放行。root integration不合流产品。新冲突/Unknown不能waive；旧Candidate和运行服务保留，停止/重启仅允许经过PID/命令/工作目录核对的本候选自身服务。
