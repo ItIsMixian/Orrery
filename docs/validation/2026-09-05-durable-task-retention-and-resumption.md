@@ -69,7 +69,9 @@ Worker一次post-change实读provider75.864654秒，wrappers queries456/executed
 
 前序a7db77a/b1a55c3的页面与详情证据保留，当前源码见上方3a0a56f。代码在原W7.4/1192而非root integration。逐轮命令/失败/源码引用在当前候选的 `docs/validation/2026-09-06-w7-4-durable-identity-core.md` 和 `docs/validation/2026-09-07-w7-4-graph-planning-preview.md`，应按exact候选读取；根目录同名旧文件不是新证据替代品。
 
-- 入口：[Personal](http://127.0.0.1:43871/#personal-observatory)、[Graph](http://127.0.0.1:43871/#workstream-relation-graph)。最后服务身份为1192内隐藏PID848004、python -X utf8 scripts/docsite/serve_orrery.py --port 43871 --no-browser，隔离cache key w7-4-night-preview；重用前核对实际身份，不触碰8765/8766。
+以下是修订8当次审阅证据，后续修订9发布结果见上文，最新服务身份以HANDOFF及实际运行记录为准。
+
+- 入口：[Personal](http://127.0.0.1:43871/#personal-observatory)、[Graph](http://127.0.0.1:43871/#workstream-relation-graph)。修订8当时的服务为1192内隐藏PID848004、python -X utf8 scripts/docsite/serve_orrery.py --port 43871 --no-browser，已由修订9替换；不要凭历史PID操作进程。隔离cache key仍w7-4-night-preview，不触碰8765/8766。
 - B基础：合法.lock身份catalog遗漏/锁碰撞经主owner独立fixture复现并确认修复；旧v1不变，严格v2、CAS/幂等等分阶段开发证据保留。不能把15个最终测试文件项表述为最终全部重跑PASS。
 - 两页同源：主owner独立只读HTTP对照得到同generation17/cached-stale、同source_version `50f963f750f4fc899d259f851b49f2010bf719ac1712aab2bd58bb524cc4f3d2`、actual_tasks逐值相同；50身份/50唯一Personal行、37条已存v1历史、0 v2、10工作包。stale仍保留50行，不是空成功；后续发布版本可变，必须以运行记录核对，不把17固定成最新。
 - 真实页面：主owner已独立重载/观察Graph/Personal、计划与实际分区、协议详情折叠、50行及加载/过期提示。Worker真实自然提交观察14→15、16→17无重载换代、保留展开/导航，切overview后暂停；不是模拟数据或人为缓存写入。
