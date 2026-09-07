@@ -61,6 +61,10 @@ Plan回答“做什么、由谁按什么顺序做”；本文件预先约定证�
 
 ### 夜间预览技术审阅（2026-09-07）
 
+**最新阻塞与修订9（2026-09-07）**：a7db77a已按修订8置waiting-for-user（Scope21、primary participation10，代码clean未变），但发布仍停在generation17。主owner读取该候选自有unified.log的有界尾部，见连续120秒timeout；只读完整provider/projector调用166.19秒返回ready/valid，前后manifest完全一致，未发现输入漂移。额外分段诊断167.733秒：load_relation_graph124.944秒（含legacy85.533、archived29.784）；rev-parse352次/111.627秒，merge-base62次/20.244秒，rev-list40次/13.476秒，status36次/12.271秒。记录为嵌套inclusive时间，不能直接相加；原服务同时运行，不是隔离性能或模型对照。没有真实数据写入。这表明此前技术审阅只覆盖已发布旧快照，最新等待状态尚未端到端显示，夜间Goal未完成。
+
+修订9Pending验收：单次投影作用域减少重复只读Git查询、外部fresh/guard和mutation不缓存、退出/异常无跨请求残留；真实内容/Unknown不丢，在原120秒deadline内正常发布新generation，最终fresh等待反馈状态进入两页。不得通过延长deadline或回退运行状态取得假通过。
+
 当前受审候选 `a7db77a23c96dbb028d08c259fa3b41ddbf9ddc1`，最后产品修正 `b1a55c38d64b247e89eea701c8292c43b5858dae`，代码在原W7.4/1192而非root integration。逐轮命令/失败/源码引用在该候选的 `docs/validation/2026-09-06-w7-4-durable-identity-core.md` 和 `docs/validation/2026-09-07-w7-4-graph-planning-preview.md`，应按exact候选读取；根目录同名旧文件不是新证据替代品。
 
 - 入口：[Personal](http://127.0.0.1:43871/#personal-observatory)、[Graph](http://127.0.0.1:43871/#workstream-relation-graph)。最后服务身份为1192内隐藏PID848004、python -X utf8 scripts/docsite/serve_orrery.py --port 43871 --no-browser，隔离cache key w7-4-night-preview；重用前核对实际身份，不触碰8765/8766。
