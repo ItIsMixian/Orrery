@@ -2,15 +2,30 @@
 
 Date: 2026-09-07
 
-Status: Candidate preview implemented — revision9 bounded projection Git reuse; final waiting-state publication and human acceptance Pending
+Status: Revision10 single-canvas candidate implemented; bounded preview checked, human acceptance and cross-generation restoration Pending
 
-当前阶段：修订9针对最终等待态发布遇到的120秒超时，限定复用单次投影的重复只读Git查询。旧快照/前台速度不等于最新等待态已发布；owner技术审阅后仍需协调者fresh waiting-for-user及两页观察。E/Q4自动收尾、真实迁移、正式自动验证及整体交付仍未完成。
+当前阶段：修订10收敛为单画布，默认本轮计划并关联唯一实际任务，实际关系和历史按需追溯。紧急暂停后的修改完整保留；本段不恢复夜间Goal。人工接受、协调者等待态收尾、E/Q4自动收尾、真实迁移及整体交付仍未完成。
 
-Plan: [启动修订9](../implementation/plans/2026-09-05-durable-task-retention-and-resumption.md#2026-09-07-启动修订9消除投影重复git查询导致的后台超时)
+Plan: [启动修订10](../implementation/plans/2026-09-05-durable-task-retention-and-resumption.md#2026-09-07-启动修订10graph单区域与视角收敛)
 
 Design: [统一规划接入及机器可读契约](../design/durable-task-retention-and-resumption.md#10-统一规划接入让安排真正消费项目状态)
 
-## 修订9：单次投影Git查询复用（当前切片）
+## 修订10：单画布与按需历史（当前切片）
+
+- Authority `f1520d6bdc4cae131f09f8662f8c7148e7a69c75`；暂停前源码 `2d2c6479bc8a1d71ed4a1332d1a408e5016e8136`，恢复时仅 presentation.py 的三行引擎控制修改未提交，原样保留。
+- 恢复写入前独立 inspect：session current、stale[]，Scope28、integration_oid 与 authority 一致，原七项 expected_writes 不变；primary participation14 current、active claims、findings[]。本段登记该 revision，未重复全量 Scope 刷新或豁免 Unknown。
+- 最终产品源码 `37aa2ef3df7ec5677c5c551b2b0dcf897e48be4b`。仅四个产品路径与本 Validation；两个 build_workstream_relation_graph 入口未改，root/template 两组仍一致。Python/JavaScript 语法、diff --check、模板一致性通过，未启动 suite、fixture、helper、夜间 Goal 或其他工作包。
+- 默认计划与唯一实际身份共用原 `[data-wg-svg]`；实际追溯切换复用此画布。历史默认 compact，关系类型与完整历史收在按需入口；不修改底层关系/分类/Core/cache。计划完成依据缺失时明确说明，不计算百分比、不用任务等待验收推算工作包完成。
+- 刷新状态恢复改为批量设置筛选后一次布局，保留计划选中 ID、来源展开、实际筛选与视口比例；详情通过新快照节点查找，不移植旧 source item。实际/计划切换立即更新详情类型；实际筛选不包含所选身份时不把整个图误变暗。计划 ELK 失败保留来源入口，不冒充已启用旧版布局。
+- 真实 DOM：单画布数1、计划节点11（10工作包、1唯一实际身份）、14条计划条件/映射线。点击“让任务记录长期保留”→“定位关联任务”选中 `task:W7.4-workstream-history-relation-decision-ux`；两个已映射工作包不复制任务。点击“追溯此任务的实际关系”详情切为新的 W7.4 独立生命周期/运行/证据/范围轴；返回计划仍保留对应任务选择。
+- 历史展开实读：full=true、ELK ready、26张显示卡片、17条显示线；不是完整 Core 35节点/19边的同一统计口径。空冲突同一画布显示“当前来源未返回已确认冲突；不代表已全面审计、没有冲突或可以安全并行”，frame高190px；最终样式同时解除外层560px最小高度。没有把比较建议变成冲突或系列变成依赖。
+- 桌面截图检查了单区域层级、中文节点、连线、选中详情、100%可读起点和较紧凑摘要；390×844窄屏下 document clientWidth/scrollWidth 同为380、无页面横向溢出，单画布仍ready。移动详情及同事实清单均可打开，清单11项与节点一致；检查后恢复默认尺寸。frontend-design-codex 技能用于沿用现有主题、压缩控制区与渐进展开，Browser技能用于真实截图/DOM交互；这些是技术观察，不是维护者接受。
+- 最终源码服务真实发布：captured_at `2026-09-07T14:37:26.993385Z`、refreshed_at `14:37:56.078990Z`，约29.09秒，provider_runs_since_start=1。Graph ready/generation28，35投影节点/19关系/50实际身份；Graph与Personal的 source_version 同为 `d146188100d4ef64a77e4f350602d26586e4b7ef579507799c1333a9dd99a721`，两者 actual_tasks 都50。暖态 Graph HTTP84ms、Personal tasks236ms，仅一次有限观察，不作性能基准结论。
+- 本次正常源提交/服务重启确实引发后台刷新，但前后可见 generation 都是28、source_version不变；因此不能声称已实测不同generation的选中/折叠恢复。该分支只有静态核对，仍Pending；未为造出新版本写事件/Plan/cache。无计划配置、布局失败、主题切换及完整回归也未新增运行情景。Validation最终提交之后的派生快照未重测。
+- 资源边界：恢复时43871无监听，启动唯一隐藏PID58596；最终重启前核对其命令/cwd，仅停止该自有树，再以相同命令和cache key启动隐藏PID89284。命令 `C:\Users\1\anaconda3\python.exe -X utf8 scripts/docsite/serve_orrery.py --port 43871 --no-browser`，cwd1192，cache key `w7-4-night-preview`。未操作其他服务、默认cache、真实历史/迁移/删除、W7.5、main或release；保留一个预览标签供人工审阅，无额外后台诊断。
+- [Graph候选预览](http://127.0.0.1:43871/#workstream-relation-graph)；[Personal原同源入口](http://127.0.0.1:43871/#personal-observatory)。交回唯一协调者/产品owner审阅，不自行登记waiting-for-user、关闭、接受或启动后续阶段；State/DEVLOG与全局入口由唯一整合者按上述候选事实同步。
+
+## 修订9：单次投影Git查询复用（历史切片）
 
 - Authority `9a378b520ff030fdbbea8cfa401ccc1f3cb2e4d9`，起点`8799c075b6ff24fb0cb6b4bf6fdf03b7881dc667`；首写独立核对session current/stale[]、Scope23 confirmed-local、六项expected_writes及primary participation current/findings[]。源码`5c8bd6e472ada2e68d308a0b96f0c2dec7de9c8c`，仅五个代码路径与本Validation。collaboration/workstream_relations只接只读wrapper，mutation runner/guards/Scope/lifecycle/关系语义未改。
 - provider显式进入独立ContextVar作用域，线程owner检查、嵌套fresh状态、finally清空并恢复；默认Core/CLI不启用。不monkeypatch subprocess。key含真实路径、完整命令、返回选项及完整有效环境摘要（不输出环境值）；成功CompletedProcess独立deepcopy返回，失败/异常不缓存。白名单为有限rev-parse元数据/ref格式、显式40/64位OID的merge-base/rev-list；未知参数/status/diff不缓存。最多512项/2MiB结果，满后照常执行。退出后原manifest检查路径不受缓存影响，未改deadline/输入上限/校验。
