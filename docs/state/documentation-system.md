@@ -8,6 +8,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- ADR-0043与版本化交付条件Design已正式化，明确只读阶段条件、不替换现有执行门。当前只有作者决定，新增schema/函数、真实源适配与关系补录未实现；原A候选0f5aebd4已clean，真实运行验证尚缺。下一执行范围为Plan修订5。
+
 - 最新体验结论：维护者未接受当前执行图，真实关系覆盖不足；已授权修订3证据核对与后续补全安排，尚无补全结果。此前标签技术收口不等于Graph可用或预览标准已达成。
 
 - 2026-09-07最新只读Graph首段仍在1192候选`664eb43028f9b98631159e6324c470eeb2318bb7`，未合入root。Owner已核对clean版本和两项身份/模块标签修正；Worker报告真实页面验证，人工接受与完整预览标准仍Pending。具体边界见[首段审阅](../validation/2026-09-07-task-model-graph-and-coordination.md)。以下旧候选是历史阶段，不代表最新产品树。

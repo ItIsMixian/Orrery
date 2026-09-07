@@ -18,6 +18,8 @@ For new drafts, ensure the current authoring guidance is available in context: r
 
 ## Project Orrery decisions
 
+- [ADR-0043: 版本化交付条件与阶段就绪](0043-versioned-delivery-conditions-and-stage-readiness.md) — Accepted; read-only evidence-bound conditions, explicit same-stage AND, preserved legacy execution gates and confirmation authority; implementation pending.
+
 - [ADR-0042: ADR单主题写作与及时正式化](0042-focused-adr-authoring-and-formalization.md) — Accepted; one independent decision per record, explicit trade-offs, unchanged-context reuse and formalization by the authorized sole integrator without indefinite PO staging.
 - [ADR-0041: 按需更新相关项目上下文](0041-on-demand-current-context.md) — Accepted; deterministic version/evidence checks and bounded relevant reading, not full-history replay.
 - [ADR-0040: 安静通知与交付路由](0040-quiet-notification-and-delivery-routing.md) — Accepted; fixed user entry, durable pending items, capability-aware quiet delivery and separate acceptance.

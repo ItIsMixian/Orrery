@@ -1,6 +1,6 @@
 # 实施安排草案：任务模型、Graph与低打扰协调
 
-Status: Amendment 4 authorized — existing evidence projection repair; delivery contract preparation continues
+Status: Amendment 5 authorized — one runtime update and read-only delivery condition contract
 
 Date: 2026-09-07
 
@@ -9,6 +9,32 @@ Design: [概念、执行体验与团队规则](../../design/task-model-and-execu
 Figures: [拟议ER图索引](../../design/task-model-er.md)
 
 Validation: [分段待验证清单](../../validation/2026-09-07-task-model-graph-and-coordination.md)
+
+## 2026-09-07 启动修订5：必要运行更新与交付条件核心契约
+
+修订4A候选0f5aebd4/product6624c337已回传，Owner独立核对HEAD及clean；Worker报告局部准入/字段fixture通过，尚无新DOM。B的八文件核对已完成，Owner定向复核旧执行门与identity delivery字段，正式化[ADR-0043](../../decisions/0043-versioned-delivery-conditions-and-stage-readiness.md)和[Approved Design](../../design/versioned-delivery-conditions.md)。此处独立Core条件契约替代B所建议的capture-v3事件schema；不修改原capture版本、writer或执行门。
+
+继续原W7.4 / 1192，配置不变；原任务绑定/实际候选/dirty按正常定向流程核对后取得本修订exact scope。上一阶段已clean，之后顺序写入，唯一schema和Core实现owner明确指定原W7.4；中央及协调台不并写这组产品路径。
+
+### 先恢复一次必要的真实页面交付
+
+允许核对PID/cwd/监听后仅重启候选自有43871一次，以加载新展示模块。沿用三Plan、隔离cache和no-external-network配置；如果正常activate因manifest变化启动一次有界provider，可让原120秒门内完成，不为追求零采集新增cache-only旁路。禁止重复无变化重试、压测、额外服务、手写cache或改serve_orrery/cache实现。正常启动失败保留结果并报owner，不waive超时。取一次必要的新HTML/DOM证据，标明使用缓存还是刷新；不要求刷新后每次文档提交再重启一次。
+
+### 然后实现只读交付条件契约
+
+仅以下五条可写，原A产品文件本阶段只读：
+
+1. 新`packages/project-orrery-core/src/project_orrery_core/schema/workstream-delivery-conditions-v1.json`。
+2. `packages/project-orrery-core/src/project_orrery_core/schema.py`，仅新增独立资源注册，不改旧常量指向。
+3. 新`packages/project-orrery-core/src/project_orrery_core/workstream_delivery_conditions.py`，strict validator与纯只读evaluator，不新建持久存储或执行入口。
+4. 新`tests/test_workstream_delivery_conditions.py`，有界纯fixture。
+5. 原`docs/validation/2026-09-07-w7-4-graph-planning-preview.md`，追加本段证据及未接线说明。
+
+上述新Core模块不是新Agent/helper或事实库。只处理调用者给定且严格校验的数据；不能声明已独立验证来源。输出使用稳定结构和明确证据/有效性字段，以便下一段真实source adapter消费；旧capture/history/Plan v1/schema字节和原relation_gate_eligibility保持不变。支持旧条件的Unknown表示，不解析任意Markdown或推测任务关系。JSON field细节与schema一致的限额/负面用例由唯一owner落实，超出设计语义需回owner。
+
+允许运行仅此新focused test文件、相关导入/语法与diff检查，不执行全项目或UI suite。先测试有界失败用例再修正，不重复未变旧测试；没有真实事件/关系批准/迁移/回收或默认公开API接线。记录exact源码与测试输入范围，保存clean候选，给出供下一source adapter复用的接口及一份规范fixture，不把fixture当真实项目证据。
+
+此段不直接交用户接受，也不是关系补全终点。回执到owner后立即准备下一真实来源映射/适配与Graph接线修订，优先修订3已取证的任务链，需真实补录时先目标备份与支持入口授权；不要因测试契约已完成永久停在无数据的图。只有完整真实链可解释后才到下一体验节点。
 
 ## 2026-09-07 启动修订4：先修已有证据投影，续备交付契约
 
