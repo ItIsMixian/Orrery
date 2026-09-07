@@ -2,15 +2,26 @@
 
 Date: 2026-09-07
 
-Status: Candidate preview implemented — revision8 visible-page version following; human acceptance and automated validation Pending
+Status: Candidate preview implemented — revision9 bounded projection Git reuse; final waiting-state publication and human acceptance Pending
 
-当前阶段：修订8已接入可见页面共享健康元数据检查，修订7暖态复用证据继续有效；以下新增段落记录本段证据。旧Pending与修订5/6/7缺口只代表当时阶段。E/Q4自动收尾、真实迁移、正式自动验证及整体交付仍未完成。
+当前阶段：修订9针对最终等待态发布遇到的120秒超时，限定复用单次投影的重复只读Git查询。旧快照/前台速度不等于最新等待态已发布；owner技术审阅后仍需协调者fresh waiting-for-user及两页观察。E/Q4自动收尾、真实迁移、正式自动验证及整体交付仍未完成。
 
-Plan: [启动修订8](../implementation/plans/2026-09-05-durable-task-retention-and-resumption.md#2026-09-07-启动修订8可见页面跟随版本与本任务交付登记)
+Plan: [启动修订9](../implementation/plans/2026-09-05-durable-task-retention-and-resumption.md#2026-09-07-启动修订9消除投影重复git查询导致的后台超时)
 
 Design: [统一规划接入及机器可读契约](../design/durable-task-retention-and-resumption.md#10-统一规划接入让安排真正消费项目状态)
 
-## 修订8：可见页面版本跟随（当前切片）
+## 修订9：单次投影Git查询复用（当前切片）
+
+- Authority `9a378b520ff030fdbbea8cfa401ccc1f3cb2e4d9`，起点`8799c075b6ff24fb0cb6b4bf6fdf03b7881dc667`；首写独立核对session current/stale[]、Scope23 confirmed-local、六项expected_writes及primary participation current/findings[]。源码`5c8bd6e472ada2e68d308a0b96f0c2dec7de9c8c`，仅五个代码路径与本Validation。collaboration/workstream_relations只接只读wrapper，mutation runner/guards/Scope/lifecycle/关系语义未改。
+- provider显式进入独立ContextVar作用域，线程owner检查、嵌套fresh状态、finally清空并恢复；默认Core/CLI不启用。不monkeypatch subprocess。key含真实路径、完整命令、返回选项及完整有效环境摘要（不输出环境值）；成功CompletedProcess独立deepcopy返回，失败/异常不缓存。白名单为有限rev-parse元数据/ref格式、显式40/64位OID的merge-base/rev-list；未知参数/status/diff不缓存。最多512项/2MiB结果，满后照常执行。退出后原manifest检查路径不受缓存影响，未改deadline/输入上限/校验。
+- 唯一post-change实读：核对并停止原848004自有服务后执行（旧167.733秒诊断时服务同时运行，不能当严格隔离benchmark对照）。provider75.864654秒，provider+projector75.866882秒；接线wrappers queries456/executed287/hits169，保存246项/9622结果bytes、limit_bypasses0、failed0。计数仅覆盖接线wrappers，不冒称全进程所有Git调用。没有重新跑旧基线或suite。
+- 实读scope_active_before/after均false；前后真实未缓存manifest逐值一致，source_fingerprint均`408e670c15a5b848c6d240e34f3aa3a7bd1657673d250fcf0bbeb74ff0a46cf0`，currentness=current。投影ready/Core graph validation valid、errors/warnings空；50 actual identities、37已保存v1/0新版v2、1本轮映射、缺失映射0，35投影节点/19关系边，与旧覆盖规模一致。Core source_version为`6d381b453df23142e4c5287194e4046fa405c483427e48e0cb58feb4be0d38ec`。诊断脚本取了不存在的graph.relations键得到0，不作为关系数量依据；有效边数取projector.edges=19。
+- 自有服务恢复为隐藏PID1135308，命令`C:\Users\1\anaconda3\python.exe -X utf8 scripts/docsite/serve_orrery.py --port 43871 --no-browser`，cwd仍1192，原cache key w7-4-night-preview；未增加服务/TTL或触碰8765/8766/default cache。仅观察一次正常发布，不直接写cache制造结果。
+- 唯一正常服务发布观察通过原120秒门：generation19/ready/atomic-refresh-complete，provider_runs_since_start=1；captured_at=07:25:16.799837Z、refreshed_at=07:26:37.780176Z（80.980339秒），完成日志07:26:39.840Z（含末次发布检查约83.04秒）。07:27:29Z实际HTTP Graph/Personal均19、50身份、完整actual_tasks逐值相同，source_version与上面直接实读相同。投影仍35节点/19边，证据confirmed11/stale3/unknown5，未丢弃Unknown获得提速。本轮旧浏览器连接变量不可用，未把HTTP检查冒充本轮DOM验收；最终waiting-for-user及两页可见状态仍待owner/协调者后续观察。
+- 五Python文件py_compile、diff --check及root/template SHA256一致通过。异常/嵌套/线程隔离、容量命中上限、失败查询不缓存及返回模式兼容为静态检查，未以fixture/suite补测。无helper、模型、真实历史/关系/迁移/删除、W7.5、peer写入、main或release。当前active修复不代表最终等待态已发布，waiting-for-user操作留协调者在owner审阅后执行。
+- 账户主周已用18%，沿用夜间5%起点/最多新增45点边界，未reset/加速。最终Validation提交后产生的正常HEAD失效没有作为第二轮发布重测；最后实测绑定源码5c8bd6e，不能把此后派生快照固定称为已核实。
+
+## 修订8：可见页面版本跟随（历史切片）
 
 ### 修订8同范围正确性返工：Git详情证据失效
 
