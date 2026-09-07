@@ -51,72 +51,82 @@ const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className
 const se=(tag,attrs={})=>{const n=document.createElementNS(NS,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,String(v)));return n};
 const sorted=value=>[...value].sort((a,b)=>String(a).localeCompare(String(b)));
 function keyboardActivate(target,action){target.addEventListener('click',action);target.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();action()}})}
-const planContext=data.planning_context||{},planInputs=planContext.planning||{},planTasks=new Map((planContext.actual_tasks||[]).map(task=>[task.workstream_id,task]));
-const planNodes=new Map(),planEdges=[];
-(planInputs.plans||[]).forEach((plan,index)=>{
-  const idFor=id=>'package:'+index+':'+id;
-  plan.packages.forEach(pack=>{const id=idFor(pack.package_id);planNodes.set(id,{id,label:pack.label,pack,plan,index});
-    pack.depends_on.forEach((edge,i)=>planEdges.push({id:id+':condition:'+i,sources:[idFor(edge.package_id)],targets:[id],condition:edge.condition}));
-    pack.task_ids.forEach(taskId=>{const task=planTasks.get(taskId),taskNodeId='task:'+taskId;if(!planNodes.has(taskNodeId))planNodes.set(taskNodeId,{id:taskNodeId,label:task?.label&&task.label!==taskId?task.label:nodeMap.get(taskId)?.display_name||'关联的实际任务',taskId,task});
-      planEdges.push({id:id+':mapping:'+taskId,sources:[id],targets:[taskNodeId],condition:'mapping'})});
-  });
-});
-const hasPlanning=[...planNodes.values()].some(node=>node.pack);
-state.surface=hasPlanning?'planning':'actual';state.planSelection=null;
+const planContext=data.planning_context||{},planInputs=planContext.planning||{};
+const planTasks=new Map((planContext.actual_tasks||[]).filter(task=>task.record_present).map(task=>[task.workstream_id,task]));
+const mappedTaskIds=new Set((planInputs.plans||[]).flatMap(plan=>plan.packages.flatMap(pack=>pack.task_ids)));
+for(const [id,task] of planTasks){if(nodeMap.has(id))continue;const observation=task.graph_observation||task.identity_observation?.payload||{};
+  nodeMap.set(id,{workstream_id:id,display_prefix:id,display_name:task.label===id?'保留任务':task.label,...observation,primary_subsystem_id:task.primary_subsystem_id||'unknown',source_links:[],retained_identity:true,origin:'planning-context-catalog',history_observation:task.history_observation});}
+state.surface='execution';state.planSelection=null;
 const surfaceControl=page.querySelector('[data-wg-content]');
-function taskObservation(task){if(!task?.record_present)return'实际记录缺失 · 待确认';const observation=task.graph_observation;if(observation?.origin==='workstream-history-index')return'历史观察 · 非实时状态';return observation?shown(phaseLabels,observation.lifecycle_phase)+' · '+shown(runtimeLabels,observation.runtime_condition)+(observation.evidence_freshness==='current'?'':' · 待核对'):'已保留记录 · 当前状态待确认'}
+const retainedHistoryIds=new Set(data.history_candidate_ids||[]);
+const moduleShortLabels={'authority-meta-model':'权威','documentation-system':'文档','multi-worktree-collaboration':'协作','project-structure':'结构','release-and-toolchain':'工具链','test-coverage':'测试'};
+function isHistory(node){return retainedHistoryIds.has(node.workstream_id)||['historical','closed','completed','archived','superseded'].includes(node.lifecycle_phase)||Boolean(node.history_observation)}
+function taskStatus(node){
+  const blocks=(data.blocking_dependencies||[]).filter(edge=>edge.source_workstream_id===node.workstream_id||edge.workstream_id===node.workstream_id);
+  if(isHistory(node))return'历史观察 · 不判断当前阻塞';
+  if(blocks.length)return(node.runtime_condition==='active'?'运行中 · 输入状态待核对':'有依赖观察 · 状态待核对');
+  return shown(phaseLabels,node.lifecycle_phase)+' · '+shown(runtimeLabels,node.runtime_condition);
+}
 function renderPlanning(){
-  const host=page.querySelector('[data-wg-planning]'),coverage=planContext.coverage||{},mapped=[...planNodes.values()].filter(node=>node.taskId),packages=[...planNodes.values()].filter(node=>node.pack);
-  const summary=el('div','wg-plan-summary');
-  [packages.length+' 个计划工作包',mapped.length+' 个关联任务',mapped.filter(node=>!node.task?.record_present||node.task?.source_conflicts?.length||node.task?.graph_observation?.evidence_freshness!=='current').length+' 个关联记录待核对'].forEach(text=>summary.append(el('span',null,text)));
-  host.append(summary,el('p',null,hasPlanning?'工作包完成度暂无独立证据，不计算百分比；任务等待验收不代表关联工作包已完成。':'没有可用计划注解，当前显示实际关系；不从任务名猜测安排。'));
-  if(planInputs.status!=='ready')host.append(el('p','wg-plan-warning','计划输入缺失或未通过校验；实际记录仍保留。'));
-  const sources=el('details');sources.dataset.wgPlanDisclosure='sources';sources.dataset.planningSourceVersion=planContext.source_version||'unknown';sources.append(el('summary',null,'来源、历史覆盖与计划条件说明'),el('p',null,'计划条件不证明接口就绪；映射线不是执行依赖。同一实际任务只画一次。系列仅作组织追溯；比较建议不是冲突。'),el('pre',null,JSON.stringify({source_version:planContext.source_version,source_mode:planContext.source_mode,planning:planInputs,coverage,diagnostics:planContext.diagnostics,read_only:true},null,2)));host.append(sources);
-  surfaceControl.value=state.surface;surfaceControl.querySelector('[value="planning"]').disabled=!hasPlanning;
-}
-function showPlanInspector(item){
-  inspectorBody.append(el('h3',null,item.label),el('p','wg-inspector-summary',item.pack?'作者计划 · 不是执行完成状态':taskObservation(item.task)));
-  if(item.pack){
-    inspectorBody.append(el('p',null,'完成依据未提供；不能从关联任务、提交数或等待验收状态推算完成度。'));
-    item.pack.task_ids.forEach(id=>{const button=el('button','wg-button','定位关联任务');button.type='button';button.addEventListener('click',()=>selectPlanNode('task:'+id,true));inspectorBody.append(button)});
-    if(!item.pack.task_ids.length)inspectorBody.append(el('p',null,'未声明实际任务映射，不代表从未开展准备。'));
-    item.pack.depends_on.forEach(edge=>inspectorBody.append(el('p',null,'计划条件：'+(planNodes.get('package:'+item.index+':'+edge.package_id)?.label||edge.package_id)+' · '+(edge.condition==='interface-ready'?'接口就绪待证据':'交付待证据'))));
-  }else{
-    inspectorBody.append(el('p',null,'这是唯一实际任务身份；服务多个工作包不会复制任务。'));
-    if(nodeMap.has(item.taskId)){const button=el('button','wg-button','追溯此任务的实际关系');button.type='button';button.addEventListener('click',()=>{state.selection={kind:'node',item:nodeMap.get(item.taskId)};setSurface('actual')});inspectorBody.append(button)}
-    else inspectorBody.append(el('p',null,'当前实际关系投影未包含此身份的连线；保留任务观察，不推断无依赖。'));
-  }
-  const details=el('details');details.append(el('summary',null,'查看原始来源与独立观察'),el('pre',null,JSON.stringify(item.pack?{package:item.pack,source_plan:item.plan}:item.task||{workstream_id:item.taskId,record_present:false},null,2)));inspectorBody.append(details);
-}
-function selectPlanNode(id,locate=false){
-  const item=planNodes.get(id);if(!item)return;state.planSelection=id;openInspector('planning',item);
-  svg.querySelectorAll('[data-wg-plan-node]').forEach(node=>node.classList.toggle('is-selected',node.dataset.wgPlanNode===id));
-  if(locate)svg.querySelector('[data-wg-plan-node="'+CSS.escape(id)+'"]')?.scrollIntoView({block:'nearest',inline:'nearest'});
+  const host=page.querySelector('[data-wg-planning]'),summary=el('div','wg-plan-summary'),packages=(planInputs.plans||[]).flatMap(plan=>plan.packages);
+  [nodeMap.size+' 个可读任务身份',packages.length+' 个已加载计划项',mappedTaskIds.size+' 个显式关联任务'].forEach(text=>summary.append(el('span',null,text)));
+  host.append(summary,el('p',null,'仅覆盖显式配置的计划来源，尚未发现全部有效计划。阶段、交付就绪或完成依据缺失时保持待核对。'));
+  const coverage=el('details');coverage.dataset.wgPlanDisclosure='sources';coverage.append(el('summary',null,'计划覆盖清单 · 未映射项不进入执行图'));
+  const sourceRows=planInputs.source_coverage||[];
+  if(!sourceRows.length)coverage.append(el('p',null,'尚未配置可读计划来源；实际身份仍保留，不代表空项目。'));
+  for(const source of sourceRows)coverage.append(el('p',null,source.path+' · '+({loaded:'已加载注解','annotation-missing':'缺少版本化注解','rejected-or-unread':'输入拒绝或尚未读取',unread:'未读取'}[source.status]||'待核对')));
+  for(const plan of planInputs.plans||[]){for(const pack of plan.packages){const row=el('div','wg-coverage-row');row.append(el('b',null,pack.label),el('span',null,pack.task_ids.length?'显式关联 '+pack.task_ids.join('、'):'未映射任务身份 · 不补造节点'),el('small',null,plan.source.path+' · '+pack.package_id));
+    for(const id of pack.task_ids){const button=el('button','wg-button',nodeMap.has(id)?'查看关联任务':'缺少对应身份');button.type='button';button.disabled=!nodeMap.has(id);button.addEventListener('click',()=>{openInspector('node',nodeMap.get(id));render()});row.append(button)}
+    row.append(el('small',null,pack.depends_on.length?'计划条件：'+pack.depends_on.map(edge=>edge.package_id+' / '+edge.condition).join('、')+'；非已确认执行闸门':'没有声明计划条件；不推断可并行'));coverage.append(row)}}
+  const technical=el('details');technical.append(el('summary',null,'来源版本与技术诊断'),el('pre',null,JSON.stringify({source_version:planContext.source_version,source_mode:planContext.source_mode,coverage:planContext.coverage,planning:planInputs,diagnostics:planContext.diagnostics},null,2)));coverage.append(technical);host.append(coverage);
+  surfaceControl.value=state.surface;
 }
 function setSurface(value){
-  if(!state.viewportAnchor)preserveViewport();state.surface=value==='planning'&&hasPlanning?'planning':'actual';surfaceControl.value=state.surface;
-  if(state.surface==='planning'){if(state.planSelection&&planNodes.has(state.planSelection))state.selection={kind:'planning',item:planNodes.get(state.planSelection)};else state.selection=null}
-  else if(state.selection?.kind==='planning'){const id=state.selection.item.taskId||state.selection.item.pack?.task_ids?.[0];state.selection=nodeMap.has(id)?{kind:'node',item:nodeMap.get(id)}:null}
-  if(!state.selection){inspector.hidden=true;inspector.setAttribute('aria-hidden','true')}else{renderInspector();inspector.hidden=false;inspector.setAttribute('aria-hidden','false')}render();
+  if(!state.viewportAnchor)preserveViewport();state.surface=['execution','evolution','module','actual'].includes(value)?value:'execution';surfaceControl.value=state.surface;
+  if(state.selection?.kind==='planning')state.selection=null;
+  if(state.selection){renderInspector();inspector.hidden=false;inspector.setAttribute('aria-hidden','false')}render();
 }
-async function renderPlanCanvas(revision){
-  layoutFailure.hidden=true;layoutLoading.hidden=svg.childNodes.length>0;page.classList.remove('wg-no-facts','wg-total-succession');
-  page.querySelector('[data-wg-empty]').hidden=true;page.dataset.wgLayoutReady='false';page.dataset.wgSurface='planning';
+function taskRelations(){
+  const edges=aggregateRelationRevisions((data.edges||[]).filter(edge=>edge.lifecycle!=='cancelled')).map(edge=>({...edge,displayFrom:edge.target_workstream_id,displayTo:edge.source_workstream_id,displayEdgeId:edge.relation_id}));
+  if(state.surface==='execution')return edges.filter(edge=>edge.relation_type==='depends_on');
+  if(state.lens==='conflict')return(data.conflicts||[]).map((edge,index)=>({...edge,displayFrom:edge.source_workstream_id,displayTo:edge.target_workstream_id,displayEdgeId:edge.id||'conflict-'+index}));
+  return edges.filter(edge=>state.lens==='dependency'?edge.relation_type==='depends_on':['derived_from','absorbs'].includes(edge.relation_type));
+}
+function taskView(){
+  const all=[...nodeMap.values()],raw=taskRelations(),base=new Set(all.filter(matches).filter(node=>!(state.surface==='execution'||state.surface==='evolution'&&state.graphMode==='compact')||!isHistory(node)).map(node=>node.workstream_id));
+  if(state.selection?.kind==='node'&&nodeMap.has(state.selection.item.workstream_id))base.add(state.selection.item.workstream_id);
+  const ids=new Set(base),external=new Set();
+  // One hop from the original base only, never recursively expand an external endpoint.
+  for(const edge of raw){if(base.has(edge.displayFrom)&&nodeMap.has(edge.displayTo)&&!base.has(edge.displayTo))external.add(edge.displayTo);if(base.has(edge.displayTo)&&nodeMap.has(edge.displayFrom)&&!base.has(edge.displayFrom))external.add(edge.displayFrom)}
+  if(state.surface==='module'||state.surface==='execution'||state.surface==='evolution'||state.externalContext)external.forEach(id=>ids.add(id));
+  const edges=raw.filter(edge=>ids.has(edge.displayFrom)&&ids.has(edge.displayTo));
+  return{nodes:all.filter(node=>ids.has(node.workstream_id)),edges,external,missing:raw.filter(edge=>!nodeMap.has(edge.displayFrom)||!nodeMap.has(edge.displayTo)).length,rawCount:raw.length};
+}
+function taskEdgeLabel(edge){return edge.relation_type==='depends_on'?(edge.lifecycle==='proposed'||edge.certainty!=='confirmed'?'依赖待确认':edge.lifecycle==='stale'?'历史依赖 · 待核对':'交付依赖 · 阶段待核对'):edge.relation_type==='derived_from'?'来源 / 接续':edge.relation_type==='absorbs'?'吸收来源':edge.relation_type==='conflict-fact'?'已登记冲突':edge.relation_type}
+function wrapTaskLabel(value,limit=20){const chars=Array.from(String(value)),lines=[];for(let i=0;i<chars.length;i+=limit)lines.push(chars.slice(i,i+limit).join(''));return lines.length?lines:['任务']}
+async function renderTaskCanvas(revision){
+  const view=taskView();page.dataset.wgLayoutReady='false';layoutFailure.hidden=true;layoutLoading.hidden=svg.childNodes.length>0;
+  page.classList.remove('wg-total-succession');page.classList.toggle('wg-no-facts',!view.nodes.length);
+  page.querySelector('[data-wg-empty]').hidden=true;
+  page.querySelector('[data-wg-canvas-note]').textContent=view.nodes.length+' 个任务 · '+view.edges.length+' 条来源关系 · '+view.external.size+' 个一跳上下文。'+(state.surface==='execution'?'只显示实际交付依赖；计划条件、阶段与就绪信息不足，不推断 AND 或无阻塞。':'历史关系不代表当前阻塞；修复对象无明确记录时保持缺失。')+(view.edges.length?'':' 当前筛选没有关系记录，不代表无依赖。')+(view.missing?' 有 '+view.missing+' 条关系缺少可读端点。':'');
   try{
     if(typeof ELK!=='function')throw new Error('本机 ELK 未加载');
-    const layout=await new ELK().layout({id:'current-plan',layoutOptions:{'elk.algorithm':'layered','elk.direction':'DOWN','elk.edgeRouting':'ORTHOGONAL','elk.spacing.nodeNode':'38','elk.layered.spacing.nodeNodeBetweenLayers':'72'},children:[...planNodes.values()].map(node=>({id:node.id,width:288,height:132})),edges:planEdges.map(edge=>({id:edge.id,sources:edge.sources,targets:edge.targets}))});
-    if(revision!==renderRevision||!page.isConnected)return;
-    const fragment=document.createDocumentFragment(),defs=se('defs'),marker=se('marker',{id:'wg-plan-arrow',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:6,markerHeight:6,orient:'auto'});marker.append(se('path',{d:'M0 0 L10 5 L0 10 Z',fill:'var(--wg-yellow)'}));defs.append(marker);fragment.append(defs);
-    for(const edge of layout.edges||[]){const input=planEdges.find(item=>item.id===edge.id);for(const section of edge.sections||[]){const points=[section.startPoint,...(section.bendPoints||[]),section.endPoint],path=se('path',{d:points.map((p,i)=>(i?'L':'M')+p.x+','+p.y).join(' '),class:'wg-plan-link','data-condition':input.condition,'marker-end':'url(#wg-plan-arrow)'});const title=se('title');title.textContent=input.condition==='mapping'?'关联同一实际任务（非执行依赖）':input.condition==='interface-ready'?'计划接口条件，是否就绪待证据':'计划交付条件，是否满足待证据';path.append(title);fragment.append(path)}}
-    for(const node of layout.children||[]){const item=planNodes.get(node.id),group=se('g',{class:'wg-plan-node'+(item.taskId?' actual':''),'data-wg-plan-node':node.id,tabindex:0,role:'button','aria-label':item.label+'，'+(item.pack?'查看计划及映射':'查看实际任务观察'),transform:'translate('+node.x+','+node.y+')'});group.append(se('rect',{width:node.width,height:node.height,rx:8}));const title=se('title');title.textContent=item.label;group.append(title);
-      const lines=[item.pack?'计划工作包 · '+item.pack.line:'实际任务 · 唯一身份',...(item.label.match(/.{1,17}/gu)||[]).slice(0,2),item.pack?(item.pack.task_ids.length?'已关联任务 · 点击定位':'未声明任务映射'):taskObservation(item.task),item.pack?'完成依据待提供':'任务观察 ≠ 工作包完成'];
-      lines.forEach((line,i)=>{const text=se('text',{x:14,y:23+i*23,class:i===0||i>=3?'wg-plan-muted':''});text.textContent=line.length>23?line.slice(0,22)+'…':line;group.append(text)});keyboardActivate(group,()=>selectPlanNode(node.id));fragment.append(group)}
-    svg.replaceChildren(fragment);svg.setAttribute('viewBox','0 0 '+layout.width+' '+layout.height);
-    window.__orreryWorkstreamGraph={state,model:{width:layout.width,height:layout.height,nodes:[...planNodes.values()],edges:planEdges}};
-    page.dataset.wgLayoutReady='true';page.dataset.wgPlanLayoutReady='true';layoutLoading.hidden=true;engineStatus.textContent='ELK · 本轮计划与唯一实际身份';applyViewportScale();if(state.viewportAnchor){viewport.scrollLeft=state.viewportAnchor.x*Math.max(0,viewport.scrollWidth-viewport.clientWidth);viewport.scrollTop=state.viewportAnchor.y*Math.max(0,viewport.scrollHeight-viewport.clientHeight);state.viewportAnchor=null}
-    ledger.replaceChildren();for(const item of planNodes.values()){const row=el('button','wg-ledger-item',item.label+' · '+(item.pack?'作者计划，完成依据待提供':taskObservation(item.task)));row.type='button';row.addEventListener('click',()=>selectPlanNode(item.id,true));ledger.append(row)}
-    if(state.planSelection&&planNodes.has(state.planSelection))selectPlanNode(state.planSelection);
-  }catch(error){if(revision!==renderRevision)return;layoutLoading.hidden=true;layoutError.textContent='计划布局未完成；来源详情仍可读取。'+String(error.message||error);layoutFailure.hidden=false}
+    const cards=new Map(view.nodes.map(node=>{const label=(node.display_prefix||node.workstream_id)+' · '+(node.display_name||node.workstream_id),lines=wrapTaskLabel(label);return[node.workstream_id,{node,lines,width:320,height:80+lines.length*22}]}));
+    const graph={id:'task-facts',layoutOptions:{'elk.algorithm':'layered','elk.direction':'RIGHT','elk.edgeRouting':'ORTHOGONAL','elk.spacing.nodeNode':'42','elk.layered.spacing.nodeNodeBetweenLayers':'90'},children:[...cards].map(([id,card])=>({id,width:card.width,height:card.height,layoutOptions:{'elk.portConstraints':'FIXED_SIDE'},ports:[{id:id+'::in',width:1,height:1,layoutOptions:{'elk.port.side':'WEST'}},{id:id+'::out',width:1,height:1,layoutOptions:{'elk.port.side':'EAST'}}]})),edges:view.edges.map(edge=>({id:edge.displayEdgeId,sources:[edge.displayFrom+'::out'],targets:[edge.displayTo+'::in'],labels:[{id:edge.displayEdgeId+'::label',text:taskEdgeLabel(edge),width:240,height:20}]}))};
+    const layout=await new ELK().layout(graph);if(revision!==renderRevision||!page.isConnected)return;
+    const fragment=document.createDocumentFragment(),defs=se('defs');for(const [id,color]of [['task-cyan','var(--wg-cyan)'],['task-yellow','var(--wg-yellow)']]){const marker=se('marker',{id,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:6,markerHeight:6,orient:'auto'});marker.append(se('path',{d:'M0 0L10 5L0 10z',fill:color}));defs.append(marker)}fragment.append(defs);
+    for(const edge of layout.edges||[]){const input=view.edges.find(item=>item.displayEdgeId===edge.id),group=se('g',{'data-wg-edge-group':edge.id});for(const section of edge.sections||[]){const points=[section.startPoint,...(section.bendPoints||[]),section.endPoint],d=points.map((p,i)=>(i?'L':'M')+p.x+','+p.y).join(' '),dependency=input.relation_type==='depends_on';group.append(se('path',{d,class:'wg-edge '+(dependency?'lens-dependency':'lens-succession'),'data-wg-edge-id':edge.id,'marker-end':'url(#task-'+(dependency?'yellow':'cyan')+')'}));const hit=se('path',{d,class:'wg-edge-hit',role:'button',tabindex:0,'aria-label':taskEdgeLabel(input)+' '+input.displayFrom+' 到 '+input.displayTo});keyboardActivate(hit,()=>openInspector('edge',input));group.append(hit)}
+      for(const label of edge.labels||[]){const text=se('text',{x:label.x,y:label.y+15,class:'wg-edge-label'});text.textContent=taskEdgeLabel(input);group.append(text)}fragment.append(group)}
+    for(const node of layout.children||[]){const card=cards.get(node.id),item=card.node,group=se('g',{class:'wg-node '+(isHistory(item)?'history':'current'),'data-wg-node-id':node.id,role:'button',tabindex:0,'aria-label':node.id+' '+(item.display_name||'保留任务'),transform:'translate('+node.x+','+node.y+')'});group.append(se('rect',{width:node.width,height:node.height,rx:8}));
+      const module=moduleShortLabels[item.primary_subsystem_id]||'模块未登记',tag=se('text',{x:14,y:22,class:'wg-node-meta'});tag.textContent=module+(view.external.has(node.id)?' · 一跳外部上下文':'')+(isHistory(item)?' · 历史锚点':'');group.append(tag);
+      card.lines.forEach((line,i)=>{const text=se('text',{x:14,y:46+i*22,class:'wg-node-name'});text.textContent=line;group.append(text)});const status=se('text',{x:14,y:node.height-27,class:'wg-node-meta'});status.textContent=taskStatus(item);const evidence=se('text',{x:14,y:node.height-9,class:'wg-node-meta'});evidence.textContent='交付/阶段待核对 · '+shown(evidenceLabels,item.evidence_freshness);group.append(status,evidence);keyboardActivate(group,()=>openInspector('node',item));fragment.append(group)}
+    svg.replaceChildren(fragment);svg.setAttribute('viewBox','0 0 '+Math.max(1,layout.width)+' '+Math.max(1,layout.height));window.__orreryWorkstreamGraph={state,model:{...view,width:Math.max(1,layout.width),height:Math.max(1,layout.height)}};
+    page.dataset.wgLayoutReady='true';layoutLoading.hidden=true;applyViewportScale();if(state.viewportAnchor){const anchor=state.viewportAnchor;state.viewportAnchor=null;viewport.scrollLeft=anchor.x*Math.max(0,viewport.scrollWidth-viewport.clientWidth);viewport.scrollTop=anchor.y*Math.max(0,viewport.scrollHeight-viewport.clientHeight)}
+    engineStatus.textContent='ELK · 实际尺寸与端口 · '+view.nodes.length+' 任务 / '+view.edges.length+' 关系';
+    ledger.replaceChildren();for(const node of view.nodes){const button=el('button','wg-ledger-item',(node.display_name||node.workstream_id)+' · '+taskStatus(node));button.type='button';button.addEventListener('click',()=>openInspector('node',node));ledger.append(button)}for(const edge of view.edges){const button=el('button','wg-ledger-edge',taskEdgeLabel(edge)+'：'+edge.displayFrom+' → '+edge.displayTo);button.type='button';button.addEventListener('click',()=>openInspector('edge',edge));ledger.append(button)}
+    if(!view.nodes.length){const empty=page.querySelector('[data-wg-empty]');empty.replaceChildren(el('b',null,'当前筛选没有可读任务'),el('p',null,'检查模块或状态筛选；缺少来源不等于项目没有任务。'));empty.hidden=false}
+    if(state.selection)renderInspector();applySelectionFocus();
+  }catch(error){if(revision!==renderRevision)return;layoutLoading.hidden=true;layoutError.textContent=String(error.message||error);layoutFailure.hidden=false}
 }
 renderPlanning();
 surfaceControl.addEventListener('change',()=>setSurface(surfaceControl.value));
@@ -249,7 +259,6 @@ function renderInspector(){
   inspectorBody.replaceChildren();
   if(!state.selection)return;
   const {kind,item}=state.selection;
-  if(kind==='planning'){showPlanInspector(item);return}
   if(kind==='bundle'){
     inspectorBody.append(el('h3',null,`接续束线 · ${item.edgeIds.length} 条关系`),el('p','wg-inspector-summary','共享主干只用于同语义关系的屏幕呈现；每条关系的证据与身份仍然独立。'));
     item.edges.forEach(edge=>{const button=el('button','wg-comparison');button.type='button';button.append(el('b',null,`${edge.displayFrom} → ${edge.displayTo}`),el('small',null,edge.displayEdgeId));keyboardActivate(button,()=>openInspector('edge',edge));inspectorBody.append(button)});
@@ -378,16 +387,22 @@ let renderRevision=0;
 async function render(){
   if(state.restoring)return;
   const revision=++renderRevision;
-  const planning=state.surface==='planning';
+  const taskCanvas=state.surface!=='actual';
   page.dataset.wgSurface=state.surface;
-  page.querySelector('[data-wg-actual-controls]').hidden=planning;
-  engineSelect.disabled=planning;
-  page.querySelector('[data-wg-use-legacy]').hidden=planning;
-  if(planning)legacyBanner.hidden=true;
-  page.querySelector('[data-wg-canvas-title]').textContent=planning?'本轮计划与关联任务':'实际关系与历史追溯';
-  page.querySelector('[data-wg-fit]').textContent=planning?'100% 回到起点':'适合窗口';
-  page.querySelector('[data-wg-legend]').textContent=planning?'黄线：计划条件待证据 · 青线：任务映射（非依赖）':'青线：接续 · 点线：系列追溯 · 黄虚线：依赖 · 红线：冲突';
-  if(planning){await renderPlanCanvas(revision);return}
+  page.querySelector('[data-wg-actual-controls]').hidden=false;
+  page.querySelector('.wg-graph-modes').hidden=taskCanvas&&state.surface!=='evolution';
+  comparisonToggle.hidden=taskCanvas;
+  page.querySelector('.wg-context-menu').hidden=taskCanvas;
+  page.querySelector('.wg-comparison-drawer').hidden=taskCanvas;
+  page.querySelector('[data-wg-relation-filter]').disabled=state.surface==='execution';
+  engineSelect.disabled=taskCanvas;
+  page.querySelector('[data-wg-use-legacy]').hidden=taskCanvas;
+  if(taskCanvas)legacyBanner.hidden=true;
+  page.querySelector('[data-wg-canvas-title]').textContent={execution:'当前执行 · 真实任务',evolution:'任务演化 · 同一身份',module:'模块关系 · 一跳上下文',actual:'旧版关系追溯'}[state.surface];
+  page.querySelector('[data-wg-fit]').textContent=taskCanvas?'100% 回到起点':'适合窗口';
+  page.querySelector('[data-wg-legend]').textContent='青线：来源 / 接续 · 黄虚线：交付依赖 · 历史关系不是当前阻塞';
+  if(taskCanvas){await renderTaskCanvas(revision);return}
+  page.querySelector('[data-wg-canvas-note]').textContent='旧版只读追溯；完整身份仍保留在模块关系和覆盖清单。';
   const hasAcceptedCanvas=page.dataset.wgLayoutReady==='true'&&svg.childNodes.length>0;
   page.dataset.wgLayoutReady='false';
   page.classList.toggle('wg-total-succession',useTotalSuccessionCompounds());
@@ -450,10 +465,10 @@ async function render(){
 function applyViewportScale(){const accepted=window.__orreryWorkstreamGraph?.model;if(!accepted||page.dataset.wgLayoutReady!=='true')return false;svg.setAttribute('width',String(accepted.width*state.zoom));svg.setAttribute('height',String(accepted.height*state.zoom));zoomReadout.textContent=`${Math.round(state.zoom*100)}%`;return true}
 function zoomAt(value,anchorX,anchorY){const previous=state.zoom,next=Math.max(MIN_ZOOM,Math.min(MAX_ZOOM,value));if(Math.abs(next-previous)<.001||page.dataset.wgLayoutReady!=='true')return;const worldX=(viewport.scrollLeft+anchorX)/previous,worldY=(viewport.scrollTop+anchorY)/previous;state.zoom=next;if(!applyViewportScale()){state.zoom=previous;return}viewport.scrollLeft=worldX*next-anchorX;viewport.scrollTop=worldY*next-anchorY;live.textContent=`关系图缩放到 ${Math.round(next*100)}%`}
 function setZoom(value){zoomAt(value,viewport.clientWidth/2,viewport.clientHeight/2)}
-function fit(){if(state.surface==='planning'){state.zoom=1;applyViewportScale();viewport.scrollTo({left:0,top:0,behavior:'smooth'});live.textContent='保持 100% 可读，已回到起点';return}const model=window.__orreryWorkstreamGraph?.model;if(!model||page.dataset.wgLayoutReady!=='true'||!model.nodes.length)return;state.zoom=Math.max(MIN_ZOOM,Math.min(1.15,Math.max(1,viewport.clientWidth-24)/model.width,Math.max(1,viewport.clientHeight-24)/model.height));applyViewportScale();viewport.scrollTo({left:0,top:0,behavior:'smooth'});live.textContent=`全图已适配到 ${Math.round(state.zoom*100)}%`}
-function reset(){state.lens='succession';state.graphMode='compact';state.surface=hasPlanning?'planning':'actual';surfaceControl.value=state.surface;state.planSelection=null;page.querySelector('[data-wg-relation-filter]').value='succession';state.expandedChains.clear();state.expandedFolds.clear();state.scope='all';state.subsystem='all';state.runtime='all';state.zoom=1;state.comparisons=false;state.externalContext=false;state.affectedContext=false;scope.value='all';subsystem.value='all';runtime.value='all';semanticContext.checked=false;affectedContext.checked=false;page.querySelectorAll('[data-wg-lens]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.wgLens==='succession')));page.querySelectorAll('[data-wg-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.wgMode==='compact')));closeInspector();render();viewport.scrollTo({left:0,top:0})}
+function fit(){if(state.surface!=='actual'){state.zoom=1;applyViewportScale();viewport.scrollTo({left:0,top:0,behavior:'smooth'});live.textContent='保持 100% 可读，已回到起点';return}const model=window.__orreryWorkstreamGraph?.model;if(!model||page.dataset.wgLayoutReady!=='true'||!model.nodes.length)return;state.zoom=Math.max(MIN_ZOOM,Math.min(1.15,Math.max(1,viewport.clientWidth-24)/model.width,Math.max(1,viewport.clientHeight-24)/model.height));applyViewportScale();viewport.scrollTo({left:0,top:0,behavior:'smooth'});live.textContent=`全图已适配到 ${Math.round(state.zoom*100)}%`}
+function reset(){state.lens='succession';state.graphMode='compact';state.surface='execution';surfaceControl.value=state.surface;state.planSelection=null;page.querySelector('[data-wg-relation-filter]').value='succession';state.expandedChains.clear();state.expandedFolds.clear();state.scope='all';state.subsystem='all';state.runtime='all';state.zoom=1;state.comparisons=false;state.externalContext=false;state.affectedContext=false;scope.value='all';subsystem.value='all';runtime.value='all';semanticContext.checked=false;affectedContext.checked=false;page.querySelectorAll('[data-wg-lens]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.wgLens==='succession')));page.querySelectorAll('[data-wg-mode]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.wgMode==='compact')));closeInspector();render();viewport.scrollTo({left:0,top:0})}
 function options(select,values,labels={}){sorted(new Set(values.filter(Boolean))).forEach(value=>{const option=el('option',null,labels[value]||value);option.value=value;select.append(option)})}
-options(subsystem,(data.nodes||[]).flatMap(node=>[node.primary_subsystem_id,...(node.affected_subsystem_ids||[])]),subsystemLabels);if((data.nodes||[]).some(node=>!node.primary_subsystem_id||['unknown','unregistered'].includes(node.primary_subsystem_id))){const option=el('option',null,'未归属');option.value='unassigned';subsystem.append(option)}options(runtime,(data.nodes||[]).map(node=>node.runtime_condition),runtimeLabels);
+options(subsystem,[...nodeMap.values()].flatMap(node=>[node.primary_subsystem_id,...(node.affected_subsystem_ids||[])]),subsystemLabels);if((data.nodes||[]).some(node=>!node.primary_subsystem_id||['unknown','unregistered'].includes(node.primary_subsystem_id))){const option=el('option',null,'未归属');option.value='unassigned';subsystem.append(option)}options(runtime,(data.nodes||[]).map(node=>node.runtime_condition),runtimeLabels);
 page.querySelectorAll('[data-wg-lens]').forEach(button=>button.addEventListener('click',()=>{state.lens=button.dataset.wgLens;page.querySelector('[data-wg-relation-filter]').value=state.lens;if(state.lens==='conflict')state.comparisons=false;page.querySelectorAll('[data-wg-lens]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));closeInspector();render()}));
 page.querySelectorAll('[data-wg-mode]').forEach(button=>button.addEventListener('click',()=>setGraphMode(button.dataset.wgMode)));
 scope.addEventListener('change',()=>{state.scope=scope.value;closeInspector();render()});subsystem.addEventListener('change',()=>{state.subsystem=subsystem.value;state.externalContext=false;state.affectedContext=false;semanticContext.checked=false;affectedContext.checked=false;closeInspector();render()});runtime.addEventListener('change',()=>{state.runtime=runtime.value;render()});semanticContext.addEventListener('change',()=>{state.externalContext=semanticContext.checked;closeInspector();render()});affectedContext.addEventListener('change',()=>{state.affectedContext=affectedContext.checked;closeInspector();render()});
@@ -466,6 +481,7 @@ engineSelect.addEventListener('change',()=>{state.engine=engineSelect.value;rend
 
 
 WORKSTREAM_GRAPH_CSS += r"""
+.wg-coverage-row{display:grid;gap:5px;padding:10px 0;border-top:1px solid var(--line)}.wg-coverage-row small,.wg-coverage-row span,.wg-canvas-note{font-size:12px;color:var(--mut);overflow-wrap:anywhere}.wg-coverage-row button{justify-self:start;min-height:40px}.wg-graph-modes[hidden]{display:none}.wg-canvas-note{margin:8px 0;line-height:1.6}.wg-node text{pointer-events:none}
 .wg-mast{padding:12px 24px;gap:8px}.wg-mast h2{font-size:22px}.wg-mast .wg-kicker{display:none}.wg-planning{padding:12px 24px}.wg-planning p{margin:6px 0}.wg-planning details{margin-top:6px;padding:4px 0;border:0}.wg-controls{padding:12px 24px}.wg-no-facts .wg-grid{min-height:0}.wg-legend{font-size:12px}.wg-inspector pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px}
 .wg-surface-control{display:flex;align-items:center;gap:12px;font-weight:700}.wg-controls select{min-height:44px;max-width:100%;padding:8px 12px;background:var(--bg2);color:var(--fg);border:1px solid var(--line);border-radius:7px;font:inherit}.wg-controls>details{margin-top:12px}.wg-controls>details>summary{cursor:pointer;color:var(--mut);padding:8px 0}.wg-plan-summary{display:flex;flex-wrap:wrap;gap:8px 20px}.wg-plan-summary span{background:none;border:0;padding:0;min-width:0}.wg-planning{padding-bottom:12px}.wg-plan-node{cursor:pointer}.wg-plan-node rect{fill:var(--bg2);stroke:var(--wg-yellow);stroke-width:1.5}.wg-plan-node.actual rect{stroke:var(--wg-cyan)}.wg-plan-node text{fill:var(--fg);font:600 14px "Microsoft YaHei UI","PingFang SC",sans-serif}.wg-plan-node .wg-plan-muted{fill:var(--mut);font-size:12px;font-weight:400}.wg-plan-node.is-selected rect,.wg-plan-node:focus rect{stroke-width:3}.wg-plan-link{fill:none;stroke:var(--wg-yellow);stroke-width:1.5;stroke-dasharray:6 4}.wg-plan-link[data-condition="mapping"]{stroke:var(--wg-cyan);stroke-dasharray:2 4}.wg-no-facts .wg-frame,.wg-no-facts .wg-viewport{height:190px;min-height:190px}.wg-no-facts .wg-empty{padding:16px}.wg-plan-node:focus{outline:none}
 @media(max-width:640px){.wg-surface-control{display:grid;gap:6px}.wg-controls select{width:100%;min-width:0}.wg-plan-summary{gap:6px 12px}.wg-plan-node text{font-size:14px}.wg-plan-node .wg-plan-muted{font-size:12px}}

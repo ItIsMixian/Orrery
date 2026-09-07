@@ -297,7 +297,7 @@ async function restore(article,saved){
   for(const disclosure of article.querySelectorAll('[data-wg-plan-disclosure]'))disclosure.open=(saved.planDisclosures||[]).includes(disclosure.dataset.wgPlanDisclosure);
   article.querySelector('[data-wg-actual-controls]').open=Boolean(saved.actualControlsOpen);
   current.restoring=false;
-  if(saved.surface==='actual'&&saved.selection?.kind==='node')article.dispatchEvent(new CustomEvent('wg-restore-node-selection',{detail:{id:saved.selection.id}}));
+  if(saved.selection?.kind==='node')article.dispatchEvent(new CustomEvent('wg-restore-node-selection',{detail:{id:saved.selection.id}}));
   const content=article.querySelector('[data-wg-content]');if(content){if([...content.options].some(option=>option.value===saved.surface&&!option.disabled))content.value=saved.surface;content.dispatchEvent(new Event('change'))}
   await waitFor(()=>article.dataset.wgLayoutReady==='true'||!article.querySelector('[data-wg-layout-failure]')?.hidden);
   if(saved.selection?.id){const id=CSS.escape(saved.selection.id),node=article.querySelector(`[data-wg-node-id="${id}"]`),edge=article.querySelector(`[data-wg-edge-id="${id}"]`),plan=article.querySelector(`[data-wg-plan-node="${id}"]`);(plan||node||edge)?.dispatchEvent(new MouseEvent('click',{bubbles:true}))}

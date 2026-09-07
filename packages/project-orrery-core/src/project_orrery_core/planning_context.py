@@ -201,9 +201,17 @@ def read_planning_inputs(project_root: Path, *, inputs: Sequence[str] | None = N
         diagnostics.append(code if re.fullmatch(r"planning-[a-z-]+", code) else "planning-source-unavailable")
         plans = []  # Partial/invalid planning is not an executable empty DAG.
     degraded = any(code != "planning-marker-absent" for code in diagnostics)
+    loaded_paths = {plan["source"]["path"] for plan in plans}
+    read_paths = {source["path"] for source in sources}
+    source_coverage = [{"path": path, "status": "loaded" if path in loaded_paths else
+                       "rejected-or-unread" if degraded else
+                       "annotation-missing" if path in read_paths else "unread"}
+                      for path in paths]
     return {"status": "degraded" if degraded else "ready" if plans and not diagnostics else "unavailable",
             "authority_sha": sha, "sources": sources, "plans": plans,
             "configured_input_count": len(paths), "diagnostics": diagnostics,
+            "source_coverage": source_coverage, "discovery_scope": "explicit-config-only",
+            "all_effective_plans_discovered": False,
             "read_only": True, "writes_performed": False, "network_performed": False,
             "execution_capability": False}
 
@@ -213,8 +221,20 @@ def collect_planning_context(project_root: Path, *, graph: Mapping[str, Any],
                              succession_plan: Mapping[str, Any]) -> dict[str, Any]:
     """Keep task identity, status observations and planning mappings independent."""
     planning = read_planning_inputs(project_root)
-    nodes = {n["workstream_id"]: n for n in graph.get("nodes", [])}
-    identities = {item["workstream_id"]: item for item in catalog.get("items", [])}
+    duplicate_conflicts: dict[str, set[str]] = {}
+
+    def index(items: Sequence[Mapping[str, Any]], source: str) -> dict[str, Mapping[str, Any]]:
+        result: dict[str, Mapping[str, Any]] = {}
+        for item in items:
+            identifier = item["workstream_id"]
+            if identifier in result and item != result[identifier]:
+                duplicate_conflicts.setdefault(identifier, set()).add(source + "-duplicate-observation")
+            else:
+                result[identifier] = item
+        return result
+
+    nodes = index(graph.get("nodes", []), "graph")
+    identities = index(catalog.get("items", []), "catalog")
     mapped = {identifier for plan in planning["plans"] for package in plan["packages"] for identifier in package["task_ids"]}
     actual = []
     for identifier in sorted(set(nodes) | set(identities) | mapped):
@@ -233,7 +253,7 @@ def collect_planning_context(project_root: Path, *, graph: Mapping[str, Any],
         deliveries = [{"source_class": e["source_class"], "payload": e["payload"]}
                       for e in events if e["event_type"] == "delivery-referenced"]
         history = identity.get("v1") or {}
-        conflicts = list(identity.get("source_conflicts", []))
+        conflicts = list(identity.get("source_conflicts", [])) + sorted(duplicate_conflicts.get(identifier, set()))
         if node and observations:
             last = observations[-1]["payload"]
             if any(last.get(axis) != node.get(axis) for axis in ("lifecycle_phase", "runtime_condition", "head_oid")):
@@ -241,7 +261,8 @@ def collect_planning_context(project_root: Path, *, graph: Mapping[str, Any],
         actual.append({"workstream_id": identifier,
                        "label": registration.get("label") or history.get("display", {}).get("label") or identifier,
                        "record_present": bool(node or identity), "registered_v2": bool(v2.get("registered_v2")),
-                       "sources": sorted(set(identity.get("sources", [])) | ({node["origin"]} if node else set())),
+                       "sources": sorted(set(identity.get("sources", [])) | ({node.get("origin", "graph")} if node else set())),
+                       "primary_subsystem_id": (node or {}).get("primary_subsystem_id") or registration.get("primary_subsystem_id"),
                        "graph_observation": ({axis: node.get(axis) for axis in
                             ("lifecycle_phase", "runtime_condition", "evidence_freshness", "scope_status", "origin")} if node else None),
                        "history_observation": history.get("historical_state"),
@@ -257,7 +278,15 @@ def collect_planning_context(project_root: Path, *, graph: Mapping[str, Any],
                          "v2_registered_count": sum(t["registered_v2"] for t in actual),
                          "v2_unregistered_count": sum(t["record_present"] and not t["registered_v2"] for t in actual),
                          "mapped_task_count": len(mapped), "missing_mapped_task_count": sum(not t["record_present"] for t in actual),
-                         "catalog_status": catalog.get("status", "unknown")},
+                         "catalog_status": catalog.get("status", "unknown"),
+                         "planning_discovery_scope": "explicit-config-only",
+                         "all_effective_plans_discovered": False,
+                         "planning_source_coverage": planning["source_coverage"],
+                         "unmapped_packages": [{"plan_id": plan["plan_id"], "package_id": package["package_id"],
+                                                "label": package["label"], "source": plan["source"],
+                                                "reason": "explicit-task-mapping-absent"}
+                                               for plan in planning["plans"] for package in plan["packages"]
+                                               if not package["task_ids"]]},
             "diagnostics": list(catalog.get("diagnostics", [])),
             "participation": {"chain_count": participation.get("chain_count", 0), "read_only": True},
             "blocking_dependencies": list(succession_plan.get("blocking_dependencies", [])),
@@ -298,7 +327,7 @@ def collect_project_planning_context(project_root: Path, *, include_sources: boo
     context = collect_planning_context(root, graph=graph, catalog=catalog,
                                        participation=participation, succession_plan=succession)
     context["diagnostics"] = sorted(set(context["diagnostics"] + diagnostics))
-    context["status"] = "degraded" if (diagnostics or catalog.get("status") == "degraded"
+    context["status"] = "degraded" if (diagnostics or not graph_valid or catalog.get("status") == "degraded"
                                           or context["planning"]["status"] == "degraded"
                                           or any(item["source_conflicts"] for item in context["actual_tasks"])) else "ready"
     context["coverage"]["native_relation_root_present"] = relation_storage_root(root).is_dir()

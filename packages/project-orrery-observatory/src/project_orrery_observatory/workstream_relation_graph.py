@@ -722,9 +722,9 @@ def build_relation_graph_projection(provider_payload: Mapping[str, Any]) -> dict
         "name_inference_performed": False,
         "lineage_inference_performed": False,
     }
-    historical = sorted(history_record_ids & (semantic_endpoint_ids | explicit_series_ids))
-    projected_node_ids = (node_ids - history_record_ids) | set(historical)
-    nodes = [item for item in nodes if item["workstream_id"] in projected_node_ids]
+    # Preserve readable identities before any UI filtering. Missing edges are a
+    # coverage gap, not permission to remove retained tasks from module history.
+    historical = sorted(history_record_ids)
     archived_lineage = graph.get("archived_lineage", {})
     if not isinstance(archived_lineage, Mapping):
         raise RelationGraphUnavailable("invalid-provider", "Archived lineage diagnostics are malformed.")
@@ -2097,7 +2097,7 @@ def render_workstream_relation_graph_panel(projection: Mapping[str, Any]) -> str
         '<details><summary>实际关系来源与组织分类</summary><p>%s</p><p>%s</p></details></div>'
         '<div class="wg-seal %s">%s · 技术结构版本 2</div></header>%s'
         '<section class="wg-planning" data-wg-planning aria-label="计划与实际进展"></section>'
-        '<section class="wg-controls" aria-label="任务关系控制"><label class="wg-surface-control">画布内容<select data-wg-content><option value="planning">本轮计划与关联任务</option><option value="actual">实际关系与历史追溯</option></select></label>'
+        '<section class="wg-controls" aria-label="任务关系控制"><label class="wg-surface-control">画布内容<select data-wg-content><option value="execution">当前执行</option><option value="evolution">任务演化</option><option value="module">模块关系</option><option value="actual">旧版关系追溯</option></select></label>'
         '<details data-wg-actual-controls><summary>关系筛选与历史范围</summary><label>关系类型<select data-wg-relation-filter><option value="succession">接续与系列追溯</option><option value="dependency">执行依赖</option><option value="conflict">已登记冲突</option></select></label><div hidden role="group" aria-label="关系类型">'
         '<button class="wg-lens" type="button" data-wg-lens="succession" aria-pressed="true"><span>01</span><b>接续关系</b></button>'
         '<button class="wg-lens" type="button" data-wg-lens="dependency" aria-pressed="false"><span>02</span><b>依赖关系</b></button>'
@@ -2120,7 +2120,7 @@ def render_workstream_relation_graph_panel(projection: Mapping[str, Any]) -> str
         '<details class="wg-engine-help"><summary>布局引擎与故障恢复</summary><div><label>布局引擎<select data-wg-engine><option value="elk">ELK 0.11.0（本机）</option><option value="legacy">旧版兼容布局</option></select></label><span data-wg-engine-status>ELK 等待布局</span><span data-wg-classification-status>完整图组织分类诊断等待布局</span></div></details>'
         '<div class="wg-legacy-banner" data-wg-legacy-banner hidden>旧版兼容布局 · 手动选择 · 不会自动启用</div></section>'
         '<section class="wg-grid"><div class="wg-graph-panel"><div class="wg-panel-head"><div><p class="wg-panel-index">只读来源投影</p><h3 data-wg-canvas-title>计划与任务关系</h3></div>'
-        '<div class="wg-legend" data-wg-legend aria-label="关系图例"></div></div>'
+        '<div class="wg-legend" data-wg-legend aria-label="关系图例"></div></div><p class="wg-canvas-note" data-wg-canvas-note></p>'
         '<div class="wg-frame"><div class="wg-viewport" data-wg-viewport tabindex="0" aria-label="可滚动任务关系画布"><div class="wg-canvas"><svg data-wg-svg role="group" aria-label="从左到右的分层任务关系图"></svg></div></div><div class="wg-empty" data-wg-empty hidden><b>没有匹配的关系事实</b></div>'
         '<div class="wg-layout-loading" data-wg-layout-loading hidden role="status"><b>ELK 布局中</b><span>正在计算当前筛选条件；旧视角已隐藏。</span></div>'
         '<div class="wg-layout-failure" data-wg-layout-failure hidden role="alert"><b>ELK 布局未完成</b><span data-wg-layout-error>同事实清单仍可阅读。</span><div><button class="wg-button" type="button" data-wg-layout-retry>重试 ELK</button><button class="wg-button" type="button" data-wg-use-legacy>手动使用旧版兼容布局</button></div></div>'
