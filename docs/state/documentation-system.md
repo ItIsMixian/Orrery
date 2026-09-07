@@ -8,7 +8,7 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
-- 2026-09-06维护者接受[本轮五项临时编号决定](../decisions/proposals/README.md)并授权正式安排，两份Design已Approved；[启动修订1](../implementation/plans/2026-09-05-durable-task-retention-and-resumption.md#2026-09-06-启动修订1新协调入口与有界aq1准备)仅开放A/Q1有界准备。原备用协调台被指定为主执行入口，自身实际binding/participation仍须按修订核对。持久身份闭环、规划/通知新接线和Graph新增投影尚未实现。本机ADR模板/索引已加入单主题与已读未变内容复用规则，未宣称跨宿主强制执行。
+- 2026-09-06维护者接受[ADR-0038至0042](../decisions/README.md)并授权正式安排，两份Design已Approved；[启动修订1](../implementation/plans/2026-09-05-durable-task-retention-and-resumption.md#2026-09-06-启动修订1新协调入口与有界aq1准备)仅开放A/Q1有界准备。原备用协调台被指定为主执行入口，自身实际binding/participation仍须按修订核对。持久身份闭环、规划/通知新接线和Graph新增投影尚未实现。本机ADR模板/索引已加入单主题与已读未变内容复用规则，未宣称跨宿主强制执行。
 
 - The maintainer has not accepted the current Observatory as usable. Personal exposes stale lifecycle/runtime rows
   and a W8.1 auxiliary beside its primary; Relation Inbox copy remains machine-oriented and rejected; Maintenance can

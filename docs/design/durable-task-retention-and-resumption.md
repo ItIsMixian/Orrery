@@ -4,9 +4,9 @@ Status: Approved — 2026-09-06；具体执行权限由Plan启动修订及后续
 
 Date: 2026-09-05
 
-Governing proposal: [PO-DEC durable task retention](../decisions/proposals/PO-DEC-durable-task-retention-and-resumption.md)
+Governing proposal: [PO-DEC durable task retention](../decisions/0038-durable-task-identity-and-resumption.md)
 
-Planning proposal: [同源规划与增量执行复核](../decisions/proposals/PO-DEC-unified-planning-and-execution-preflight.md) — owns section 10; separate decision, shared implementation line.
+Planning proposal: [同源规划与增量执行复核](../decisions/0039-unified-planning-and-incremental-execution-preflight.md) — owns section 10; separate decision, shared implementation line.
 
 Dispatch: A/Q1有界准备已授权；产品写入等待exact-scope gate
 

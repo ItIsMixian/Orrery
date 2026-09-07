@@ -10,7 +10,7 @@ Plan: [实施准备](../implementation/plans/2026-09-06-quiet-coordination-and-c
 
 Design: [Draft Design](../design/quiet-coordination-and-current-context.md)
 
-Decision coverage: 通知项对应[安静通知](../decisions/proposals/PO-DEC-quiet-coordination-and-current-context.md)，对账/读取项对应[按需上下文更新](../decisions/proposals/PO-DEC-on-demand-current-context.md)，执行权限项引用[同源规划与增量复核](../decisions/proposals/PO-DEC-unified-planning-and-execution-preflight.md)。
+Decision coverage: 通知项对应[安静通知](../decisions/0040-quiet-notification-and-delivery-routing.md)，对账/读取项对应[按需上下文更新](../decisions/0041-on-demand-current-context.md)，执行权限项引用[同源规划与增量复核](../decisions/0039-unified-planning-and-incremental-execution-preflight.md)。
 
 这是实现前约定的验收条件，不是已执行报告，不创建validator任务。未来结果绑定exact版本并与下列条件分开记录。
 

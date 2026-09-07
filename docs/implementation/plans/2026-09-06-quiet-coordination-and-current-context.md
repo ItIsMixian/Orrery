@@ -4,7 +4,7 @@ Date: 2026-09-06
 
 Status: Q1 preparation authorized — 2026-09-06; implementation not started
 
-Decisions: [安静通知与交付路由](../../decisions/proposals/PO-DEC-quiet-coordination-and-current-context.md)、[按需上下文更新](../../decisions/proposals/PO-DEC-on-demand-current-context.md)。执行职责引用[同源规划与增量复核](../../decisions/proposals/PO-DEC-unified-planning-and-execution-preflight.md)。ADR拆分不增加实施线路或Worker。
+Decisions: [安静通知与交付路由](../../decisions/0040-quiet-notification-and-delivery-routing.md)、[按需上下文更新](../../decisions/0041-on-demand-current-context.md)。执行职责引用[同源规划与增量复核](../../decisions/0039-unified-planning-and-incremental-execution-preflight.md)。ADR拆分不增加实施线路或Worker。
 
 Design: [Draft Design](../../design/quiet-coordination-and-current-context.md)
 

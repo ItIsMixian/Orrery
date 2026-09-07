@@ -1,5 +1,10 @@
 # 开发日志
 
+## 2026-09-06 — ADR-0038至0042正式化
+
+- 维护者明确授权本会话承担本次唯一文档整合，并要求已接受、无竞争的决定及时进入正式ADR。核对根编号至0037、相关权威工作树无ADR未提交改动，分配0038～0042；旧PO来源由Origin与Git历史保留。
+- 更新模板、AGENTS、索引及Design/Plan/Validation引用；不新增编号Worker，不回写产品/运行存储。正式化后以新exact SHA交接原备用协调台，仍只开放A/Q1准备。
+
 ## 2026-09-06 — 正式安排获准，备用协调台转为主执行入口
 
 - 维护者接受已讨论方案并要求正式安排，随后明确停用异常原协调台、改用原备用会话。五项PO-DEC方向及两份Design更新为Accepted/Approved，仍不抢正式ADR编号。
@@ -27,7 +32,7 @@
 
 ## 2026-09-06 — 固化ADR单主题写作提示
 
-- 应维护者要求新增[文档治理提案](decisions/proposals/PO-DEC-focused-adr-authoring-contract.md)，将单主题、备选方案、理由、代价和分层引用接入根ADR模板与README；区分结构检查和语义审阅。
+- 应维护者要求新增[文档治理提案](decisions/0042-focused-adr-authoring-and-formalization.md)，将单主题、备选方案、理由、代价和分层引用接入根ADR模板与README；区分结构检查和语义审阅。
 - 当前仅根项目草案指导，未改Accepted历史、已安装Skill或发布模板，未实现CI语义强制门；不声称所有Agent已被强制约束。未提交或派发。
 
 ## 2026-09-06 — 按单一决策主题重组提案
@@ -39,7 +44,7 @@
 ## 2026-09-06 — 协作体验讨论整理为独立草案，禁止派发
 
 - 整理维护者认可的四类信息、固定入口、去重/版本/验收分离、宿主能力降级、普通阻塞与禁止helper绕行、按需状态对账及文档变化读取。
-- 新增[决策提案](decisions/proposals/PO-DEC-quiet-coordination-and-current-context.md)、[Draft Design](design/quiet-coordination-and-current-context.md)、[实施准备](implementation/plans/2026-09-06-quiet-coordination-and-current-context.md)、[待执行验收清单](validation/2026-09-06-quiet-coordination-and-current-context.md)，与持久任务主线B/E接口关联，不合并实施范围。
+- 新增[决策提案](decisions/0040-quiet-notification-and-delivery-routing.md)、[Draft Design](design/quiet-coordination-and-current-context.md)、[实施准备](implementation/plans/2026-09-06-quiet-coordination-and-current-context.md)、[待执行验收清单](validation/2026-09-06-quiet-coordination-and-current-context.md)，与持久任务主线B/E接口关联，不合并实施范围。
 - 不改State为已实现，不改现行AGENTS入口，不提交、不派发、不安装或启用通知；无产品测试或宿主实测。
 
 ## 2026-09-06 — 产品哲学补充第三阶段
@@ -53,7 +58,7 @@
 
 - 维护者同意将“统一规划接入”纳入同组文档：新增拟议决定10、Design第10节、工作包E与待执行验收；依赖可靠持久记录，覆盖实际采集、复用/并行理由和派发前复核，不包含自动调度或执行视图重绘。仍不提交、不派发。
 
-- 当前会话经维护者明确指定承担本轮产品决策；已将讨论整理为 [决策提案](decisions/proposals/PO-DEC-durable-task-retention-and-resumption.md)、[Draft Design](design/durable-task-retention-and-resumption.md)、[实施准备](implementation/plans/2026-09-05-durable-task-retention-and-resumption.md) 和 [Pending Validation](validation/2026-09-05-durable-task-retention-and-resumption.md)。
+- 当前会话经维护者明确指定承担本轮产品决策；已将讨论整理为 [决策提案](decisions/0038-durable-task-identity-and-resumption.md)、[Draft Design](design/durable-task-retention-and-resumption.md)、[实施准备](implementation/plans/2026-09-05-durable-task-retention-and-resumption.md) 和 [Pending Validation](validation/2026-09-05-durable-task-retention-and-resumption.md)。
 - 确认复用既有 history、binding/participation、closure 与 maintenance receipts；任务身份不随执行目录回收，最终 Validation 继续作为有范围的证据入口，不要求永久保存全部开发现场。
 - 首轮限定缺失历史恢复、持久接续和受控回收后恢复验证；自动回收实际启用、多 Harness 支持等留作后续门。没有产品写入、运行状态修复、测试、删除或创建执行任务。
 - 维护者要求修订后先审阅：所有新文档保持 Proposed/Draft/Pending，**不下发协调台**，不分配正式 ADR/Workstream 编号，不把设计写成已实现 State。

@@ -1,14 +1,16 @@
-# Decision Proposal：安静通知与交付路由
+# ADR-0040: 安静通知与交付路由
 
 Date: 2026-09-06
 
-Status: Accepted — 2026-09-06维护者授权正式安排；临时编号待整合者规范化
+Status: Accepted
+
+Origin: PO-DEC-quiet-coordination-and-current-context; 正式化于2026-09-06，依据维护者对当前唯一整合者的明确授权。
 
 Dispatch: 2026-09-06启动修订仅授权有界准备，不启用通知或清理策略
 
-Would amend: [ADR-0033](../0033-dual-plane-event-driven-orrery-coordination.md)
+Amends: [ADR-0033](0033-dual-plane-event-driven-orrery-coordination.md)
 
-Preserves: [ADR-0008](../0008-local-first-team-coordination-and-cross-machine-metadata.md), [ADR-0036](../0036-codex-hooks-for-desktop-coordination-events.md)
+Preserves: [ADR-0008](0008-local-first-team-coordination-and-cross-machine-metadata.md), [ADR-0036](0036-codex-hooks-for-desktop-coordination-events.md)
 
 ## 问题
 
@@ -38,7 +40,7 @@ Preserves: [ADR-0008](../0008-local-first-team-coordination-and-cross-machine-me
 
 通知生命周期独立于任务验收，目标会话不可用时仍可查询未处理项。不同宿主的呈现可能不同；不保证所有平台均原生支持未读提示、点击接续或绝对无打断。已有ADR-0033的职责/不轮询边界继续有效。
 
-普通阻塞的处理和重试规则留在Design；新增执行权限/预算界限由[规划与执行复核提案](PO-DEC-unified-planning-and-execution-preflight.md)持有。按需读取变化由[上下文更新提案](PO-DEC-on-demand-current-context.md)持有，不在本决定重复制定。
+普通阻塞的处理和重试规则留在Design；新增执行权限/预算界限由[规划与执行复核提案](0039-unified-planning-and-incremental-execution-preflight.md)持有。按需读取变化由[上下文更新提案](0041-on-demand-current-context.md)持有，不在本决定重复制定。
 
 ## 边界
 
@@ -46,6 +48,6 @@ Preserves: [ADR-0008](../0008-local-first-team-coordination-and-cross-machine-me
 
 2026-09-06允许Plan启动修订1的Q1准备。尚未授权完整角色化AGENTS替换、自动调度、自动回收、模型实验或跨平台生产安装。正式ADR编号和执行owner待规范化/查重；初始准备不创建新任务。
 
-- [Draft Design](../../design/quiet-coordination-and-current-context.md)
-- [实施准备](../../implementation/plans/2026-09-06-quiet-coordination-and-current-context.md)
-- [待执行验收清单](../../validation/2026-09-06-quiet-coordination-and-current-context.md)
+- [Draft Design](../design/quiet-coordination-and-current-context.md)
+- [实施准备](../implementation/plans/2026-09-06-quiet-coordination-and-current-context.md)
+- [待执行验收清单](../validation/2026-09-06-quiet-coordination-and-current-context.md)

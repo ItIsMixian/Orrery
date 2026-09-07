@@ -1,14 +1,16 @@
-# Decision Proposal：ADR按单一决策主题编写与审阅
+# ADR-0042: ADR按单一决策主题编写与审阅
 
 Date: 2026-09-06
 
-Status: Accepted — 2026-09-06维护者授权正式安排；根作者入口已修订，跨宿主强制实施未发生
+Status: Accepted
+
+Origin: PO-DEC-focused-adr-authoring-contract; 正式化于2026-09-06，依据维护者对当前唯一整合者的明确授权。
 
 Dispatch: 根文档修订可提交；不新增独立Worker，不宣称已发布
 
-Would amend: [ADR-0012 文档治理](../0012-document-governance-and-information-lifecycle.md)
+Amends: [ADR-0012 文档治理](0012-document-governance-and-information-lifecycle.md)
 
-Preserves: [ADR-0009 权威语义](../0009-authority-meta-model-and-semantic-conformance.md)
+Preserves: [ADR-0009 权威语义](0009-authority-meta-model-and-semantic-conformance.md)
 
 ## Context
 
@@ -41,3 +43,9 @@ Preserves: [ADR-0009 权威语义](../0009-authority-meta-model-and-semantic-con
 - 本轮采用四个主题提案作为写作示例，不改其实施工作包。
 - 当前检查仅文档diff/相对链接；后续验收需验证新作者能从入口取得规范，并区分结构与语义检查。
 - 无产品实现、发布、默认安装变更或任务派发。
+
+## 2026-09-06 接纳补充：无并发时及时正式化
+
+维护者明确要求：决定已接受，当前Agent已被授权承担唯一整合职责，且相关作者工作树/编号登记核对未发现竞争时，应在正常文档收尾中分配正式ADR编号、更新索引和引用并提交本地权威，不因曾使用PO编号而无限保留临时状态。没有其他Agent编辑只是必要核对之一，不自动构成决定批准或整合授权。存在并发编号/内容竞争、未决产品选择或未明确整合者时才保留PO；冲突解决后及时归并。旧PO标识作为Origin和Git历史保留，必要时留重定向供旧引用查找，不成为两份竞争的有效决定。
+
+正式化仅改变作者权威的登记，不自动意味着产品实现、派发、main推广、发布、自动回收或宿主安装完成。无需另开编号分配Worker，也不为形式创建新任务；机械唯一性/链接检查不能证明跨所有Host无并发。

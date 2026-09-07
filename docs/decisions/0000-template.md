@@ -34,7 +34,7 @@ Include limitations and maintenance costs; do not describe planned implementatio
 - State Docs:
 - Validation:
 
-<!-- Draft authoring guidance: docs/decisions/proposals/PO-DEC-focused-adr-authoring-contract.md.
+<!-- Draft authoring guidance: docs/decisions/0042-focused-adr-authoring-and-formalization.md.
 Reuse already-read, unchanged guidance still available in context; do not reload this template for every edit.
 Read changed or missing guidance only when needed. Version checks do not require returning full file contents to the model.
 Before handoff: one decision question; alternatives/reasons/consequences present; independent choices separated;

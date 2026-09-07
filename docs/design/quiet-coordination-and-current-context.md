@@ -4,7 +4,7 @@ Date: 2026-09-06
 
 Status: Approved — 2026-09-06；Q1有界准备已授权，产品写入等待exact-scope gate
 
-Proposals: [安静通知与交付路由](../decisions/proposals/PO-DEC-quiet-coordination-and-current-context.md)（第1–3节）、[按需上下文更新](../decisions/proposals/PO-DEC-on-demand-current-context.md)（第5–6节）；第4节执行边界消费[同源规划与增量复核](../decisions/proposals/PO-DEC-unified-planning-and-execution-preflight.md)。分开评审决定，共用本设计与协作实施线路。
+Proposals: [安静通知与交付路由](../decisions/0040-quiet-notification-and-delivery-routing.md)（第1–3节）、[按需上下文更新](../decisions/0041-on-demand-current-context.md)（第5–6节）；第4节执行边界消费[同源规划与增量复核](../decisions/0039-unified-planning-and-incremental-execution-preflight.md)。分开评审决定，共用本设计与协作实施线路。
 
 ## 维护者阅读摘要
 

@@ -4,9 +4,9 @@ Status: A/Q1 preparation authorized — 2026-09-06; implementation not started
 
 Date: 2026-09-05
 
-Decision: [Proposed amendment](../../decisions/proposals/PO-DEC-durable-task-retention-and-resumption.md)
+Decision: [Proposed amendment](../../decisions/0038-durable-task-identity-and-resumption.md)
 
-Additional decision: [同源规划与增量复核](../../decisions/proposals/PO-DEC-unified-planning-and-execution-preflight.md) governs E. ADR拆分不改变A–E工作包，不增加Worker或派发权限。
+Additional decision: [同源规划与增量复核](../../decisions/0039-unified-planning-and-incremental-execution-preflight.md) governs E. ADR拆分不改变A–E工作包，不增加Worker或派发权限。
 
 Design: [Draft Design](../../design/durable-task-retention-and-resumption.md)
 
@@ -23,7 +23,7 @@ Validation: [Pending Validation](../../validation/2026-09-05-durable-task-retent
 - 产品/决策owner：当前会话 `01a06c88-8547-72d3-929a-1d729aa2176c`；原产品中央不再接收本轮普通回执。
 - 主执行协调台：`01a06ef1-b5dd-7280-b922-4790dd453b3e`，当前标题“Orrery · 执行协调台 · 备用”，worktree `2311`。名称不影响其被维护者明确指定的角色；无需改名或新建会话。
 - 停用原协调台 `01a063ed-30bc-7630-9680-75e31dd4eb16`。不发送新派发，不归档/删除/恢复其异常旧turn；不编辑底层宿主session。
-- 代码参照：本文件启动修订所在提交的父级 `b7d1867370dabe6d01f157a529a6c1c12aef3895`；任务说明版本为包含本修订的exact commit，由reference-only交接提供。另读 `378284a29acb40ed43ae8372255f73f686aeac04` 的W7.5 amendment 2，保护其既有授权与dirty工作，不能以主树旧Plan覆盖。
+- 代码参照固定为 `b7d1867370dabe6d01f157a529a6c1c12aef3895`；任务说明版本为包含本修订及ADR-0038～0042正式化的exact commit，由reference-only交接提供。另读 `378284a29acb40ed43ae8372255f73f686aeac04` 的W7.5 amendment 2，保护其既有授权与dirty工作，不能以主树旧Plan覆盖。
 - 本轮Worker偏好：`gpt-6-astra` / `medium` / standard，禁止自动启用加速或创建helper/validator。该配置只应用于明确复用并接续的本轮执行任务，不批量改变已有会话。
 - 账户自然重置前先做紧凑接手；启动较长Worker工作前重新查询实际额度，不推断已重置、不消费重置券。普通任务不新加任意Token预算；本修订不授权付费模型实验。
 

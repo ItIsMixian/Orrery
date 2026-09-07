@@ -1,14 +1,16 @@
-# Decision Proposal：任务身份独立于执行环境持久保留
+# ADR-0038: 任务身份独立于执行环境持久保留
 
-Status: Accepted — 2026-09-06 maintainer-authorized direction; provisional ID pending integrator numbering
+Status: Accepted
+
+Origin: PO-DEC-durable-task-retention-and-resumption; 正式化于2026-09-06，依据维护者对当前唯一整合者的明确授权。
 
 Date: 2026-09-05
 
 Dispatch: Preparation authorized under the 2026-09-06 launch amendment; product writes require its exact-scope gate
 
-Would amend: [ADR-0026](../0026-durable-workstream-history-and-human-readable-relation-decisions.md), [ADR-0027](../0027-retain-history-without-bulk-ui-and-recover-archived-lineage.md), [ADR-0034](../0034-explicit-worktree-participation-and-auxiliary-session-lifecycle.md)
+Amends: [ADR-0026](0026-durable-workstream-history-and-human-readable-relation-decisions.md), [ADR-0027](0027-retain-history-without-bulk-ui-and-recover-archived-lineage.md), [ADR-0034](0034-explicit-worktree-participation-and-auxiliary-session-lifecycle.md)
 
-Preserves: [ADR-0008](../0008-local-first-team-coordination-and-cross-machine-metadata.md), [ADR-0017](../0017-workstream-relation-capture-and-confirmation-authority.md), [ADR-0030](../0030-fast-candidate-freeze-and-asynchronous-validation.md)
+Preserves: [ADR-0008](0008-local-first-team-coordination-and-cross-machine-metadata.md), [ADR-0017](0017-workstream-relation-capture-and-confirmation-authority.md), [ADR-0030](0030-fast-candidate-freeze-and-asynchronous-validation.md)
 
 ## 问题与讨论结论
 
@@ -44,7 +46,7 @@ Graph重建有独立身份来源，临时工作树可在满足既有门后释放
 
 先修 U2.4/U2.5/W7.4 的证据恢复和无缓存重建，再用受控案例验证回收后接续。W7.5 当前 dirty preview 不被扩大或合流。轻量修复通道、Claude 接入、Personal 重排、免打扰、执行/并行视图、自动回收 scheduler、公共发布均不进入首轮。
 
-统一规划职责见[独立规划提案](PO-DEC-unified-planning-and-execution-preflight.md)，继续共用同一实施线路。宿主优先交互的细节留在Design。项目级自动回收/批量提醒是已讨论认可的后续方向，但具体删除授权政策须独立定案，不借本决定启用；分支/会话/工作树分别授权及Team边界保持。
+统一规划职责见[独立规划提案](0039-unified-planning-and-incremental-execution-preflight.md)，继续共用同一实施线路。宿主优先交互的细节留在Design。项目级自动回收/批量提醒是已讨论认可的后续方向，但具体删除授权政策须独立定案，不借本决定启用；分支/会话/工作树分别授权及Team边界保持。
 
 2026-09-06正式安排窄解除先前HOLD：允许Plan启动修订1的A/Q1准备与指定协调台自身Local-only接续，禁止提前产品写入。正式编号由唯一整合者规范化；后续产品任务必须有已提交精确执行范围。
 
@@ -52,6 +54,6 @@ Graph重建有独立身份来源，临时工作树可在满足既有门后释放
 
 2026-09-06 编辑重组：本文件原为多个主题的未提交Proposed草案；现聚焦任务身份与保留。没有修改已Accepted ADR，也没有撤销已讨论意图。
 
-- [Draft Design](../../design/durable-task-retention-and-resumption.md)
-- [Draft Implementation Plan](../../implementation/plans/2026-09-05-durable-task-retention-and-resumption.md)
-- [Pending Validation](../../validation/2026-09-05-durable-task-retention-and-resumption.md)
+- [Draft Design](../design/durable-task-retention-and-resumption.md)
+- [Draft Implementation Plan](../implementation/plans/2026-09-05-durable-task-retention-and-resumption.md)
+- [Pending Validation](../validation/2026-09-05-durable-task-retention-and-resumption.md)

@@ -1,14 +1,16 @@
-# Decision Proposal：同源规划与增量执行复核
+# ADR-0039: 同源规划与增量执行复核
 
 Date: 2026-09-06
 
-Status: Accepted — 2026-09-06维护者授权正式安排；临时编号待整合者规范化
+Status: Accepted
+
+Origin: PO-DEC-unified-planning-and-execution-preflight; 正式化于2026-09-06，依据维护者对当前唯一整合者的明确授权。
 
 Dispatch: 2026-09-06启动修订仅授权有界准备，产品写入受精确范围门约束
 
-Would amend: [ADR-0033](../0033-dual-plane-event-driven-orrery-coordination.md)
+Amends: [ADR-0033](0033-dual-plane-event-driven-orrery-coordination.md)
 
-Preserves: [ADR-0018](../0018-authority-first-workstream-dispatch.md), [ADR-0017](../0017-workstream-relation-capture-and-confirmation-authority.md)
+Preserves: [ADR-0018](0018-authority-first-workstream-dispatch.md), [ADR-0017](0017-workstream-relation-capture-and-confirmation-authority.md)
 
 ## 问题
 
@@ -34,7 +36,7 @@ Preserves: [ADR-0018](../0018-authority-first-workstream-dispatch.md), [ADR-0017
 
 ## 对应文档
 
-- [持久身份提案](PO-DEC-durable-task-retention-and-resumption.md)提供身份基础。
-- [主线Design第10节](../../design/durable-task-retention-and-resumption.md#10-统一规划接入让安排真正消费项目状态)及[主线Plan工作包E](../../implementation/plans/2026-09-05-durable-task-retention-and-resumption.md)。
-- [协作体验Design](../../design/quiet-coordination-and-current-context.md)展开普通阻塞处理；不因此新建第三条执行线路。
-- [主线待执行验收](../../validation/2026-09-05-durable-task-retention-and-resumption.md)与[协作体验待执行验收](../../validation/2026-09-06-quiet-coordination-and-current-context.md)。
+- [持久身份提案](0038-durable-task-identity-and-resumption.md)提供身份基础。
+- [主线Design第10节](../design/durable-task-retention-and-resumption.md#10-统一规划接入让安排真正消费项目状态)及[主线Plan工作包E](../implementation/plans/2026-09-05-durable-task-retention-and-resumption.md)。
+- [协作体验Design](../design/quiet-coordination-and-current-context.md)展开普通阻塞处理；不因此新建第三条执行线路。
+- [主线待执行验收](../validation/2026-09-05-durable-task-retention-and-resumption.md)与[协作体验待执行验收](../validation/2026-09-06-quiet-coordination-and-current-context.md)。

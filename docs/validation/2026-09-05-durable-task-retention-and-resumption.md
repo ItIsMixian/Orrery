@@ -10,7 +10,7 @@ Plan: [Draft implementation preparation](../implementation/plans/2026-09-05-dura
 
 Design: [Draft Design](../design/durable-task-retention-and-resumption.md)
 
-Decision coverage: [持久任务身份](../decisions/proposals/PO-DEC-durable-task-retention-and-resumption.md)对应身份/历史/接续验收；[同源规划与增量复核](../decisions/proposals/PO-DEC-unified-planning-and-execution-preflight.md)对应工作包E。分篇不意味着已有结果或新增验证任务。
+Decision coverage: [持久任务身份](../decisions/0038-durable-task-identity-and-resumption.md)对应身份/历史/接续验收；[同源规划与增量复核](../decisions/0039-unified-planning-and-incremental-execution-preflight.md)对应工作包E。分篇不意味着已有结果或新增验证任务。
 
 ## 为什么此时存在这份文件
 

@@ -1,14 +1,16 @@
-# Decision Proposal：按需更新中央的相关项目上下文
+# ADR-0041: 按需更新中央的相关项目上下文
 
 Date: 2026-09-06
 
-Status: Accepted — 2026-09-06维护者授权正式安排；临时编号待整合者规范化
+Status: Accepted
+
+Origin: PO-DEC-on-demand-current-context; 正式化于2026-09-06，依据维护者对当前唯一整合者的明确授权。
 
 Dispatch: 2026-09-06启动修订仅授权有界准备，产品写入受精确范围门约束
 
-Would amend: [ADR-0033](../0033-dual-plane-event-driven-orrery-coordination.md)
+Amends: [ADR-0033](0033-dual-plane-event-driven-orrery-coordination.md)
 
-Preserves: [ADR-0009](../0009-authority-meta-model-and-semantic-conformance.md), [ADR-0012](../0012-document-governance-and-information-lifecycle.md)
+Preserves: [ADR-0009](0009-authority-meta-model-and-semantic-conformance.md), [ADR-0012](0012-document-governance-and-information-lifecycle.md)
 
 ## 问题
 
@@ -30,11 +32,11 @@ Preserves: [ADR-0009](../0009-authority-meta-model-and-semantic-conformance.md),
 
 ## 后果与边界
 
-需要识别关键变化和覆盖不足，不能承诺只读diff总是足够；首次接手仍需初始化必要上下文。此决定不直接替换现行AGENTS强制阅读链，角色化入口必须有独立范围和验证。通知如何择时另见[安静通知提案](PO-DEC-quiet-coordination-and-current-context.md)。
+需要识别关键变化和覆盖不足，不能承诺只读diff总是足够；首次接手仍需初始化必要上下文。此决定不直接替换现行AGENTS强制阅读链，角色化入口必须有独立范围和验证。通知如何择时另见[安静通知提案](0040-quiet-notification-and-delivery-routing.md)。
 
 ## 对应文档
 
-- [同源规划提案](PO-DEC-unified-planning-and-execution-preflight.md)
-- [协作体验Design第5–6节](../../design/quiet-coordination-and-current-context.md)
-- [协作体验Plan工作包Q4](../../implementation/plans/2026-09-06-quiet-coordination-and-current-context.md)
-- [待执行验收清单](../../validation/2026-09-06-quiet-coordination-and-current-context.md)
+- [同源规划提案](0039-unified-planning-and-incremental-execution-preflight.md)
+- [协作体验Design第5–6节](../design/quiet-coordination-and-current-context.md)
+- [协作体验Plan工作包Q4](../implementation/plans/2026-09-06-quiet-coordination-and-current-context.md)
+- [待执行验收清单](../validation/2026-09-06-quiet-coordination-and-current-context.md)
