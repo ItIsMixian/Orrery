@@ -2,9 +2,11 @@
 
 Date: 2026-09-07
 
-Status: Pending — no implementation or user acceptance
+Status: Candidate preview implemented — revision6 Graph/Personal shared-source wiring; human acceptance and automated validation Pending
 
-Plan: [启动修订5](../implementation/plans/2026-09-05-durable-task-retention-and-resumption.md#2026-09-07-启动修订5原w74的ce只读graph候选预览)
+当前阶段：修订6已接通Core共享入口与Personal候选预览，默认统计区分旧历史保存和新版身份记录；本文件末尾记录本段工具证据。旧Pending与修订5缺口只代表当时阶段。E/Q4登记收尾、真实迁移、正式自动验证及整体交付仍未完成。
+
+Plan: [启动修订6](../implementation/plans/2026-09-05-durable-task-retention-and-resumption.md#2026-09-07-启动修订6personal同源接线与可读预览收口)
 
 Design: [统一规划接入及机器可读契约](../design/durable-task-retention-and-resumption.md#10-统一规划接入让安排真正消费项目状态)
 
@@ -18,7 +20,7 @@ Design: [统一规划接入及机器可读契约](../design/durable-task-retenti
 - 仅静态/语法/一致性/构建与浏览器预览；自动suite Pending、人工可读性验收Pending。后续测试应覆盖合法后缀持久任务、Plan漂移自动更新、无native root及损坏源降级、分页/路径隐私/只读无副作用。未映射CI不冒称Hosted覆盖。
 - 不改W7.5 Personal/CLI脏文件；Personal同源接线及E/Q4登记收尾明确未完成，不把本Graph切片当整个Goal完成。
 
-## 结果
+## 执行前结果（历史，不代表当前实现）
 
 Pending。尚未生成本段页面或执行本段产品检查。实施后追加版本化结果与下一段所需State/DEVLOG事实摘要，保留原失败与未覆盖项。
 
@@ -72,3 +74,36 @@ Pending。尚未生成本段页面或执行本段产品检查。实施后追加�
 - 交互检查：“适合计划窗口”后canvas width约861、viewport width865；“计划100%”恢复原比例；点击B打开关联任务区域，`.wg-plan-records > div`数量1，文本为“实现中 · 进行中 · 证据待确认”和“尚未持久登记；已有会话/历史不视作迁移完成”。这是任务观察，不是B/C工作包完成结论。
 - Plan SHA仍为`0b5670c...`，catalog ready，missing_mapped_task_count=0；v2_registered_count=0、v2_unregistered_count=50、mapped_task_count=1。未写真实历史来填平缺口。
 - 本段最后用量查询为周额度8%（夜间起点5%）；未使用reset或提速。没有启动后续阶段。
+
+## 2026-09-07 修订6：Personal同源接线与可读预览
+
+### 范围与版本
+
+- 本段authority `4867bd11c951e58ac8253e8a0219abe21a95fa31`，Candidate导入后的代码起点`388cd7d7b56d7f02f78a2455543b15bef1ddec8b`；原1192/分支/task/Workstream不变，没有root产品合流。
+- 首写前actual HEAD/平台绑定/六个expected_writes核对一致；fresh Scope revision14：CLI exit0、allowed=true、L0/scope-unchanged、hard_block=false、findings空、无exclusive。primary participation revision6为current，HEAD388cd7d，role primary，findings空。
+- 本段接线源码`0a44a3afaa8c25c35820e61aa47797a21104f460`，最终产品源码`91f3ebbc441276dc8a6e91a46374ca10dd043cad`（静态检查补齐语义校验失败的degraded标记）；5个产品文件+本Validation恰在六路径内。未改上一段其他路径，未改W7.5的personal_observatory、CLI、classification或作者dirty。
+- 共享入口为Core `collect_project_planning_context`，实际组合Graph/catalog/participation/succession/严格Plan reader，Graph provider复用返回的source对象，Personal复用同一context及participation；不依赖Observatory。底层既有Graph/history reader内部读取行为未在本六路径中重构，不声称已消除所有底层重复I/O。
+
+### 呈现与来源
+
+- Graph默认摘要为本轮工作包、已关联实际任务、关联记录待核对；协议/迁移计数折叠，明确“旧历史已保存”和“新版身份记录尚未接入”是两件事。没有把v2为0解释为所有任务未保存。
+- Personal通过原active-task采集/fragment委托接线，按Core的Workstream ID去重；既有本机位置保留原detail ID，多位置观察留在同一任务详情，无环境历史不伪造本机detail。未匹配工作区单列，不当作正式任务计数。默认显示本轮关联任务，其他本机任务和历史记录折叠。
+- 动态加载期间显示“正在读取任务来源；完成前不能判断任务为空”，统计用破折号而不是假0；刷新后统计与同次任务fragment一起更新。本轮未修改Relation Inbox的既有确认UI或其权限。
+- 取消`ORRERY_PLANNING_AUTHORITY_SHA`；正常候选source_mode为`committed-integration-ref`，配置integration_ref解析到本段authority SHA4867bd11，未读取dirty Plan。固定来源复验能力保留，但界面明确标注fixed模式不自动跟随。
+
+### 运行与检查
+
+- Graph URL：<http://127.0.0.1:43871/#workstream-relation-graph>；Personal真实页内URL：<http://127.0.0.1:43871/#personal-observatory>（`#personal`不是完整页面的真实路由）。
+- 最终源码服务PID`479880`，隐藏窗口；命令`C:\Users\1\anaconda3\python.exe -X utf8 scripts/docsite/serve_orrery.py --port 43871 --no-browser`，cwd为1192。沿用`ORRERY_PLANNING_INPUTS`、`ORRERY_GRAPH_CACHE_KEY=w7-4-night-preview`、`ORRERY_TEST_NO_EXTERNAL_NETWORK=1`和本候选PYTHONPATH，fixed SHA环境变量不存在。
+- 原PID254252及本段中间PID411948/449988都先核对PID、命令、cwd再只停止自身树；最终479880保留。8765/8766、默认Graph缓存、真实事件/历史/关系/分类与Hook/trust未操作。
+- Python语法、两份JS语法、diff和root/template一致性检查通过；真实serve构建/HTTP/浏览器只读检查允许，未运行unittest/pytest/suite。
+- 中间预览HTTP同源对照：Graph与Personal的source_version均为`7bfc35adaa4dea04d55726eb8a3eb48c3ba3d8eb364fb46bcb24db11419bd2cc`，coverage逐字段相同：50观察身份、37已有v1历史、0个v2、50尚未接入新版、关联1、缺失映射记录0；Plan SHA4867bd11、source_mode committed-integration-ref、diagnostics空。
+- Personal该次返回50行/50唯一task_id，current11/history38/primary1，12个有本机位置的任务、3个未匹配工作区；这些分组与Graph的有关系画布过滤不是相同口径，完整Core实际身份集合相同。DOM显示10工作包、关联1、关联记录待核对1；38历史/无环境记录中的本机detail入口数量0。截图默认聚焦1个本轮任务，其他11本机任务及38历史记录折叠。
+- 性能缺口：该次Personal真实只读采集`elapsed_ms=63733.88`（约64秒）；基础Shell仍约4秒就绪，但任务刷新等待长。没有通过缓存改写或空任务成功结果掩盖该等待，也未宣称体验已接受；后续优化/正式性能验证需按范围处理。
+- 完整动态header检查：标题“本轮任务与保留记录”；加载中四项统计均为“—”，并非假0。`2026-09-07T04:54:25Z`刷新后统计依次为50任务记录/1本轮关联/28待核对/12可用本机位置，source_version仍为上述7bfc35ad；显示统计与同次fragment一致。Core guard的失败分支仅静态修正，未运行坏图自动情景。
+
+### 当前未完成
+
+- E/Q4登记收尾、真实迁移/恢复、正式自动验证、Plan/事件漂移与无缓存重建情景、人工体验、root集成/Promotion/发布、W7.4及整体Goal关闭均未完成。
+- 本段验证仅静态与真实预览；损坏源、去重多位置、无配置旧路径兼容等代码分支未运行自动suite。真实同源对照证明当次输入一致，不证明所有漂移/失败场景或模型读取内容。
+- 后续State/DEVLOG建议事实：修订6候选提供Core实际组合入口，Graph/Personal共享来源版本与持久身份覆盖；Personal同源接线已从“未实现”变为“候选预览”，人工/自动门仍Pending，约64秒采集成本与E/Q4收尾保留。仅供唯一整合者同步，本分支不改全局入口。
