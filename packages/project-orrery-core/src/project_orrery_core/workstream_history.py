@@ -695,6 +695,8 @@ def _inspect_identity_directory(directory: Path, workstream_id: str) -> dict[str
             if entry_count > MAX_RECORDS * 2:
                 diagnostics.append("directory-entry-limit")
                 break
+            if path.name == ".writer.lock" and path.is_file() and not _unsafe(path):
+                continue  # Writer metadata is not a committed event.
             if path.name.startswith(".pending-") and path.name.endswith(".tmp"):
                 continue  # Unpublished bytes are never events.
             match = _STRICT_RECORD_FILE.fullmatch(path.name)
@@ -774,7 +776,12 @@ def append_workstream_identity_event(
         if os.path.lexists(path) and (not path.is_dir() or _unsafe(path)):
             raise ValueError("unsafe identity storage")
         path.mkdir(exist_ok=True)
-    lock = directory.parent / (workstream_id + ".lock")
+    # Keep writer metadata inside the identity, outside the event filename
+    # namespace. A schema-valid ID such as task.lock remains an ordinary sibling.
+    legacy_lock = directory.parent / (workstream_id + ".lock")
+    if os.path.lexists(legacy_lock) and (not legacy_lock.is_dir() or _unsafe(legacy_lock)):
+        raise ValueError("legacy identity writer locked; explicit reconciliation required")
+    lock = directory / ".writer.lock"
     try:
         descriptor = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     except FileExistsError as exc:
@@ -828,7 +835,8 @@ def inspect_workstream_catalog(project_root: Path) -> dict[str, Any]:
             for entry_count, path in enumerate(identity_root.iterdir(), 1):
                 if entry_count > MAX_RECORDS * 2:
                     raise ValueError("catalog entry limit")
-                if path.name.endswith(".lock"):
+                if path.name.endswith(".lock") and path.is_file() and not _unsafe(path):
+                    diagnostics.append("legacy-identity-writer-lock")
                     continue
                 if not _SAFE_ID.fullmatch(path.name) or len(identities) >= MAX_RECORDS:
                     raise ValueError("invalid catalog entry or limit")

@@ -48,6 +48,27 @@ class DurableIdentityTests(unittest.TestCase):
         self.assertEqual(history.inspect_workstream_catalog(self.root)["status"], "unavailable")
         self.assertFalse(self.storage.exists())
 
+    def test_catalog_retains_lock_suffix_identities(self):
+        identifiers = ["review-task", "review-task.lock", "review-task.lock.lock"]
+        for identifier in identifiers:
+            self.assertTrue(self.append(workstream_id=identifier)["writes_performed"])
+            self.assertEqual(history.inspect_workstream_identity(self.root, identifier)["status"], "ready")
+        before = self.snapshot()
+        catalog = history.inspect_workstream_catalog(self.root)
+        self.assertEqual(catalog["status"], "ready")
+        self.assertEqual(catalog["diagnostics"], [])
+        self.assertEqual([item["workstream_id"] for item in catalog["items"]], identifiers)
+        self.assertEqual(before, self.snapshot())
+
+    def test_lock_suffix_identity_does_not_block_original_writer(self):
+        first = self.append(workstream_id="review-task")
+        self.append(workstream_id="review-task.lock")
+        request = self.next_request(first, "status-observed", {
+            "lifecycle_phase": "implementing", "runtime_condition": "active",
+            "evidence_freshness": "unknown", "head_oid": None})
+        self.append(**{**request, "workstream_id": "review-task"})
+        self.assertEqual(history.inspect_workstream_identity(self.root, "review-task")["revision"], 2)
+
     def test_all_event_types_are_observations_not_authority(self):
         first = self.append()
         status = self.next_request(first, "status-observed", {
@@ -134,11 +155,38 @@ class DurableIdentityTests(unittest.TestCase):
 
     def test_locked_writer_fails_closed(self):
         self.append()
-        lock = self.storage / "identity-events/W7.4.lock"
+        lock = self.storage / "identity-events/W7.4/.writer.lock"
         lock.write_bytes(b"")
         with self.assertRaisesRegex(ValueError, "locked"):
             self.append()
         self.assertTrue(lock.exists())
+
+    def test_legacy_lock_remains_diagnostic_and_blocks_append(self):
+        self.append()
+        lock = self.storage / "identity-events/W7.4.lock"
+        lock.write_bytes(b"")
+        before = self.snapshot()
+        catalog = history.inspect_workstream_catalog(self.root)
+        self.assertEqual(catalog["status"], "degraded")
+        self.assertIn("legacy-identity-writer-lock", catalog["diagnostics"])
+        self.assertEqual([item["workstream_id"] for item in catalog["items"]], ["W7.4"])
+        with self.assertRaisesRegex(ValueError, "legacy identity writer locked"):
+            self.append()
+        self.assertEqual(before, self.snapshot())
+
+    def test_sibling_lock_identity_can_register_while_original_is_writing(self):
+        real_link = history.os.link
+        def publish_with_sibling(source, destination):
+            if destination.parent.name == "review-task":
+                self.append(workstream_id="review-task.lock")
+                catalog = history.inspect_workstream_catalog(self.root)
+                self.assertEqual(catalog["status"], "ready")
+                self.assertEqual([item["workstream_id"] for item in catalog["items"]],
+                                 ["review-task", "review-task.lock"])
+            return real_link(source, destination)
+        with mock.patch.object(history.os, "link", side_effect=publish_with_sibling):
+            self.append(workstream_id="review-task")
+        self.assertFalse(self.append(workstream_id="review-task")["writes_performed"])
 
     def test_corrupt_or_truncated_suffix_is_diagnostic_only(self):
         first = self.append()
