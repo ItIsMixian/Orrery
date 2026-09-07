@@ -4,6 +4,8 @@ Updated: 2026-09-04
 
 ## 当前验证体系
 
+- 2026-09-06唯一整合者schema-only提交 `85da0e1...` 新增workstream-history-index-v2严格事件资源：Draft2020-12自检及4正/17负内存样例PASS，旧v1未改。没有新增正式CI test ID或修改registry；Core存储/CAS实现与完整持久接续验证仍Pending，见[本段Validation](../validation/2026-09-06-w7-4-durable-identity-core.md)。
+
 - A 2026-09-04 bounded live inspection returned Personal in 1,704 ms (19 rows), relations in 15 ms (18 proposals)
   and Maintenance in 1,195 ms (`ready`, cache current, background refresh running, one contract error). Maintainer
   screenshots still show incorrect/stale Personal semantics, rejected relation-card readability and approximately

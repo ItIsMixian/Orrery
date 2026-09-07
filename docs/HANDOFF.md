@@ -4,6 +4,8 @@ Updated: 2026-09-04
 
 ## 当前停止点
 
+- 2026-09-06最新schema门处理：授权修订4为 `41f9df6...`，唯一整合者已单文件bootstrap strict v2 schema `85da0e1...`，结构与4正/17负样例通过，v1未改。协调台下一步只读导入并将schema移出W7.4写入范围，缩为history/test/Validation三文件后fresh Scope；尚未宣称Worker已启动。不得改守卫或新增helper。
+
 - 2026-09-06启动修订3：W7.4隔离环境/绑定已恢复，尚未产品写入；唯一阻塞是3735已释放operational声明的HEAD过期。产品owner已核对exact clean identity并授权主协调台单目标追加刷新，随后W7.4 fresh Scope通过才按修订2启动；不waive Unknown、不唤醒旧产品中央。
 
 - 2026-09-06最新：A/Q1准备已返回，新主协调台已自述完成operational/current/released接续，primary额度查询1% used。当前产品owner核对路径后提交[启动修订2](implementation/plans/2026-09-05-durable-task-retention-and-resumption.md#2026-09-06-启动修订2复用w74完成core持久身份首段)，仅授权复用W7.4原会话及恢复隔离环境的四文件Core持久身份首段；不另建任务或helper。代码与真实历史尚未修改，后续以协调台具体回执更新。

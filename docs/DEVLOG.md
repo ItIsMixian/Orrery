@@ -1,5 +1,10 @@
 # 开发日志
 
+## 2026-09-06 — Strict v2 identity schema已bootstrap
+
+- 唯一整合者按修订4提交单schema资源 `85da0e1ed63168f3f3b026fafd8376b7420e2274`；Draft2020-12与4正/17负样例通过，空路径段初始漏拒绝已修正，v1字节未改。
+- W7.4只读消费该资源，expected_writes缩为三文件后才能fresh检查。无真实事件、模型调用、全量测试、helper或守卫修改；Core行为尚未实现。
+
 ## 2026-09-06 — 修正W7.4 schema资源所有权
 
 - 产品owner确认零finding仍有schema-migration独立L3门；先前把新schema列入Worker范围是安排遗漏。按既有W3.1/W8模式，由当前唯一整合者bootstrap一个strict v2 schema，Worker缩为三文件只读消费schema，不改守卫、不增helper。
