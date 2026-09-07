@@ -12,6 +12,17 @@ Design: [统一规划接入及机器可读契约](../design/durable-task-retenti
 
 ## K1a/K2启动修订2：真实身份执行图（当前候选）
 
+### 启动修订4 A：已有证据投影修正（代码候选；真实页面验证受限）
+
+- 已读取并登记exact任务说明`757195b0ec34c43ff126c22a80e693a3458f45b9`的Plan启动修订4 A及对应Pending；B仅由协调台准备，不属于本Worker写入权。首写前HEAD为clean `961321e0a8d1b1accad0e08f2afb83a45edeeff2`，独立inspect session current/stale[]、Scope34/integration_oid匹配、原任务绑定及六路径一致；participation18 current/findings[]。保留原候选，不写其余产品面，不补录真实关系或触发provider全量重采集。
+- 产品源码`6624c3378bd3c3df382dea5354536294ded78587`仅修改Core reader、Graph projector/presentation及reader测试。`task_observation_present`区分身份存在和任务观察；旧缓存按明确origin/已有历史或状态观察兼容。relation-only不进入当前执行基底，也不因选中被强塞进去；有直接可见关系时仍可作上下文，模块目录身份不删除。
+- 依赖短标签显示required_for和提议/历史/待核对，不把阶段条件写作已阻塞。详情分列消费阶段、lifecycle、certainty、evidence_status及全部当前输入的阶段来源。相同端点不同阶段不按最新合并；Core边与effective capture阶段冲突时保留两份观察、标记分歧而不覆盖成新阶段。当前缓存W3→W3.1只含integration提议，未包含协调台提及的旧implementation来源；页面明确历史覆盖待核对，此来源缺口未解决，不能冒称已展示缺失版本。
+- 候选观察、v2交付引用、v1历史和v2状态观察分别可展开；保留已有事件ID/revision/时间/引用/历史Git版本，运行paused/active不覆盖交付，交付不推导accepted/closed/可消费。projector额外保留已验证格式的candidate_sha；旧缓存没有独立candidate_sha时明确缺失，不拿head_oid代替。无交付字段显示具体缺口；无连线卡片及同事实列表写“关系尚未补全”，统计与图例分别计依赖、来源和上下文。
+- 允许的纯fixture增量测试分两次各执行一次：准入/交付字段保留2 tests/0.006s PASS；随后新增历史和状态版本保留1 test/0.004s PASS。未重跑旧7例或UI suite/全项目检查。最终Python imports、嵌入JS node --check、diff --check PASS。Core/capture阶段冲突分支及完整UI几何仍未自动回归。
+- 使用只读已有current.json的generation42调用真实browser-delivery构建（1,951,544 bytes）及实际JS纯视图函数，不写缓存、不启动provider。全筛选执行结果13身份/2依赖：W8.1→W8.3“实现前置（提议 / 待核对）”、W3→W3.1“整合前置（提议 / 待核对）”，两者certainty=proposed、evidence_status=unknown。相较旧14身份，仅`U1-U2-integration-baseline`这个relation-only端点退出当前执行；身份仍在原50节点来源中。此为真实缓存上的非浏览器增量计算，不是DOM/截图/新数据代验收。首次内存诊断命令因PowerShell引号转义SyntaxError，改为内存here-string后成功；未重复provider或改真实输入。
+- 本轮没有请求Graph API、重启或改动43871服务，没有实际加载新源码的DOM证据。只读检查发现serve_orrery/browser-delivery在进程内持有展示模块；Graph cache在manifest不匹配时会启动_refresh，现有入口没有可保证禁止provider的cache-only重载模式。本轮明禁全量重采集且server/cache不可写，故不冒险重启、不通过浏览器隐藏状态注入新代码。需要协调台明确一个不重采集的受支持展示交付入口，或另行授权必要运行更新，才能完成真实页面增量验证；最小涉及入口为`serve_orrery.py`的browser_delivery路径和cache.activate行为，目前只读，未扩写。
+- 保持原43871实例与URL，不动旧43741、W7.5、schema/writer/CLI/Personal/其他服务/真实记录/迁移删除/push/main/release，无helper/Goal。提交后的版本登记由协调者按后续实际动作处理。A只作为局部代码候选交owner技术审阅，运行时验证和缺失阶段来源仍未完成，不单独要求用户再次接受稀疏图，不宣布关系补全或推进B/后续契约。
+
 ### 同范围标签回退返工（真实页面已核对，人工接受仍Pending）
 
 - 任务说明仍为 `9c034901efdadfaadeb88bbcb93f2c69d876e82c`，clean基线`8a372d41e7ae910a2b4ddcc4b875480e90aa821a`。首写独立inspect session current/stale[]、Scope31原十路径、participation16 current/findings[]；登记本revision，只修正缺简称/泛称身份回退，不更改登记。
