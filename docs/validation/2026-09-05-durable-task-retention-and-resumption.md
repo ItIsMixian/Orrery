@@ -14,6 +14,11 @@ Decision coverage: [持久任务身份](../decisions/0038-durable-task-identity-
 
 ## 为什么此时存在这份文件
 
+### 修订10预览验收（2026-09-07，Pending）
+
+单一Graph区域关联计划与实际，默认本轮/历史按需；减少并列主视角，保留映射选中和刷新上下文。没有计划输入时兼容实际关系；中文可读、移动端同事实。关系来源不丢，待确认依赖不冒充阻塞，空冲突不声称全面无冲突。无工作包完成依据时不制造百分比，同一任务服务多个工作包不重复统计身份。核对同源generation/暖态响应/root-template一致性，返回真实候选预览；本段尚无实现证据，用户体验、自动suite与全计划验证继续Pending。
+
+
 这是实现前预先约定的验收清单（Pending Validation），不是测试报告，不是已经完成的最终验收，也不创建独立验证任务。仓库AGENTS.md要求正式派发前有Plan和Pending Validation，目的是先确定怎样证明目标达成，避免实现后自行降低标准。
 
 Plan回答“做什么、由谁按什么顺序做”；本文件预先约定证据，并在独立结果区追加exact版本结果，保留失败与未执行项。预览阶段证据不替代完整持久接续验收；未覆盖部分继续Pending。
@@ -61,13 +66,27 @@ Plan回答“做什么、由谁按什么顺序做”；本文件预先约定证�
 
 ### 夜间预览技术审阅（2026-09-07）
 
-**最新阻塞与修订9（2026-09-07）**：a7db77a已按修订8置waiting-for-user（Scope21、primary participation10，代码clean未变），但发布仍停在generation17。主owner读取该候选自有unified.log的有界尾部，见连续120秒timeout；只读完整provider/projector调用166.19秒返回ready/valid，前后manifest完全一致，未发现输入漂移。额外分段诊断167.733秒：load_relation_graph124.944秒（含legacy85.533、archived29.784）；rev-parse352次/111.627秒，merge-base62次/20.244秒，rev-list40次/13.476秒，status36次/12.271秒。记录为嵌套inclusive时间，不能直接相加；原服务同时运行，不是隔离性能或模型对照。没有真实数据写入。这表明此前技术审阅只覆盖已发布旧快照，最新等待状态尚未端到端显示，夜间Goal未完成。
+#### 最终fresh等待态已发布：夜间预览停点
 
-修订9Pending验收：单次投影作用域减少重复只读Git查询、外部fresh/guard和mutation不缓存、退出/异常无跨请求残留；真实内容/Unknown不丢，在原120秒deadline内正常发布新generation，最终fresh等待反馈状态进入两页。不得通过延长deadline或回退运行状态取得假通过。
+2026-09-07重启恢复观察：用户强制重启后要求恢复后台，1192实际HEAD仍clean 3a0a56f。标准隐藏启动使用原Python/serve_orrery/43871及ORRERY_PLANNING_INPUTS、w7-4-night-preview隔离cache、零外网配置，不固定旧Plan SHA。新runtime PID20844，12:45 UTC health ready/validated-cache-hit generation26，Personal ready/50行，本地协调hook-ready/model_calls0。仅运行恢复/HTTP核对，不是重新执行产品测试、用户接受或死机原因结论；旧服务/Worker/Goal没有恢复。
 
-当前受审候选 `a7db77a23c96dbb028d08c259fa3b41ddbf9ddc1`，最后产品修正 `b1a55c38d64b247e89eea701c8292c43b5858dae`，代码在原W7.4/1192而非root integration。逐轮命令/失败/源码引用在该候选的 `docs/validation/2026-09-06-w7-4-durable-identity-core.md` 和 `docs/validation/2026-09-07-w7-4-graph-planning-preview.md`，应按exact候选读取；根目录同名旧文件不是新证据替代品。
+- 候选保持clean `3a0a56f3e0d0920eae006f1eed280b69f6f3e8ea`，源码 `5c8bd6e472ada2e68d308a0b96f0c2dec7de9c8c`，没有root产品合流。主协调台支持接口将Scope23→24绑定当时作者基线27a1bb6，primary participation12/current，2026-09-07T07:47:12.306486Z合法transition至waiting-for-user/lifecycle implementing（revision5）；原绑定、角色、claims和六expected_writes保留。主owner独立读取本机session确认HEAD/Scope24/runtime waiting-for-user，未将其当成review-ready、Closed或人工接受。
+- 正常服务随后发布generation24：captured_at `2026-09-07T07:49:08.197416Z`，refreshed_at `2026-09-07T07:50:43.293570Z`，约95.096154秒，保留原120秒deadline。不是active/stale场景替代；实际Core观察为waiting-for-user且scope_status=current。
+- 主owner独立GET Graph/Personal：两者generation24/ready，source_version均 `53211bd6d3add44a1416cf6b09b3a67db82a81f101fae34d787b62c6a25a4dca`，actual_tasks逐值相同，50身份/50行。Personal原页面未重载自动从旧代进入24并显示“等待确认”；Graph真实页点击已声明的B关联后显示“等待人工确认”，actual/plan layout-ready均true。无直接改缓存、虚假任务事件或模型生成图。
+- 完成的是用户所要求的本夜可打开、集中验收预览：两入口、真实同源记录、计划/实际分离、显式Unknown/过期、自动跟随与该任务交付状态。用户尚未验收体验；0真实v2迁移、原U2.5历史修复、一般化E/Q4、完整自动/故障/冷态覆盖与正式整合发布仍未完成。本文件不把夜间停点缩写成整个A–E/Q计划完成。
+- 收尾采样主周已用19%，相对夜间5%起点约新增14个百分点；全账户共享/取整/其他活动不可精确归因，不作严格Astra/Sol成本对照。无reset/加速/helper。后续作者收口会正常推进源版本，不把generation24永远称为最新；实际数据可通过原只读API复核。
 
-- 入口：[Personal](http://127.0.0.1:43871/#personal-observatory)、[Graph](http://127.0.0.1:43871/#workstream-relation-graph)。最后服务身份为1192内隐藏PID848004、python -X utf8 scripts/docsite/serve_orrery.py --port 43871 --no-browser，隔离cache key w7-4-night-preview；重用前核对实际身份，不触碰8765/8766。
+**已复现的原阻塞（修订9前，2026-09-07）**：a7db77a曾按修订8置waiting-for-user（Scope21、primary participation10，代码clean未变），但发布停在generation17。主owner读取自有unified.log有界尾部，见连续120秒timeout；只读完整provider/projector调用166.19秒返回ready/valid，前后manifest一致。分段诊断167.733秒：load_relation_graph124.944秒（含legacy85.533、archived29.784）；rev-parse352次/111.627秒，merge-base62次/20.244秒，rev-list40次/13.476秒，status36次/12.271秒。均为嵌套inclusive时间，不可相加；原服务同时运行，不是隔离性能或模型对照。没有真实数据写入，旧候选当时未达到夜间目标。
+
+**修订9候选审阅结果**：当前Candidate `3a0a56f3e0d0920eae006f1eed280b69f6f3e8ea`，源码 `5c8bd6e472ada2e68d308a0b96f0c2dec7de9c8c`。主owner已审阅新增作用域模块和两处只读wrapper差异：默认Core/CLI无作用域就直接执行原subprocess；ContextVar/thread-owner隔离，nested/finally复原；失败/status/diff不缓存，mutable结果deepcopy，容量满旁路；mutation/guard逻辑未改，provider返回后manifest真实复核未缓存。上述边界为源码审阅，不冒充完整分支测试。
+
+Worker一次post-change实读provider75.864654秒，wrappers queries456/executed287/hits169（只计接线部分），前后manifest一致、Core valid、50身份/35节点/19边不变。正常服务在原120秒deadline内发布generation19，采集至发布80.980339秒；主owner独立只读HTTP随后观察generation20/ready，两页同source_version且actual_tasks逐值相同、50行；该次自然采集07:28:46.061006Z至07:30:18.376211Z，约92.315秒。无直接改cache、丢Unknown或增加deadline。最终fresh waiting-for-user须按修订9/8单目标流程完成并以运行记录/页面观察核对，不能拿active修复期间的成功代替。
+
+前序a7db77a/b1a55c3的页面与详情证据保留，当前源码见上方3a0a56f。代码在原W7.4/1192而非root integration。逐轮命令/失败/源码引用在当前候选的 `docs/validation/2026-09-06-w7-4-durable-identity-core.md` 和 `docs/validation/2026-09-07-w7-4-graph-planning-preview.md`，应按exact候选读取；根目录同名旧文件不是新证据替代品。
+
+以下是修订8当次审阅证据，后续修订9发布结果见上文，最新服务身份以HANDOFF及实际运行记录为准。
+
+- 入口：[Personal](http://127.0.0.1:43871/#personal-observatory)、[Graph](http://127.0.0.1:43871/#workstream-relation-graph)。修订8当时的服务为1192内隐藏PID848004、python -X utf8 scripts/docsite/serve_orrery.py --port 43871 --no-browser，已由修订9替换；不要凭历史PID操作进程。隔离cache key仍w7-4-night-preview，不触碰8765/8766。
 - B基础：合法.lock身份catalog遗漏/锁碰撞经主owner独立fixture复现并确认修复；旧v1不变，严格v2、CAS/幂等等分阶段开发证据保留。不能把15个最终测试文件项表述为最终全部重跑PASS。
 - 两页同源：主owner独立只读HTTP对照得到同generation17/cached-stale、同source_version `50f963f750f4fc899d259f851b49f2010bf719ac1712aab2bd58bb524cc4f3d2`、actual_tasks逐值相同；50身份/50唯一Personal行、37条已存v1历史、0 v2、10工作包。stale仍保留50行，不是空成功；后续发布版本可变，必须以运行记录核对，不把17固定成最新。
 - 真实页面：主owner已独立重载/观察Graph/Personal、计划与实际分区、协议详情折叠、50行及加载/过期提示。Worker真实自然提交观察14→15、16→17无重载换代、保留展开/导航，切overview后暂停；不是模拟数据或人为缓存写入。

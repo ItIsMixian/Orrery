@@ -1,5 +1,25 @@
 # 开发日志
 
+## 2026-09-07 — 授权Graph单区域返工
+
+- 维护者纠正问题定义：视角过多且计划区未并入整体Graph，不是旧关系图应直接计算计划完成率。Plan修订10和Pending Validation限定原W7.4续接、统一画布/渐进展开/诚实状态；不新增百分比事实、后台调度或数据schema。
+- 本次仅提交作者说明并交当前协调台续接；不把方向授权写成实现或体验接受，不恢复已结束夜间Goal。
+
+## 2026-09-07 — 强制重启后的预览后台恢复
+
+- 用户明确要求恢复后台；只读确认1192仍clean exact3a0a56f、原端口无监听，按原配置隐藏启动43871，标准运行恢复处理旧PID标记。新PID20844，原隔离cache与committed Plan读取配置保留，未开启模型/Team或修改源码。
+- 12:45 UTC健康检查ready，Graph缓存26已校验复用，Personal ready/50行，既有本地协调通道ready且model_calls0。未启动8765/8766、Worker或Goal；死机原因未作诊断。
+
+## 2026-09-07 — 夜间待验收页面与最终运行状态已核对
+
+- 候选3a0a56f保持clean；最终fresh waiting-for-user/lifecycle implementing在原120秒门内正常发布为24（约95.096秒），主owner独立API/DOM确认Graph/Personal同源50身份及等待反馈显示，不再以旧快照收尾。
+- 保留两页43871预览与原Worker，停止新产品工作，用户明早体验。正式自动验证、迁移/原历史恢复、一般化登记通知与发布仍未完成。收尾采样主周19%，夜间约+14个百分点，未用reset/加速/helper，非严格模型对照。
+
+## 2026-09-07 — 后台正常发布恢复，准备最终等待态核对
+
+- 原W7.4候选3a0a56f/源码5c8bd6e仅在单次projection复用白名单Git查询；默认CLI/guard/writer不变。原120秒门内正常发布约81秒，主owner独立观察后续20/ready同源50身份，未丢Unknown。
+- 旧167秒超时与一次peer范围读取失败保留；70f5后续定向读取成功，再经fresh gate自然解除Unknown，未改peer或waive。当前只准备最终fresh waiting-for-user和两页实际更新，不增加产品范围或将旧快照当完成。
+
 ## 2026-09-07 — 最终等待状态发布暴露后台deadline阻塞
 
 - 原W7.4收尾登记成功（Scope21/participation10），但真实页面未发布新状态。只读日志与provider诊断证明输入稳定、图valid，采集约167秒却超过120秒服务deadline；352次rev-parse占约112秒。前台快照提速不代表后台闭环成功。
