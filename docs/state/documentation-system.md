@@ -8,6 +8,10 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- 最新体验结论：维护者未接受当前执行图，真实关系覆盖不足；已授权修订3证据核对与后续补全安排，尚无补全结果。此前标签技术收口不等于Graph可用或预览标准已达成。
+
+- 2026-09-07最新只读Graph首段仍在1192候选`664eb43028f9b98631159e6324c470eeb2318bb7`，未合入root。Owner已核对clean版本和两项身份/模块标签修正；Worker报告真实页面验证，人工接受与完整预览标准仍Pending。具体边界见[首段审阅](../validation/2026-09-07-task-model-graph-and-coordination.md)。以下旧候选是历史阶段，不代表最新产品树。
+
 - 2026-09-07新增[任务模型与Graph实施草案](../implementation/plans/2026-09-07-task-model-graph-and-coordination.md)及[Pending验证](../validation/2026-09-07-task-model-graph-and-coordination.md)，主设计补充成员、起草/批准来源及团队默认产品决定权讨论。文档写作和引用核对完成；新规则未正式化或接入运行时，现有安全/批准规则仍有效。
 
 - 2026-09-07后续讨论新增[任务概念与执行体验Draft](../design/task-model-and-execution-experience.md)及[ER图索引](../design/task-model-er.md)，SVG/PNG/HTML/生成源已放入docs/assets/task-model-er。已检查局部资产与引用；尚未Git提交、正式化、产品接线或迁移，不替代下面已有候选证据。[文档检查](../validation/2026-09-07-task-model-docs-and-er-assets.md)。
