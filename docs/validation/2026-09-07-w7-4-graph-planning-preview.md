@@ -2,15 +2,28 @@
 
 Date: 2026-09-07
 
-Status: Candidate preview implemented — revision7 published Graph snapshot reused by Personal; human acceptance and automated validation Pending
+Status: Candidate preview implemented — revision8 visible-page version following; human acceptance and automated validation Pending
 
-当前阶段：修订7已让Personal请求复用Graph已验证且已发布的快照，暖态真实任务请求低于1秒；以下新增段落记录本段证据。旧Pending与修订5/6缺口只代表当时阶段。E/Q4登记收尾、真实迁移、正式自动验证及整体交付仍未完成。
+当前阶段：修订8已接入可见页面共享健康元数据检查，修订7暖态复用证据继续有效；以下新增段落记录本段证据。旧Pending与修订5/6/7缺口只代表当时阶段。E/Q4自动收尾、真实迁移、正式自动验证及整体交付仍未完成。
 
-Plan: [启动修订7](../implementation/plans/2026-09-05-durable-task-retention-and-resumption.md#2026-09-07-启动修订7复用受管快照解除personal请求长等待)
+Plan: [启动修订8](../implementation/plans/2026-09-05-durable-task-retention-and-resumption.md#2026-09-07-启动修订8可见页面跟随版本与本任务交付登记)
 
 Design: [统一规划接入及机器可读契约](../design/durable-task-retention-and-resumption.md#10-统一规划接入让安排真正消费项目状态)
 
-## 修订7：受管快照复用（当前切片）
+## 修订8：可见页面版本跟随（当前切片）
+
+- Authority `da0eb6aea51b8833b086463094daa160e5c3709e`，代码起点 `9e59cba469df560cfe6166608011d4aad43c964a`；首写只读独立核对session current/stale_reasons[]、Scope19 confirmed-local、原primary participation current/findings[]，expected_writes精确为本段四文件。源码提交 `dcbb67be8164e087fc9e97d494b4d2279571f18d`，无Core/server/cache产品写入。
+- 同页单一health检查器：可见Graph/Personal面板正常每20秒读取`/api/v1/health`，订阅者仅在版本/状态key变化时取自身内容。现有health只提供generation/status/cache_state/reason_codes，无source_fingerprint；key保留可选fingerprint支持，不为此扩大server/cache范围。warming最多2/4/8秒三个快速检查，然后回20秒；网络或内容失败40/80/120秒退避；没有Core重采集/模型调用。
+- document.hidden/pagehide暂停，重新可见/pageshow/hashchange/面板导航先检查；同页两个消费者共用结果，非当前面板不取完整内容。Personal保留展开组/行；Graph沿用原离屏布局、原子替换、选择/折叠恢复，替换时根据当前导航状态保留活动页，隐藏中取消替换恢复原runtime。
+- 默认Personal显示“当前已发布快照”或“上次快照，尚未核实更新”及分钟级UTC时间；generation/hash/reason_codes/完整时间保留在来源技术详情。health或内容失败时可见提示改为未核对，不将旧画面称为最新。
+- 真实候选服务PID788488，隐藏命令`C:\Users\1\anaconda3\python.exe -X utf8 scripts/docsite/serve_orrery.py --port 43871 --no-browser`，cwd仍1192，cache key仍w7-4-night-preview；只替换核对后的自有PID680924。两个原预览URL不变：[Graph](http://127.0.0.1:43871/#workstream-relation-graph)、[Personal](http://127.0.0.1:43871/#personal-observatory)。
+- 浏览器初次加载generation14，两页默认提示已为中文；05:51:34Z展开Personal其他本机任务、选Graph“折叠历史”，随后自然源码提交触发失效。05:52:33Z无需重载，两页仍generation14但均显示上次快照未核实，Personal展开状态与Graph compact/当前导航保留。服务日志两页各约20秒health，元数据不变期间无反复完整内容下载。
+- 自然换代成功：后台05:51:43.735485Z采集、05:53:35.427703Z发布generation15（约111.69秒、1次provider）；05:54:14Z两页不重载均已15，Personal source_version与Graph API同为`daede289a6e90ede5e7c93c6708fb811687e0225bc7794ae850cf48e15bb56b1`。50行保留，其他本机组仍展开；Graph compact仍true、layout-ready=true、活动页仍任务关系。未精确测量发布时间至paint的最小延迟，只证明观察时已自动换代。
+- 面板暂停实测：05:54:42Z两页均切到overview，05:55:15Z前日志无新增health/完整内容请求；05:55:47/50Z返回原面板立即各一次health，未重载，原展开/导航/版本15保留。这证明相关面板不可见时暂停；浏览器标签document.hidden实际变化仍未覆盖。截图确认默认提示无generation/ready/atomic-refresh-complete/完整ISO，技术详情仍保存原证据。账户主周13%，无reset/加速。
+- 三Python文件py_compile、三个JS片段node --check、diff --check及root/template一致通过；零suite/fixture、无伪造Plan/任务事件。未执行waiting-for-user登记（待产品owner审阅后由协调台单目标执行），未更改W7.5、真实历史/迁移/删除、Hooks/trust、main或release。E/Q4一般化自动收尾与整体Goal不关闭。
+- 隐藏标签、离屏布局中途导航、网络失败/恢复、取消等分支目前为静态检查，不外推为真实浏览器全覆盖；自动suite与维护者可读性接受Pending。Browser技能仅用于真实UI观察，不赋予用户接受。
+
+## 修订7：受管快照复用（历史切片）
 
 - Exact authority `beaf7648e78de8cb34a61fb9ced538975632cefc`；起点 `9a4979e762f0e0d71133470082d3ed1b10980eca`。整合分支仅标题整理推进至 `e33698b8bf4e2e2366f0c731b49d6bc2f0fd712f` 后出现旧session基线Unknown，先停写回传；协调台按受支持流程确认L2，首写再独立核对session current、Scope revision17 confirmed-local、primary participation revision7 current/findings[]，未waive守卫。
 - 源码 `4fe825b06d392b79f3d61bd34791e47225a2e002`：服务的两个Personal请求改由manager.snapshot提供planning_loader；只用完成projector/发布检查或严格cache校验后的projection，不用原始provider回调。无需规划配置时仍走原路径。前台仅本机registry/session/candidate detail索引及展示；不再调用完整Core采集、Maintenance或全worktree participation检查。Core context内的辅助归属、身份及冲突保留。
