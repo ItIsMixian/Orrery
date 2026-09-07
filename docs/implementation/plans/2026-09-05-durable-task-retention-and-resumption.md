@@ -1,14 +1,14 @@
 # 实施准备：持久任务历史与回收后接续
 
-Status: A/Q1 preparation authorized — 2026-09-06; implementation not started
+Status: Candidate preview stage — 2026-09-07; maintainer experience acceptance and full-plan validation pending
 
 Date: 2026-09-05
 
-Decision: [Proposed amendment](../../decisions/0038-durable-task-identity-and-resumption.md)
+Decision: [Accepted decision](../../decisions/0038-durable-task-identity-and-resumption.md)
 
 Additional decision: [同源规划与增量复核](../../decisions/0039-unified-planning-and-incremental-execution-preflight.md) governs E. ADR拆分不改变A–E工作包，不增加Worker或派发权限。
 
-Design: [Draft Design](../../design/durable-task-retention-and-resumption.md)
+Design: [Approved Design](../../design/durable-task-retention-and-resumption.md)
 
 Validation: [Pending Validation](../../validation/2026-09-05-durable-task-retention-and-resumption.md)
 
@@ -26,7 +26,7 @@ Validation: [Pending Validation](../../validation/2026-09-05-durable-task-retent
 - 准备后由当前唯一整合owner先提交本地B整合及C/E精确范围/验证配置，再交原协调台复用原Worker实施；不让协调台自行扩schema/共享产品文件、不让两个Agent写同目录。不重写旧frozen候选，不覆盖W7.5的Personal/CLI脏改动。无法安全隔离的页面写入面先报告，不以“明早有页面”为由覆盖。
 - 等待只针对本批相关任务；回执状态区分已收到/待审阅/已处理。用户讨论优先，已到达的candidate-ready随后消费，不要求用户重复提醒。没有其他有益工作时使用平台等待，不靠模型持续推理或反复读取聊天维持推进。
 
-2026-09-06维护者解除本轮文档HOLD并要求正式安排，随后明确指定备用协调台替代异常的原协调台。以下启动修订为当前控制；早期“未提交/未派发”描述只保留编写阶段事实。本计划的实现尚未开始，不把方向接受等同于运行/发布事实。
+2026-09-06维护者解除本轮文档HOLD并要求正式安排，随后明确指定备用协调台替代异常的原协调台。以下最新启动修订为当前控制；早期“未提交/未派发/未实现”描述只保留编写阶段事实。当前阶段与候选证据见PROGRESS/Validation，不把方向接受、候选预览等同于整体验收或发布。
 
 ## 2026-09-07 启动修订8：可见页面跟随版本与本任务交付登记
 

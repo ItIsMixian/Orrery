@@ -1,14 +1,14 @@
 # 待执行验收清单：持久任务历史与回收后接续
 
-Status: Pending — design only; no product implementation or acceptance claimed
+Status: Preview-stage technical evidence recorded — full retention/resumption validation and maintainer acceptance Pending
 
 2026-09-06 launch status: 维护者授权A/Q1有界准备，exact authority与新主协调台由Plan启动修订1确定；尚无本轮产品验证结果。原“未派发”段落属于草案阶段，后续投递/接收事实单列，不修改历史结果。准备验收：自身角色真实且无冲突写入、唯一owner查重、来源有界、保留W7.5、输出exact首个scope和验证建议，零产品/真实历史事件写入。
 
 Date: 2026-09-05
 
-Plan: [Draft implementation preparation](../implementation/plans/2026-09-05-durable-task-retention-and-resumption.md)
+Plan: [Implementation Plan](../implementation/plans/2026-09-05-durable-task-retention-and-resumption.md)
 
-Design: [Draft Design](../design/durable-task-retention-and-resumption.md)
+Design: [Approved Design](../design/durable-task-retention-and-resumption.md)
 
 Decision coverage: [持久任务身份](../decisions/0038-durable-task-identity-and-resumption.md)对应身份/历史/接续验收；[同源规划与增量复核](../decisions/0039-unified-planning-and-incremental-execution-preflight.md)对应工作包E。分篇不意味着已有结果或新增验证任务。
 
@@ -16,7 +16,7 @@ Decision coverage: [持久任务身份](../decisions/0038-durable-task-identity-
 
 这是实现前预先约定的验收清单（Pending Validation），不是测试报告，不是已经完成的最终验收，也不创建独立验证任务。仓库AGENTS.md要求正式派发前有Plan和Pending Validation，目的是先确定怎样证明目标达成，避免实现后自行降低标准。
 
-Plan回答“做什么、由谁按什么顺序做”；本文件回答“需要看到什么证据才能接受”。后续结果按exact版本追加在独立结果区，保留失败与未执行项。这里当前只有诊断线索与拟议验收条件，没有本轮实现PASS。
+Plan回答“做什么、由谁按什么顺序做”；本文件预先约定证据，并在独立结果区追加exact版本结果，保留失败与未执行项。预览阶段证据不替代完整持久接续验收；未覆盖部分继续Pending。
 
 ## 已有诊断线索，不是修复证据
 
@@ -58,6 +58,21 @@ Plan回答“做什么、由谁按什么顺序做”；本文件回答“需要�
 - 分支/commit/session历史及不在目标内的用户文件保持；凭据、transcript和原始benchmark不进入存储导出或发布。
 
 ## 当前结果
+
+### 夜间预览技术审阅（2026-09-07）
+
+当前受审候选 `a7db77a23c96dbb028d08c259fa3b41ddbf9ddc1`，最后产品修正 `b1a55c38d64b247e89eea701c8292c43b5858dae`，代码在原W7.4/1192而非root integration。逐轮命令/失败/源码引用在该候选的 `docs/validation/2026-09-06-w7-4-durable-identity-core.md` 和 `docs/validation/2026-09-07-w7-4-graph-planning-preview.md`，应按exact候选读取；根目录同名旧文件不是新证据替代品。
+
+- 入口：[Personal](http://127.0.0.1:43871/#personal-observatory)、[Graph](http://127.0.0.1:43871/#workstream-relation-graph)。最后服务身份为1192内隐藏PID848004、python -X utf8 scripts/docsite/serve_orrery.py --port 43871 --no-browser，隔离cache key w7-4-night-preview；重用前核对实际身份，不触碰8765/8766。
+- B基础：合法.lock身份catalog遗漏/锁碰撞经主owner独立fixture复现并确认修复；旧v1不变，严格v2、CAS/幂等等分阶段开发证据保留。不能把15个最终测试文件项表述为最终全部重跑PASS。
+- 两页同源：主owner独立只读HTTP对照得到同generation17/cached-stale、同source_version `50f963f750f4fc899d259f851b49f2010bf719ac1712aab2bd58bb524cc4f3d2`、actual_tasks逐值相同；50身份/50唯一Personal行、37条已存v1历史、0 v2、10工作包。stale仍保留50行，不是空成功；后续发布版本可变，必须以运行记录核对，不把17固定成最新。
+- 真实页面：主owner已独立重载/观察Graph/Personal、计划与实际分区、协议详情折叠、50行及加载/过期提示。Worker真实自然提交观察14→15、16→17无重载换代、保留展开/导航，切overview后暂停；不是模拟数据或人为缓存写入。
+- 详情修复：源码绑定证据key，旧详情版本变化后清除而不移植旧HTML；Worker真实换代后open仍保留、loaded失效且无自动target-detail GET，按需重查能反映实际dirty。主owner增量审阅确认该路径；迟到响应等分支仅静态检查。
+- 速度：Worker两轮授权HTTP暖态tasks约595–670ms，前台不再完整采集；后台仍约100–122秒，不能称实时同步或后台性能已优化。新数据发布前明确显示旧快照。
+- 人工验收看：能否区分计划安排与实际任务；默认只看本轮任务是否清楚；历史折叠不消失；看到更新中/待核对是否知道不是额外审批任务。用户的接受尚未取得，不能写成Accepted。
+- 停止边界：修订8允许技术审阅后仅本任务登记waiting-for-user，实际执行结果以Git-private/session/participation回执和页面为准；不借此实现或声称一般化E/Q4自动收尾，不Closed/Integrated。
+- 未覆盖：真实v2迁移/原U2.5历史修复、无cache冷态/损坏/权限失败/取消的完整场景、自动suite/Hosted、用户体验、一般化登记/通知/跨Harness、root合流与发布。夜间目标是可验收真实预览，不是把整份A–E/Q计划宣称完成。
+- 用量：夜间起点主周5%，最近阶段13%；均为全账户共享取整数据，不能作为严格Astra/Sol对照。未用reset/加速/helper，余量不构成继续扩修的目标。
 
 ### 2026-09-07 夜间推进基线与审阅结果
 

@@ -1,6 +1,6 @@
 # 文档系统 State
 
-Updated: 2026-09-04
+Updated: 2026-09-07
 
 Governing ADRs: [ADR-0001](../decisions/0001-project-orrery-self-hosting.md) | [ADR-0003](../decisions/0003-provider-bound-credentials-and-optional-local-broker.md) | [ADR-0004](../decisions/0004-platform-neutral-core-and-adapter-boundaries.md) | [ADR-0006](../decisions/0006-broker-only-docsite-provider-gateway.md) | [ADR-0007](../decisions/0007-multi-worktree-collaboration-and-branch-fact-scopes.md) | [ADR-0008](../decisions/0008-local-first-team-coordination-and-cross-machine-metadata.md) | [ADR-0009](../decisions/0009-authority-meta-model-and-semantic-conformance.md) | [ADR-0012](../decisions/0012-document-governance-and-information-lifecycle.md) | [ADR-0014](../decisions/0014-dynamic-workstream-succession-contract.md) | [ADR-0015](../decisions/0015-orrery-brand-and-compatibility-contract.md) | [ADR-0016](../decisions/0016-unified-observatory-shell-and-single-local-entry.md) | [ADR-0017](../decisions/0017-workstream-relation-capture-and-confirmation-authority.md) | [ADR-0018](../decisions/0018-authority-first-workstream-dispatch.md) | [ADR-0019](../decisions/0019-portable-operating-rules-and-authority-route-preflight.md) | [ADR-0020](../decisions/0020-workstream-program-and-phase-hierarchy.md) | [ADR-0022](../decisions/0022-elkjs-workstream-graph-layout-engine.md) | [ADR-0023](../decisions/0023-explicit-legacy-graph-layout-fallback.md) | [ADR-0028](../decisions/0028-shell-first-observatory-and-incremental-graph-cache.md) | [ADR-0029](../decisions/0029-explicit-workstream-classification-and-dispatch-registration.md) | [ADR-0030](../decisions/0030-fast-candidate-freeze-and-asynchronous-validation.md) | [ADR-0031](../decisions/0031-read-only-codex-plugin-surface-for-orrery-conductor.md) | [ADR-0032](../decisions/0032-codex-right-panel-primary-surface-for-orrery-conductor.md) | [ADR-0033](../decisions/0033-dual-plane-event-driven-orrery-coordination.md)
 
@@ -8,7 +8,7 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
-- 2026-09-06维护者接受[ADR-0038至0042](../decisions/README.md)并授权正式安排，两份Design已Approved；[启动修订1](../implementation/plans/2026-09-05-durable-task-retention-and-resumption.md#2026-09-06-启动修订1新协调入口与有界aq1准备)仅开放A/Q1有界准备。原备用协调台被指定为主执行入口，自身实际binding/participation仍须按修订核对。持久身份闭环、规划/通知新接线和Graph新增投影尚未实现。本机ADR模板/索引已加入单主题与已读未变内容复用规则，未宣称跨宿主强制执行。
+- 2026-09-07：ADR-0038至0042已Accepted、两份Design已Approved；执行从A/Q1推进到原W7.4候选 `a7db77a...` 的C/E页面预览。Plan显式JSON注解经Core读取committed authority，Graph/Personal消费同一已发布来源，默认保留Unknown并折叠协议细节。当前root只有作者文档收口、没有这些产品代码合流；通知闭环/一般化登记收尾、人工体验与完整验证仍Pending。当前入口见[PROGRESS](../PROGRESS.md)，不再把启动修订1当成最新写入范围。ADR规范与已读未变内容复用规则不代表跨宿主强制执行已部署。
 
 - The maintainer has not accepted the current Observatory as usable. Personal exposes stale lifecycle/runtime rows
   and a W8.1 auxiliary beside its primary; Relation Inbox copy remains machine-oriented and rejected; Maintenance can
