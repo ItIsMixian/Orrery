@@ -287,6 +287,7 @@ function waitFor(test,timeout=45000){return new Promise((resolve,reject)=>{const
 async function restore(article,saved){
   if(!saved)return;
   const current=window.__orreryWorkstreamGraph?.state;if(!current)return;
+  current.restoring=true;
   current.expandedChains=new Set(saved.expandedChains||[]);current.expandedFolds=new Set(saved.expandedFolds||[]);current.zoom=Number.isFinite(saved.zoom)?saved.zoom:1;current.comparisons=Boolean(saved.comparisons);current.externalContext=Boolean(saved.externalContext);current.affectedContext=Boolean(saved.affectedContext);current.viewportAnchor={x:saved.scrollX,y:saved.scrollY};
   const mode=article.querySelector(`[data-wg-mode="${saved.graphMode||'compact'}"]`);if(mode)mode.click();
   for(const [selector,value] of [['[data-wg-scope]',saved.scope],['[data-wg-subsystem]',saved.subsystem],['[data-wg-runtime]',saved.runtime]]){const control=article.querySelector(selector);if(control&&[...control.options].some(option=>option.value===value)){control.value=value;control.dispatchEvent(new Event('change'))}}
@@ -295,7 +296,9 @@ async function restore(article,saved){
   current.planSelection=saved.planSelection||null;
   for(const disclosure of article.querySelectorAll('[data-wg-plan-disclosure]'))disclosure.open=(saved.planDisclosures||[]).includes(disclosure.dataset.wgPlanDisclosure);
   article.querySelector('[data-wg-actual-controls]').open=Boolean(saved.actualControlsOpen);
-  const content=article.querySelector('[data-wg-content]');if(content&&[...content.options].some(option=>option.value===saved.surface&&!option.disabled)){content.value=saved.surface;content.dispatchEvent(new Event('change'))}
+  current.restoring=false;
+  if(saved.surface==='actual'&&saved.selection?.kind==='node')article.dispatchEvent(new CustomEvent('wg-restore-node-selection',{detail:{id:saved.selection.id}}));
+  const content=article.querySelector('[data-wg-content]');if(content){if([...content.options].some(option=>option.value===saved.surface&&!option.disabled))content.value=saved.surface;content.dispatchEvent(new Event('change'))}
   await waitFor(()=>article.dataset.wgLayoutReady==='true'||!article.querySelector('[data-wg-layout-failure]')?.hidden);
   if(saved.selection?.id){const id=CSS.escape(saved.selection.id),node=article.querySelector(`[data-wg-node-id="${id}"]`),edge=article.querySelector(`[data-wg-edge-id="${id}"]`),plan=article.querySelector(`[data-wg-plan-node="${id}"]`);(plan||node||edge)?.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
 }
