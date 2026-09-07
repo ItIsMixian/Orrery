@@ -14,6 +14,38 @@ Validation: [Pending Validation](../../validation/2026-09-05-durable-task-retent
 
 ## 停止点
 
+## 2026-09-07 启动修订10：Graph单区域与视角收敛
+
+维护者明确授权继续下发返工：现有视角过多，计划区又未并入整体Graph，用户不知道该看哪里。本段覆盖修订5上下分图呈现要求，落实既有C/E只读体验，不新增调度器或改变ADR边界。夜间Goal已结束，本次不恢复Goal或追加其预算。
+
+### 原任务与写入范围
+
+主协调台01a06ef1-b5dd-7280-b922-4790dd453b3e续接原W7.4任务01a05d61-c0fb-7de1-b9ab-867a38ec3b58、1192工作树，代码基线3a0a56f3e0d0920eae006f1eed280b69f6f3e8ea。先核对实际HEAD/dirty/绑定并保留已有工作，按支持流程导入本次exact authority，登记下列Scope并fresh gate、核对participation。仅本任务可由waiting-for-user恢复active，lifecycle保持implementing。Unknown/Direct/L3不豁免；出现冲突或必要范围外文件先报告，不自行扩大。原Worker用Astra medium standard，不新建helper/validator/替代任务，协调台不写产品代码。
+
+- `packages/project-orrery-observatory/src/project_orrery_observatory/workstream_relation_graph.py`
+- `packages/project-orrery-observatory/src/project_orrery_observatory/workstream_graph_presentation.py`
+- `scripts/docsite/build_workstream_relation_graph.py`
+- `skills/project-orrery/assets/project-template/scripts/docsite/build_workstream_relation_graph.py`
+- `scripts/docsite/build_unified_observatory.py`
+- `skills/project-orrery/assets/project-template/scripts/docsite/build_unified_observatory.py`
+- `docs/validation/2026-09-07-w7-4-graph-planning-preview.md`
+
+Core/schema、server/cache生产、Personal/classification及W7.5只读，root产品不合流；共享事实和验证语义不因UI简化改变。
+
+### 交付要求
+
+1. 一个Graph画布区域，默认本轮计划，以已有映射关联实际任务观察，不再上下摆放两套完整图。必要的计划/实际显示切换复用同画布并保持选中项和对应上下文，不新增一排主视角。未配置计划仍可看实际关系。
+2. 默认折叠非本轮历史，完整关系/历史作为低干扰按需入口，折叠不删身份。接续/系列按需追溯，依赖/冲突作为画布筛选或提示，不保留大幅空白的独立冲突主页面。中文标签可读，不能靠整体缩到不可读适配；沿用本地ELK、主题、导航和移动端同事实读取。
+3. 区分计划条件、待确认依赖与实际已确认阻塞。空冲突只代表当前来源未返回已确认冲突，不代表全面检查通过或可并行；比较建议不升级冲突，系列线不升级执行依赖。原关系/来源详情保留。
+4. 进度只呈现已有依据支持的计划数量、实际关联与任务观察/未知项。同一任务服务多个工作包时保持实际身份唯一，Worker等待验收不代表各工作包完成。无工作包完成依据就明确说明，不按节点/提交数或口头约三成生成百分比；本段不新增独立工作包完成度schema或写入批准事实。
+5. 保留共享snapshot/generation、自动刷新、旧快照提示与选择/折叠状态、暖态响应。root/template一致，不硬编码本项目工作包；不读取聊天、不增加模型或后台服务。
+
+### 验证与停止点
+
+交付真实43871候选预览。允许语法/diff/模板一致性、正常构建及有界只读HTTP/浏览器检查；仍先预览后suite，不写虚假事件、不真实迁移/删除/push/main/release。仅核对后可隐藏重启本候选43871自有服务，其他服务不动。检查单画布、历史展开、映射定位、诚实空状态、自然刷新保留上下文，未覆盖项保持Pending。
+
+返回clean Candidate、URL、有限截图/DOM证据和缺口，主owner技术审阅后按修订8单目标支持流程收尾等待用户。不得代用户接受，或自动启动D/Q2–Q5及一般化进度记录实施。
+
 ### 2026-09-07 夜间目标授权与下一段准备
 
 维护者明确启用目标模式：本夜优先推进至可打开的真实本地页面预览，技术检查由当前产品/唯一整合owner负责，可见体验明早集中验收。当前产品owner、主协调台、原W7.4身份沿用启动修订1/2；不新建helper/validator或重复任务。此节覆盖早期未启动停止点，不将工作包整体自动变为可写范围。
