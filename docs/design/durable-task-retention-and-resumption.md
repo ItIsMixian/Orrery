@@ -37,6 +37,18 @@ Dispatch: A/Q1有界准备已授权；产品写入等待exact-scope gate
 
 ## 3. 最小持久记录
 
+### 2026-09-06 首段B契约限定
+
+继续以既有 `workstream_id` 为稳定产品任务ID，不另造与它竞争的durable-task-id。首段只新增共享历史模块内的v2事件链，存储于现有history root的独立 `identity-events/` 子目录；v1 `records/strict-records/` 字节、reader输出与公开默认保持不变。
+
+v2事件必须是strict schema对象：schema_version=2、contract_type=workstream-identity-event、event_id、workstream_id、revision、previous_event_sha256、idempotency_key、occurred_at、event_type、source_class、evidence_refs和typed payload。revision逐任务递增；event_id/hash由规范字节确定，CAS绑定expected revision/previous hash。source_class限定tool-derived、agent-reported、maintainer-confirmed；这是调用方来源声明，不能单凭枚举升级可信度。所有字段有长度/数量上限，未知字段/类型拒绝。
+
+首段event_type限定registration、status-observed、delivery-referenced、binding-observed。registration保存可读label、authority引用及primary subsystem；program/series仅存来源引用或explicit absence reason，不复制有效分类。status-observed复用现有lifecycle/runtime枚举且允许明确unknown，只表达观察；delivery-referenced保存验证/预览/整合引用及其明确维度，不能自动closed；binding-observed只存opaque host/adapter/session/worktree引用及active/released状态，不保存绝对路径，不执行实际rebind。首段不提供关闭批准、自动迁移、分类写入或真实环境动作。
+
+统一inspect/catalog明确区分正式v2登记和旧v1历史来源；同workstream_id合并身份但不覆盖来源冲突，缺少v2不能伪称已迁移。corrupt/truncated链可返回有效前缀用于诊断，但整体degraded/Unknown并拒绝追加；不自动截断、删尾或修复历史。临时文件不成为已提交事件，中断后重试同idempotency_key应返回原结果或明确冲突。reader不能创建存储目录。
+
+此段是隔离fixture中的首个基础实现，不修复真实U2.5等记录；实际证据迁移在后续精确范围中执行。具体字段命名细化若不改变这些约束由同一Worker完成，无法满足则返回具体接口问题，不增helper。
+
 任务登记时保存稳定 Workstream ID、可读名称、目标引用、任务说明版本、模块归属及分类引用或显式缺省原因。保存 lifecycle/currentness、最终交付引用、绑定历史和修订链；保留值的来源类别、时间与证据状态。未知值明确 Unknown，不根据名称、编号、分支、目录或聊天次数推断。
 
 内容只保留有界摘要和引用，不复制 Prompt/transcript、源码/diff 正文、凭据或全量日志。绝对执行路径只存在本机私有绑定/回收层，不输出到共享历史或公共页面。

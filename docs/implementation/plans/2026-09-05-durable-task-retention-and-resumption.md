@@ -44,6 +44,39 @@ A/Q1结果供当前产品owner补齐首个精确实施scope并提交后，再由
 
 ## 顺序
 
+## 2026-09-06 启动修订2：复用W7.4完成Core持久身份首段
+
+### 已收到的准备结果与本地核对
+
+新协调台已确认自身operational/current/released及平台绑定，额度查询为primary 1% used，未使用reset。候选owner为既有W7.4 task `01a05d61-c0fb-7de1-b9ab-867a38ec3b58`；原工作树退出，branch与frozen `fe75fc238ebf876d8565cabda0c8e0f8cfb4cfdd`仍在。不得改写这份冻结候选或把其旧Validation升级。当前root代码已包含history模块；没有 `tests/test_workstream_history.py`，schema入口实际为 `schema.py`。这些只读核对纠正了准备报告中的建议路径，不是产品测试证据。
+
+### 复用与代码基线
+
+本次是同一未闭合W7.4目标的持久性返工，沿用Workstream ID `W7.4-workstream-history-relation-decision-ux`，不另建任务。使用该会话原目标目录 `D:\tool\Codex\.j-b3194a416d82ed8b\worktrees\1192\project-orrery`（恢复前须确认实际平台绑定一致且路径不存在/未被占用），从包含本启动修订的exact authority SHA建立新的linked worktree和分支 `codex/w7-4-durable-identity`。原frozen分支保留不动。若宿主绑定不是该目录，不强行迁移或修改session文件，返回实际不一致证据。
+
+协调台可用受支持的Git/Core/CLI恢复这一隔离环境，注册同一Workstream新的scope revision/平台绑定并按ADR-0034登记primary参与，准确保留旧冻结证据。预期写入、code/task-description version与安全检查通过后，再向原task发送reference-only恢复消息，配置Astra medium标准速度。禁止新会话/helper/validator。缺失/冲突不能用伪造session或忽略其他工作树解决。
+
+### 唯一可写文件
+
+- `packages/project-orrery-core/src/project_orrery_core/workstream_history.py`
+- 新 `packages/project-orrery-core/src/project_orrery_core/schema/workstream-history-index-v2.json`
+- 新 `tests/test_workstream_history.py`
+- 新 `docs/validation/2026-09-06-w7-4-durable-identity-core.md`
+
+schema直接沿现有history模块读取方式加载；不需要改不存在的schema/__init__.py，也不预先获得schema.py写权限。旧v1 schema、所有CLI/Personal/Graph/Skill/package/CI registry、全局State/DEVLOG/PROGRESS/HANDOFF均不在首段写入范围。原W7.4旧Plan/Validation不重写。
+
+### 工作与验证
+
+落实Design“首段B契约限定”，提供严格v2注册/追加/inspect/catalog基础能力。只在隔离临时Git fixture写事件；禁止给真实self-host记录追加/迁移事件。focused验证限定新测试模块，覆盖v1字节/行为兼容、目录/cache缺失后身份可查询、CAS/幂等、损坏链诊断、来源非升级、隐私和read-only无副作用；必要Python语法及diff检查允许。每轮只对新修正针对性复测，不跑全suite、正式Fast/Checkpoint/Promotion或修改注册表以凑通过。
+
+先交付clean source commit与本段Validation，作为Core开发候选，不声称完整W7.4关闭/整合或Graph恢复。已有test inventory没有此模块，因此CI映射/正式候选门由后续独立精确收口，不假称新focused结果已进入Hosted覆盖。
+
+本段有界结果含affected-State/DEVLOG应更新的事实摘要与代码/验证引用，由当前唯一整合者在合流时同步，避免同W7.5竞争共享作者文件。该例外只限本四文件首段，不取消一般State同步义务。
+
+### 返回与下一步
+
+普通阻塞回主协调台处理；模型/宿主身份不可恢复或需要超范围文件时返回具体缺口。完成后发一次candidate-ready回执给主协调台，由其按当前产品owner路线转交；不循环等待。产品owner检查后决定下一精确scope和是否合流。此授权不允许真实迁移、清理、自动回收、通知接线、main/push/release或重跑旧W7.4验收。
+
 以下先分析现有工程，再给工作包和并行结论。工作包不是已经创建的 Worker，也不表示需要每包新开会话。
 
 ### 当前工程状态（2026-09-05 只读核对）

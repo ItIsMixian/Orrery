@@ -4,6 +4,8 @@ Updated: 2026-09-04
 
 ## 当前停止点
 
+- 2026-09-06最新：A/Q1准备已返回，新主协调台已自述完成operational/current/released接续，primary额度查询1% used。当前产品owner核对路径后提交[启动修订2](implementation/plans/2026-09-05-durable-task-retention-and-resumption.md#2026-09-06-启动修订2复用w74完成core持久身份首段)，仅授权复用W7.4原会话及恢复隔离环境的四文件Core持久身份首段；不另建任务或helper。代码与真实历史尚未修改，后续以协调台具体回执更新。
+
 - 2026-09-06维护者解除本轮规划HOLD，授权[持久任务/统一规划Plan](implementation/plans/2026-09-05-durable-task-retention-and-resumption.md)与[协作体验Plan](implementation/plans/2026-09-06-quiet-coordination-and-current-context.md)的A/Q1准备。新主执行协调台为原备用 `01a06ef1-b5dd-7280-b922-4790dd453b3e`；旧协调台 `01a063ed-30bc-7630-9680-75e31dd4eb16` 不再接收派发，保留不动。当前产品owner为 `01a06c88-8547-72d3-929a-1d729aa2176c`。优先复用已有身份，Worker Astra medium标准速度；不得在精确scope提交前开始产品写入，不触碰W7.5 dirty预览、不自动回收或用重置券。后续段落中较早角色/优先级描述以本停止点与Plan启动修订为准。
 
 - 维护者明确拒绝把当前整体体验称为“可用”。[2026-09-04 consumer usability audit](snapshots/2026-09-04-current-consumer-usability-audit.md)
