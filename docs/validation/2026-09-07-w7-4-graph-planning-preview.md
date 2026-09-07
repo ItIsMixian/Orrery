@@ -2,15 +2,28 @@
 
 Date: 2026-09-07
 
-Status: Candidate preview implemented — revision6 Graph/Personal shared-source wiring; human acceptance and automated validation Pending
+Status: Candidate preview implemented — revision7 published Graph snapshot reused by Personal; human acceptance and automated validation Pending
 
-当前阶段：修订6已接通Core共享入口与Personal候选预览，默认统计区分旧历史保存和新版身份记录；本文件末尾记录本段工具证据。旧Pending与修订5缺口只代表当时阶段。E/Q4登记收尾、真实迁移、正式自动验证及整体交付仍未完成。
+当前阶段：修订7已让Personal请求复用Graph已验证且已发布的快照，暖态真实任务请求低于1秒；以下新增段落记录本段证据。旧Pending与修订5/6缺口只代表当时阶段。E/Q4登记收尾、真实迁移、正式自动验证及整体交付仍未完成。
 
-Plan: [启动修订6](../implementation/plans/2026-09-05-durable-task-retention-and-resumption.md#2026-09-07-启动修订6personal同源接线与可读预览收口)
+Plan: [启动修订7](../implementation/plans/2026-09-05-durable-task-retention-and-resumption.md#2026-09-07-启动修订7复用受管快照解除personal请求长等待)
 
 Design: [统一规划接入及机器可读契约](../design/durable-task-retention-and-resumption.md#10-统一规划接入让安排真正消费项目状态)
 
-## 本段验收条件
+## 修订7：受管快照复用（当前切片）
+
+- Exact authority `beaf7648e78de8cb34a61fb9ced538975632cefc`；起点 `9a4979e762f0e0d71133470082d3ed1b10980eca`。整合分支仅标题整理推进至 `e33698b8bf4e2e2366f0c731b49d6bc2f0fd712f` 后出现旧session基线Unknown，先停写回传；协调台按受支持流程确认L2，首写再独立核对session current、Scope revision17 confirmed-local、primary participation revision7 current/findings[]，未waive守卫。
+- 源码 `4fe825b06d392b79f3d61bd34791e47225a2e002`：服务的两个Personal请求改由manager.snapshot提供planning_loader；只用完成projector/发布检查或严格cache校验后的projection，不用原始provider回调。无需规划配置时仍走原路径。前台仅本机registry/session/candidate detail索引及展示；不再调用完整Core采集、Maintenance或全worktree participation检查。Core context内的辅助归属、身份及冲突保留。
+- 空快照返回loading、空counts（前端显示“—”而非0）及等待原因；此分支在registry读取前返回。last-known显示captured_at/generation/cache_state/reasons，所有行证据标为待刷新；最多8次短退避读取，随后提示手动刷新，pagehide取消计时器。没有新增后台调度器、长TTL或事实库。
+- 第1轮真实HTTP：tasks 624ms（有界前台处理428.681ms），status 731ms；Graph/Personal同generation11、同source_fingerprint，Core source_version均为 `6ff6dcca9e97e80f2b90f5f017ade39a7c0243ff1f0f7129244a978546726946`。缓存validated-cache-hit，provider_runs_since_start=0；不是在每个请求启动采集。50行/50身份、38历史行、12有本机位置、1本轮映射、3独立未匹配工作区，与修订6覆盖一致。
+- 第2轮提交导致正常HEAD指纹失效：tasks 670ms（前台459.238ms），仍显示50行；Graph/Personal完整record_present身份集合及source_version一致，旧generation11明确cached-stale/refreshing、source-fingerprint-changed，refresh_needed=50。后台provider_runs=1；浏览器DOM确认“上次已知快照，非当前核实”及原采集时间，非空白/假0。
+- 同一第2轮后台于05:31:19Z原子发布generation12：captured_at=05:29:39.636512Z，后台99593.468ms（约100秒），仅1次provider运行；暖态tasks 595ms，其中本机前台处理407.328ms。Graph/Personal source_version同为 `77be98804c46da0c83fda11b3386002fd7540c974098dfb567f96cad155b7e42`，完整actual_tasks观察（含身份/bindings/conflicts）JSON及auxiliary_sessions逐值一致。Personal短退避自动显示generation12/ready，50行及38历史/12本机位置计数不变。Graph计划/实际两处layout-ready均true；重载Graph读取最新发布。未测量两个独立已打开页面无重载同步换代的延迟。
+- 浏览器技能用于真实候选页面DOM和截图核对：默认1个关联任务、其他本机11/历史38折叠，版本/过期提示可见。截图为技术观察，不等于维护者接受；未精确测量端到端浏览器paint时间。
+- 仅重启原候选PID479880（已核对cmd/cwd）；新PID680924，命令 `C:\Users\1\anaconda3\python.exe -X utf8 scripts/docsite/serve_orrery.py --port 43871 --no-browser`，cwd `D:\tool\Codex\.j-b3194a416d82ed8b\worktrees\1192\project-orrery`，隐藏窗口，cache key仍`w7-4-night-preview`。未操作8765/8766/default cache、真实任务事件/历史、迁移、删除、Hooks/trust、W7.5或发布。
+- [Graph预览](http://127.0.0.1:43871/#workstream-relation-graph)；[Personal预览](http://127.0.0.1:43871/#personal-observatory)。四个Python文件py_compile、ACTIVE_TASK_JS的node --check、git diff --check及root/template服务SHA256一致通过。零suite/fixture；未另外消耗完整Core成本采集轮次，64秒基线沿用修订6工具证据。
+- 未验证：真实无任何cache冷启动（本次已有合法缓存，未删除或造空缓存）、损坏/失败/cancel场景、自动suite、Plan内容变更端到端、用户可读性接受。原约64秒Core成本未消除，只移出HTTP；后台完成时长另记录，不拿前台速度冒充后台优化。E/Q4与整体Goal仍Pending。账户主周已用12%，未使用重置或加速。
+
+### 早期验收条件（历史）
 
 - 原W7.4复用，Candidate包含已审阅B源码与exact任务说明；首写前fresh身份/Scope/participation合法。不把导入作者权威的候选merge冒充root集成或人工Approve。
 - Graph读取既有真实v1/live/native和v2 catalog，保留来源、冲突、Unknown；无目录/cache不代表身份不存在，无v2不声称已迁移。不得使用手填fixture替代self-host事实。
