@@ -2,15 +2,32 @@
 
 Date: 2026-09-07
 
-Status: Revision10 single-canvas candidate implemented; bounded preview checked, human acceptance and cross-generation restoration Pending
+Status: K1a/K2 amendment2 candidate implemented with explicit coverage gaps; reader focused tests and bounded real preview checked; human acceptance/UI suite Pending
 
-当前阶段：修订10收敛为单画布，默认本轮计划并关联唯一实际任务，实际关系和历史按需追溯。紧急暂停后的修改完整保留；本段不恢复夜间Goal。人工接受、协调者等待态收尾、E/Q4自动收尾、真实迁移及整体交付仍未完成。
+当前阶段：K1a/K2首段改为真实身份执行/演化/模块关系，共用单画布；未映射计划留在图外覆盖清单。实际就绪、阶段和修复对象不足明确保留，不复刻模拟闸门。本段不恢复夜间Goal，不自动进入K3–K6；人工接受、UI suite、真实迁移及整体交付仍未完成。
 
-Plan: [启动修订10](../implementation/plans/2026-09-05-durable-task-retention-and-resumption.md#2026-09-07-启动修订10graph单区域与视角收敛)
+Plan: [K1a/K2启动修订2](../implementation/plans/2026-09-07-task-model-graph-and-coordination.md#2026-09-07-启动修订2原w74实施k1ak2首段交真实页面验收)
 
 Design: [统一规划接入及机器可读契约](../design/durable-task-retention-and-resumption.md#10-统一规划接入让安排真正消费项目状态)
 
-## 修订10：单画布与按需历史（当前切片）
+## K1a/K2启动修订2：真实身份执行图（当前候选）
+
+- 已读取任务说明 `9c034901efdadfaadeb88bbcb93f2c69d876e82c` 对应 Plan 启动修订2、Approved Design 首段及 Pending Validation。基线 clean `b627b6b6be727778933547700228d007f7390a45`，保留修订10成果。
+- 首写独立 inspect：session current/stale[]，Scope30、integration_oid=`9c034901efdadfaadeb88bbcb93f2c69d876e82c`，十项 expected_writes 与本段一致；primary participation15 current/findings[]。登记本 revision，不扩写 schema/writer/服务/W7.5。
+- 顺序实施 K1a reader 与 K2 真实预览；仅 reader 新文件的 focused 用例获准执行，UI suite/全项目验证须等人工可读性确认。
+- 产品源码 `5fee80f808dc75600d64767efa8d211b82f9f4f5`，共五个产品文件、新reader测试与本记录，均在十路径中；两个 Graph builder及原UI测试文件未改。新只读覆盖字段说明explicit-config-only、不声称全局发现；去重不覆盖矛盾观察，缺Plan或缺对应记录不清空已有身份。保持原v1 strict字段、全局64包/128边、8输入等边界，不更改schema/writer。
+- K1a执行 `python -X utf8 tests/test_planning_context.py`：7 tests / 0.015s / OK。覆盖多显式Plan同任务去重、缺注解保留catalog、无映射包不补任务、缺映射记录、重复身份矛盾、版本/类型/未知字段拒绝、跨Plan重复包仍拒绝。只用临时目录与受控reader输入，目录保持空，无真实事件或全套Git实验；reader此后未改，未重复运行。
+- K2默认“当前执行”只画已有身份；另有“任务演化”“模块关系”及受控旧版追溯，共用一个SVG。历史目录身份在projector过滤之前完整保留；模块按明确模块字段加一跳直接外部端点，不递归扩展，不从名称猜模块。未映射计划项列在画布外，Plan条件不变成执行边。新视图卡片高度随标签行数计算，ELK使用同一尺寸、侧向端口和边标签；保留100%可读起点、缩放、滚动及默认隐藏详情。
+- 真实失败保留：初版 `bfc5bd0` 后台发布失败，旧快照明确stale，不作新候选验收。定位为取消历史过滤后遗漏 `projected_node_ids` 定义；`5fee80f` 恢复同源完整身份集合引用后重新正常发布。未修改cache或绕过校验。旧SVG路径的Playwright click/press被宿主拒绝，随后AX关系按钮成功打开真实来源详情；未冒称两种接口均通过。
+- 最终真实发布generation30、ready，captured_at=`2026-09-07T21:56:35.500258Z`、refreshed_at=`21:57:09.316356Z`，约33.82秒。Graph投影50身份/19边，Personal actual_tasks也50，同source_version=`0a964d6205b7a15a4ca67aa02f1dda847e6ef7758f104acb71448fa0bdee2a50`；一次暖态Personal请求260ms，不作为benchmark。最终Validation提交后的派生版本未再测。
+- 显式来源配置三份：持久任务Plan、安静协调Plan、新任务模型Plan（均来自已提交integration_ref）。第一份10个注解包/1个映射身份，其余两份缺版本化注解；真实DOM逐份显示缺口。旧D/E及Q2–Q5未映射项仍在覆盖清单，不被新K计划吞掉。全局有效计划自动发现、ADR-0042后续入口逐项正式映射、未知项完成/暂停判定均未实现，不能声称全覆盖。
+- 最终DOM：当前执行14任务/2待确认依赖/1历史端点；全模块50节点/50唯一ID/12条接续来源线，单画布数1、节点矩形重叠0。协作模块20任务/8关系/2外部一跳端点，模块节点文字包围矩形无越界（实际卡宽320）。W8.3选择从模块切到演化仍为同一ID，节点详情保留候选/运行/证据/范围独立轴；关系详情保留Core source/target、证据引用和阻塞阶段Unknown。
+- 图不生成AND：现有输入没有足够阶段/版本/就绪依据；proposed/stale依赖不标成确定阻塞，active与依赖观察并存标“输入状态待核对”，不推断还能独立推进。历史关系不生成当前闸门；现有首段无明确修复对象记录，显示缺口而不新造relation enum。真正阶段AND、就绪/阻塞变化情景仍待上游契约和后续授权。
+- 浏览器检查了节点字体/换行、动态卡高、选中身份、关系详情、图外覆盖、缩放起点、模块连线和窄屏布局。390×844时文档clientWidth/scrollWidth均380；窄屏详情及同事实清单可读，检查后恢复默认尺寸。Browser的read-only DOM不支持getBBox，改用可用的getBoundingClientRect核对；未绕过浏览器限制。frontend-design-codex技能用于沿用主题、任务优先和渐进展开，未引用模拟图作真实证据。
+- 最终所有修改Python及嵌入JS语法、diff --check、两组root/template parity通过；无UI suite/全项目验证。完整鼠标缩放/拖动、主题切换、无源/坏源浏览器情景、不同generation自动恢复、长标签极值及完整ELK交叉/碰撞回归尚未覆盖。人工可读性接受仍Pending，不把局部DOM观察当用户接受。
+- 服务边界：先确认43871无监听才启动PID170960；失败修复后核对该PID命令/cwd，仅停止自有树，隐藏重启为PID200276，cwd1192、原cache key `w7-4-night-preview`、无网络默认不变。一个预览标签保留，未动其他服务/W7.5/真实历史/迁移/删除/push/main/release，无新helper或周期性扫描。URL：[真实Graph](http://127.0.0.1:43871/#workstream-relation-graph)。候选交协调台/主owner审阅，不自行关闭、waiting-for-user或推进K3–K6；全局入口/State/DEVLOG由唯一整合者同步。
+
+## 修订10：单画布与按需历史（历史切片）
 
 - Authority `f1520d6bdc4cae131f09f8662f8c7148e7a69c75`；暂停前源码 `2d2c6479bc8a1d71ed4a1332d1a408e5016e8136`，恢复时仅 presentation.py 的三行引擎控制修改未提交，原样保留。
 - 恢复写入前独立 inspect：session current、stale[]，Scope28、integration_oid 与 authority 一致，原七项 expected_writes 不变；primary participation14 current、active claims、findings[]。本段登记该 revision，未重复全量 Scope 刷新或豁免 Unknown。
