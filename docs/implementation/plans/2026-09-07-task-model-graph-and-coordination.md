@@ -1,6 +1,6 @@
 # 实施安排草案：任务模型、Graph与低打扰协调
 
-Status: Amendment 3 authorized — evidence-backed relation completion; amendment 2 preview not accepted
+Status: Amendment 4 authorized — existing evidence projection repair; delivery contract preparation continues
 
 Date: 2026-09-07
 
@@ -9,6 +9,33 @@ Design: [概念、执行体验与团队规则](../../design/task-model-and-execu
 Figures: [拟议ER图索引](../../design/task-model-er.md)
 
 Validation: [分段待验证清单](../../validation/2026-09-07-task-model-graph-and-coordination.md)
+
+## 2026-09-07 启动修订4：先修已有证据投影，续备交付契约
+
+修订3回执已取得，未证明关系永久丢失。现有快照缺少若干作者明确安排的结构化映射；已读取的required_for未显示，relation-only端点因没有历史标记被放入当前执行基底。只修文字不是补全结果，以下属于可立即实施的首段修正，不是再次请求用户接受稀疏图。
+
+### A：原W7.4的精确执行范围
+
+协调台续接原W7.4 / 1192 / codex/w7-4-durable-identity，沿用配置；候选线索为664eb430，实际写入前按修订2规则定向核对HEAD/dirty/任务绑定并登记本次任务说明。原十路径中的六条允许写入：Core `planning_context.py`；Observatory `workstream_relation_graph.py`与`workstream_graph_presentation.py`；`tests/test_planning_context.py`、`tests/test_workstream_relation_graph_observatory.py`及原`docs/validation/2026-09-07-w7-4-graph-planning-preview.md`。其余产品面、schema、writer、CLI、server和Personal仍只读。
+
+1. 明确区分有任务观察的身份与仅有关系端点依据的身份。relation-only不能因lifecycle缺值成为当前执行任务；仅在与可见真实任务有关时保留为明确上下文，历史/目录可查询性不得被删除。缺少状态不等于完成或不存在。
+2. 把已读取的required_for与proposal/certainty/currentness分别呈现在关系详情及简短边标签，区分“实现前置（提议/待核对）”与当前阻塞。W8.1→W8.3可用implementation说明原条件，但不得改为confirmed；W3→W3.1中不同来源的implementation/integration冲突不得自动选最新来覆盖。
+3. 对同一任务已有的交付/历史观察字段，按来源类别和版本可达地展示，与runtime并列，不用旧active/paused覆盖交付，也不能用交付推导accepted/closed。没有字段时保留具体缺口，禁止硬编码任务例外或解析任意文档措辞推完成。
+4. 执行视图统计/图例准确区分依赖、来源和上下文，不再把只有depends_on的画布称为“来源关系”；无证据连线的任务明确“关系尚未补全”，不得暗示安全并行。
+
+允许在原reader focused owner添加/运行纯fixture准入和字段保留测试；有界语法/构建/真实HTTP与DOM仍可做，UI suite仍不得先于体验接受。只检查本次增量，不重跑全库/Git基准，不改真实事件/cache制造结果。若需要其他字段/文件才可实现，回传最小差异，不越界。
+
+交付一次clean exact回执及补全前后依据。此增量由owner技术审阅，不单独再次叫用户接受尚未形成真实链路的画面；与下面B接续，未实现的阶段AND/局部阻塞不关闭。
+
+### B：协调台同时准备下一契约的有界只读映射
+
+原Worker实施A时，协调台只读核对现有relation/Plan/identity schema与相应reader，返回具体文件/符号、兼容约束和最小扩展草案，不写共享产品文件、不创建辅助任务。至多8个直接相关源码/schema文件；内容已有时复用，不重复Scope/provider/所有历史扫描。
+
+需精确表达生产任务及交付版本、消费任务和阶段、条件是否全部满足/部分未满足、就绪证据及其版本有效性、来源条款与补录时间、同阶段AND组；保留计划要求与实际就绪的分离。优先扩展原契约，不新建竞争真相库；包含旧输入只读兼容及未知/过期/矛盾降级。明确拟写文件和唯一owner，供主owner完成必要ADR/Approved Design及下一提交，不由此回执放行schema写入。
+
+作者核对点：W7.5 Plan的组织predecessor明确不是依赖，不能据此补depends_on；其dated amendment另有exact fe75fc238ebf876d8565cabda0c8e0f8cfb4cfdd消费限制，须分别映射Phase A允许和Phase B尚未放行，而不是用新候选替换旧接受版本。内部协调Plan的后续本地整合不能抹去历史运行观察或将研究not-adopted解释为待恢复生产任务。
+
+维护者已授权方向，不为普通接口映射再问一轮概念问题。A/B回执由主owner接住，完成后续权威修订推进真实接线与可追溯补录；不把契约草案或一次字段展示当最终补全。安全与资源边界继承修订3。
 
 ## 2026-09-07 启动修订3：补全真实知识数据接线与关系表达
 
