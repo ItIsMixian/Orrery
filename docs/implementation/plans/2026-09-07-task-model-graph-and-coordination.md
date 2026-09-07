@@ -1,6 +1,6 @@
 # 实施安排草案：任务模型、Graph与低打扰协调
 
-Status: K0 bounded preparation authorized — product scopes and new decision formalization pending
+Status: Amendment 2 authorized — K1a/K2 candidate implementation; K0 receipt received; other scopes pending
 
 Date: 2026-09-07
 
@@ -9,6 +9,51 @@ Design: [概念、执行体验与团队规则](../../design/task-model-and-execu
 Figures: [拟议ER图索引](../../design/task-model-er.md)
 
 Validation: [分段待验证清单](../../validation/2026-09-07-task-model-graph-and-coordination.md)
+
+## 2026-09-07 启动修订2：原W7.4实施K1a/K2首段，交真实页面验收
+
+维护者明确把后续安排交给当前owner，到需人工验收的节点再提醒。此授权允许按已经确定的范围实施、技术审阅与有限返工，不取消需正式化的决定、实际写入前检查或用户体验门，不恢复已结束夜间Goal。
+
+K0有界回执已收到：原1192候选实际为clean `c41074ca0f7a7d9688f08092ef040bd183ef32e1`；旧session保存HEAD仍为`2d2c6479bc8a1d71ed4a1332d1a408e5016e8136`。这是回执观察，正式接续前定向核对；不直接宣称fresh。相关reader、Graph呈现和既有测试文件存在，`tests/test_planning_context.py`为本次允许的新文件。
+
+### 原协调台、原Worker与版本
+
+当前主协调台`01a06ef1-b5dd-7280-b922-4790dd453b3e`续接原W7.4 Worker `01a05d61-c0fb-7de1-b9ab-867a38ec3b58`，原1192 / `codex/w7-4-durable-identity`。沿用Astra medium standard，不新建helper/validator/替代任务。两个层次由同一Worker顺序实现，减少上下文与合流开销，不以可能并行为由现在多开。
+
+本修订exact authority提交后，通过受支持流程导入作者版本，保留候选成果和dirty。核对原任务绑定、当前HEAD与本次写入集，按现行规则刷新本任务session/Scope/participation；无Unknown/Direct/L3硬阻塞才恢复产品写入。现有已知L2仅在授权范围与证据匹配时确认，不自行waive。禁止反复重跑同样失败；机械登记可安全处理就在执行侧处理，额外权限/不明竞争才回owner。
+
+### 精确写入面（十条）
+
+1. `packages/project-orrery-core/src/project_orrery_core/planning_context.py`：只读reader/join/覆盖诊断。
+2. `packages/project-orrery-observatory/src/project_orrery_observatory/workstream_relation_graph.py`：真实来源投影与绘图输入。
+3. `packages/project-orrery-observatory/src/project_orrery_observatory/workstream_graph_presentation.py`：ELK、状态/关系呈现及同一画布交互。
+4. `scripts/docsite/build_workstream_relation_graph.py`
+5. `skills/project-orrery/assets/project-template/scripts/docsite/build_workstream_relation_graph.py`
+6. `scripts/docsite/build_unified_observatory.py`：仅本Graph面板、语言标签与共同快照接线，不重构全壳。
+7. `skills/project-orrery/assets/project-template/scripts/docsite/build_unified_observatory.py`
+8. 新 `tests/test_planning_context.py`
+9. `tests/test_workstream_relation_graph_observatory.py`
+10. `docs/validation/2026-09-07-w7-4-graph-planning-preview.md`：追加本段证据和缺口，保留旧结果。
+
+schema、history/Program/approval/Scope writer、CLI公共入口、server/cache生产、原Personal/classification和W7.5写入面均只读。不改根PROGRESS/HANDOFF/State/DEVLOG，由主owner在技术审阅阶段同步。发现必须增加文件先返回最小证据和具体路径，不能顺手扩写。
+
+### 交付与验证
+
+实现以[Approved Design新增首段](../../design/durable-task-retention-and-resumption.md)为准。新Draft设计与ER可提供解释，但其中未正式化的字段、团队批准规则、全局注册机制和模拟事件不能成为生产事实。复用原reader和共享快照，不复制独立预览的模拟时间点或堆叠脚本到产品。
+
+K1a允许新增和运行`tests/test_planning_context.py`中本段纯读取/组合的有界focused用例：身份去重、缺源不清空可读身份、覆盖不足、类型/版本拒绝、多个显式Plan输入的原有兼容边界。使用临时fixture，不写真实历史/任务/分类/关系，不运行全套Git基准或原冻结实验。一次检查失败先诊断再修正，不重复碰运气。
+
+K2预览前允许语法、模板parity、正常构建及有界真实HTTP/DOM检查；可编写对应回归用例，但不在维护者新页面可读性确认前运行UI自动suite/全项目验证。维持先预览后该层自动验收的门。未知/未覆盖必须列出，不靠模拟截图补齐PASS。
+
+真实预览只在本候选现有43871服务入口接线，先核对PID、工作目录和监听归属；需要重启时仅处理自有实例并隐藏窗口，不重复启动，不动其他服务。保持原cache隔离、同源版本、新鲜度和无网络默认；不直接写缓存造状态，不增加周期性重采集或模型轮询。若宿主不支持某项操作，报告限制，不绕过浏览器安全规则。
+
+### 回执、静默和人工体验点
+
+Worker完成后保存clean Candidate，在原会话停到可直接讨论页面的边界；给协调台一次结构化回执：任务说明版本/候选、实际覆盖与缺口、URL、有限验证结果、所有未覆盖情况。协调台把候选交主owner技术审阅，普通进度不转给用户。
+
+主owner可在同一已授权范围内让原Worker修复明确技术问题；新范围/新决定不私自扩大。技术上可供体验时，只通知用户一次，带真实页面和原Worker入口，邀请在原会话反馈视觉。用户反馈范围不明才补问，不能把打开页面或消息送达当接受。
+
+本段结束后不自动进入K3–K6、放开团队权限、真实迁移/回收/push/main/release。主owner在后续已确定决定和精确范围就绪时再提交新修订推进。备份后的新变化需要后续增量保全，不因已有备份解除安全检查。
 
 ## 2026-09-07 启动修订1：备份后开始K0有界准备
 
@@ -86,6 +131,10 @@ Validation: [分段待验证清单](../../validation/2026-09-07-task-model-graph
 | K6 真实端到端与迁移准备 | 单人多Agent/多人多Agent案例，历史恢复干跑、验收与故障报告 | 对应K1–K5切片实际可用；真实迁移/回收仍需后续精确授权 |
 
 ### 第一段具体做什么
+
+2026-09-07全局覆盖补充：K2执行视图必须消费全部当前有效且已确定的计划范围，而非只投影本K计划。旧B/C/D/E、Q2/Q3/Q4/Q5和ADR-0042后续入口核验逐项记录承接/未完成/暂停状态；不把实现D“回收后接续”吞成K6测试，也不把Q2/Q3只写成K3验收回写。新旧相同任务保留唯一身份及多来源，不按名称去重。当前人工图须附覆盖表；实际正式范围仍需后续修订，不由图新增派发。
+
+2026-09-07模块视图补充边界：K2必须包括历史模块展开的关系投影，不能只把任务排列成卡片。复用同一身份/关系输入，按本模块加一跳外部上下文展示；历史依赖、来源/接续和修复关系按需筛选。没有历史阶段/就绪证据时不生成当前阻塞；无关系记录明确缺口。该补充仍需进入后续exact scope amendment，当前没有新的产品派发。
 
 先准备K0并冻结K1最小接口，再允许原W7.4承担K2的一个窄切片：真实任务身份、已有关系和输入条件进入新Graph；把无依据字段标为Unknown，保留旧页面或受控可回退入口。不能为了还原模拟效果写入虚假工作线、批准或历史关系。
 

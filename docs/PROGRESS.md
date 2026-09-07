@@ -4,6 +4,8 @@ Updated: 2026-09-07
 
 ## 当前阶段
 
+2026-09-07首段产品安排：[启动修订2](implementation/plans/2026-09-07-task-model-graph-and-coordination.md)授权原W7.4的K1a只读数据整理与K2真实Graph接线，当前结果仍Pending。现有ADR-0038/0039/0022等只读边界沿用，团队权限/多线持久schema等待独立决定，不把全局手工图当调度权威。收到新候选并技术审阅后才到人工体验点。
+
 2026-09-07最新启动：备份完成后，维护者授权[任务模型/Graph计划K0有界准备](implementation/plans/2026-09-07-task-model-graph-and-coordination.md)。本段只读映射与首段范围建议，不是产品实现；优先复用原协调台/W7.4，禁止重扫与新增helper。需以实际派发回执区分发送和完成。
 
 2026-09-07最新方案写作：[任务模型、Graph与低打扰协调](implementation/plans/2026-09-07-task-model-graph-and-coordination.md)已形成Draft实施安排，包含团队身份/共享决定/冲突协商、复用清单和并行约束；[产品验证](validation/2026-09-07-task-model-graph-and-coordination.md)仍Pending。当前没有新派发、产品写入或Git提交，不能把下列早期运行证据当成本轮刚核验的现场。
