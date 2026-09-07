@@ -28,6 +28,31 @@ Validation: [Pending Validation](../../validation/2026-09-05-durable-task-retent
 
 2026-09-06维护者解除本轮文档HOLD并要求正式安排，随后明确指定备用协调台替代异常的原协调台。以下启动修订为当前控制；早期“未提交/未派发”描述只保留编写阶段事实。本计划的实现尚未开始，不把方向接受等同于运行/发布事实。
 
+## 2026-09-07 启动修订8：可见页面跟随版本与本任务交付登记
+
+修订7候选 `d469cca3e62544aa00409a03d1a5de9a904ed358`（源码 `4fe825b06d392b79f3d61bd34791e47225a2e002`）已实现暖态快照复用，产品owner独立重载Personal见50行及generation13/ready。静态复核发现Personal只在loading/stale时退避，Graph hydration在ready后不再schedule；因此“已打开页面随新版本更新”尚未闭环。本节修复既有C/E交付要求，不新增产品方向。
+
+### 原Worker的四文件返工
+
+协调台核对1192 clean exact d469cca/原绑定，按前述受支持流程合入本修订exact authority、刷新post-commit身份和下列四文件新Scope，fresh放行后续接原W7.4，Astra medium standard，不建helper：
+
+- `packages/project-orrery-observatory/src/project_orrery_observatory/active_task_projection.py`
+- `scripts/docsite/build_unified_observatory.py`
+- `skills/project-orrery/assets/project-template/scripts/docsite/build_unified_observatory.py`
+- `docs/validation/2026-09-07-w7-4-graph-planning-preview.md`
+
+只修改现有浏览器侧delivery/Personal更新接线和对应记录，root/template一致；Core、server、缓存/校验语义与W7.5只读。使用现有 `/api/v1/health` 中 `consumers.workstream-graph` 的generation/cache_state/source_fingerprint作廉价版本检查；同一页共用检查结果，不各自反复下载完整数据。正常可见页面约15–30秒检查一次，版本或状态变化才读取相应已发布Graph/Personal内容；不得在浏览器向后台发起完整Core重采集。
+
+首次加载沿用有界warming退避；成功就绪不意味着永久停止跟随。标签隐藏/pagehide时暂停，重新可见或切到对应面板时先核对一次；失败退避且显示未核对/旧快照，不高频重试、不创建模型轮询。不同面板更新时保留必要折叠/选中与导航，不能让后台换图抢走用户当前页或短暂空白；只显示上次快照时明确时间和过期状态，不能把ready旧画面冒充实时。
+
+本段允许静态/JS/Python/parity、真实浏览器只读检查；不运行suite或人为写虚假Plan/任务事件制造变化。可用自然发生的本次代码/文档提交，以及下文已授权的本任务交付状态更新，观察不重载页面的版本跟随；记录具体generation/时间/前后台差异。未取得的分支保持Pending，不以一次就绪外推所有失败场景。
+
+### 技术审阅后的单目标运行登记收尾
+
+产品owner审阅最终候选后可明确通知主协调台，只对原W7.4/1192进行本机operational收尾：预检实际clean Candidate SHA、唯一task绑定、session/Scope与primary participation revision，确认Worker已停止、仍是同一预览任务。通过受支持CLI刷新HEAD/Scope当前性，再用既有session transition将runtime_condition置为 `waiting-for-user`，reason引用本次真实候选预览与Validation；最后刷新/核对primary participation。保持生命周期 `implementing`、原角色/claims、任务身份和代码/分支不变，不伪造review-ready/validated/integrated/closed，不复活旧验证或修改其他任务。
+
+这只是当前已交付任务的明确运行登记维护，不是E/Q4自动收尾产品已实现，不是新增v2历史/分类/关系事件或迁移。无需唤醒Worker做登记，不创建会话，不刷新所有任务。revision/绑定/dirty不匹配或出现新冲突则停止并返回精确差异；不能根据Plan文字直接覆盖实际执行状态。完成后返回一次结构化回执，产品owner据真实来源验证两页显示等待反馈/记录观察而非继续执行。用户体验验收仍由维护者完成。
+
 ## 2026-09-07 启动修订7：复用受管快照，解除Personal请求长等待
 
 修订6候选 `7c1e3a793a4983f155c28261a548bbf1758c2645`、源码 `91f3ebbc441276dc8a6e91a46374ca10dd043cad` 已返回；共享身份/来源当次一致，但一次Personal采集约64秒。产品owner核对服务路由仍在每次 `/api/v1/personal/tasks` 与status请求中同步调用完整Core组合；已有GraphDelivery后台生产同一context且snapshot提供已发布projection。因此该等待作为同目标接线缺口处理，不新开性能项目或模型实验。
