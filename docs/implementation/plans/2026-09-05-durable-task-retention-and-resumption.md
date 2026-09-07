@@ -44,6 +44,14 @@ A/Q1结果供当前产品owner补齐首个精确实施scope并提交后，再由
 
 ## 顺序
 
+## 2026-09-06 启动修订3：刷新唯一旧operational声明
+
+启动修订2已恢复1192隔离worktree、分支 `codex/w7-4-durable-identity`、原W7.4平台绑定和fresh scope revision 7，零产品写入。唯一阻塞 `finding-c1255674250f31da637b` 来自3735的product-decision participation旧HEAD，非已证实的产品文件重叠；不得waive Unknown。
+
+当前产品/唯一整合owner授权主协调台通过现有受支持Core/CLI追加这一个operational声明的下一revision，前置条件为：目标 `D:\tool\Codex\.j-b3194a416d82ed8b\worktrees\3735\project-orrery`，worktree ID `local-287fe6aa47175e0691f2cedb`，branch `refs/heads/codex/w8-1-coordination-binding-authority`，实际clean HEAD `378284a29acb40ed43ae8372255f73f686aeac04`；现有participation revision 2，旧head `b7d1867370dabe6d01f157a529a6c1c12aef3895`，operational/product-decision、active、claims released。保持真实角色/状态与released claims，只绑定最新实际identity，不创建Workstream session、不赋写入权、不唤醒或移动3735会话、不修改其代码/HEAD。目标dirty、revision或角色不符则停止并报告差异。
+
+之后协调台可将自身clean worktree及1192的零写入worktree快进到本修订任务说明SHA，通过受支持接口更新自身operational声明及W7.4 scope/binding/primary participation到实际identity，再fresh检查。只在 `local_work_allowed=true`、无blocking finding时向同一W7.4 task派发修订2四文件产品任务；出现其他Unknown/Direct/L3不扩大授权。不能为此创建新Agent或反复全量读取；已读未变权威复用，补读本修订和必要差异即可。
+
 ## 2026-09-06 启动修订2：复用W7.4完成Core持久身份首段
 
 ### 已收到的准备结果与本地核对

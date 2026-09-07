@@ -1,5 +1,9 @@
 # 开发日志
 
+## 2026-09-06 — W7.4接续的单目标operational修复授权
+
+- 协调台已恢复1192环境及同任务绑定，Scope因3735声明HEAD过期失败关闭，零产品写入。当前产品owner只读核对clean378284a/participation revision2旧b7d1867，提交精确Local-only修订3；不放宽Unknown或增加任务。
+
 ## 2026-09-06 — A/Q1完成，W7.4 Core首段范围明确
 
 - 接收新主协调台有界准备：可恢复W7.4 task与Git候选，原目录缺失；没有启动Worker。当前产品owner核对实际schema.py与缺失的测试模块，避免把建议路径当事实。

@@ -22,4 +22,6 @@ Design: [首段B契约](../design/durable-task-retention-and-resumption.md#2026-
 
 ## 结果
 
+2026-09-06准备回执：1192已从78fb445恢复并注册scope revision7，原frozen分支保留；refresh exit5，唯一blocking finding为3735 participation head drift，未唤醒Worker。当前产品owner只读核对3735 clean actual378284a与revision2旧b7d1867，Plan修订3授权精确单目标Local-only刷新。产品测试仍Pending，此记录不把旧Unknown直接标成已解决。
+
 Pending；尚未执行产品验证。完成后在此追加结果和必要State/DEVLOG整合摘要，不填写推测PASS。
