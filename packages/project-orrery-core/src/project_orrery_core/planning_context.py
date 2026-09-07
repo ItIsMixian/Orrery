@@ -5,6 +5,7 @@ Nothing here registers a task, proves completion, or grants execution authority.
 from __future__ import annotations
 
 import json
+import hashlib
 import os
 import re
 import subprocess
@@ -252,6 +253,7 @@ def collect_planning_context(project_root: Path, *, graph: Mapping[str, Any],
     return {"schema_version": 1, "contract_type": "workstream-planning-context",
             "planning": planning, "actual_tasks": actual,
             "coverage": {"actual_identity_count": sum(t["record_present"] for t in actual),
+                         "v1_saved_history_count": sum(bool(item.get("v1")) for item in identities.values()),
                          "v2_registered_count": sum(t["registered_v2"] for t in actual),
                          "v2_unregistered_count": sum(t["record_present"] and not t["registered_v2"] for t in actual),
                          "mapped_task_count": len(mapped), "missing_mapped_task_count": sum(not t["record_present"] for t in actual),
@@ -263,3 +265,51 @@ def collect_planning_context(project_root: Path, *, graph: Mapping[str, Any],
             "conflicts": list(graph.get("pair_constraints", [])),
             "read_only": True, "writes_performed": False, "network_performed": False,
             "execution_capability": False}
+
+
+def collect_project_planning_context(project_root: Path, *, include_sources: bool = False) -> dict[str, Any]:
+    """Collect the shared Core snapshot; consumers may reuse its source objects.
+
+    No Observatory dependency, writer, source-text scan or task creation. Missing
+    sources remain explicit; an empty degraded observation is not 'no tasks'.
+    """
+    from .workstream_relations import load_relation_graph, build_succession_plan, relation_storage_root
+    from .workstream_history import inspect_workstream_catalog, inspect_workstream_history
+    from .worktree_participation import inspect_all_worktree_participation
+
+    root = Path(project_root).resolve()
+    diagnostics: list[str] = []
+
+    def read(name: str, reader: Any, fallback: dict[str, Any]) -> dict[str, Any]:
+        try:
+            return reader(root)
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError):
+            diagnostics.append(name + "-source-unavailable")
+            return fallback
+
+    graph = read("graph", load_relation_graph, {"nodes": [], "edges": [], "status": "degraded"})
+    catalog = read("catalog", inspect_workstream_catalog, {"items": [], "status": "degraded", "diagnostics": ["catalog-source-unavailable"]})
+    participation = read("participation", inspect_all_worktree_participation, {"current_events": [], "chain_count": 0, "status": "degraded"})
+    history = read("history", inspect_workstream_history, {"records": [], "status": "degraded"})
+    succession = build_succession_plan(graph) if graph.get("graph_hash") else {"blocking_dependencies": []}
+    context = collect_planning_context(root, graph=graph, catalog=catalog,
+                                       participation=participation, succession_plan=succession)
+    context["diagnostics"] = sorted(set(context["diagnostics"] + diagnostics))
+    context["status"] = "degraded" if (diagnostics or catalog.get("status") == "degraded"
+                                          or context["planning"]["status"] == "degraded"
+                                          or any(item["source_conflicts"] for item in context["actual_tasks"])) else "ready"
+    context["coverage"]["native_relation_root_present"] = relation_storage_root(root).is_dir()
+    context["source_statuses"] = {"graph": "ready" if graph.get("graph_hash") else "degraded",
+                                  "catalog": catalog.get("status", "unknown"),
+                                  "history": history.get("status", "unknown"),
+                                  "participation": "degraded" if "participation-source-unavailable" in diagnostics else "read-only"}
+    context["source_version"] = hashlib.sha256(json.dumps(
+        {"graph": graph, "catalog": catalog, "participation": participation, "planning": context["planning"]},
+        ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+    ).encode("utf-8")).hexdigest()
+    context["source_mode"] = "fixed-authority" if os.environ.get("ORRERY_PLANNING_AUTHORITY_SHA") else "committed-integration-ref"
+    context["auxiliary_sessions"] = list(graph.get("auxiliary_sessions", []))
+    if include_sources:
+        context["_sources"] = {"graph": graph, "catalog": catalog, "workstream_history": history,
+                                "worktree_participation": participation, "succession_plan": succession}
+    return context

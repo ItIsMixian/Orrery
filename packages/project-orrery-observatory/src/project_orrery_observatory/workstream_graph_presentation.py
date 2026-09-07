@@ -57,18 +57,20 @@ async function renderPlanning(){
   host.append(el('h3',null,'计划做什么，实际做到哪'));
   if(!context){host.append(el('p','wg-plan-warning','规划输入尚未配置；不从任务名称猜测安排。'));return}
   const planning=context.planning||{},coverage=context.coverage||{},tasks=new Map((context.actual_tasks||[]).map(task=>[task.workstream_id,task]));
+  const mappedIds=new Set((planning.plans||[]).flatMap(plan=>plan.packages.flatMap(pack=>pack.task_ids)));
+  const packageCount=(planning.plans||[]).reduce((count,plan)=>count+plan.packages.length,0);
+  const reviewCount=[...mappedIds].filter(id=>!tasks.get(id)?.record_present||tasks.get(id)?.source_conflicts?.length||tasks.get(id)?.graph_observation?.evidence_freshness!=='current').length;
   const summary=el('div','wg-plan-summary');
-  [ `已观察 ${coverage.actual_identity_count||0} 个任务身份`, `持久登记 ${coverage.v2_registered_count||0}`, `待补持久登记 ${coverage.v2_unregistered_count||0}`, `计划关联 ${coverage.mapped_task_count||0} 个既有任务` ].forEach(text=>summary.append(el('span',null,text)));
+  [ `本轮计划 ${packageCount} 个工作包`, `已关联 ${mappedIds.size} 个实际任务`, `关联记录待核对 ${reviewCount}` ].forEach(text=>summary.append(el('span',null,text)));
   host.append(summary,el('p',null,'上方是作者计划，下面是实际关系；计划连线不是任务执行关系，也不证明接口就绪或工作已完成。同一任务服务多个工作包时，实际身份只保留一个。'));
   if(!coverage.native_relation_root_present)host.append(el('p','wg-plan-warning','尚无原生关系库；已有会话、历史和持久身份仍分别展示。没有关系记录不等于没有任务。'));
   if(coverage.catalog_status==='degraded'||(context.diagnostics||[]).length)host.append(el('p','wg-plan-warning','部分任务来源缺失或存在冲突，保留 Unknown；未执行修复或迁移。'));
   if(planning.status!=='ready')host.append(el('p','wg-plan-warning',planning.status==='degraded'?'规划输入读取失败或不符合契约；实际记录保留，不能判断执行就绪。':'规划输入不可用或缺少明确注解；不能判断计划依赖。'));
   const phaseText=value=>({investigating:'调查中',implementing:'实现中',validating:'验证中','review-ready':'待审阅',integrated:'集成观察',closed:'关闭观察',created:'已创建',unknown:'待确认'})[value]||'待确认';
   const taskText=task=>{if(!task?.record_present)return'实际记录缺失 · 待确认';const observation=task.graph_observation;if(observation?.origin==='workstream-history-index')return`历史观察：${phaseText(task.history_observation?.observed_lifecycle_phase)} · 非实时状态`;return observation?`${phaseText(observation.lifecycle_phase)} · ${shown(runtimeLabels,observation.runtime_condition)}${observation.evidence_freshness==='current'?'':' · 证据待确认'}`:'已有持久/历史记录 · 当前状态待确认'};
-  const mappedIds=new Set((planning.plans||[]).flatMap(plan=>plan.packages.flatMap(pack=>pack.task_ids)));
   const records=el('details');records.append(el('summary',null,`关联的实际任务（${mappedIds.size} 个身份，不按工作包复制）`));
   const recordList=el('div','wg-plan-records');
-  sorted(mappedIds).forEach(id=>{const task=tasks.get(id),card=el('div');card.append(el('b',null,task?.label||id),el('p',null,taskText(task)),el('p',null,task?.registered_v2?'有持久登记；观察不授予执行权':'尚未持久登记；已有会话/历史不视作迁移完成'));if(task?.source_conflicts?.length)card.append(el('p','wg-plan-warning','来源存在差异；未自动选择或覆盖。'));const technical=el('details');technical.append(el('summary',null,'身份、来源与独立观察'),el('pre',null,JSON.stringify(task||{workstream_id:id,record_present:false},null,2)));card.append(technical);recordList.append(card)});
+  sorted(mappedIds).forEach(id=>{const task=tasks.get(id),card=el('div'),name=task?.label&&task.label!==id?task.label:nodeMap.get(id)?.display_name||'关联的实际任务';const packages=(planning.plans||[]).flatMap(plan=>plan.packages.filter(pack=>pack.task_ids.includes(id)).map(pack=>pack.label));card.append(el('b',null,name),el('p',null,`服务本轮计划：${packages.join('、')}（关联不改名）`),el('p',null,taskText(task)));if(task?.source_conflicts?.length)card.append(el('p','wg-plan-warning','来源存在差异；未自动选择或覆盖。'));const technical=el('details');technical.append(el('summary',null,'身份、来源与独立观察'),el('p',null,task?.sources?.includes('v1-history')?'已有旧版历史保存；新版身份登记是独立状态。':'是否已有历史保存以来源为准，不从新版记录缺失推断。'),el('pre',null,JSON.stringify(task||{workstream_id:id,record_present:false},null,2)));card.append(technical);recordList.append(card)});
   records.append(recordList);
   for(const plan of planning.plans||[]){
     const heading=el('h4',null,`作者计划 · 修订 ${plan.revision}`),scroll=el('div','wg-plan-scroll'),notice=el('p',null,'计划依赖：实线表示交付条件，虚线表示接口就绪条件；两者是否满足均需独立证据。');
@@ -103,7 +105,7 @@ async function renderPlanning(){
     }catch(error){scroll.append(el('p','wg-plan-warning','计划 ELK 布局未完成；请展开同事实文字计划。'));scroll.dataset.layoutReady='false'}
   }
   host.append(records);
-  const sources=el('details');sources.append(el('summary',null,'查看计划来源、覆盖范围与缺口'),el('pre',null,JSON.stringify({authority_sha:planning.authority_sha,sources:planning.sources,coverage,planning_diagnostics:planning.diagnostics,catalog_diagnostics:context.diagnostics,read_only:true,execution_capability:false},null,2)));host.append(sources);
+  const sources=el('details');sources.dataset.planningSourceVersion=context.source_version||'unknown';sources.append(el('summary',null,'查看计划来源、覆盖范围与缺口'),el('p',null,`已有旧版历史保存 ${coverage.v1_saved_history_count||0} 个任务；已接入新版身份记录 ${coverage.v2_registered_count||0} 个，尚未接入 ${coverage.v2_unregistered_count||0} 个。新版记录缺失不表示旧历史未保存。`),el('p',null,context.source_mode==='fixed-authority'?'当前是固定来源复验，不自动跟随Plan提交。':'计划跟随已提交的整合分支；未读取未提交作者文件。'),el('pre',null,JSON.stringify({source_version:context.source_version,source_mode:context.source_mode,authority_sha:planning.authority_sha,sources:planning.sources,coverage,planning_diagnostics:planning.diagnostics,catalog_diagnostics:context.diagnostics,read_only:true,execution_capability:false},null,2)));host.append(sources);
 }
 renderPlanning();
 function relationLabel(edge,compact=false){if(edge.relation_type==='series-display')return compact?'系列演进':'同系列演进（仅展示）';if(edge.relation_type==='comparison-suggestion')return compact?'比较建议':'需要比较／证据待刷新';if(state.lens==='conflict')return edge.certainty==='confirmed'?(compact?'确认冲突':'已确认任务冲突'):(compact?'冲突待确认':'冲突事实待确认');if(edge.collapsedHistoryEdge)return'历史接续';if(edge.lifecycle==='proposed'||edge.certainty==='unknown')return state.lens==='dependency'?(compact?'依赖待确认':'依赖等待人工确认'):(compact?'接续待确认':'接续等待人工确认');if(state.lens==='succession'&&edge.relation_type==='derived_from'&&(!edge.effective_active_succession||(edge.evidence_reason_codes||[]).includes('endpoint-not-current')))return compact?'接续待刷新':'接续状态待刷新';if(edge.lifecycle==='stale')return state.lens==='dependency'?(compact?'依赖过期':'依赖证据过期'):(compact?'接续过期':'接续证据过期');return state.lens==='dependency'?'依赖':'接续'}

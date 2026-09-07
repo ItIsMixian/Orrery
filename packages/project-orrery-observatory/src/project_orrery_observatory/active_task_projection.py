@@ -179,18 +179,95 @@ def _default_maintenance_loader(root: Path) -> Mapping[str, Any]:
     return maintenance_status(root)
 
 
+def _shared_task_rows(local_rows: list[dict[str, Any]], context: Mapping[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Join by the Core identity key, retaining local detail IDs only when real."""
+    from .workstream_relation_graph import _display_identity
+    actual = {item["workstream_id"]: item for item in context.get("actual_tasks", []) if item.get("record_present")}
+    locations: dict[str, list[dict[str, Any]]] = {}
+    unmatched = []
+    for row in local_rows:
+        declaration = row.get("participation_declaration") or {}
+        identifier = declaration.get("parent_workstream_id") or row["workstream_id"]
+        if not row.get("identity_registered") or identifier not in actual:
+            unmatched.append(row)
+            continue
+        locations.setdefault(identifier, []).append(row)
+    mapped = {identifier for plan in context.get("planning", {}).get("plans", [])
+              for package in plan["packages"] for identifier in package["task_ids"]}
+    rows = []
+    for identifier, observation in actual.items():
+        local = sorted(locations.get(identifier, []), key=lambda row: (
+            row["workstream_id"] != identifier, not row["technical_detail_available"], row["task_id"],
+        ))
+        own = [row for row in local if row["workstream_id"] == identifier]
+        base = dict(own[0]) if own else {
+            "task_id": hashlib.sha256(("retained:" + identifier).encode()).hexdigest()[:20],
+            "workstream_id": identifier, "task_code": "记录", "display_name": "保留的任务记录",
+            "branch": "", "head": "", "primary_subsystem_id": "Unknown", "affected_subsystem_ids": [],
+            "candidate_status_code": "retained-observation", "candidate_status_label": "保留记录 · 非实时执行",
+            "candidate_state": "unknown", "validation_status": "unknown", "closure_state": "unknown",
+            "session_status": "unavailable", "session_revision": 0, "captured_at": None,
+            "is_primary": False, "worktree_presence": "missing", "workspace_state": "无可用本机环境",
+            "cache_state": "unknown", "technical_detail_available": False,
+        }
+        # Author/source labels are observations, not task-renaming approvals.
+        label = str(observation.get("label") or identifier)
+        if label != identifier:
+            base["display_name"] = label
+        else:
+            base["display_name"] = _display_identity(identifier)[1]
+        axes = observation.get("graph_observation") or {}
+        historical = observation.get("history_observation") or {}
+        is_history = not own or axes.get("origin") == "workstream-history-index"
+        base.update({
+            "workstream_id": identifier,
+            "phase": historical.get("observed_lifecycle_phase", "unknown") if axes.get("origin") == "workstream-history-index" else axes.get("lifecycle_phase", "unknown"),
+            "runtime_condition": historical.get("runtime_condition", "unknown") if axes.get("origin") == "workstream-history-index" else axes.get("runtime_condition", "unknown"),
+            "evidence_freshness": "current" if axes.get("evidence_freshness") == "current" and axes.get("scope_status") == "current" else "refresh-needed",
+            "category": "history" if is_history else "primary" if base["is_primary"] else "current",
+            "planning_mapped": identifier in mapped, "shared_observation": observation,
+            "local_locations": [{key: row.get(key) for key in (
+                "task_id", "workstream_id", "branch", "head", "phase", "runtime_condition",
+                "worktree_presence", "technical_detail_available",
+            )} for row in local],
+            "multiple_location_observations": len(local) > 1,
+            "identity_registered": True,
+        })
+        if observation.get("source_conflicts") or len({(r["phase"], r["runtime_condition"], r["head"]) for r in own}) > 1:
+            base["evidence_freshness"] = "refresh-needed"
+            base["candidate_status_label"] = "多处观察待核对"
+        rows.append(base)
+    rows.sort(key=lambda row: (not row["planning_mapped"], row["category"] == "history", row["workstream_id"]))
+    return rows, unmatched
+
+
 def build_active_task_projection(
     project_root: Path,
     *,
     registry_provider: Callable[[Path], Mapping[str, Any]] = discover_worktree_registry,
     maintenance_loader: Callable[[Path], Mapping[str, Any]] = _default_maintenance_loader,
     participation_loader: Callable[[Path], Mapping[str, Any]] | None = None,
+    planning_loader: Callable[[Path], Mapping[str, Any]] | None = None,
     captured_at: str | None = None,
 ) -> dict[str, Any]:
     """Build the bounded startup/status projection used by Unified Personal Mode."""
 
     started = time.perf_counter()
     root = Path(project_root).resolve()
+    shared_context = None
+    shared_participation = None
+    if planning_loader is not None or os.environ.get("ORRERY_PLANNING_INPUTS"):
+        if planning_loader is None:
+            from project_orrery_core.planning_context import collect_project_planning_context
+
+            collected = collect_project_planning_context(root, include_sources=True)
+            components = collected.pop("_sources")
+            shared_participation = components["worktree_participation"]
+            shared_context = collected
+        else:
+            shared_context = dict(planning_loader(root))
+        if participation_loader is None and shared_participation is not None:
+            participation_loader = lambda _root: shared_participation
     registry = registry_provider(root)
     common = Path(registry["common_dir"]).resolve()
     try:
@@ -251,6 +328,7 @@ def build_active_task_projection(
         tasks.append({
             "task_id": hashlib.sha256((str(record.get("worktree")) + "\0" + workstream_id).encode()).hexdigest()[:20],
             "workstream_id": workstream_id,
+            "identity_registered": bool(session and session.get("workstream_id")),
             "task_code": task_code,
             "display_name": display_name,
             "branch": branch,
@@ -290,12 +368,16 @@ def build_active_task_projection(
     ))
     for item in tasks:
         item.pop("_registry_index", None)
+    unmatched_workspaces: list[dict[str, Any]] = []
+    if shared_context is not None:
+        tasks, unmatched_workspaces = _shared_task_rows(tasks, shared_context)
+        revision_parts.append(str(shared_context.get("source_version", "unknown")))
     current_count = sum(item["category"] == "current" for item in tasks)
     history_count = sum(item["category"] == "history" for item in tasks)
     return {
         "schema_version": 1,
         "contract_type": PROJECTION_CONTRACT,
-        "status": "ready",
+        "status": "degraded" if shared_context and shared_context.get("status") == "degraded" else "ready",
         "mode": "personal",
         "network_performed": False,
         "writes_performed": False,
@@ -309,8 +391,14 @@ def build_active_task_projection(
             "history": history_count,
             "primary": sum(item["category"] == "primary" for item in tasks),
             "refresh_needed": sum(item["evidence_freshness"] != "current" for item in tasks),
+            "planning_mapped": sum(bool(item.get("planning_mapped")) for item in tasks),
+            "local_environment_tasks": sum(any(location.get("technical_detail_available") for location in item.get("local_locations", [])) for item in tasks),
+            "unmatched_workspaces": len(unmatched_workspaces),
         },
         "tasks": tasks,
+        "planning_context": shared_context,
+        "unmatched_workspaces": unmatched_workspaces,
+        "display_filter": "Core record_present identities; unmatched workspaces listed separately" if shared_context else "local registry",
         "participation": {
             "status": "declared-unverified" if participation_by_worktree else "unavailable",
             "current_declaration_count": len(participation_by_worktree),
@@ -333,6 +421,7 @@ def build_active_task_projection(
             "diff_reads": 0,
             "participation_inspections": participation_inspections,
             "startup_full_scan": False,
+            "shared_planning_collection": shared_context is not None,
             "elapsed_ms": round((time.perf_counter() - started) * 1000, 3),
         },
     }
@@ -403,7 +492,87 @@ RUNTIME_LABELS = {
 }
 
 
+def _render_shared_fragment(projection: Mapping[str, Any]) -> str:
+    context = projection["planning_context"]
+    planning = context.get("planning", {})
+    packages = [package for plan in planning.get("plans", []) for package in plan["packages"]]
+    tasks = list(projection.get("tasks", []))
+    mapped = [item for item in tasks if item.get("planning_mapped")]
+    review_count = sum(item.get("evidence_freshness") != "current" for item in mapped) + int(context.get("coverage", {}).get("missing_mapped_task_count", 0))
+    warning = (
+        '<p class="at-notice">部分来源读取不完整，记录待核对；没有读到不代表任务不存在。</p>'
+        if context.get("status") == "degraded" or planning.get("status") != "ready" else ""
+    )
+    package_names = "、".join(package["label"] for package in packages if package["task_ids"])
+    summary = (
+        '<section class="at-plan-summary" aria-label="本轮计划与实际任务" data-planning-source-version="%s">'
+        '<h3>本轮计划与实际任务</h3><p>%d 个工作包 · 关联 %d 个实际任务 · 关联记录待核对 %d</p>'
+        '<p>%s</p><a href="#workstream-relation-graph">查看完整计划与实际关系</a>%s</section>'
+        % (_esc(context.get("source_version", "unknown")), len(packages), len(mapped), review_count,
+           _esc("计划关联：" + package_names + "。映射不改名，也不证明工作包完成。" if package_names else "本轮未声明实际任务映射；不据此推断未开展准备。"), warning)
+    )
+
+    def row(item: Mapping[str, Any]) -> str:
+        observation = item.get("shared_observation", {})
+        historical = item.get("category") == "history"
+        location_details = []
+        for location in item.get("local_locations", []):
+            if location.get("technical_detail_available"):
+                location_details.append(
+                    '<details class="at-detail" data-task-detail="%s"><summary>本机位置的 Git 证据</summary>'
+                    '<div data-task-detail-body>展开后只读取该本机位置的 Git 证据。</div></details>'
+                    % _esc(location["task_id"])
+                )
+        retained_note = "" if location_details else '<p>没有可用本机执行环境；仅展示已保存的记录。</p>'
+        technical = {
+            "workstream_id": item["workstream_id"], "source_observation": observation,
+            "execution_locations": item.get("local_locations", []), "execution_capability": False,
+        }
+        return (
+            '<article class="at-row" data-task-id="%s" data-task-category="%s">'
+            '<div class="at-identity"><div><b>%s</b><small>%s</small></div></div>'
+            '<div class="at-cell"><small>%s</small><b>%s</b><span>%s</span></div>'
+            '<div class="at-cell"><small>记录来源</small><b>%s</b><span>%s</span></div>'
+            '<div class="at-cell"><small>证据</small><b class="%s">%s</b></div>'
+            '<details class="at-observations"><summary>身份、观察与执行位置</summary>%s<pre>%s</pre>%s</details></article>'
+            % (_esc(item["task_id"]), _esc(item["category"]), _esc(item["display_name"]),
+               "本轮已关联 · 不是新的任务身份" if item.get("planning_mapped") else "同源任务记录",
+               "历史观察 · 非实时" if historical else "任务观察 · 非工作包状态",
+               _esc(PHASE_LABELS.get(str(item.get("phase")), "阶段待核对")),
+               _esc(RUNTIME_LABELS.get(str(item.get("runtime_condition")), "运行状态待核对")),
+               "已有历史保存" if "v1-history" in observation.get("sources", []) else "新版身份记录" if observation.get("registered_v2") else "已有会话观察",
+               "多处执行位置 · 保留独立观察" if item.get("multiple_location_observations") else "不自动升级为执行权或完成证明",
+               "current" if item["evidence_freshness"] == "current" else "refresh",
+               "当前观察" if item["evidence_freshness"] == "current" else "记录待核对",
+               retained_note, _esc(json.dumps(technical, ensure_ascii=False, indent=2)), "".join(location_details))
+        )
+
+    focused = "".join(row(item) for item in mapped) or '<p class="at-empty">没有已声明映射且可读取的实际任务；不能推断执行状态。</p>'
+    other = [item for item in tasks if not item.get("planning_mapped") and item.get("category") != "history"]
+    retained = [item for item in tasks if not item.get("planning_mapped") and item.get("category") == "history"]
+    sections = []
+    for title, values in (("其他本机任务", other), ("历史与无环境任务记录", retained)):
+        if values:
+            sections.append('<details class="at-history"><summary>%s · %d</summary>%s</details>' % (title, len(values), "".join(row(item) for item in values)))
+    workspaces = projection.get("unmatched_workspaces", [])
+    if workspaces:
+        sections.append('<details class="at-history"><summary>未匹配到正式任务身份的工作区 · %d</summary><p class="at-empty">这些位置未计入任务数量；工作区或分支名不是任务登记。</p><pre>%s</pre></details>' % (
+            len(workspaces), _esc(json.dumps([{key: item.get(key) for key in ("task_id", "display_name", "identity_registered", "worktree_presence")} for item in workspaces], ensure_ascii=False, indent=2))))
+    coverage = context.get("coverage", {})
+    sources = '<details class="at-history"><summary>来源版本、覆盖范围与协议详情</summary><p class="at-empty">旧版历史已保存 %d 个任务；新版身份记录 %d 个。尚未接入新版不等于旧历史未保存。当前列表按身份去重为 %d 行；本机工作区另计。</p><pre>%s</pre></details>' % (
+        coverage.get("v1_saved_history_count", 0), coverage.get("v2_registered_count", 0), len(tasks),
+        _esc(json.dumps({"source_version": context.get("source_version"), "source_mode": context.get("source_mode"),
+                         "planning_sources": planning.get("sources", []), "coverage": coverage,
+                         "source_statuses": context.get("source_statuses"), "diagnostics": context.get("diagnostics", []),
+                         "planning_diagnostics": planning.get("diagnostics", []), "display_filter": projection.get("display_filter")}, ensure_ascii=False, indent=2)))
+    return summary + focused + "".join(sections) + sources
+
+
 def render_task_fragment(projection: Mapping[str, Any]) -> str:
+    if projection.get("status") == "loading":
+        return '<p class="at-empty">正在读取任务来源；完成前不能判断任务为空。其他页面仍可使用。</p>'
+    if isinstance(projection.get("planning_context"), Mapping):
+        return _render_shared_fragment(projection)
     def task_row(item: Mapping[str, Any]) -> str:
         modules = [item.get("primary_subsystem_id", "Unknown"), *item.get("affected_subsystem_ids", [])]
         detail = (
@@ -448,6 +617,14 @@ def render_task_fragment(projection: Mapping[str, Any]) -> str:
 
 def render_active_task_panel(projection: Mapping[str, Any], *, dynamic: bool) -> str:
     counts = projection.get("counts", {})
+    shared = isinstance(projection.get("planning_context"), Mapping) or bool(os.environ.get("ORRERY_PLANNING_INPUTS"))
+    statistics = (
+        (("projected_workstreams", "任务记录（去重）"), ("planning_mapped", "本轮关联"),
+         ("refresh_needed", "记录待核对"), ("local_environment_tasks", "有可用本机位置"))
+        if shared else
+        (("current", "当前任务"), ("history", "历史任务"), ("refresh_needed", "状态待刷新"), ("registry_worktrees", "Registry 工作区"))
+    )
+    stats_html = "".join('<div><b data-active-count="%s">%s</b><span>%s</span></div>' % (_esc(key), "—" if projection.get("status") == "loading" else _esc(counts.get(key, 0)), label) for key, label in statistics)
     refresh = (
         '<button class="at-refresh" type="button" data-active-task-refresh>刷新任务状态</button>'
         if dynamic else '<span class="at-static">静态快照</span>'
@@ -457,22 +634,24 @@ def render_active_task_panel(projection: Mapping[str, Any], *, dynamic: bool) ->
         'data-title="个人工作台" data-status="ready" data-read-only="true">'
         '<section class="at-shell" data-active-task-projection data-endpoint="/api/v1/personal/tasks">'
         '<header class="at-head"><div><span class="at-kicker">PERSONAL / LOCAL EVIDENCE</span>'
-        '<h2>谁在推进什么</h2><p>来自 Git worktree registry、Git-private 任务登记与 Maintenance cache；不读取对话或源码正文。</p></div>%s</header>'
-        '<div class="at-stats"><div><b>%s</b><span>当前任务</span></div><div><b>%s</b><span>历史任务</span></div>'
-        '<div><b>%s</b><span>状态待刷新</span></div><div><b>%s</b><span>Registry 工作区</span></div></div>'
-        '<div class="at-list-head"><span>任务</span><span>阶段与运行</span><span>影响范围</span><span>证据新鲜度</span></div>'
+        '<h2>%s</h2><p>%s</p></div>%s</header>'
+        '<div class="at-stats">%s</div>'
+        '%s'
         '<div class="at-list" data-active-task-list>%s</div>'
         '<footer><span data-active-task-status aria-live="polite">采集于 %s</span>'
         '<span>Personal zero-network · 主工作区受保护 · Unknown 不推断</span></footer></section></article>'
         % (
-            refresh, _esc(counts.get("current", 0)), _esc(counts.get("history", 0)),
-            _esc(counts.get("refresh_needed", 0)), _esc(counts.get("registry_worktrees", 0)),
+            "本轮任务与保留记录" if shared else "谁在推进什么",
+            "与任务关系图使用同一Core来源；历史观察、任务身份和本机执行位置分别保留。" if shared else "来自 Git worktree registry、Git-private 任务登记与 Maintenance cache；不读取对话或源码正文。",
+            refresh, stats_html,
+            "" if shared else '<div class="at-list-head"><span>任务</span><span>阶段与运行</span><span>影响范围</span><span>证据新鲜度</span></div>',
             render_task_fragment(projection), _esc(projection.get("captured_at", "Unknown")),
         )
     )
 
 
 ACTIVE_TASK_CSS = r"""
+.at-plan-summary{padding:18px 24px;border-bottom:1px solid var(--line)}.at-plan-summary h3{margin:0 0 8px;font-size:19px}.at-plan-summary p{color:var(--mut);font-size:12px;line-height:1.7}.at-plan-summary a{color:var(--acc)}.at-notice{color:var(--warn)!important}.at-observations{grid-column:1/-1;font-size:11px;color:var(--mut)}.at-observations>summary{cursor:pointer}.at-observations pre,.at-history pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px 24px;font-size:11px}.at-observations p{line-height:1.7}
 .at-shell{background:var(--bg2);border:1px solid var(--line);border-radius:13px;overflow:hidden;box-shadow:0 18px 45px rgba(0,0,0,.13)}
 .at-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;padding:22px 24px;border-bottom:1px solid var(--line)}.at-head h2{margin:4px 0 5px;font-size:24px}.at-head p{margin:0;color:var(--mut);font-size:12px;max-width:720px}.at-kicker{color:var(--acc);font:700 10px/1.3 "Cascadia Code",Consolas,monospace;letter-spacing:.13em}.at-refresh{border:1px solid var(--line);border-radius:8px;background:var(--bg3);color:var(--fg);padding:9px 12px;font:700 11px/1.2 inherit;cursor:pointer}.at-refresh:hover,.at-refresh:focus-visible{border-color:var(--acc);color:var(--acc);outline:none}.at-refresh[disabled]{opacity:.55;cursor:wait}.at-static{color:var(--mut);font-size:11px}
 .at-stats{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line)}.at-stats>div{padding:13px 18px;border-right:1px solid var(--line)}.at-stats>div:last-child{border-right:0}.at-stats b{display:block;font:700 20px/1.2 "Cascadia Code",Consolas,monospace}.at-stats span{color:var(--mut);font-size:10px}.at-list-head,.at-row{display:grid;grid-template-columns:minmax(230px,1.45fr) minmax(145px,.8fr) minmax(175px,1fr) minmax(135px,.72fr);gap:14px;align-items:center}.at-list-head{padding:9px 24px;color:var(--mut);font:700 9px/1.2 "Cascadia Code",Consolas,monospace;letter-spacing:.09em;text-transform:uppercase;border-bottom:1px solid var(--line)}.at-row{padding:14px 24px;border-bottom:1px solid var(--line);position:relative}.at-row:last-child{border-bottom:0}.at-identity{display:flex;gap:11px;align-items:center;min-width:0}.at-code{display:grid;place-items:center;min-width:47px;height:29px;border:1px solid var(--line);border-radius:5px;color:var(--acc);font:700 10px/1 "Cascadia Code",Consolas,monospace}.at-identity div,.at-cell{min-width:0}.at-identity b,.at-cell b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}.at-identity small,.at-cell small,.at-cell span{display:block;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9.5px}.at-cell b.refresh{color:var(--warn)}.at-cell b.current{color:var(--accepted)}.at-detail{grid-column:1/-1;margin:0}.at-detail summary{cursor:pointer;color:var(--mut);font-size:10px;width:max-content}.at-detail>div{margin-top:9px;padding:10px 12px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--mut);font:11px/1.6 "Cascadia Code",Consolas,monospace}.at-detail-unavailable{grid-column:1/-1;color:var(--mut);font-size:10px}.at-history{border-top:1px solid var(--line)}.at-history>summary{padding:12px 24px;cursor:pointer;color:var(--mut);font-size:11px}.at-empty{margin:0;padding:26px 24px;color:var(--mut);font-size:12px}.at-shell footer{display:flex;justify-content:space-between;gap:12px;padding:11px 24px;color:var(--mut);font-size:9.5px;border-top:1px solid var(--line)}
@@ -488,7 +667,7 @@ ACTIVE_TASK_JS = r"""
  const list=shell.querySelector('[data-active-task-list]'),status=shell.querySelector('[data-active-task-status]'),button=shell.querySelector('[data-active-task-refresh]');
  async function loadDetail(details){if(details.dataset.loaded==='true')return;const body=details.querySelector('[data-task-detail-body]');body.textContent='正在读取目标 Git 证据…';try{const response=await fetch('/api/v1/personal/tasks/'+encodeURIComponent(details.dataset.taskDetail));if(!response.ok)throw new Error('request failed');const value=await response.json();body.textContent=value.status==='available'?('HEAD '+value.head+' · +'+value.ahead+' / −'+value.behind+' · '+(value.dirty?'有未提交改动':'工作区干净')+' · session '+value.session_state):'技术证据暂不可用：'+value.reason;details.dataset.loaded='true'}catch(error){body.textContent='技术证据读取失败；状态保持 Unknown。'}}
  function bindDetails(){list.querySelectorAll('[data-task-detail]').forEach(item=>item.addEventListener('toggle',()=>{if(item.open)loadDetail(item)},{once:false}))}
- if(button)button.addEventListener('click',async()=>{button.disabled=true;status.textContent='正在刷新 Git-private 任务状态…';try{const response=await fetch(shell.dataset.endpoint,{headers:{'Accept':'application/json'}});if(!response.ok)throw new Error('request failed');const value=await response.json();list.innerHTML=value.fragment;status.textContent='已刷新 · '+value.projection.captured_at;bindDetails()}catch(error){status.textContent='刷新失败；现有任务身份保留，状态待刷新。'}finally{button.disabled=false}});
+ if(button)button.addEventListener('click',async()=>{button.disabled=true;status.textContent='正在刷新只读任务来源…';try{const response=await fetch(shell.dataset.endpoint,{headers:{'Accept':'application/json'}});if(!response.ok)throw new Error('request failed');const value=await response.json();list.innerHTML=value.fragment;shell.querySelectorAll('[data-active-count]').forEach(node=>{node.textContent=String(value.projection.counts[node.dataset.activeCount]??0)});status.textContent=(value.projection.status==='degraded'?'部分来源待核对 · ':'已刷新 · ')+value.projection.captured_at;bindDetails()}catch(error){status.textContent='刷新失败；现有任务身份保留，状态待刷新。'}finally{button.disabled=false}});
  bindDetails();
 })();
 """

@@ -41,46 +41,36 @@ def relation_graph_enabled() -> bool:
 
 def core_relation_provider(project_root: Path) -> dict[str, Any]:
     """Return only the W7A Core graph and plan, without creating the relation root."""
-    from project_orrery_core.workstream_relations import (
-        build_succession_plan,
-        load_relation_graph,
-        relation_storage_root,
-    )
     from project_orrery_core.workstream_relation_capture import (
         capture_storage_root,
         inspect_relation_capture,
         inspect_task_series,
     )
     from project_orrery_core.workstream_program_hierarchy import inspect_program_hierarchy
-    from project_orrery_core.workstream_history import inspect_workstream_history, inspect_workstream_catalog
-    from project_orrery_core.planning_context import collect_planning_context
-    from project_orrery_core.worktree_participation import inspect_all_worktree_participation
+    from project_orrery_core.planning_context import collect_project_planning_context
     from project_orrery_observatory.active_task_projection import candidate_lifecycle_by_workstream
 
     root = Path(project_root).resolve()
-    relation_root_present = relation_storage_root(root).is_dir()
-    graph = load_relation_graph(root, include_legacy=True)
-    plan = build_succession_plan(graph)
+    context = collect_project_planning_context(root, include_sources=True)
+    sources = context.pop("_sources")
+    if context["source_statuses"]["graph"] != "ready":
+        raise ValueError("Graph source unavailable; existing records are not an empty success")
     payload = {
         "provider_schema_version": 1,
         "provider_id": "project-orrery-core.workstream-relations",
-        "relation_root_present": relation_root_present,
+        "relation_root_present": context["coverage"]["native_relation_root_present"],
         "authority": "derived-read-only",
-        "graph": graph,
-        "succession_plan": plan,
+        "graph": sources["graph"],
+        "succession_plan": sources["succession_plan"],
         "task_series": inspect_task_series(root),
         "program_hierarchy": inspect_program_hierarchy(root),
-        "workstream_history": inspect_workstream_history(root),
+        "workstream_history": sources["workstream_history"],
         "candidate_lifecycle": candidate_lifecycle_by_workstream(root),
-        "worktree_participation": inspect_all_worktree_participation(root),
+        "worktree_participation": sources["worktree_participation"],
+        "planning_context": context,
     }
     if capture_storage_root(root).is_dir():
         payload["relation_capture"] = inspect_relation_capture(root)
-    payload["planning_context"] = collect_planning_context(
-        root, graph=graph, catalog=inspect_workstream_catalog(root),
-        participation=payload["worktree_participation"], succession_plan=plan,
-    )
-    payload["planning_context"]["coverage"]["native_relation_root_present"] = relation_root_present
     return payload
 
 
