@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1480" height="780" viewBox="0 0 1480 780" role="img" aria-label="04  交付、验收与简短过程记录">
+<style>text{font-family:"Microsoft YaHei","Segoe UI",sans-serif}.fk{font-style:italic}.pk{text-decoration:underline}</style>
+<rect width="1480" height="780" fill="#fff"/>
+<text x="40" y="45" font-size="25" fill="#111827" font-weight="600">04  交付、验收与简短过程记录</text>
+<text x="40" y="78" font-size="14" fill="#475569" >已确认：一次验收可覆盖多项交付；只覆盖明确内容与版本。交付就绪、验收与任务闭合分别记录。</text>
+<path d="M360 225 L580 225" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M370.0 218.0 L370.0 232.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M377.0 218.0 L377.0 232.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M564.0 225.0 L580.0 232.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M564.0 225.0 L580.0 225.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M564.0 225.0 L580.0 218.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="553.0" cy="225.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<text x="403" y="213" font-size="13" fill="#475569" text-anchor="middle">1</text>
+<text x="537" y="213" font-size="13" fill="#475569" text-anchor="middle">0..N</text>
+<text x="470.0" y="213.0" font-size="13" fill="#475569" text-anchor="middle">产生交付</text>
+<path d="M200 309 L200 475" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M207.0 319.0 L193.0 319.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M207.0 326.0 L193.0 326.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M200.0 459.0 L193.0 475.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M200.0 459.0 L200.0 475.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M200.0 459.0 L207.0 475.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="200.0" cy="448.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<text x="212" y="343" font-size="13" fill="#475569" text-anchor="start">1</text>
+<text x="212" y="445" font-size="13" fill="#475569" text-anchor="start">0..N</text>
+<text x="213.0" y="392.0" font-size="13" fill="#475569" >留下过程记录</text>
+<path d="M740 309 L740 405 L940 405 L940 475" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M747.0 319.0 L733.0 319.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M747.0 326.0 L733.0 326.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M940.0 459.0 L933.0 475.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M940.0 459.0 L940.0 475.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M940.0 459.0 L947.0 475.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="940.0" cy="448.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<text x="752" y="343" font-size="13" fill="#475569" text-anchor="start">1</text>
+<text x="952" y="445" font-size="13" fill="#475569" text-anchor="start">0..N</text>
+<text x="840.0" y="393.0" font-size="13" fill="#475569" text-anchor="middle">接受范围核对</text>
+<path d="M1280 309 L1280 390 L1110 390 L1110 475" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M1287.0 319.0 L1273.0 319.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M1287.0 326.0 L1273.0 326.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M1110.0 459.0 L1103.0 475.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M1110.0 459.0 L1110.0 475.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M1110.0 459.0 L1117.0 475.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="1110.0" cy="448.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<text x="1292" y="343" font-size="13" fill="#475569" text-anchor="start">1</text>
+<text x="1122" y="445" font-size="13" fill="#475569" text-anchor="start">0..N</text>
+<text x="1195.0" y="378.0" font-size="13" fill="#475569" text-anchor="middle">覆盖具体交付</text>
+<g id="task"><rect x="40" y="145" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M41 191H359V151Q359 146 354 146H46Q41 146 41 151Z" fill="#eff6ff"/>
+<text x="56" y="174" font-size="16" fill="#111827" font-weight="600">任务 Task〔同一实体引用〕</text>
+<line x1="40" y1="191" x2="360" y2="191" stroke="#94a3b8"/>
+<text x="56" y="217" font-size="14" fill="#334155" font-weight="400" class="pk">PK task_id</text>
+<text x="56" y="242" font-size="14" fill="#334155" font-weight="400" class="">同一任务可多轮交付</text>
+<text x="56" y="267" font-size="14" fill="#334155" font-weight="400" class="">返工不抹掉之前记录</text>
+</g>
+<g id="delivery"><rect x="580" y="145" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M581 191H899V151Q899 146 894 146H586Q581 146 581 151Z" fill="#eff6ff"/>
+<text x="596" y="174" font-size="16" fill="#111827" font-weight="600">交付 Delivery</text>
+<line x1="580" y1="191" x2="900" y2="191" stroke="#94a3b8"/>
+<text x="596" y="217" font-size="14" fill="#334155" font-weight="400" class="pk">PK delivery_id</text>
+<text x="596" y="242" font-size="14" fill="#334155" font-weight="400" class="fk">FK task_id</text>
+<text x="596" y="267" font-size="14" fill="#334155" font-weight="400" class="">交付版本 / 安全引用</text>
+<text x="596" y="292" font-size="14" fill="#334155" font-weight="400" class="">就绪状态 / 证据引用</text>
+</g>
+<g id="acceptance"><rect x="1120" y="145" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M1121 191H1439V151Q1439 146 1434 146H1126Q1121 146 1121 151Z" fill="#eff6ff"/>
+<text x="1136" y="174" font-size="16" fill="#111827" font-weight="600">验收记录 Acceptance</text>
+<line x1="1120" y1="191" x2="1440" y2="191" stroke="#94a3b8"/>
+<text x="1136" y="217" font-size="14" fill="#334155" font-weight="400" class="pk">PK acceptance_id</text>
+<text x="1136" y="242" font-size="14" fill="#334155" font-weight="400" class="">验收者 / 时间</text>
+<text x="1136" y="267" font-size="14" fill="#334155" font-weight="400" class="">明确反馈依据</text>
+</g>
+<g id="event"><rect x="40" y="475" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M41 521H359V481Q359 476 354 476H46Q41 476 41 481Z" fill="#eff6ff"/>
+<text x="56" y="504" font-size="16" fill="#111827" font-weight="600">过程记录 TaskEvent</text>
+<line x1="40" y1="521" x2="360" y2="521" stroke="#94a3b8"/>
+<text x="56" y="547" font-size="14" fill="#334155" font-weight="400" class="pk">PK event_id</text>
+<text x="56" y="572" font-size="14" fill="#334155" font-weight="400" class="fk">FK task_id</text>
+<text x="56" y="597" font-size="14" fill="#334155" font-weight="400" class="">发生时间 / 事件类型</text>
+<text x="56" y="622" font-size="14" fill="#334155" font-weight="400" class="">短原因 / 状态变化 / 引用</text>
+</g>
+<g id="coverage"><rect x="850" y="475" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M851 521H1169V481Q1169 476 1164 476H856Q851 476 851 481Z" fill="#f0fdf4"/>
+<text x="866" y="504" font-size="16" fill="#111827" font-weight="600">验收覆盖 AcceptanceScope</text>
+<line x1="850" y1="521" x2="1170" y2="521" stroke="#94a3b8"/>
+<text x="866" y="547" font-size="14" fill="#334155" font-weight="400" class="pk">PK coverage_id</text>
+<text x="866" y="572" font-size="14" fill="#334155" font-weight="400" class="fk">FK acceptance_id</text>
+<text x="866" y="597" font-size="14" fill="#334155" font-weight="400" class="fk">FK delivery_id</text>
+<text x="866" y="622" font-size="14" fill="#334155" font-weight="400" class="">覆盖范围 / 结论</text>
+</g>
+<text x="40" y="715" font-size="14" fill="#475569" >同一交付可在多次验收中覆盖不同范围；有效结论必须绑定明确版本，不能从通知发送推断通过。</text>
+<text x="40" y="740" font-size="14" fill="#475569" >过程记录只保留必要变化与引用，不保存整段聊天。验收覆盖表的可选性和冲突规则仍是建议。</text>
+</svg>

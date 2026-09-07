@@ -4,6 +4,12 @@ Updated: 2026-09-07
 
 ## 当前阶段
 
+2026-09-07最新启动：备份完成后，维护者授权[任务模型/Graph计划K0有界准备](implementation/plans/2026-09-07-task-model-graph-and-coordination.md)。本段只读映射与首段范围建议，不是产品实现；优先复用原协调台/W7.4，禁止重扫与新增helper。需以实际派发回执区分发送和完成。
+
+2026-09-07最新方案写作：[任务模型、Graph与低打扰协调](implementation/plans/2026-09-07-task-model-graph-and-coordination.md)已形成Draft实施安排，包含团队身份/共享决定/冲突协商、复用清单和并行约束；[产品验证](validation/2026-09-07-task-model-graph-and-coordination.md)仍Pending。当前没有新派发、产品写入或Git提交，不能把下列早期运行证据当成本轮刚核验的现场。
+
+2026-09-07文档补充：维护者授权整理[任务模型、图形体验与低打扰协调共识](design/task-model-and-execution-experience.md)，并把[ER图及源资产](design/task-model-er.md)纳入仓库阅读索引。仅Draft设计输入和局部文档检查完成，未Git提交/派发，未改变产品实现或执行权限；下面夜间运行信息仍为原阶段证据，不是本次重新核验的现场。
+
 2026-09-07夜间可验收预览已准备：候选 `3a0a56f3e0d0920eae006f1eed280b69f6f3e8ea` 已完成有界技术审阅；最终fresh waiting-for-user经原120秒门正常发布为generation24，采集至发布约95.096秒。主owner独立HTTP/DOM确认两页同源50身份，Personal自动显示等待确认、Graph关联任务等待人工确认且两图layout-ready。普通CLI/guard与manifest不启用缓存，未丢来源或放宽超时。用户体验与更广产品/自动验证尚未接受或完成。
 
 夜间预览代码仍在原W7.4/1192候选分支，未合流root/main或发布。[Personal](http://127.0.0.1:43871/#personal-observatory)与[Graph](http://127.0.0.1:43871/#workstream-relation-graph)消费同源已发布快照；50观察身份含37已有历史，0新版v2真实登记，10工作包关联1个实际任务。暖态Personal约0.6秒；后台不是瞬时更新，期间显示上次快照。可见页面自动跟随、过期提示与详情失效已有受控观察。见[夜间技术审阅与剩余验收](validation/2026-09-05-durable-task-retention-and-resumption.md#夜间预览技术审阅2026-09-07)。

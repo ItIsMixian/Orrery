@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1480" height="780" viewBox="0 0 1480 780" role="img" aria-label="03  任务与执行位置分开">
+<style>text{font-family:"Microsoft YaHei","Segoe UI",sans-serif}.fk{font-style:italic}.pk{text-decoration:underline}</style>
+<rect width="1480" height="780" fill="#fff"/>
+<text x="40" y="45" font-size="25" fill="#111827" font-weight="600">03  任务与执行位置分开</text>
+<text x="40" y="78" font-size="14" fill="#475569" >已确认：更换会话、Worker 或工作树，不自动新建任务身份。绑定实体与可选性是拟议实现。</text>
+<path d="M360 227 L465 227 L465 363 L580 363" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M370.0 220.0 L370.0 234.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M377.0 220.0 L377.0 234.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M564.0 363.0 L580.0 370.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M564.0 363.0 L580.0 363.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M564.0 363.0 L580.0 356.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="553.0" cy="363.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<text x="403" y="215" font-size="13" fill="#475569" text-anchor="middle">1</text>
+<text x="537" y="351" font-size="13" fill="#475569" text-anchor="middle">0..N</text>
+<text x="478.0" y="295.0" font-size="13" fill="#475569" >历次执行绑定</text>
+<path d="M1120 227 L1010 227 L1010 392 L900 392" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M1110.0 234.0 L1110.0 220.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="1097.0" cy="227.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<path d="M916.0 392.0 L900.0 385.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M916.0 392.0 L900.0 392.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M916.0 392.0 L900.0 399.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="927.0" cy="392.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<text x="1077" y="215" font-size="13" fill="#475569" text-anchor="middle">0..1</text>
+<text x="943" y="380" font-size="13" fill="#475569" text-anchor="middle">0..N</text>
+<text x="1023.0" y="309.5" font-size="13" fill="#475569" >关联会话</text>
+<path d="M1120 557 L1010 557 L1010 459 L900 459" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M1110.0 564.0 L1110.0 550.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="1097.0" cy="557.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<path d="M916.0 459.0 L900.0 452.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M916.0 459.0 L900.0 459.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M916.0 459.0 L900.0 466.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="927.0" cy="459.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<text x="1077" y="545" font-size="13" fill="#475569" text-anchor="middle">0..1</text>
+<text x="943" y="447" font-size="13" fill="#475569" text-anchor="middle">0..N</text>
+<text x="1023" y="510" font-size="13" fill="#475569" >关联工作树</text>
+<g id="task"><rect x="40" y="145" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M41 191H359V151Q359 146 354 146H46Q41 146 41 151Z" fill="#eff6ff"/>
+<text x="56" y="174" font-size="16" fill="#111827" font-weight="600">任务 Task〔同一实体引用〕</text>
+<line x1="40" y1="191" x2="360" y2="191" stroke="#94a3b8"/>
+<text x="56" y="217" font-size="14" fill="#334155" font-weight="400" class="pk">PK task_id</text>
+<text x="56" y="242" font-size="14" fill="#334155" font-weight="400" class="">任务身份持续存在</text>
+<text x="56" y="267" font-size="14" fill="#334155" font-weight="400" class="">不依附某个目录</text>
+</g>
+<g id="binding"><rect x="580" y="310" width="320" height="183" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M581 356H899V316Q899 311 894 311H586Q581 311 581 316Z" fill="#eff6ff"/>
+<text x="596" y="339" font-size="16" fill="#111827" font-weight="600">执行绑定 ExecutionBinding</text>
+<line x1="580" y1="356" x2="900" y2="356" stroke="#94a3b8"/>
+<text x="596" y="382" font-size="14" fill="#334155" font-weight="400" class="pk">PK binding_id</text>
+<text x="596" y="407" font-size="14" fill="#334155" font-weight="400" class="fk">FK task_id</text>
+<text x="596" y="432" font-size="14" fill="#334155" font-weight="400" class="fk">FK session_id（可空，拟议）</text>
+<text x="596" y="457" font-size="14" fill="#334155" font-weight="400" class="fk">FK worktree_id（可空，拟议）</text>
+<text x="596" y="482" font-size="14" fill="#334155" font-weight="400" class="">角色 / 生效与结束时间</text>
+</g>
+<g id="session"><rect x="1120" y="145" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M1121 191H1439V151Q1439 146 1434 146H1126Q1121 146 1121 151Z" fill="#eff6ff"/>
+<text x="1136" y="174" font-size="16" fill="#111827" font-weight="600">会话 Session</text>
+<line x1="1120" y1="191" x2="1440" y2="191" stroke="#94a3b8"/>
+<text x="1136" y="217" font-size="14" fill="#334155" font-weight="400" class="pk">PK session_id</text>
+<text x="1136" y="242" font-size="14" fill="#334155" font-weight="400" class="">Harness / 平台会话引用</text>
+<text x="1136" y="267" font-size="14" fill="#334155" font-weight="400" class="">平台可用状态</text>
+</g>
+<g id="worktree"><rect x="1120" y="475" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M1121 521H1439V481Q1439 476 1434 476H1126Q1121 476 1121 481Z" fill="#eff6ff"/>
+<text x="1136" y="504" font-size="16" fill="#111827" font-weight="600">工作树 Worktree</text>
+<line x1="1120" y1="521" x2="1440" y2="521" stroke="#94a3b8"/>
+<text x="1136" y="547" font-size="14" fill="#334155" font-weight="400" class="pk">PK worktree_id</text>
+<text x="1136" y="572" font-size="14" fill="#334155" font-weight="400" class="">执行位置引用 / 代码版本</text>
+<text x="1136" y="597" font-size="14" fill="#334155" font-weight="400" class="">存在 / 已释放</text>
+</g>
+<text x="40" y="715" font-size="14" fill="#475569" >1 对多描述历次绑定记录，不表示允许多个 Agent 无约束地同时写同一任务。</text>
+<text x="40" y="740" font-size="14" fill="#475569" >目录释放不删除身份与历史绑定。执行者角色和并发写入限制需另定，不由这张图授予权限。</text>
+</svg>

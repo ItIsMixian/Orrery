@@ -8,6 +8,10 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- 2026-09-07新增[任务模型与Graph实施草案](../implementation/plans/2026-09-07-task-model-graph-and-coordination.md)及[Pending验证](../validation/2026-09-07-task-model-graph-and-coordination.md)，主设计补充成员、起草/批准来源及团队默认产品决定权讨论。文档写作和引用核对完成；新规则未正式化或接入运行时，现有安全/批准规则仍有效。
+
+- 2026-09-07后续讨论新增[任务概念与执行体验Draft](../design/task-model-and-execution-experience.md)及[ER图索引](../design/task-model-er.md)，SVG/PNG/HTML/生成源已放入docs/assets/task-model-er。已检查局部资产与引用；尚未Git提交、正式化、产品接线或迁移，不替代下面已有候选证据。[文档检查](../validation/2026-09-07-task-model-docs-and-er-assets.md)。
+
 - 最新Worktree Candidate为3a0a56f（源码5c8bd6e）；投影内去重Git读取后正常发布约81–92秒，Graph/Personal仍同源50身份，后台更新期间不虚报当前。作者Plan和权限未因缓存产生新事实；人工体验、完整自动验证和root产品合流仍Pending，下条a7db77a保留阶段上下文。
 
 - 2026-09-07：ADR-0038至0042已Accepted、两份Design已Approved；执行从A/Q1推进到原W7.4候选 `a7db77a...` 的C/E页面预览。Plan显式JSON注解经Core读取committed authority，Graph/Personal消费同一已发布来源，默认保留Unknown并折叠协议细节。当前root只有作者文档收口、没有这些产品代码合流；通知闭环/一般化登记收尾、人工体验与完整验证仍Pending。当前入口见[PROGRESS](../PROGRESS.md)，不再把启动修订1当成最新写入范围。ADR规范与已读未变内容复用规则不代表跨宿主强制执行已部署。
