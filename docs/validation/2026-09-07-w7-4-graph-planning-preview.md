@@ -12,6 +12,16 @@ Design: [统一规划接入及机器可读契约](../design/durable-task-retenti
 
 ## 修订8：可见页面版本跟随（当前切片）
 
+### 修订8同范围正确性返工：Git详情证据失效
+
+- 产品owner对`dcbb67b`指出旧details.loaded/body跨快照恢复问题；保留原失败Candidate `159265dbd3903575cd387068b76060d914d1427d`，不将其视为已通过详情新鲜度验证。authority仍`da0eb6aea51b8833b086463094daa160e5c3709e`；首写独立核对session current、Scope20 confirmed-local、primary participation current/findings[]与原四路径，实际仅active_task及本文件修改。
+- 修正源码`b1a55c38d64b247e89eea701c8292c43b5858dae`：详情缓存绑定source_version/generation/source_fingerprint/cache_state/本机projection revision；仅相同证据key可恢复已读纯文本，禁止无条件移植旧HTML。版本变化保留展开，但清除loaded证据并提示旧详情失效，提供“重新核对该位置”按钮；恢复展开不自动发起Git查询，用户按钮或再次展开才读取目标。详情请求有超时/并发防重，迟到结果仅在节点仍连接且证据key未变时使用。
+- 真实预览重新加载后generation16；用户式打开原W7.4详情时与快照更新交错，页面明确失效而非保留旧HEAD。06:06:33Z按需重读已显示HEAD `b1a55c38d64b`、工作区干净、session stale，loaded=true/open=true；不把session stale说成current。自然源码提交后的后台换代观察继续记录下方。
+- 自然发布17：06:06:03.452981Z采集、06:08:04.912641Z发布，1次provider。06:09:00Z两页无重载已换代，原详情仍open=true但loaded=false，正文为“旧 Git 详情已失效或尚未核对”，不再出现旧HEAD/dirty文本；服务日志换代时只有health/Graph/Personal内容读取，没有自动target-detail GET。点击该位置重读后06:09:30Z变为loaded=true，实际HEAD仍`b1a55c38d64b`，dirty已更新为“有未提交改动”（本Validation编辑），不再复用旧“工作区干净”；Graph17/layout-ready=true。此为真实目标只读检查，不是fixture或人工篡改缓存。
+- 仅重启已核对原自有PID788488，新PID848004；命令/cwd/43871/隔离cache key与本段原预览相同，未改server/cache或其他产品文件。py_compile、ACTIVE_TASK_JS node --check及diff --check通过；无suite/fixture/虚假事件，未做waiting-for-user或其他运行登记。网络失败/迟到响应保护仅静态核对，未伪造故障；用户体验验收与整体Goal仍Pending。
+
+### 修订8首版及自然换代证据
+
 - Authority `da0eb6aea51b8833b086463094daa160e5c3709e`，代码起点 `9e59cba469df560cfe6166608011d4aad43c964a`；首写只读独立核对session current/stale_reasons[]、Scope19 confirmed-local、原primary participation current/findings[]，expected_writes精确为本段四文件。源码提交 `dcbb67be8164e087fc9e97d494b4d2279571f18d`，无Core/server/cache产品写入。
 - 同页单一health检查器：可见Graph/Personal面板正常每20秒读取`/api/v1/health`，订阅者仅在版本/状态key变化时取自身内容。现有health只提供generation/status/cache_state/reason_codes，无source_fingerprint；key保留可选fingerprint支持，不为此扩大server/cache范围。warming最多2/4/8秒三个快速检查，然后回20秒；网络或内容失败40/80/120秒退避；没有Core重采集/模型调用。
 - document.hidden/pagehide暂停，重新可见/pageshow/hashchange/面板导航先检查；同页两个消费者共用结果，非当前面板不取完整内容。Personal保留展开组/行；Graph沿用原离屏布局、原子替换、选择/折叠恢复，替换时根据当前导航状态保留活动页，隐藏中取消替换恢复原runtime。
