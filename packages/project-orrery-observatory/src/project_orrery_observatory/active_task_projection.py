@@ -525,10 +525,9 @@ def _render_shared_fragment(projection: Mapping[str, Any]) -> str:
     package_names = "、".join(package["label"] for package in packages if package["task_ids"])
     delivery = projection.get("graph_delivery")
     if delivery:
-        warning += '<p class="at-notice">%s · 采集于 %s · generation %s · %s · %s</p>' % (
-            "与关系图共享已发布快照" if delivery.get("cache_state") in {"ready", "cached-current"} else "上次已知快照，非当前核实；后台更新中或失败",
-            _esc(delivery.get("captured_at")), _esc(delivery.get("generation")),
-            _esc(delivery.get("cache_state")), _esc("、".join(delivery.get("reason_codes", []))))
+        warning += '<p data-active-snapshot-note>%s · 更新于 %s UTC</p>' % (
+            "当前已发布快照" if delivery.get("cache_state") in {"ready", "cached-current"} else "上次快照，尚未核实更新",
+            _esc(str(delivery.get("captured_at") or "未知")[:16].replace("T", " ")))
     summary = (
         '<section class="at-plan-summary" aria-label="本轮计划与实际任务" data-planning-source-version="%s">'
         '<h3>本轮计划与实际任务</h3><p>%d 个工作包 · 关联 %d 个实际任务 · 关联记录待核对 %d</p>'
@@ -588,6 +587,7 @@ def _render_shared_fragment(projection: Mapping[str, Any]) -> str:
         coverage.get("v1_saved_history_count", 0), coverage.get("v2_registered_count", 0), len(tasks),
         _esc(json.dumps({"source_version": context.get("source_version"), "source_mode": context.get("source_mode"),
                          "planning_sources": planning.get("sources", []), "coverage": coverage,
+                         "graph_delivery": delivery,
                          "source_statuses": context.get("source_statuses"), "diagnostics": context.get("diagnostics", []),
                          "planning_diagnostics": planning.get("diagnostics", []), "display_filter": projection.get("display_filter")}, ensure_ascii=False, indent=2)))
     return summary + focused + "".join(sections) + sources
@@ -596,7 +596,7 @@ def _render_shared_fragment(projection: Mapping[str, Any]) -> str:
 def render_task_fragment(projection: Mapping[str, Any]) -> str:
     if projection.get("status") == "loading":
         delivery = projection.get("graph_delivery") or {}
-        return '<p class="at-empty">正在等待关系图后台发布有效任务快照；尚不能判断任务为空。其他页面仍可使用。%s</p>' % _esc("、".join(delivery.get("reason_codes", [])))
+        return '<p class="at-empty">正在等待后台发布任务快照；尚不能判断任务为空。其他页面仍可使用。</p><details><summary>来源技术详情</summary><pre>%s</pre></details>' % _esc(json.dumps(delivery, ensure_ascii=False, indent=2))
     if isinstance(projection.get("planning_context"), Mapping):
         return _render_shared_fragment(projection)
     def task_row(item: Mapping[str, Any]) -> str:
@@ -693,20 +693,32 @@ ACTIVE_TASK_JS = r"""
  const list=shell.querySelector('[data-active-task-list]'),status=shell.querySelector('[data-active-task-status]'),button=shell.querySelector('[data-active-task-refresh]');
  async function loadDetail(details){if(details.dataset.loaded==='true')return;const body=details.querySelector('[data-task-detail-body]');body.textContent='正在读取目标 Git 证据…';try{const response=await fetch('/api/v1/personal/tasks/'+encodeURIComponent(details.dataset.taskDetail));if(!response.ok)throw new Error('request failed');const value=await response.json();body.textContent=value.status==='available'?('HEAD '+value.head+' · +'+value.ahead+' / −'+value.behind+' · '+(value.dirty?'有未提交改动':'工作区干净')+' · session '+value.session_state):'技术证据暂不可用：'+value.reason;details.dataset.loaded='true'}catch(error){body.textContent='技术证据读取失败；状态保持 Unknown。'}}
  function bindDetails(){list.querySelectorAll('[data-task-detail]').forEach(item=>item.addEventListener('toggle',()=>{if(item.open)loadDetail(item)},{once:false}))}
- let retry=0,timer=null;const delays=[2000,4000,8000,16000,30000,30000,30000,30000];
+ let retry=0,timer=null,appliedKey='',nextAttempt=0,failures=0;const delays=[2000,4000,8000,16000,30000,30000,30000,30000];
+ const visible=()=>!document.hidden&&!!shell.closest('article.page.on');
+ function detailKey(node){return (node.closest('[data-task-id]')?.dataset.taskId||'group')+'|'+(node.dataset.taskDetail||node.querySelector('summary')?.textContent.split(' · ')[0]||'')}
+ function replaceFragment(fragment){
+  const saved=new Map([...list.querySelectorAll('details')].map(node=>[detailKey(node),{open:node.open,loaded:node.dataset.loaded,body:node.querySelector('[data-task-detail-body]')?.innerHTML}]));
+  list.innerHTML=fragment;
+  for(const node of list.querySelectorAll('details')){const prior=saved.get(detailKey(node));if(!prior)continue;if(prior.loaded==='true'){node.dataset.loaded='true';const body=node.querySelector('[data-task-detail-body]');if(body)body.innerHTML=prior.body}node.open=prior.open}
+ }
+ function unverified(){appliedKey='';status.textContent='暂未核对更新；保留上次快照。';const note=list.querySelector('[data-active-snapshot-note]');if(note)note.textContent='上次快照，当前更新尚未核实。'}
+ window.addEventListener('orrery-graph-health',event=>{if(!visible())return;const info=event.detail;if(!info.ok){unverified();return}if(info.key!==appliedKey&&!button.disabled&&Date.now()>=nextAttempt){button.dataset.healthKey=info.key;button.click()}});
  if(button)button.addEventListener('click',async(event)=>{
-  if(event.isTrusted)retry=0;clearTimeout(timer);button.disabled=true;status.textContent='正在读取已发布的任务快照…';
+  if(!visible()||button.disabled)return;
+  if(event.isTrusted)retry=0;clearTimeout(timer);const requestedKey=button.dataset.healthKey||'';button.disabled=true;status.textContent='正在核对任务快照…';
   try{
-   const response=await fetch(shell.dataset.endpoint,{headers:{'Accept':'application/json'}});if(!response.ok)throw new Error('request failed');
+   const response=await fetch(shell.dataset.endpoint,{headers:{'Accept':'application/json'},signal:AbortSignal.timeout(10000)});if(!response.ok)throw new Error('request failed');
    const value=await response.json(),projection=value.projection,delivery=projection.graph_delivery;
-   list.innerHTML=value.fragment;
+   if(!visible())return;
+   replaceFragment(value.fragment);appliedKey=requestedKey;nextAttempt=0;failures=0;
    shell.querySelectorAll('[data-active-count]').forEach(node=>{node.textContent=String(projection.counts[node.dataset.activeCount]??'—')});
-   status.textContent=projection.status==='loading'?'后台快照尚未就绪；尚不能判断为空。':delivery?('快照 '+delivery.generation+' · '+delivery.cache_state+' · 采集于 '+delivery.captured_at):(projection.status==='degraded'?'部分来源待核对 · ':'已刷新 · ')+projection.captured_at;
+   shell.dataset.snapshotGeneration=delivery?.generation??'';
+   status.textContent=projection.status==='loading'?'后台快照尚未就绪；尚不能判断为空。':delivery?((['ready','cached-current'].includes(delivery.cache_state)?'当前已发布快照':'上次快照，尚未核实更新')+' · '+String(delivery.captured_at||'').slice(11,16)+' UTC'):(projection.status==='degraded'?'部分来源待核对':'已刷新');
    bindDetails();
-   if(projection.retry_after_ms&&retry<delays.length){timer=setTimeout(()=>button.click(),Math.max(projection.retry_after_ms,delays[retry++]));}
-   else if(projection.retry_after_ms){status.textContent+=' 自动等待已暂停，可手动刷新。';}
-  }catch(error){status.textContent='刷新失败；现有任务身份保留，状态待刷新。'}finally{button.disabled=false}
+   if(!window.__orrerySharedGraphHealth&&projection.retry_after_ms&&retry<delays.length){timer=setTimeout(()=>button.click(),Math.max(projection.retry_after_ms,delays[retry++]));}
+  }catch(error){nextAttempt=Date.now()+Math.min(120000,20000*2**Math.min(++failures,3));unverified();}finally{button.disabled=false}
  });
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(timer)});
  window.addEventListener('pagehide',()=>clearTimeout(timer),{once:true});
  bindDetails();
 })();
