@@ -28,13 +28,7 @@ Validation: [Pending Validation](../../validation/2026-09-05-durable-task-retent
 
 2026-09-06维护者解除本轮文档HOLD并要求正式安排，随后明确指定备用协调台替代异常的原协调台。以下启动修订为当前控制；早期“未提交/未派发”描述只保留编写阶段事实。本计划的实现尚未开始，不把方向接受等同于运行/发布事实。
 
-## 2026-09-06 启动修订1：新协调入口与有界A/Q1准备
-
-### 2026-09-07 启动修订5：原W7.4的C/E只读Graph候选预览
-
-#### 2026-09-07 启动修订6：Personal同源接线与可读预览收口
-
-##### 2026-09-07 启动修订7：复用受管快照，解除Personal请求长等待
+## 2026-09-07 启动修订7：复用受管快照，解除Personal请求长等待
 
 修订6候选 `7c1e3a793a4983f155c28261a548bbf1758c2645`、源码 `91f3ebbc441276dc8a6e91a46374ca10dd043cad` 已返回；共享身份/来源当次一致，但一次Personal采集约64秒。产品owner核对服务路由仍在每次 `/api/v1/personal/tasks` 与status请求中同步调用完整Core组合；已有GraphDelivery后台生产同一context且snapshot提供已发布projection。因此该等待作为同目标接线缺口处理，不新开性能项目或模型实验。
 
@@ -48,6 +42,8 @@ Validation: [Pending Validation](../../validation/2026-09-05-durable-task-retent
 - 保留既有异步刷新、取消/关闭语义与原候选隔离cache；不得用长TTL固定数据、忽略Plan变化、放宽hash/安全校验或直接写缓存造PASS。手动刷新只是请求已有刷新路径，不新建模型轮询。界面可按既有受管状态短退避更新，不增加后台无限高频请求。
 - 本段允许一次有界真实只读采集计时/函数级成本诊断，以及修改后至多两轮真实HTTP/浏览器计时对照；不运行自动suite/fixture实验或读取Prompt/源码以作遥测。优先让暖态Personal请求低于5秒；未达时记录分段耗时和具体剩余原因，不以Shell快掩盖任务慢、不反复重跑无变化条件。首轮缺快照也应快速给出诚实加载状态。
 - 仅重启核对后的43871本候选服务，隐藏窗口；不碰8765/8766、真实任务事件/历史/迁移/删除/发布。交付更新后的Graph/Personal两个URL、服务与Candidate版本、同源generation/身份对照、前后台耗时、冷态/过期状态可见性与未验证项；自动suite及维护者可读性仍Pending。
+
+## 2026-09-07 启动修订6：Personal同源接线与可读预览收口
 
 修订5候选 `454aa7796a6962f18f58951e6a5c24947fdcbdb8`（源码 `b60eee6b3ff1f115ca1e703dee942d9d06ea1ca2`）已由产品owner独立打开43871真实页面、核对DOM与截图；计划/实际分区存在，底层仍是50观察身份、0个新版v2记录，不能把旧v1持久历史说成未保存。它未经过用户体验接受、自动suite或root整合。
 
@@ -73,6 +69,8 @@ Validation: [Pending Validation](../../validation/2026-09-05-durable-task-retent
 **并行判断**：共享入口到位后Graph展示与Personal适配在产品上可分工，但当前适配仍修改同一个Core文件且两处需共同收口，首轮由原Worker接续比新增交接更直接。达到稳定入口并提交后，后续登记收尾E/Q4可独立考虑现有owner复用；不要据此自动创建第二任务。本段不是“不允许以后并行”。
 
 允许同修订5的语法/diff/root-template一致性、必要构建和真实浏览器检查，不运行unittest/pytest/自动suite，不做人工Approve、真实迁移/删除、发布或W7.5写入。返回clean Candidate、Graph和Personal两个URL、服务身份、同源数据对照、DOM/截图及未完成项；本Validation顶部更新为真实当前阶段，旧Pending段落明确为执行前历史，避免新会话误读。技术owner继续审阅，用户明早接受体验；E/Q4登记收尾、真实迁移、正式自动验证与整体发布不冒称完成。
+
+## 2026-09-07 启动修订5：原W7.4的C/E只读Graph候选预览
 
 本节是夜间下一段精确范围，覆盖此前仅准备的限制，但不放宽人工体验、真实迁移和发布门。B返工 `c43b3787247ea1886ea688875d3c727aeb8202cb` 已局部审阅通过。为避免预览前修改配置integration_ref及假冒人工整合批准，今晚先在1192原候选分支继续，不合流到root integration，不登记Integrated/Closed。
 
@@ -100,7 +98,7 @@ Validation: [Pending Validation](../../validation/2026-09-05-durable-task-retent
 
 **先预览后测试**：允许语法、diff/root-template一致性检查、现有构建与真实浏览器预览；本段不运行自动测试suite，也不把浏览器技术检查当维护者接受。未来focused owner为graph observatory/unified graph drift及planning_context的新测试，须在后续精确验证范围另行放行。本段先交可打开URL、源码/Plan版本、输入coverage/缺口、截图或DOM证据以及State/DEVLOG建议事实摘要；代码clean候选但不关闭W7.4。Personal同源接线、收尾登记E/Q4与完整Graph验收仍未完成，不能缩减总Goal。
 
-#### 当前明确规划注解（只读展示，不是新任务登记）
+### 当前明确规划注解（只读展示，不是新任务登记）
 
 <!-- orrery:plan-packages:v1 -->
 ```json
@@ -124,6 +122,8 @@ Validation: [Pending Validation](../../validation/2026-09-05-durable-task-retent
 ```
 
 上述工作包沿已批准A–E/Q1–Q5线路，仅明确有据的展示映射。C本次只派发Graph/E输入先行部分，不表示Personal已派发；E/Q2的interface-ready依赖不等于必须等前置整包关闭，也不自动批准并行。无task_ids只表示没有本注解确认的实际任务映射，不能宣称从未执行过准备工作。
+
+## 2026-09-06 启动修订1：新协调入口与有界A/Q1准备
 
 ### 身份、权威与执行配置
 
