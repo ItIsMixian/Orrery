@@ -8,6 +8,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- 最新Worktree Candidate为3a0a56f（源码5c8bd6e）；投影内去重Git读取后正常发布约81–92秒，Graph/Personal仍同源50身份，后台更新期间不虚报当前。作者Plan和权限未因缓存产生新事实；人工体验、完整自动验证和root产品合流仍Pending，下条a7db77a保留阶段上下文。
+
 - 2026-09-07：ADR-0038至0042已Accepted、两份Design已Approved；执行从A/Q1推进到原W7.4候选 `a7db77a...` 的C/E页面预览。Plan显式JSON注解经Core读取committed authority，Graph/Personal消费同一已发布来源，默认保留Unknown并折叠协议细节。当前root只有作者文档收口、没有这些产品代码合流；通知闭环/一般化登记收尾、人工体验与完整验证仍Pending。当前入口见[PROGRESS](../PROGRESS.md)，不再把启动修订1当成最新写入范围。ADR规范与已读未变内容复用规则不代表跨宿主强制执行已部署。
 
 - The maintainer has not accepted the current Observatory as usable. Personal exposes stale lifecycle/runtime rows

@@ -1,5 +1,10 @@
 # 开发日志
 
+## 2026-09-07 — 后台正常发布恢复，准备最终等待态核对
+
+- 原W7.4候选3a0a56f/源码5c8bd6e仅在单次projection复用白名单Git查询；默认CLI/guard/writer不变。原120秒门内正常发布约81秒，主owner独立观察后续20/ready同源50身份，未丢Unknown。
+- 旧167秒超时与一次peer范围读取失败保留；70f5后续定向读取成功，再经fresh gate自然解除Unknown，未改peer或waive。当前只准备最终fresh waiting-for-user和两页实际更新，不增加产品范围或将旧快照当完成。
+
 ## 2026-09-07 — 最终等待状态发布暴露后台deadline阻塞
 
 - 原W7.4收尾登记成功（Scope21/participation10），但真实页面未发布新状态。只读日志与provider诊断证明输入稳定、图valid，采集约167秒却超过120秒服务deadline；352次rev-parse占约112秒。前台快照提速不代表后台闭环成功。

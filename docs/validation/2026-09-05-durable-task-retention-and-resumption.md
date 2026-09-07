@@ -61,11 +61,13 @@ Plan回答“做什么、由谁按什么顺序做”；本文件预先约定证�
 
 ### 夜间预览技术审阅（2026-09-07）
 
-**最新阻塞与修订9（2026-09-07）**：a7db77a已按修订8置waiting-for-user（Scope21、primary participation10，代码clean未变），但发布仍停在generation17。主owner读取该候选自有unified.log的有界尾部，见连续120秒timeout；只读完整provider/projector调用166.19秒返回ready/valid，前后manifest完全一致，未发现输入漂移。额外分段诊断167.733秒：load_relation_graph124.944秒（含legacy85.533、archived29.784）；rev-parse352次/111.627秒，merge-base62次/20.244秒，rev-list40次/13.476秒，status36次/12.271秒。记录为嵌套inclusive时间，不能直接相加；原服务同时运行，不是隔离性能或模型对照。没有真实数据写入。这表明此前技术审阅只覆盖已发布旧快照，最新等待状态尚未端到端显示，夜间Goal未完成。
+**已复现的原阻塞（修订9前，2026-09-07）**：a7db77a曾按修订8置waiting-for-user（Scope21、primary participation10，代码clean未变），但发布停在generation17。主owner读取自有unified.log有界尾部，见连续120秒timeout；只读完整provider/projector调用166.19秒返回ready/valid，前后manifest一致。分段诊断167.733秒：load_relation_graph124.944秒（含legacy85.533、archived29.784）；rev-parse352次/111.627秒，merge-base62次/20.244秒，rev-list40次/13.476秒，status36次/12.271秒。均为嵌套inclusive时间，不可相加；原服务同时运行，不是隔离性能或模型对照。没有真实数据写入，旧候选当时未达到夜间目标。
 
-修订9Pending验收：单次投影作用域减少重复只读Git查询、外部fresh/guard和mutation不缓存、退出/异常无跨请求残留；真实内容/Unknown不丢，在原120秒deadline内正常发布新generation，最终fresh等待反馈状态进入两页。不得通过延长deadline或回退运行状态取得假通过。
+**修订9候选审阅结果**：当前Candidate `3a0a56f3e0d0920eae006f1eed280b69f6f3e8ea`，源码 `5c8bd6e472ada2e68d308a0b96f0c2dec7de9c8c`。主owner已审阅新增作用域模块和两处只读wrapper差异：默认Core/CLI无作用域就直接执行原subprocess；ContextVar/thread-owner隔离，nested/finally复原；失败/status/diff不缓存，mutable结果deepcopy，容量满旁路；mutation/guard逻辑未改，provider返回后manifest真实复核未缓存。上述边界为源码审阅，不冒充完整分支测试。
 
-当前受审候选 `a7db77a23c96dbb028d08c259fa3b41ddbf9ddc1`，最后产品修正 `b1a55c38d64b247e89eea701c8292c43b5858dae`，代码在原W7.4/1192而非root integration。逐轮命令/失败/源码引用在该候选的 `docs/validation/2026-09-06-w7-4-durable-identity-core.md` 和 `docs/validation/2026-09-07-w7-4-graph-planning-preview.md`，应按exact候选读取；根目录同名旧文件不是新证据替代品。
+Worker一次post-change实读provider75.864654秒，wrappers queries456/executed287/hits169（只计接线部分），前后manifest一致、Core valid、50身份/35节点/19边不变。正常服务在原120秒deadline内发布generation19，采集至发布80.980339秒；主owner独立只读HTTP随后观察generation20/ready，两页同source_version且actual_tasks逐值相同、50行；该次自然采集07:28:46.061006Z至07:30:18.376211Z，约92.315秒。无直接改cache、丢Unknown或增加deadline。最终fresh waiting-for-user须按修订9/8单目标流程完成并以运行记录/页面观察核对，不能拿active修复期间的成功代替。
+
+前序a7db77a/b1a55c3的页面与详情证据保留，当前源码见上方3a0a56f。代码在原W7.4/1192而非root integration。逐轮命令/失败/源码引用在当前候选的 `docs/validation/2026-09-06-w7-4-durable-identity-core.md` 和 `docs/validation/2026-09-07-w7-4-graph-planning-preview.md`，应按exact候选读取；根目录同名旧文件不是新证据替代品。
 
 - 入口：[Personal](http://127.0.0.1:43871/#personal-observatory)、[Graph](http://127.0.0.1:43871/#workstream-relation-graph)。最后服务身份为1192内隐藏PID848004、python -X utf8 scripts/docsite/serve_orrery.py --port 43871 --no-browser，隔离cache key w7-4-night-preview；重用前核对实际身份，不触碰8765/8766。
 - B基础：合法.lock身份catalog遗漏/锁碰撞经主owner独立fixture复现并确认修复；旧v1不变，严格v2、CAS/幂等等分阶段开发证据保留。不能把15个最终测试文件项表述为最终全部重跑PASS。

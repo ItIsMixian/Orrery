@@ -4,13 +4,13 @@ Updated: 2026-09-07
 
 ## 当前停止点
 
-- 2026-09-07最新：a7db77a的单目标waiting-for-user登记已成功，但后台provider持续超120秒而停在旧generation17；主owner实际诊断输入稳定/输出valid却耗时167秒，主要为重复Git启动。已进入Plan修订9同任务限定修复准备，不视作夜间交付完成；后续必须在原deadline内发布真实等待状态，不能仅展示旧快照收尾。
+- 2026-09-07最新：修订9单次投影Git查询复用已解除旧120秒deadline阻塞，源码/真实发布已审阅，普通CLI/guard不启用缓存。当前进入最终fresh waiting-for-user与两页观察，不再启动新产品范围；真实运行记录以主协调台单目标回执为准，不能仅凭旧generation结束。
 
 - 2026-09-07夜间目标已获授权并经维护者重组确认：当前产品owner继续通过指定主协调台复用原W7.4，先审阅/收口B，再准备C/E真实页面接线；[夜间边界](implementation/plans/2026-09-05-durable-task-retention-and-resumption.md#2026-09-07-夜间目标授权与下一段准备)。维护者最新Goal将额度改为初始主周已用5%、新增最多45个百分点，总接近50%停止启动新阶段并收尾；重建Goal不重置预算，取消Agent自行添加的纽约08:00期限，用户仅要求明早集中验收。可见体验留用户，禁止真实迁移/删除、发布、helper及覆盖W7.5；底层或单独Graph阶段不能冒充整体页面目标完成。
-- 当前预览候选 `a7db77a23c96dbb028d08c259fa3b41ddbf9ddc1`，最后产品修正 `b1a55c38d64b247e89eea701c8292c43b5858dae`；代码位于原1192 / `codex/w7-4-durable-identity`，root仅收口作者文档，未合流产品。原W7.4 task `01a05d61-c0fb-7de1-b9ab-867a38ec3b58` 不重建，W7.5/7ebb未验收dirty仍保留。
-- 验收入口：[个人工作台](http://127.0.0.1:43871/#personal-observatory)、[任务关系图](http://127.0.0.1:43871/#workstream-relation-graph)。最后核对的候选服务隐藏PID848004，1192中运行python -X utf8 scripts/docsite/serve_orrery.py --port 43871 --no-browser，独立cache key w7-4-night-preview；不要关闭8765/8766。PID可能过期，任何操作先核对命令/目录/监听身份；本地页面依赖本机服务运行。
+- 当前预览候选 `3a0a56f3e0d0920eae006f1eed280b69f6f3e8ea`，最后产品源码 `5c8bd6e472ada2e68d308a0b96f0c2dec7de9c8c`；代码位于原1192 / `codex/w7-4-durable-identity`，root仅收口作者文档，未合流产品。原W7.4 task `01a05d61-c0fb-7de1-b9ab-867a38ec3b58` 不重建，W7.5/7ebb未验收dirty仍保留；a7db77a及旧失败/受限证据保持历史。
+- 验收入口：[个人工作台](http://127.0.0.1:43871/#personal-observatory)、[任务关系图](http://127.0.0.1:43871/#workstream-relation-graph)。最后回执的候选服务隐藏PID1135308，1192中运行python -X utf8 scripts/docsite/serve_orrery.py --port 43871 --no-browser，独立cache key w7-4-night-preview；不要关闭8765/8766。PID可能过期，任何操作先核对命令/目录/监听身份；本地页面依赖本机服务运行。
 - 技术审阅已覆盖源码/真实页面/同源API对照；当前停在用户体验前，不能替用户接受。仅按修订8由主协调台对本任务作waiting-for-user运行登记收尾，保留implementing与原claims，不宣称Closed/Integrated或一般化E/Q4已实现；运行revision以Git-private工具结果为准，不在作者入口反复复制。
-- 真实v2登记仍0；37条v1历史是已保存记录，不是迁移完成。后台采集约100–122秒、坏源/冷态/取消等自动覆盖与真实U2.5历史恢复仍未完成。夜间技术审阅和验收方法见[Validation](validation/2026-09-05-durable-task-retention-and-resumption.md#夜间预览技术审阅2026-09-07)，首段/返工证据保留在候选的两份Validation和Git历史；不把局部PASS外推整体可用。
+- 真实v2登记仍0；37条v1历史是已保存记录，不是迁移完成。后台最新自然发布约81–92秒，暖态前台约0.6秒，两者必须分开；坏源/冷态/取消等完整自动覆盖与真实U2.5历史恢复仍未完成。夜间技术审阅和验收方法见[Validation](validation/2026-09-05-durable-task-retention-and-resumption.md#夜间预览技术审阅2026-09-07)，首段/返工证据保留在候选的两份Validation和Git历史；不把局部PASS外推整体可用。
 - 当前产品owner `01a06c88-8547-72d3-929a-1d729aa2176c`、主协调台 `01a06ef1-b5dd-7280-b922-4790dd453b3e` 不变。旧协调台/旧辅助保留停用，不读全量聊天、不新建helper/validator、不用reset/加速。schema门与恢复路由偏移等旧停止点已收口，历史通过DEVLOG/Plan修订进入，不再作为当前未启动状态。
 
 - 维护者明确拒绝把当前整体体验称为“可用”。[2026-09-04 consumer usability audit](snapshots/2026-09-04-current-consumer-usability-audit.md)
