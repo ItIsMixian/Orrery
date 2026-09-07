@@ -95,3 +95,41 @@ strict字段和有界引用限制持久内容，额外拒绝可识别凭据及�
 后续尚需consumer/CLI/Graph接线、真实证据迁移、宿主恢复、正式CI映射与整合验收。未改共享State/DEVLOG、
 W7.5、guard、CI registry或旧fe75fc候选；没有helper/validator、新会话、旧验收重放、全suite、Hosted、
 真实迁移/回收、push/main/release。此结果不关闭W7.4，也不宣称完整Graph恢复。
+
+## 同范围审阅返工：合法.lock身份与writer锁碰撞
+
+原候选 `b7da3c9037b00ef1daf9dad9fcbff9de33e62320` 及上述证据保留。任务说明仍为
+`0dd780e6b333d2530ed980bad3d005b8eb34ecb1` 启动修订4；本轮首写前实际HEAD/原平台绑定匹配，
+fresh scope revision 10、L0、local_work_allowed=true、findings 0，exit 0。
+
+在隔离Git fixture复现审阅问题：登记 `review-task`、`review-task.lock`、`review-task.lock.lock` 均成功，
+direct inspect均ready；catalog却返回ready且只包含第一个身份。另独立复现：登记前两个身份后向第一个
+追加status事件，在Windows因旧锁路径实际为第二个身份目录而报PermissionError。
+
+首次运行两个新增test ID（均为 `tests.test_workstream_history.DurableIdentityTests.` 前缀）：
+`test_catalog_retains_lock_suffix_identities` 和 `test_lock_suffix_identity_does_not_block_original_writer`，
+命令 `python -X utf8 -m unittest` 加上述完整ID，exit 1，2 tests / 1 failure / 1 error，1.444s。
+这两项失败属于原候选正确性缺口，不撤销其已测其他范围，也不覆盖掉失败历史。
+
+修复源码提交：`a541bd6557ebf027a6fd382caab88714e4539b65`。
+history blob `f235a90a69b5b8b9da27adb50b97e044b89840e3`，test blob
+`25d9bda0358aa03bb4da75e73f41b78400974ff7`。writer锁改为身份目录内的 `.writer.lock`，reader仅跳过
+该真实普通元数据文件；catalog不再凭后缀排除目录。旧布局的普通锁文件仍阻止对应writer，catalog给出
+legacy-identity-writer-lock降级诊断并保留可读身份，不自动删除或迁移。部署若仍有旧版本writer须先停止并
+显式对账遗留锁；本首段没有混合版本实时writer兼容或真实事件迁移验收。
+
+修复后命令 `python -X utf8 -m unittest` 加以下9个完整ID，exit 0，9 tests，5.872s：
+
+- `tests.test_workstream_history.DurableIdentityTests.test_catalog_retains_lock_suffix_identities`
+- `tests.test_workstream_history.DurableIdentityTests.test_lock_suffix_identity_does_not_block_original_writer`
+- `tests.test_workstream_history.DurableIdentityTests.test_legacy_lock_remains_diagnostic_and_blocks_append`
+- `tests.test_workstream_history.DurableIdentityTests.test_sibling_lock_identity_can_register_while_original_is_writing`
+- `tests.test_workstream_history.DurableIdentityTests.test_locked_writer_fails_closed`
+- `tests.test_workstream_history.DurableIdentityTests.test_concurrent_writer_cannot_publish_second_registration`
+- `tests.test_workstream_history.DurableIdentityTests.test_failed_publication_retry_and_unpublished_temporary`
+- `tests.test_workstream_history.DurableIdentityTests.test_lost_acknowledgement_returns_same_committed_event`
+- `tests.test_workstream_history.DurableIdentityTests.test_v1_compatibility_and_catalog_conflict_preserve_both_sources`
+
+最终两文件py_compile、diff及staged diff检查exit 0。schema/v1及其他产品文件无变更；没有禁止合法ID、
+真实历史写入、全suite或Hosted运行。整合者应在原事实摘要上追加：身份catalog修复合法后缀遗漏，锁与身份
+目录命名分离；当前为待审阅Core候选，不是整合/关闭事实。后续文档提交只记录此证据。
