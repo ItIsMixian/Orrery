@@ -1,6 +1,6 @@
 # 实施安排草案：任务模型、Graph与低打扰协调
 
-Status: Amendment 2 authorized — K1a/K2 candidate implementation; K0 receipt received; other scopes pending
+Status: Amendment 4 authorized — existing evidence projection repair; delivery contract preparation continues
 
 Date: 2026-09-07
 
@@ -9,6 +9,55 @@ Design: [概念、执行体验与团队规则](../../design/task-model-and-execu
 Figures: [拟议ER图索引](../../design/task-model-er.md)
 
 Validation: [分段待验证清单](../../validation/2026-09-07-task-model-graph-and-coordination.md)
+
+## 2026-09-07 启动修订4：先修已有证据投影，续备交付契约
+
+修订3回执已取得，未证明关系永久丢失。现有快照缺少若干作者明确安排的结构化映射；已读取的required_for未显示，relation-only端点因没有历史标记被放入当前执行基底。只修文字不是补全结果，以下属于可立即实施的首段修正，不是再次请求用户接受稀疏图。
+
+### A：原W7.4的精确执行范围
+
+协调台续接原W7.4 / 1192 / codex/w7-4-durable-identity，沿用配置；候选线索为664eb430，实际写入前按修订2规则定向核对HEAD/dirty/任务绑定并登记本次任务说明。原十路径中的六条允许写入：Core `planning_context.py`；Observatory `workstream_relation_graph.py`与`workstream_graph_presentation.py`；`tests/test_planning_context.py`、`tests/test_workstream_relation_graph_observatory.py`及原`docs/validation/2026-09-07-w7-4-graph-planning-preview.md`。其余产品面、schema、writer、CLI、server和Personal仍只读。
+
+1. 明确区分有任务观察的身份与仅有关系端点依据的身份。relation-only不能因lifecycle缺值成为当前执行任务；仅在与可见真实任务有关时保留为明确上下文，历史/目录可查询性不得被删除。缺少状态不等于完成或不存在。
+2. 把已读取的required_for与proposal/certainty/currentness分别呈现在关系详情及简短边标签，区分“实现前置（提议/待核对）”与当前阻塞。W8.1→W8.3可用implementation说明原条件，但不得改为confirmed；W3→W3.1中不同来源的implementation/integration冲突不得自动选最新来覆盖。
+3. 对同一任务已有的交付/历史观察字段，按来源类别和版本可达地展示，与runtime并列，不用旧active/paused覆盖交付，也不能用交付推导accepted/closed。没有字段时保留具体缺口，禁止硬编码任务例外或解析任意文档措辞推完成。
+4. 执行视图统计/图例准确区分依赖、来源和上下文，不再把只有depends_on的画布称为“来源关系”；无证据连线的任务明确“关系尚未补全”，不得暗示安全并行。
+
+允许在原reader focused owner添加/运行纯fixture准入和字段保留测试；有界语法/构建/真实HTTP与DOM仍可做，UI suite仍不得先于体验接受。只检查本次增量，不重跑全库/Git基准，不改真实事件/cache制造结果。若需要其他字段/文件才可实现，回传最小差异，不越界。
+
+交付一次clean exact回执及补全前后依据。此增量由owner技术审阅，不单独再次叫用户接受尚未形成真实链路的画面；与下面B接续，未实现的阶段AND/局部阻塞不关闭。
+
+### B：协调台同时准备下一契约的有界只读映射
+
+原Worker实施A时，协调台只读核对现有relation/Plan/identity schema与相应reader，返回具体文件/符号、兼容约束和最小扩展草案，不写共享产品文件、不创建辅助任务。至多8个直接相关源码/schema文件；内容已有时复用，不重复Scope/provider/所有历史扫描。
+
+需精确表达生产任务及交付版本、消费任务和阶段、条件是否全部满足/部分未满足、就绪证据及其版本有效性、来源条款与补录时间、同阶段AND组；保留计划要求与实际就绪的分离。优先扩展原契约，不新建竞争真相库；包含旧输入只读兼容及未知/过期/矛盾降级。明确拟写文件和唯一owner，供主owner完成必要ADR/Approved Design及下一提交，不由此回执放行schema写入。
+
+作者核对点：W7.5 Plan的组织predecessor明确不是依赖，不能据此补depends_on；其dated amendment另有exact fe75fc238ebf876d8565cabda0c8e0f8cfb4cfdd消费限制，须分别映射Phase A允许和Phase B尚未放行，而不是用新候选替换旧接受版本。内部协调Plan的后续本地整合不能抹去历史运行观察或将研究not-adopted解释为待恢复生产任务。
+
+维护者已授权方向，不为普通接口映射再问一轮概念问题。A/B回执由主owner接住，完成后续权威修订推进真实接线与可追溯补录；不把契约草案或一次字段展示当最终补全。安全与资源边界继承修订3。
+
+## 2026-09-07 启动修订3：补全真实知识数据接线与关系表达
+
+维护者实际查看43871后认为执行图主要是孤立卡片，不能理解真实推进，明确要求补全已有知识数据和关系。修订2阶段体验未通过；标签修正和已有候选成果保留，不以技术检查通过替代体验接受。真实运行达到持续演化预览标准仍是最终目标，而非依赖模拟图或无依据连线。
+
+### 先把缺口落到具体证据
+
+由现有协调台`01a06ef1-b5dd-7280-b922-4790dd453b3e`执行一次有界只读核对，原W7.4/1192作为候选来源，不新建任务/helper，不恢复旧Goal。此步不刷新Scope、不启动Worker产品写入、不触发provider全量采集，不以用户说“丢了”推断永久丢失。
+
+输入依次为：本Plan、2026-09-05持久任务Plan、2026-09-06安静协调Plan的有效提交版本及直接引用；当前已发布Graph/Personal共同快照；其中真实workstream_id对应的现有任务/关系记录。先从当前14执行节点及它们的一跳历史端点核对，再覆盖三Plan中已确定未映射工作。最多读取20份直接相关作者文档与一次现有缓存响应；超出时交回已覆盖清单，不扫描全历史、所有工作树、聊天全文或私有备份。
+
+回执逐条列出：稳定任务ID或未映射包、前后端点、关系类型、来源路径/符号/版本、原记录是否存在、当前哪一层遗漏（未记录/reader未读/投影过滤/渲染不显示/证据矛盾）、所需交付和消费阶段、就绪依据及有效性。计划要求、历史来源/接续与当前执行依赖分列；完成、验收、合流、可消费不可互相推断。没有关系不等于独立，历史曾满足不等于当前仍满足。
+
+按“已有证据可直接接线”“需补可追溯映射”“需新数据契约”“确需维护者决定”分组，并给出每组最小写入文件和原owner、首个可恢复的真实链路。建议只用已有标准入口补记录，不手写Git-private事实、cache或新关系枚举；重建记录必须保留原依据与本次补录来源，不能伪造原始发生时间/批准者。关系推测可作为待核对候选，不能自动提升confirmed。旧冲突和历史版本保留。
+
+### 核对之后立即续接，不把回执当最终交付
+
+只读核对回执交当前主owner，由其把确认的映射/契约修订、exact产品文件和相应Pending提交为下一执行修订，续接原W7.4或已有正确owner。普通证据核对和机械接线不再要求用户逐条批准；确实新增语义、权限或无法消解的矛盾才集中询问。当前修订不把修订2十路径偷偷扩大为schema/history writer授权，也不直接恢复原Worker写入。
+
+后续验收必须展示补全前后任务/关系覆盖差异，至少一条真实任务链可解释生产者、消费者、所需交付、阶段和未知项，并覆盖跨模块上下文。不能单纯增加线条数量、在执行图混入来源线或把全部Unknown改名就称完成。阶段AND/部分阻塞若需契约，应补契约后接真实输入，不以“旧数据不足”永久延期。历史无法恢复的部分与今后自动记录能力分别交付。
+
+保持zero-network、原缓存隔离、W7.5 dirty及原候选。无真实迁移/回收/覆盖/推送/发布；既有备份之后的补录如需真实写入，先做目标记录增量保全并预演。内存异常时不做压力复现或重复Git诊断。普通交接在执行侧接住，自动跟进仅消费回执，不周期性采集仓库。
 
 ## 2026-09-07 启动修订2：原W7.4实施K1a/K2首段，交真实页面验收
 

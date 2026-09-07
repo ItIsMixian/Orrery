@@ -4,6 +4,12 @@ Updated: 2026-09-07
 
 ## 当前阶段
 
+当前续接修订4：原W7.4修正已有关系字段显示与relation-only执行准入；协调台只读准备阶段交付契约，owner接续正式化。修订3已定位映射/投影缺口，尚无完整关系补全；不再单独邀请用户接受稀疏图。
+
+最新：维护者未接受43871首段执行图，原因是关系信息不足、不能理解推进，已授权[修订3](implementation/plans/2026-09-07-task-model-graph-and-coordination.md)补全。先由原协调台有界核对证据与断点，再由owner正式续接最小产品范围；不再以本轮标签修正视为阶段验收通过。
+
+最新首段停点：1192 clean Candidate `664eb43028f9b98631159e6324c470eeb2318bb7`已完成两项标签返工技术审阅，可供43871阶段体验；未合流、人工接受/UI suite仍Pending。全局计划、真实阶段AND/阻塞及完整演化仍是未完成项，最终以真实运行达到预览标准为准。[审阅依据](validation/2026-09-07-task-model-graph-and-coordination.md)。下方记录保留先前安排。
+
 2026-09-07首段产品安排：[启动修订2](implementation/plans/2026-09-07-task-model-graph-and-coordination.md)授权原W7.4的K1a只读数据整理与K2真实Graph接线，当前结果仍Pending。现有ADR-0038/0039/0022等只读边界沿用，团队权限/多线持久schema等待独立决定，不把全局手工图当调度权威。收到新候选并技术审阅后才到人工体验点。
 
 2026-09-07最新启动：备份完成后，维护者授权[任务模型/Graph计划K0有界准备](implementation/plans/2026-09-07-task-model-graph-and-coordination.md)。本段只读映射与首段范围建议，不是产品实现；优先复用原协调台/W7.4，禁止重扫与新增helper。需以实际派发回执区分发送和完成。
