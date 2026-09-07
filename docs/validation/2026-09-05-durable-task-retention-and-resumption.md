@@ -63,6 +63,8 @@ Plan回答“做什么、由谁按什么顺序做”；本文件预先约定证�
 
 #### 最终fresh等待态已发布：夜间预览停点
 
+2026-09-07重启恢复观察：用户强制重启后要求恢复后台，1192实际HEAD仍clean 3a0a56f。标准隐藏启动使用原Python/serve_orrery/43871及ORRERY_PLANNING_INPUTS、w7-4-night-preview隔离cache、零外网配置，不固定旧Plan SHA。新runtime PID20844，12:45 UTC health ready/validated-cache-hit generation26，Personal ready/50行，本地协调hook-ready/model_calls0。仅运行恢复/HTTP核对，不是重新执行产品测试、用户接受或死机原因结论；旧服务/Worker/Goal没有恢复。
+
 - 候选保持clean `3a0a56f3e0d0920eae006f1eed280b69f6f3e8ea`，源码 `5c8bd6e472ada2e68d308a0b96f0c2dec7de9c8c`，没有root产品合流。主协调台支持接口将Scope23→24绑定当时作者基线27a1bb6，primary participation12/current，2026-09-07T07:47:12.306486Z合法transition至waiting-for-user/lifecycle implementing（revision5）；原绑定、角色、claims和六expected_writes保留。主owner独立读取本机session确认HEAD/Scope24/runtime waiting-for-user，未将其当成review-ready、Closed或人工接受。
 - 正常服务随后发布generation24：captured_at `2026-09-07T07:49:08.197416Z`，refreshed_at `2026-09-07T07:50:43.293570Z`，约95.096154秒，保留原120秒deadline。不是active/stale场景替代；实际Core观察为waiting-for-user且scope_status=current。
 - 主owner独立GET Graph/Personal：两者generation24/ready，source_version均 `53211bd6d3add44a1416cf6b09b3a67db82a81f101fae34d787b62c6a25a4dca`，actual_tasks逐值相同，50身份/50行。Personal原页面未重载自动从旧代进入24并显示“等待确认”；Graph真实页点击已声明的B关联后显示“等待人工确认”，actual/plan layout-ready均true。无直接改缓存、虚假任务事件或模型生成图。

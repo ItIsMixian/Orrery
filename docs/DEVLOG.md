@@ -1,5 +1,10 @@
 # 开发日志
 
+## 2026-09-07 — 强制重启后的预览后台恢复
+
+- 用户明确要求恢复后台；只读确认1192仍clean exact3a0a56f、原端口无监听，按原配置隐藏启动43871，标准运行恢复处理旧PID标记。新PID20844，原隔离cache与committed Plan读取配置保留，未开启模型/Team或修改源码。
+- 12:45 UTC健康检查ready，Graph缓存26已校验复用，Personal ready/50行，既有本地协调通道ready且model_calls0。未启动8765/8766、Worker或Goal；死机原因未作诊断。
+
 ## 2026-09-07 — 夜间待验收页面与最终运行状态已核对
 
 - 候选3a0a56f保持clean；最终fresh waiting-for-user/lifecycle implementing在原120秒门内正常发布为24（约95.096秒），主owner独立API/DOM确认Graph/Personal同源50身份及等待反馈显示，不再以旧快照收尾。

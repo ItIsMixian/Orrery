@@ -4,6 +4,8 @@ Updated: 2026-09-07
 
 ## 当前停止点
 
+- 2026-09-07用户报告强制重启后，按其明确请求仅恢复1192候选43871服务。代码仍clean 3a0a56f，运行标记由标准启动恢复为PID20844；12:45 UTC health=ready、Graph validated-cache-hit/generation26、Personal ready/50行、已有本地协调通道hook-ready/model_calls0。8765/8766旧版服务未重启，未唤醒Worker或重启Goal；PID及实时缓存状态仍应按实际运行记录核对。此次未诊断死机原因，不能归因于特定组件。
+
 - 2026-09-07最终停点：夜间真实预览已到达可供用户验收状态。主协调台完成本任务fresh waiting-for-user；主owner独立确认generation24在原120秒内发布（约95.096秒），两页50身份同源且实际显示等待确认/等待人工确认，Graph两图layout-ready。保留本地预览服务，停止新产品阶段；不把用户接受、一般化E/Q4、正式验证/迁移/发布写成完成。后续generation/revision是可变运行数据，以实际工具记录为准。
 
 - 2026-09-07夜间目标已获授权并经维护者重组确认：当前产品owner继续通过指定主协调台复用原W7.4，先审阅/收口B，再准备C/E真实页面接线；[夜间边界](implementation/plans/2026-09-05-durable-task-retention-and-resumption.md#2026-09-07-夜间目标授权与下一段准备)。维护者最新Goal将额度改为初始主周已用5%、新增最多45个百分点，总接近50%停止启动新阶段并收尾；重建Goal不重置预算，取消Agent自行添加的纽约08:00期限，用户仅要求明早集中验收。可见体验留用户，禁止真实迁移/删除、发布、helper及覆盖W7.5；底层或单独Graph阶段不能冒充整体页面目标完成。
