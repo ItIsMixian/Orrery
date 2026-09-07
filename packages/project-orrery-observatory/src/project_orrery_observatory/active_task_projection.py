@@ -183,11 +183,13 @@ def _shared_task_rows(local_rows: list[dict[str, Any]], context: Mapping[str, An
     """Join by the Core identity key, retaining local detail IDs only when real."""
     from .workstream_relation_graph import _display_identity
     actual = {item["workstream_id"]: item for item in context.get("actual_tasks", []) if item.get("record_present")}
+    auxiliary = {item["auxiliary_workstream_id"]: item["parent_workstream_id"]
+                 for item in context.get("auxiliary_sessions", [])}
     locations: dict[str, list[dict[str, Any]]] = {}
     unmatched = []
     for row in local_rows:
         declaration = row.get("participation_declaration") or {}
-        identifier = declaration.get("parent_workstream_id") or row["workstream_id"]
+        identifier = declaration.get("parent_workstream_id") or auxiliary.get(row["workstream_id"]) or row["workstream_id"]
         if not row.get("identity_registered") or identifier not in actual:
             unmatched.append(row)
             continue
@@ -268,6 +270,16 @@ def build_active_task_projection(
             shared_context = dict(planning_loader(root))
         if participation_loader is None and shared_participation is not None:
             participation_loader = lambda _root: shared_participation
+    delivery = (shared_context or {}).get("graph_delivery")
+    if delivery is not None and not isinstance(shared_context.get("actual_tasks"), list):
+        return {
+            "schema_version": 1, "contract_type": PROJECTION_CONTRACT,
+            "status": "loading", "mode": "personal", "network_performed": False,
+            "writes_performed": False, "captured_at": delivery.get("captured_at"),
+            "revision": "pending", "counts": {}, "tasks": [], "planning_context": None,
+            "graph_delivery": delivery, "retry_after_ms": 2000,
+            "read_boundary": {"shared_planning_collection": False, "elapsed_ms": round((time.perf_counter() - started) * 1000, 3)},
+        }
     registry = registry_provider(root)
     common = Path(registry["common_dir"]).resolve()
     try:
@@ -372,12 +384,16 @@ def build_active_task_projection(
     if shared_context is not None:
         tasks, unmatched_workspaces = _shared_task_rows(tasks, shared_context)
         revision_parts.append(str(shared_context.get("source_version", "unknown")))
+    stale_delivery = delivery is not None and delivery.get("cache_state") not in {"ready", "cached-current"}
+    if stale_delivery:
+        for item in tasks:
+            item["evidence_freshness"] = "refresh-needed"
     current_count = sum(item["category"] == "current" for item in tasks)
     history_count = sum(item["category"] == "history" for item in tasks)
     return {
         "schema_version": 1,
         "contract_type": PROJECTION_CONTRACT,
-        "status": "degraded" if shared_context and shared_context.get("status") == "degraded" else "ready",
+        "status": "degraded" if stale_delivery or shared_context and shared_context.get("status") == "degraded" else "ready",
         "mode": "personal",
         "network_performed": False,
         "writes_performed": False,
@@ -397,6 +413,8 @@ def build_active_task_projection(
         },
         "tasks": tasks,
         "planning_context": shared_context,
+        "graph_delivery": delivery,
+        "retry_after_ms": 2000 if stale_delivery else None,
         "unmatched_workspaces": unmatched_workspaces,
         "display_filter": "Core record_present identities; unmatched workspaces listed separately" if shared_context else "local registry",
         "participation": {
@@ -415,13 +433,14 @@ def build_active_task_projection(
             "candidate_receipt_files_read": receipt_reads,
             "candidate_receipt_bytes_read": receipt_bytes,
             "candidate_receipt_files_broken": broken_receipts,
-            "maintenance_cache_snapshots": 1,
+            "maintenance_cache_snapshots": 0 if delivery is not None else 1,
             "worktree_source_files_read": 0,
             "scope_observations": 0,
             "diff_reads": 0,
             "participation_inspections": participation_inspections,
             "startup_full_scan": False,
-            "shared_planning_collection": shared_context is not None,
+            "shared_planning_collection": shared_context is not None and planning_loader is None,
+            "published_graph_snapshot_reused": delivery is not None,
             "elapsed_ms": round((time.perf_counter() - started) * 1000, 3),
         },
     }
@@ -504,6 +523,12 @@ def _render_shared_fragment(projection: Mapping[str, Any]) -> str:
         if context.get("status") == "degraded" or planning.get("status") != "ready" else ""
     )
     package_names = "、".join(package["label"] for package in packages if package["task_ids"])
+    delivery = projection.get("graph_delivery")
+    if delivery:
+        warning += '<p class="at-notice">%s · 采集于 %s · generation %s · %s · %s</p>' % (
+            "与关系图共享已发布快照" if delivery.get("cache_state") in {"ready", "cached-current"} else "上次已知快照，非当前核实；后台更新中或失败",
+            _esc(delivery.get("captured_at")), _esc(delivery.get("generation")),
+            _esc(delivery.get("cache_state")), _esc("、".join(delivery.get("reason_codes", []))))
     summary = (
         '<section class="at-plan-summary" aria-label="本轮计划与实际任务" data-planning-source-version="%s">'
         '<h3>本轮计划与实际任务</h3><p>%d 个工作包 · 关联 %d 个实际任务 · 关联记录待核对 %d</p>'
@@ -570,7 +595,8 @@ def _render_shared_fragment(projection: Mapping[str, Any]) -> str:
 
 def render_task_fragment(projection: Mapping[str, Any]) -> str:
     if projection.get("status") == "loading":
-        return '<p class="at-empty">正在读取任务来源；完成前不能判断任务为空。其他页面仍可使用。</p>'
+        delivery = projection.get("graph_delivery") or {}
+        return '<p class="at-empty">正在等待关系图后台发布有效任务快照；尚不能判断任务为空。其他页面仍可使用。%s</p>' % _esc("、".join(delivery.get("reason_codes", [])))
     if isinstance(projection.get("planning_context"), Mapping):
         return _render_shared_fragment(projection)
     def task_row(item: Mapping[str, Any]) -> str:
@@ -667,7 +693,21 @@ ACTIVE_TASK_JS = r"""
  const list=shell.querySelector('[data-active-task-list]'),status=shell.querySelector('[data-active-task-status]'),button=shell.querySelector('[data-active-task-refresh]');
  async function loadDetail(details){if(details.dataset.loaded==='true')return;const body=details.querySelector('[data-task-detail-body]');body.textContent='正在读取目标 Git 证据…';try{const response=await fetch('/api/v1/personal/tasks/'+encodeURIComponent(details.dataset.taskDetail));if(!response.ok)throw new Error('request failed');const value=await response.json();body.textContent=value.status==='available'?('HEAD '+value.head+' · +'+value.ahead+' / −'+value.behind+' · '+(value.dirty?'有未提交改动':'工作区干净')+' · session '+value.session_state):'技术证据暂不可用：'+value.reason;details.dataset.loaded='true'}catch(error){body.textContent='技术证据读取失败；状态保持 Unknown。'}}
  function bindDetails(){list.querySelectorAll('[data-task-detail]').forEach(item=>item.addEventListener('toggle',()=>{if(item.open)loadDetail(item)},{once:false}))}
- if(button)button.addEventListener('click',async()=>{button.disabled=true;status.textContent='正在刷新只读任务来源…';try{const response=await fetch(shell.dataset.endpoint,{headers:{'Accept':'application/json'}});if(!response.ok)throw new Error('request failed');const value=await response.json();list.innerHTML=value.fragment;shell.querySelectorAll('[data-active-count]').forEach(node=>{node.textContent=String(value.projection.counts[node.dataset.activeCount]??0)});status.textContent=(value.projection.status==='degraded'?'部分来源待核对 · ':'已刷新 · ')+value.projection.captured_at;bindDetails()}catch(error){status.textContent='刷新失败；现有任务身份保留，状态待刷新。'}finally{button.disabled=false}});
+ let retry=0,timer=null;const delays=[2000,4000,8000,16000,30000,30000,30000,30000];
+ if(button)button.addEventListener('click',async(event)=>{
+  if(event.isTrusted)retry=0;clearTimeout(timer);button.disabled=true;status.textContent='正在读取已发布的任务快照…';
+  try{
+   const response=await fetch(shell.dataset.endpoint,{headers:{'Accept':'application/json'}});if(!response.ok)throw new Error('request failed');
+   const value=await response.json(),projection=value.projection,delivery=projection.graph_delivery;
+   list.innerHTML=value.fragment;
+   shell.querySelectorAll('[data-active-count]').forEach(node=>{node.textContent=String(projection.counts[node.dataset.activeCount]??'—')});
+   status.textContent=projection.status==='loading'?'后台快照尚未就绪；尚不能判断为空。':delivery?('快照 '+delivery.generation+' · '+delivery.cache_state+' · 采集于 '+delivery.captured_at):(projection.status==='degraded'?'部分来源待核对 · ':'已刷新 · ')+projection.captured_at;
+   bindDetails();
+   if(projection.retry_after_ms&&retry<delays.length){timer=setTimeout(()=>button.click(),Math.max(projection.retry_after_ms,delays[retry++]));}
+   else if(projection.retry_after_ms){status.textContent+=' 自动等待已暂停，可手动刷新。';}
+  }catch(error){status.textContent='刷新失败；现有任务身份保留，状态待刷新。'}finally{button.disabled=false}
+ });
+ window.addEventListener('pagehide',()=>clearTimeout(timer),{once:true});
  bindDetails();
 })();
 """

@@ -681,6 +681,7 @@ class WorkstreamGraphDelivery:
                 "status": state,
                 "cache_state": cache_state,
                 "generation": self._generation,
+                "source_fingerprint": self._delivered_source_fingerprint,
                 "captured_at": self._captured_at,
                 "refreshed_at": self._refreshed_at,
                 "provider_schema_version": PROVIDER_SCHEMA_VERSION,

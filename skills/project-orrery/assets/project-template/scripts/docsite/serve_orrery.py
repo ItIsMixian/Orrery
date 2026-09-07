@@ -732,6 +732,35 @@ class UnifiedState:
             "writes_author_documents": False,
         }
 
+    def personal_task_projection(self) -> dict[str, Any]:
+        if not os.environ.get("ORRERY_PLANNING_INPUTS"):
+            return build_active_task_projection(ROOT)
+        # Only the manager's validated, published projection is eligible.
+        # Never consume _accept_graph_provider_payload's pre-validation data.
+        delivery = self.graph_delivery
+        snapshot = delivery.snapshot() if delivery is not None else {
+            "status": "empty", "cache_state": "empty", "generation": 0,
+            "reason_codes": ["shell-not-activated"],
+        }
+        published = snapshot.get("projection")
+        context = published.get("planning_context") if isinstance(published, Mapping) else None
+        metadata = {key: snapshot.get(key) for key in (
+            "status", "cache_state", "generation", "source_fingerprint",
+            "captured_at", "refreshed_at", "reason_codes",
+        )}
+        context = dict(context) if isinstance(context, Mapping) else {}
+        context["graph_delivery"] = metadata
+        declarations = [
+            item for task in context.get("actual_tasks", [])
+            for item in task.get("participation_declarations", [])
+        ]
+        declarations.extend(context.get("auxiliary_sessions", []))
+        return build_active_task_projection(
+            ROOT, planning_loader=lambda _root: context,
+            participation_loader=lambda _root: {"current_events": declarations},
+            maintenance_loader=lambda _root: {},
+        )
+
     def graph_delivery_payload(self) -> dict[str, Any]:
         delivery = self.graph_delivery
         if delivery is None:
@@ -1039,17 +1068,19 @@ class UnifiedHandler(LegacyCompatibleHandler):
                 self._send_json(HTTPStatus.OK, self.server.state.fact_rules_projection)
                 return
             if path == "/api/v1/personal/status":
-                projection = build_active_task_projection(ROOT)
+                projection = self.server.state.personal_task_projection()
                 self._send_json(HTTPStatus.OK, {
-                    "status": "available",
+                    "status": projection["status"] if projection.get("graph_delivery") else "available",
                     "authority": "host-local-projection",
                     "revision": projection["revision"],
                     "counts": projection["counts"],
                     "captured_at": projection["captured_at"],
+                    "graph_delivery": projection.get("graph_delivery"),
+                    "retry_after_ms": projection.get("retry_after_ms"),
                 })
                 return
             if path == "/api/v1/personal/tasks":
-                projection = build_active_task_projection(ROOT)
+                projection = self.server.state.personal_task_projection()
                 public_projection = {
                     key: value for key, value in projection.items()
                     if key not in {"maintenance"}
