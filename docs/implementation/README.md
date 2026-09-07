@@ -2,6 +2,8 @@
 
 Plans live under `docs/implementation/plans/` and describe how an approved design will be implemented.
 
+- [2026-09-07 任务模型、Graph与低打扰协调](plans/2026-09-07-task-model-graph-and-coordination.md) — Draft；复用/缺口、工作包、并行与人工体验门已列出，当前仅写作，不是产品派发授权。
+
 Every active plan should map:
 
 1. Applicable effective ADRs

@@ -39,4 +39,7 @@ Draft Design may explore options. Only Approved Design can constrain an Implemen
 
 ## Draft designs
 
+- [任务概念、执行视图与低打扰协调](task-model-and-execution-experience.md) — 2026-09-07讨论收口；区分已确认行为与待定字段、迁移和存储选择，未授权实施。
+- [任务模型 ER 图索引](task-model-er.md) — 五个阅读区内嵌PNG，链接SVG、模型与生成源；不是当前数据库Schema。
+
 - [Adaptive Conversation Routing and Direct Worker Collaboration](adaptive-conversation-routing-and-direct-worker-collaboration.md) — high-priority Solo/Adaptive/Coordinated proposal, task-local direct feedback, conversation-independent Graph identity and explicit consent before central/task-creation authority, under Proposed ADR-0037.

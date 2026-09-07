@@ -4,6 +4,18 @@ Updated: 2026-09-07
 
 ## 当前停止点
 
+- 2026-09-07维护者已授权安排实现、到人工体验节点提醒。[新Plan启动修订2](implementation/plans/2026-09-07-task-model-graph-and-coordination.md)限定原W7.4顺序实施K1a/K2十路径；旧候选c41074c需定向核对并补齐过期登记，禁止waive安全门。普通进度留执行侧，真实页面准备好后通知一次；不恢复夜间Goal，不自动迁移/回收/发布。
+
+- 2026-09-07当前：K0有界回执已收到，后续Graph实施尚未派发。维护者要求先补“历史模块展开的关系呈现”边界，已写入主设计/K2/Pending并加入独立预览；历史依赖不作当前阻塞、外部一跳上下文不截断。下一步仍需正式化首段只读契约和exact范围，不能拿人工执行快照当产品写入授权。
+
+- 2026-09-07维护者在本地备份完成后要求开始；[新Plan启动修订1](implementation/plans/2026-09-07-task-model-graph-and-coordination.md)授权当前主协调台一次K0只读准备，产出复用映射、原候选事实及首段exact写入建议。不启动Worker或刷新Scope，不恢复夜间Goal；产品写入等待后续权威修订。下方“未派发”的写作记录是历史停点。
+
+- 2026-09-07维护者授权的[迁移前本地保全](validation/2026-09-07-pre-migration-local-backup.md)已完成；项目外本地备份`pre-migration-20260907T204247Z`包含19工作目录现场及Git-private任务/关系记录，哈希和4个恢复样本检查通过。无Git调用/停任务/迁移；不停写副本不是事务快照，实际切换前必须补齐新变化。不得把该私有备份上传或当作模型已可迁移的证明。
+
+- 2026-09-07最新写作停点：[任务模型/Graph/协调实施草案](implementation/plans/2026-09-07-task-model-graph-and-coordination.md)与[Pending清单](validation/2026-09-07-task-model-graph-and-coordination.md)已补齐，主设计第9节记录成员和团队协商共识。只写文档，未Git提交或派发；下一步是K0有界契约映射及所需决定正式化、确定exact首段范围。不要直接按K0–K6宽表放行产品写入，不重启夜间Goal。
+
+- 2026-09-07后续概念讨论已按维护者要求整理到[任务模型与低打扰协调Draft](design/task-model-and-execution-experience.md)，并加入[ER图索引](design/task-model-er.md)及仓库内源图。当前仅文档整理，未Git提交/派发；不能把讨论原则或逻辑ER字段当成已批准实现/迁移。后续先审阅概念映射与独立决定主题，不恢复旧夜间Goal或运行重扫描。
+
 - 2026-09-07维护者要求继续修改Graph：按Plan启动修订10复用原W7.4/1192，统一计划与实际画布、减少视角。主协调台负责fresh gate后续接，不恢复夜间Goal；旧候选未被用户接受。仅预览返工，真实迁移/删除/发布与W7.5仍禁止，产品完成状态以新回执及审阅为准。
 
 - 2026-09-07用户报告强制重启后，按其明确请求仅恢复1192候选43871服务。代码仍clean 3a0a56f，运行标记由标准启动恢复为PID20844；12:45 UTC health=ready、Graph validated-cache-hit/generation26、Personal ready/50行、已有本地协调通道hook-ready/model_calls0。8765/8766旧版服务未重启，未唤醒Worker或重启Goal；PID及实时缓存状态仍应按实际运行记录核对。此次未诊断死机原因，不能归因于特定组件。

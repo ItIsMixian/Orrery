@@ -1,5 +1,9 @@
 # Validation
 
+- [迁移前本地保全](2026-09-07-pre-migration-local-backup.md) — 本地对象哈希及恢复样本检查通过；不是事务快照、完整恢复演练或迁移放行。
+
+- [任务模型、Graph与低打扰协调](2026-09-07-task-model-graph-and-coordination.md) — Pending；分开数据、前端、派发性能、成员协商与真实多人通信证据，不以预览代替后端验证。
+
 - [Managed Local Coordination Runtime](2026-09-03-managed-local-coordination-runtime.md) — Pending; requires bounded Graph recovery, Console-managed Codex event delivery, package/install parity and a real current-host acceptance receipt.
 - [U2.5 + W3.1 Central Integration and Main Push](2026-09-02-u2-5-w3-1-integration-and-main.md) — Passed at exact `dc21ef7...`; Promotion `33679714896`, required Windows/Ubuntu checks and identical protected-main push completed without tag/Release changes.
 - [Internal Coordination Efficiency](2026-09-02-internal-coordination-efficiency.md) — Operational cutover passed; W8.1 is candidate-frozen/validation-pending and independent W8.2 Graph currentness/visibility repair is allocated.

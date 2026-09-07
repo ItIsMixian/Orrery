@@ -1,0 +1,708 @@
+[
+  {
+    "id": "organization",
+    "title": "01  工作线、任务与模块",
+    "height": 740,
+    "note": "已确认：工作线与任务多对多；任务与模块多对多。下面用关联实体表达，不复制任务身份。",
+    "entities": [
+      {
+        "id": "line",
+        "title": "工作线 Workline",
+        "x": 40,
+        "y": 145,
+        "w": 320,
+        "h": 164,
+        "fields": [
+          "PK workline_id",
+          "名称 / 共同目标",
+          "状态 / 目标依据"
+        ],
+        "reference": false
+      },
+      {
+        "id": "task",
+        "title": "任务 Task",
+        "x": 580,
+        "y": 145,
+        "w": 320,
+        "h": 164,
+        "fields": [
+          "PK task_id",
+          "稳定可读编号 / 标题",
+          "范围依据 / 当前状态"
+        ],
+        "reference": false
+      },
+      {
+        "id": "module",
+        "title": "模块 Module",
+        "x": 1120,
+        "y": 145,
+        "w": 320,
+        "h": 164,
+        "fields": [
+          "PK module_id",
+          "名称 / State 引用",
+          "英文简称 / 中文简称"
+        ],
+        "reference": false
+      },
+      {
+        "id": "line_task",
+        "title": "工作线—任务关联",
+        "x": 310,
+        "y": 445,
+        "w": 320,
+        "h": 164,
+        "fields": [
+          "PK membership_id",
+          "FK workline_id",
+          "FK task_id",
+          "关联用途：推进 / 后续维护"
+        ],
+        "reference": false
+      },
+      {
+        "id": "task_module",
+        "title": "任务—模块关联",
+        "x": 850,
+        "y": 445,
+        "w": 320,
+        "h": 164,
+        "fields": [
+          "PK task_module_id",
+          "FK task_id",
+          "FK module_id",
+          "角色：主要 / 附加"
+        ],
+        "reference": false
+      }
+    ],
+    "relations": [
+      {
+        "a": "line",
+        "b": "line_task",
+        "points": [
+          [
+            200,
+            309
+          ],
+          [
+            200,
+            391
+          ],
+          [
+            365,
+            391
+          ],
+          [
+            365,
+            445
+          ]
+        ],
+        "label": "关联任务",
+        "one": "1"
+      },
+      {
+        "a": "task",
+        "b": "line_task",
+        "points": [
+          [
+            670,
+            309
+          ],
+          [
+            670,
+            358
+          ],
+          [
+            565,
+            358
+          ],
+          [
+            565,
+            445
+          ]
+        ],
+        "label": "服务工作线",
+        "one": "1"
+      },
+      {
+        "a": "task",
+        "b": "task_module",
+        "points": [
+          [
+            820,
+            309
+          ],
+          [
+            820,
+            358
+          ],
+          [
+            925,
+            358
+          ],
+          [
+            925,
+            445
+          ]
+        ],
+        "label": "涉及模块",
+        "one": "1"
+      },
+      {
+        "a": "module",
+        "b": "task_module",
+        "points": [
+          [
+            1280,
+            309
+          ],
+          [
+            1280,
+            391
+          ],
+          [
+            1110,
+            391
+          ],
+          [
+            1110,
+            445
+          ]
+        ],
+        "label": "被任务涉及",
+        "one": "1"
+      }
+    ],
+    "rules": [
+      "关联用途不是执行权限。结束后的工作线可关联补丁维护，不重新打开旧目标。",
+      "主要模块约束、关联有效期及历史迁移方式仍待正式设计；短标签不替代稳定身份。"
+    ]
+  },
+  {
+    "id": "planning",
+    "title": "02  工作线有目标，计划记录怎样安排",
+    "height": 740,
+    "note": "本区为修订建议：计划保留稳定身份；版本记录与工作包放在计划内部，不预设独立表或独立生命周期。",
+    "entities": [
+      {
+        "id": "line",
+        "title": "工作线〔同一实体引用〕",
+        "x": 40,
+        "y": 190,
+        "w": 320,
+        "h": 164,
+        "fields": [
+          "PK workline_id",
+          "整体想做好什么",
+          "不因计划修订更换身份"
+        ],
+        "reference": true
+      },
+      {
+        "id": "plan",
+        "title": "计划 Plan",
+        "x": 580,
+        "y": 145,
+        "w": 320,
+        "h": 258,
+        "fields": [
+          "PK plan_id",
+          "名称 / 权威文档引用",
+          "适用修订 / 批准依据",
+          "版本记录〔内部结构〕",
+          "修订号 / 安排变化 / 依据",
+          "工作包〔内部结构〕",
+          "分块名称 / 范围 / 前置条件",
+          "实际任务引用及覆盖范围"
+        ],
+        "reference": false
+      },
+      {
+        "id": "task",
+        "title": "任务〔同一实体引用〕",
+        "x": 1120,
+        "y": 190,
+        "w": 320,
+        "h": 164,
+        "fields": [
+          "PK task_id",
+          "实际执行、返工与交付",
+          "工作包不自动等于一个任务"
+        ],
+        "reference": true
+      }
+    ],
+    "relations": [
+      {
+        "a": "line",
+        "b": "plan",
+        "points": [
+          [
+            360,
+            270
+          ],
+          [
+            580,
+            270
+          ]
+        ],
+        "label": "安排目标范围",
+        "one": "many"
+      },
+      {
+        "a": "plan",
+        "b": "task",
+        "points": [
+          [
+            900,
+            315
+          ],
+          [
+            1120,
+            315
+          ]
+        ],
+        "label": "引用实际任务",
+        "one": "many"
+      }
+    ],
+    "rules": [
+      "建议：一份计划可协调多条工作线；一个任务可被不同计划范围引用。关联记录与最小基数仍待确认。",
+      "版本变化不是新任务，也不等于预览轮次。未派发工作包可暂时没有任务引用；不要求用户另管一套工作包状态。"
+    ]
+  },
+  {
+    "id": "execution",
+    "title": "03  任务与执行位置分开",
+    "height": 780,
+    "note": "已确认：更换会话、Worker 或工作树，不自动新建任务身份。绑定实体与可选性是拟议实现。",
+    "entities": [
+      {
+        "id": "task",
+        "title": "任务 Task〔同一实体引用〕",
+        "x": 40,
+        "y": 145,
+        "w": 320,
+        "h": 164,
+        "fields": [
+          "PK task_id",
+          "任务身份持续存在",
+          "不依附某个目录"
+        ],
+        "reference": true
+      },
+      {
+        "id": "binding",
+        "title": "执行绑定 ExecutionBinding",
+        "x": 580,
+        "y": 310,
+        "w": 320,
+        "h": 183,
+        "fields": [
+          "PK binding_id",
+          "FK task_id",
+          "FK session_id（可空，拟议）",
+          "FK worktree_id（可空，拟议）",
+          "角色 / 生效与结束时间"
+        ],
+        "reference": false
+      },
+      {
+        "id": "session",
+        "title": "会话 Session",
+        "x": 1120,
+        "y": 145,
+        "w": 320,
+        "h": 164,
+        "fields": [
+          "PK session_id",
+          "Harness / 平台会话引用",
+          "平台可用状态"
+        ],
+        "reference": false
+      },
+      {
+        "id": "worktree",
+        "title": "工作树 Worktree",
+        "x": 1120,
+        "y": 475,
+        "w": 320,
+        "h": 164,
+        "fields": [
+          "PK worktree_id",
+          "执行位置引用 / 代码版本",
+          "存在 / 已释放"
+        ],
+        "reference": false
+      }
+    ],
+    "relations": [
+      {
+        "a": "task",
+        "b": "binding",
+        "points": [
+          [
+            360,
+            227
+          ],
+          [
+            465,
+            227
+          ],
+          [
+            465,
+            363
+          ],
+          [
+            580,
+            363
+          ]
+        ],
+        "label": "历次执行绑定",
+        "one": "1"
+      },
+      {
+        "a": "session",
+        "b": "binding",
+        "points": [
+          [
+            1120,
+            227
+          ],
+          [
+            1010,
+            227
+          ],
+          [
+            1010,
+            392
+          ],
+          [
+            900,
+            392
+          ]
+        ],
+        "label": "关联会话",
+        "one": "0..1"
+      },
+      {
+        "a": "worktree",
+        "b": "binding",
+        "points": [
+          [
+            1120,
+            557
+          ],
+          [
+            1010,
+            557
+          ],
+          [
+            1010,
+            459
+          ],
+          [
+            900,
+            459
+          ]
+        ],
+        "label": "关联工作树",
+        "one": "0..1"
+      }
+    ],
+    "rules": [
+      "1 对多描述历次绑定记录，不表示允许多个 Agent 无约束地同时写同一任务。",
+      "目录释放不删除身份与历史绑定。执行者角色和并发写入限制需另定，不由这张图授予权限。"
+    ]
+  },
+  {
+    "id": "delivery",
+    "title": "04  交付、验收与简短过程记录",
+    "height": 780,
+    "note": "已确认：一次验收可覆盖多项交付；只覆盖明确内容与版本。交付就绪、验收与任务闭合分别记录。",
+    "entities": [
+      {
+        "id": "task",
+        "title": "任务 Task〔同一实体引用〕",
+        "x": 40,
+        "y": 145,
+        "w": 320,
+        "h": 164,
+        "fields": [
+          "PK task_id",
+          "同一任务可多轮交付",
+          "返工不抹掉之前记录"
+        ],
+        "reference": true
+      },
+      {
+        "id": "delivery",
+        "title": "交付 Delivery",
+        "x": 580,
+        "y": 145,
+        "w": 320,
+        "h": 164,
+        "fields": [
+          "PK delivery_id",
+          "FK task_id",
+          "交付版本 / 安全引用",
+          "就绪状态 / 证据引用"
+        ],
+        "reference": false
+      },
+      {
+        "id": "acceptance",
+        "title": "验收记录 Acceptance",
+        "x": 1120,
+        "y": 145,
+        "w": 320,
+        "h": 164,
+        "fields": [
+          "PK acceptance_id",
+          "验收者 / 时间",
+          "明确反馈依据"
+        ],
+        "reference": false
+      },
+      {
+        "id": "event",
+        "title": "过程记录 TaskEvent",
+        "x": 40,
+        "y": 475,
+        "w": 320,
+        "h": 164,
+        "fields": [
+          "PK event_id",
+          "FK task_id",
+          "发生时间 / 事件类型",
+          "短原因 / 状态变化 / 引用"
+        ],
+        "reference": false
+      },
+      {
+        "id": "coverage",
+        "title": "验收覆盖 AcceptanceScope",
+        "x": 850,
+        "y": 475,
+        "w": 320,
+        "h": 164,
+        "fields": [
+          "PK coverage_id",
+          "FK acceptance_id",
+          "FK delivery_id",
+          "覆盖范围 / 结论"
+        ],
+        "reference": false
+      }
+    ],
+    "relations": [
+      {
+        "a": "task",
+        "b": "delivery",
+        "points": [
+          [
+            360,
+            225
+          ],
+          [
+            580,
+            225
+          ]
+        ],
+        "label": "产生交付",
+        "one": "1"
+      },
+      {
+        "a": "task",
+        "b": "event",
+        "points": [
+          [
+            200,
+            309
+          ],
+          [
+            200,
+            475
+          ]
+        ],
+        "label": "留下过程记录",
+        "one": "1"
+      },
+      {
+        "a": "delivery",
+        "b": "coverage",
+        "points": [
+          [
+            740,
+            309
+          ],
+          [
+            740,
+            405
+          ],
+          [
+            940,
+            405
+          ],
+          [
+            940,
+            475
+          ]
+        ],
+        "label": "接受范围核对",
+        "one": "1"
+      },
+      {
+        "a": "acceptance",
+        "b": "coverage",
+        "points": [
+          [
+            1280,
+            309
+          ],
+          [
+            1280,
+            390
+          ],
+          [
+            1110,
+            390
+          ],
+          [
+            1110,
+            475
+          ]
+        ],
+        "label": "覆盖具体交付",
+        "one": "1"
+      }
+    ],
+    "rules": [
+      "同一交付可在多次验收中覆盖不同范围；有效结论必须绑定明确版本，不能从通知发送推断通过。",
+      "过程记录只保留必要变化与引用，不保存整段聊天。验收覆盖表的可选性和冲突规则仍是建议。"
+    ]
+  },
+  {
+    "id": "relations",
+    "title": "05  任务间的关系是有类型的记录",
+    "height": 710,
+    "note": "已确认：问题来源、执行依赖、补丁修复对象不可混淆。下方两个 Task 框指向同一实体类型。",
+    "entities": [
+      {
+        "id": "source",
+        "title": "任务 Task〔来源端角色〕",
+        "x": 40,
+        "y": 175,
+        "w": 320,
+        "h": 164,
+        "fields": [
+          "PK task_id",
+          "同一稳定任务身份",
+          "不是额外创建一份任务"
+        ],
+        "reference": true
+      },
+      {
+        "id": "relation",
+        "title": "任务关系 TaskRelation",
+        "x": 580,
+        "y": 165,
+        "w": 320,
+        "h": 183,
+        "fields": [
+          "PK relation_id",
+          "FK source_task_id",
+          "FK target_task_id",
+          "类型 / 阶段条件 / 依据",
+          "FK delivery_id（可空，拟议）"
+        ],
+        "reference": false
+      },
+      {
+        "id": "target",
+        "title": "任务 Task〔目标端角色〕",
+        "x": 1120,
+        "y": 175,
+        "w": 320,
+        "h": 164,
+        "fields": [
+          "PK task_id",
+          "同一稳定任务身份",
+          "不由布局推断关系"
+        ],
+        "reference": true
+      },
+      {
+        "id": "delivery",
+        "title": "交付 Delivery〔同一实体引用〕",
+        "x": 580,
+        "y": 465,
+        "w": 320,
+        "h": 164,
+        "fields": [
+          "PK delivery_id",
+          "交付版本 / 引用",
+          "需要时绑定具体交付"
+        ],
+        "reference": true
+      }
+    ],
+    "relations": [
+      {
+        "a": "source",
+        "b": "relation",
+        "points": [
+          [
+            360,
+            239
+          ],
+          [
+            580,
+            239
+          ]
+        ],
+        "label": "作为来源端",
+        "one": "1"
+      },
+      {
+        "a": "target",
+        "b": "relation",
+        "points": [
+          [
+            1120,
+            290
+          ],
+          [
+            900,
+            290
+          ]
+        ],
+        "label": "作为目标端",
+        "one": "1"
+      },
+      {
+        "a": "delivery",
+        "b": "relation",
+        "points": [
+          [
+            740,
+            465
+          ],
+          [
+            740,
+            348
+          ]
+        ],
+        "label": "引用所需交付",
+        "one": "0..1"
+      }
+    ],
+    "rules": [
+      "关系表的 source / target 是角色，不统一等于“谁必须等待谁”；每种关系必须明确方向语义。",
+      "依赖环、自关联、部分受阻与交付失效的规则另行约定；ER 图不代替执行状态机。"
+    ]
+  }
+]

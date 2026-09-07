@@ -1,0 +1,388 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orrery 拟议逻辑 ER 图</title><style>body{margin:0;background:#eef2f6;color:#17212d;font:16px/1.7 "Microsoft YaHei","Segoe UI",sans-serif}header{background:white;padding:26px 36px;border-bottom:1px solid #cbd5e1}h1{margin:0;font-size:28px}p{margin:7px 0;color:#475569}nav{display:flex;gap:18px;flex-wrap:wrap}a{color:#155e75}main{max-width:1520px;margin:auto;padding:20px}section{background:white;border:1px solid #cbd5e1;margin:22px 0;overflow:auto;border-radius:8px;scroll-margin-top:20px}svg{display:block;width:100%;min-width:1150px;height:auto}.notice{border-left:3px solid #d97706;padding-left:12px}.legend{font-size:14px}details{margin-top:14px}summary{cursor:pointer}footer{padding:20px 36px}@media(max-width:700px){header{padding:20px}main{padding:10px}svg{min-width:1200px}}</style></head><body><header><h1>Orrery · 拟议逻辑 ER 图</h1><p class="notice">讨论稿，不是当前数据库结构或已批准迁移。实体字段、关联表和最小基数均为建议；已确认的行为边界写在每区顶部。</p><p class="legend">PK＝主键（下划线）　FK＝外键　||＝恰好一个　○＋乌鸦脚＝零到多个　○|＝零或一个。虚线为非标识关联；第二区为概念引用。是否待定以文字标注为准，不靠虚实线猜测。</p><nav><a href="#organization">工作线、任务与模块</a> <a href="#planning">工作线有目标，计划记录怎样安排</a> <a href="#execution">任务与执行位置分开</a> <a href="#delivery">交付、验收与简短过程记录</a> <a href="#relations">任务间的关系是有类型的记录</a></nav><details><summary>如何阅读这张完整图</summary><p>五个分区是一套模型的不同阅读区域。重复的 Task / Delivery 框都是同一个实体的引用，不是五套任务表。第一、第四区把多对多展开为关联实体；第二区暂用多对多概念线表示计划引用，未决定独立关联表。</p><p>工作线与模块是不同组织维度；任务编号、模块短标签与稳定 ID 分开。状态是对象属性，暂未在这里规定完整枚举。Program / Phase / Series 与新概念的迁移映射尚待确认。</p><p>候选表结构不自动决定唯一写入者、当前模块必填门、验收批准权限、工作线结束语义或删除策略。关联与可见性不产生执行权限。</p></details></header><main><section id="organization"><svg xmlns="http://www.w3.org/2000/svg" width="1480" height="740" viewBox="0 0 1480 740" role="img" aria-label="01  工作线、任务与模块">
+<style>text{font-family:"Microsoft YaHei","Segoe UI",sans-serif}.fk{font-style:italic}.pk{text-decoration:underline}</style>
+<rect width="1480" height="740" fill="#fff"/>
+<text x="40" y="45" font-size="25" fill="#111827" font-weight="600">01  工作线、任务与模块</text>
+<text x="40" y="78" font-size="14" fill="#475569" >已确认：工作线与任务多对多；任务与模块多对多。下面用关联实体表达，不复制任务身份。</text>
+<path d="M200 309 L200 391 L365 391 L365 445" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M207.0 319.0 L193.0 319.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M207.0 326.0 L193.0 326.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M365.0 429.0 L358.0 445.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M365.0 429.0 L365.0 445.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M365.0 429.0 L372.0 445.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="365.0" cy="418.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<text x="212" y="343" font-size="13" fill="#475569" text-anchor="start">1</text>
+<text x="377" y="415" font-size="13" fill="#475569" text-anchor="start">0..N</text>
+<text x="282.5" y="379.0" font-size="13" fill="#475569" text-anchor="middle">关联任务</text>
+<path d="M670 309 L670 358 L565 358 L565 445" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M677.0 319.0 L663.0 319.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M677.0 326.0 L663.0 326.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M565.0 429.0 L558.0 445.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M565.0 429.0 L565.0 445.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M565.0 429.0 L572.0 445.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="565.0" cy="418.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<text x="682" y="343" font-size="13" fill="#475569" text-anchor="start">1</text>
+<text x="577" y="415" font-size="13" fill="#475569" text-anchor="start">0..N</text>
+<text x="617.5" y="346.0" font-size="13" fill="#475569" text-anchor="middle">服务工作线</text>
+<path d="M820 309 L820 358 L925 358 L925 445" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M827.0 319.0 L813.0 319.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M827.0 326.0 L813.0 326.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M925.0 429.0 L918.0 445.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M925.0 429.0 L925.0 445.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M925.0 429.0 L932.0 445.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="925.0" cy="418.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<text x="832" y="343" font-size="13" fill="#475569" text-anchor="start">1</text>
+<text x="937" y="415" font-size="13" fill="#475569" text-anchor="start">0..N</text>
+<text x="872.5" y="346.0" font-size="13" fill="#475569" text-anchor="middle">涉及模块</text>
+<path d="M1280 309 L1280 391 L1110 391 L1110 445" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M1287.0 319.0 L1273.0 319.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M1287.0 326.0 L1273.0 326.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M1110.0 429.0 L1103.0 445.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M1110.0 429.0 L1110.0 445.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M1110.0 429.0 L1117.0 445.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="1110.0" cy="418.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<text x="1292" y="343" font-size="13" fill="#475569" text-anchor="start">1</text>
+<text x="1122" y="415" font-size="13" fill="#475569" text-anchor="start">0..N</text>
+<text x="1195.0" y="379.0" font-size="13" fill="#475569" text-anchor="middle">被任务涉及</text>
+<g id="line"><rect x="40" y="145" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M41 191H359V151Q359 146 354 146H46Q41 146 41 151Z" fill="#eff6ff"/>
+<text x="56" y="174" font-size="16" fill="#111827" font-weight="600">工作线 Workline</text>
+<line x1="40" y1="191" x2="360" y2="191" stroke="#94a3b8"/>
+<text x="56" y="217" font-size="14" fill="#334155" font-weight="400" class="pk">PK workline_id</text>
+<text x="56" y="242" font-size="14" fill="#334155" font-weight="400" class="">名称 / 共同目标</text>
+<text x="56" y="267" font-size="14" fill="#334155" font-weight="400" class="">状态 / 目标依据</text>
+</g>
+<g id="task"><rect x="580" y="145" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M581 191H899V151Q899 146 894 146H586Q581 146 581 151Z" fill="#eff6ff"/>
+<text x="596" y="174" font-size="16" fill="#111827" font-weight="600">任务 Task</text>
+<line x1="580" y1="191" x2="900" y2="191" stroke="#94a3b8"/>
+<text x="596" y="217" font-size="14" fill="#334155" font-weight="400" class="pk">PK task_id</text>
+<text x="596" y="242" font-size="14" fill="#334155" font-weight="400" class="">稳定可读编号 / 标题</text>
+<text x="596" y="267" font-size="14" fill="#334155" font-weight="400" class="">范围依据 / 当前状态</text>
+</g>
+<g id="module"><rect x="1120" y="145" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M1121 191H1439V151Q1439 146 1434 146H1126Q1121 146 1121 151Z" fill="#eff6ff"/>
+<text x="1136" y="174" font-size="16" fill="#111827" font-weight="600">模块 Module</text>
+<line x1="1120" y1="191" x2="1440" y2="191" stroke="#94a3b8"/>
+<text x="1136" y="217" font-size="14" fill="#334155" font-weight="400" class="pk">PK module_id</text>
+<text x="1136" y="242" font-size="14" fill="#334155" font-weight="400" class="">名称 / State 引用</text>
+<text x="1136" y="267" font-size="14" fill="#334155" font-weight="400" class="">英文简称 / 中文简称</text>
+</g>
+<g id="line_task"><rect x="310" y="445" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M311 491H629V451Q629 446 624 446H316Q311 446 311 451Z" fill="#f0fdf4"/>
+<text x="326" y="474" font-size="16" fill="#111827" font-weight="600">工作线—任务关联</text>
+<line x1="310" y1="491" x2="630" y2="491" stroke="#94a3b8"/>
+<text x="326" y="517" font-size="14" fill="#334155" font-weight="400" class="pk">PK membership_id</text>
+<text x="326" y="542" font-size="14" fill="#334155" font-weight="400" class="fk">FK workline_id</text>
+<text x="326" y="567" font-size="14" fill="#334155" font-weight="400" class="fk">FK task_id</text>
+<text x="326" y="592" font-size="14" fill="#334155" font-weight="400" class="">关联用途：推进 / 后续维护</text>
+</g>
+<g id="task_module"><rect x="850" y="445" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M851 491H1169V451Q1169 446 1164 446H856Q851 446 851 451Z" fill="#f0fdf4"/>
+<text x="866" y="474" font-size="16" fill="#111827" font-weight="600">任务—模块关联</text>
+<line x1="850" y1="491" x2="1170" y2="491" stroke="#94a3b8"/>
+<text x="866" y="517" font-size="14" fill="#334155" font-weight="400" class="pk">PK task_module_id</text>
+<text x="866" y="542" font-size="14" fill="#334155" font-weight="400" class="fk">FK task_id</text>
+<text x="866" y="567" font-size="14" fill="#334155" font-weight="400" class="fk">FK module_id</text>
+<text x="866" y="592" font-size="14" fill="#334155" font-weight="400" class="">角色：主要 / 附加</text>
+</g>
+<text x="40" y="675" font-size="14" fill="#475569" >关联用途不是执行权限。结束后的工作线可关联补丁维护，不重新打开旧目标。</text>
+<text x="40" y="700" font-size="14" fill="#475569" >主要模块约束、关联有效期及历史迁移方式仍待正式设计；短标签不替代稳定身份。</text>
+</svg></section>
+<section id="planning"><svg xmlns="http://www.w3.org/2000/svg" width="1480" height="740" viewBox="0 0 1480 740" role="img" aria-label="02  工作线有目标，计划记录怎样安排">
+<style>text{font-family:"Microsoft YaHei","Segoe UI",sans-serif}.fk{font-style:italic}.pk{text-decoration:underline}</style>
+<rect width="1480" height="740" fill="#fff"/>
+<text x="40" y="45" font-size="25" fill="#111827" font-weight="600">02  工作线有目标，计划记录怎样安排</text>
+<text x="40" y="78" font-size="14" fill="#475569" >本区为修订建议：计划保留稳定身份；版本记录与工作包放在计划内部，不预设独立表或独立生命周期。</text>
+<path d="M360 270 L580 270" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M376.0 270.0 L360.0 263.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M376.0 270.0 L360.0 270.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M376.0 270.0 L360.0 277.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="387.0" cy="270.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<path d="M564.0 270.0 L580.0 277.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M564.0 270.0 L580.0 270.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M564.0 270.0 L580.0 263.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="553.0" cy="270.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<text x="403" y="258" font-size="13" fill="#475569" text-anchor="middle">0..N</text>
+<text x="537" y="258" font-size="13" fill="#475569" text-anchor="middle">0..N</text>
+<text x="470.0" y="258.0" font-size="13" fill="#475569" text-anchor="middle">安排目标范围</text>
+<path d="M900 315 L1120 315" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M916.0 315.0 L900.0 308.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M916.0 315.0 L900.0 315.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M916.0 315.0 L900.0 322.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="927.0" cy="315.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<path d="M1104.0 315.0 L1120.0 322.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M1104.0 315.0 L1120.0 315.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M1104.0 315.0 L1120.0 308.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="1093.0" cy="315.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<text x="943" y="303" font-size="13" fill="#475569" text-anchor="middle">0..N</text>
+<text x="1077" y="303" font-size="13" fill="#475569" text-anchor="middle">0..N</text>
+<text x="1010.0" y="303.0" font-size="13" fill="#475569" text-anchor="middle">引用实际任务</text>
+<g id="line"><rect x="40" y="190" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M41 236H359V196Q359 191 354 191H46Q41 191 41 196Z" fill="#eff6ff"/>
+<text x="56" y="219" font-size="16" fill="#111827" font-weight="600">工作线〔同一实体引用〕</text>
+<line x1="40" y1="236" x2="360" y2="236" stroke="#94a3b8"/>
+<text x="56" y="262" font-size="14" fill="#334155" font-weight="400" class="pk">PK workline_id</text>
+<text x="56" y="287" font-size="14" fill="#334155" font-weight="400" class="">整体想做好什么</text>
+<text x="56" y="312" font-size="14" fill="#334155" font-weight="400" class="">不因计划修订更换身份</text>
+</g>
+<g id="plan"><rect x="580" y="145" width="320" height="258" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M581 191H899V151Q899 146 894 146H586Q581 146 581 151Z" fill="#eff6ff"/>
+<text x="596" y="174" font-size="16" fill="#111827" font-weight="600">计划 Plan</text>
+<line x1="580" y1="191" x2="900" y2="191" stroke="#94a3b8"/>
+<text x="596" y="217" font-size="14" fill="#334155" font-weight="400" class="pk">PK plan_id</text>
+<text x="596" y="242" font-size="14" fill="#334155" font-weight="400" class="">名称 / 权威文档引用</text>
+<text x="596" y="267" font-size="14" fill="#334155" font-weight="400" class="">适用修订 / 批准依据</text>
+<line x1="592" y1="274" x2="888" y2="274" stroke="#cbd5e1"/>
+<text x="596" y="292" font-size="14" fill="#155e75" font-weight="600" class="">版本记录〔内部结构〕</text>
+<text x="596" y="317" font-size="14" fill="#334155" font-weight="400" class="">修订号 / 安排变化 / 依据</text>
+<line x1="592" y1="324" x2="888" y2="324" stroke="#cbd5e1"/>
+<text x="596" y="342" font-size="14" fill="#155e75" font-weight="600" class="">工作包〔内部结构〕</text>
+<text x="596" y="367" font-size="14" fill="#334155" font-weight="400" class="">分块名称 / 范围 / 前置条件</text>
+<text x="596" y="392" font-size="14" fill="#334155" font-weight="400" class="">实际任务引用及覆盖范围</text>
+</g>
+<g id="task"><rect x="1120" y="190" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M1121 236H1439V196Q1439 191 1434 191H1126Q1121 191 1121 196Z" fill="#eff6ff"/>
+<text x="1136" y="219" font-size="16" fill="#111827" font-weight="600">任务〔同一实体引用〕</text>
+<line x1="1120" y1="236" x2="1440" y2="236" stroke="#94a3b8"/>
+<text x="1136" y="262" font-size="14" fill="#334155" font-weight="400" class="pk">PK task_id</text>
+<text x="1136" y="287" font-size="14" fill="#334155" font-weight="400" class="">实际执行、返工与交付</text>
+<text x="1136" y="312" font-size="14" fill="#334155" font-weight="400" class="">工作包不自动等于一个任务</text>
+</g>
+<text x="40" y="675" font-size="14" fill="#475569" >建议：一份计划可协调多条工作线；一个任务可被不同计划范围引用。关联记录与最小基数仍待确认。</text>
+<text x="40" y="700" font-size="14" fill="#475569" >版本变化不是新任务，也不等于预览轮次。未派发工作包可暂时没有任务引用；不要求用户另管一套工作包状态。</text>
+</svg></section>
+<section id="execution"><svg xmlns="http://www.w3.org/2000/svg" width="1480" height="780" viewBox="0 0 1480 780" role="img" aria-label="03  任务与执行位置分开">
+<style>text{font-family:"Microsoft YaHei","Segoe UI",sans-serif}.fk{font-style:italic}.pk{text-decoration:underline}</style>
+<rect width="1480" height="780" fill="#fff"/>
+<text x="40" y="45" font-size="25" fill="#111827" font-weight="600">03  任务与执行位置分开</text>
+<text x="40" y="78" font-size="14" fill="#475569" >已确认：更换会话、Worker 或工作树，不自动新建任务身份。绑定实体与可选性是拟议实现。</text>
+<path d="M360 227 L465 227 L465 363 L580 363" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M370.0 220.0 L370.0 234.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M377.0 220.0 L377.0 234.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M564.0 363.0 L580.0 370.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M564.0 363.0 L580.0 363.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M564.0 363.0 L580.0 356.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="553.0" cy="363.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<text x="403" y="215" font-size="13" fill="#475569" text-anchor="middle">1</text>
+<text x="537" y="351" font-size="13" fill="#475569" text-anchor="middle">0..N</text>
+<text x="478.0" y="295.0" font-size="13" fill="#475569" >历次执行绑定</text>
+<path d="M1120 227 L1010 227 L1010 392 L900 392" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M1110.0 234.0 L1110.0 220.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="1097.0" cy="227.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<path d="M916.0 392.0 L900.0 385.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M916.0 392.0 L900.0 392.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M916.0 392.0 L900.0 399.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="927.0" cy="392.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<text x="1077" y="215" font-size="13" fill="#475569" text-anchor="middle">0..1</text>
+<text x="943" y="380" font-size="13" fill="#475569" text-anchor="middle">0..N</text>
+<text x="1023.0" y="309.5" font-size="13" fill="#475569" >关联会话</text>
+<path d="M1120 557 L1010 557 L1010 459 L900 459" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M1110.0 564.0 L1110.0 550.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="1097.0" cy="557.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<path d="M916.0 459.0 L900.0 452.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M916.0 459.0 L900.0 459.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M916.0 459.0 L900.0 466.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="927.0" cy="459.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<text x="1077" y="545" font-size="13" fill="#475569" text-anchor="middle">0..1</text>
+<text x="943" y="447" font-size="13" fill="#475569" text-anchor="middle">0..N</text>
+<text x="1023" y="510" font-size="13" fill="#475569" >关联工作树</text>
+<g id="task"><rect x="40" y="145" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M41 191H359V151Q359 146 354 146H46Q41 146 41 151Z" fill="#eff6ff"/>
+<text x="56" y="174" font-size="16" fill="#111827" font-weight="600">任务 Task〔同一实体引用〕</text>
+<line x1="40" y1="191" x2="360" y2="191" stroke="#94a3b8"/>
+<text x="56" y="217" font-size="14" fill="#334155" font-weight="400" class="pk">PK task_id</text>
+<text x="56" y="242" font-size="14" fill="#334155" font-weight="400" class="">任务身份持续存在</text>
+<text x="56" y="267" font-size="14" fill="#334155" font-weight="400" class="">不依附某个目录</text>
+</g>
+<g id="binding"><rect x="580" y="310" width="320" height="183" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M581 356H899V316Q899 311 894 311H586Q581 311 581 316Z" fill="#eff6ff"/>
+<text x="596" y="339" font-size="16" fill="#111827" font-weight="600">执行绑定 ExecutionBinding</text>
+<line x1="580" y1="356" x2="900" y2="356" stroke="#94a3b8"/>
+<text x="596" y="382" font-size="14" fill="#334155" font-weight="400" class="pk">PK binding_id</text>
+<text x="596" y="407" font-size="14" fill="#334155" font-weight="400" class="fk">FK task_id</text>
+<text x="596" y="432" font-size="14" fill="#334155" font-weight="400" class="fk">FK session_id（可空，拟议）</text>
+<text x="596" y="457" font-size="14" fill="#334155" font-weight="400" class="fk">FK worktree_id（可空，拟议）</text>
+<text x="596" y="482" font-size="14" fill="#334155" font-weight="400" class="">角色 / 生效与结束时间</text>
+</g>
+<g id="session"><rect x="1120" y="145" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M1121 191H1439V151Q1439 146 1434 146H1126Q1121 146 1121 151Z" fill="#eff6ff"/>
+<text x="1136" y="174" font-size="16" fill="#111827" font-weight="600">会话 Session</text>
+<line x1="1120" y1="191" x2="1440" y2="191" stroke="#94a3b8"/>
+<text x="1136" y="217" font-size="14" fill="#334155" font-weight="400" class="pk">PK session_id</text>
+<text x="1136" y="242" font-size="14" fill="#334155" font-weight="400" class="">Harness / 平台会话引用</text>
+<text x="1136" y="267" font-size="14" fill="#334155" font-weight="400" class="">平台可用状态</text>
+</g>
+<g id="worktree"><rect x="1120" y="475" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M1121 521H1439V481Q1439 476 1434 476H1126Q1121 476 1121 481Z" fill="#eff6ff"/>
+<text x="1136" y="504" font-size="16" fill="#111827" font-weight="600">工作树 Worktree</text>
+<line x1="1120" y1="521" x2="1440" y2="521" stroke="#94a3b8"/>
+<text x="1136" y="547" font-size="14" fill="#334155" font-weight="400" class="pk">PK worktree_id</text>
+<text x="1136" y="572" font-size="14" fill="#334155" font-weight="400" class="">执行位置引用 / 代码版本</text>
+<text x="1136" y="597" font-size="14" fill="#334155" font-weight="400" class="">存在 / 已释放</text>
+</g>
+<text x="40" y="715" font-size="14" fill="#475569" >1 对多描述历次绑定记录，不表示允许多个 Agent 无约束地同时写同一任务。</text>
+<text x="40" y="740" font-size="14" fill="#475569" >目录释放不删除身份与历史绑定。执行者角色和并发写入限制需另定，不由这张图授予权限。</text>
+</svg></section>
+<section id="delivery"><svg xmlns="http://www.w3.org/2000/svg" width="1480" height="780" viewBox="0 0 1480 780" role="img" aria-label="04  交付、验收与简短过程记录">
+<style>text{font-family:"Microsoft YaHei","Segoe UI",sans-serif}.fk{font-style:italic}.pk{text-decoration:underline}</style>
+<rect width="1480" height="780" fill="#fff"/>
+<text x="40" y="45" font-size="25" fill="#111827" font-weight="600">04  交付、验收与简短过程记录</text>
+<text x="40" y="78" font-size="14" fill="#475569" >已确认：一次验收可覆盖多项交付；只覆盖明确内容与版本。交付就绪、验收与任务闭合分别记录。</text>
+<path d="M360 225 L580 225" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M370.0 218.0 L370.0 232.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M377.0 218.0 L377.0 232.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M564.0 225.0 L580.0 232.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M564.0 225.0 L580.0 225.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M564.0 225.0 L580.0 218.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="553.0" cy="225.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<text x="403" y="213" font-size="13" fill="#475569" text-anchor="middle">1</text>
+<text x="537" y="213" font-size="13" fill="#475569" text-anchor="middle">0..N</text>
+<text x="470.0" y="213.0" font-size="13" fill="#475569" text-anchor="middle">产生交付</text>
+<path d="M200 309 L200 475" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M207.0 319.0 L193.0 319.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M207.0 326.0 L193.0 326.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M200.0 459.0 L193.0 475.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M200.0 459.0 L200.0 475.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M200.0 459.0 L207.0 475.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="200.0" cy="448.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<text x="212" y="343" font-size="13" fill="#475569" text-anchor="start">1</text>
+<text x="212" y="445" font-size="13" fill="#475569" text-anchor="start">0..N</text>
+<text x="213.0" y="392.0" font-size="13" fill="#475569" >留下过程记录</text>
+<path d="M740 309 L740 405 L940 405 L940 475" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M747.0 319.0 L733.0 319.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M747.0 326.0 L733.0 326.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M940.0 459.0 L933.0 475.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M940.0 459.0 L940.0 475.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M940.0 459.0 L947.0 475.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="940.0" cy="448.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<text x="752" y="343" font-size="13" fill="#475569" text-anchor="start">1</text>
+<text x="952" y="445" font-size="13" fill="#475569" text-anchor="start">0..N</text>
+<text x="840.0" y="393.0" font-size="13" fill="#475569" text-anchor="middle">接受范围核对</text>
+<path d="M1280 309 L1280 390 L1110 390 L1110 475" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M1287.0 319.0 L1273.0 319.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M1287.0 326.0 L1273.0 326.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M1110.0 459.0 L1103.0 475.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M1110.0 459.0 L1110.0 475.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M1110.0 459.0 L1117.0 475.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="1110.0" cy="448.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<text x="1292" y="343" font-size="13" fill="#475569" text-anchor="start">1</text>
+<text x="1122" y="445" font-size="13" fill="#475569" text-anchor="start">0..N</text>
+<text x="1195.0" y="378.0" font-size="13" fill="#475569" text-anchor="middle">覆盖具体交付</text>
+<g id="task"><rect x="40" y="145" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M41 191H359V151Q359 146 354 146H46Q41 146 41 151Z" fill="#eff6ff"/>
+<text x="56" y="174" font-size="16" fill="#111827" font-weight="600">任务 Task〔同一实体引用〕</text>
+<line x1="40" y1="191" x2="360" y2="191" stroke="#94a3b8"/>
+<text x="56" y="217" font-size="14" fill="#334155" font-weight="400" class="pk">PK task_id</text>
+<text x="56" y="242" font-size="14" fill="#334155" font-weight="400" class="">同一任务可多轮交付</text>
+<text x="56" y="267" font-size="14" fill="#334155" font-weight="400" class="">返工不抹掉之前记录</text>
+</g>
+<g id="delivery"><rect x="580" y="145" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M581 191H899V151Q899 146 894 146H586Q581 146 581 151Z" fill="#eff6ff"/>
+<text x="596" y="174" font-size="16" fill="#111827" font-weight="600">交付 Delivery</text>
+<line x1="580" y1="191" x2="900" y2="191" stroke="#94a3b8"/>
+<text x="596" y="217" font-size="14" fill="#334155" font-weight="400" class="pk">PK delivery_id</text>
+<text x="596" y="242" font-size="14" fill="#334155" font-weight="400" class="fk">FK task_id</text>
+<text x="596" y="267" font-size="14" fill="#334155" font-weight="400" class="">交付版本 / 安全引用</text>
+<text x="596" y="292" font-size="14" fill="#334155" font-weight="400" class="">就绪状态 / 证据引用</text>
+</g>
+<g id="acceptance"><rect x="1120" y="145" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M1121 191H1439V151Q1439 146 1434 146H1126Q1121 146 1121 151Z" fill="#eff6ff"/>
+<text x="1136" y="174" font-size="16" fill="#111827" font-weight="600">验收记录 Acceptance</text>
+<line x1="1120" y1="191" x2="1440" y2="191" stroke="#94a3b8"/>
+<text x="1136" y="217" font-size="14" fill="#334155" font-weight="400" class="pk">PK acceptance_id</text>
+<text x="1136" y="242" font-size="14" fill="#334155" font-weight="400" class="">验收者 / 时间</text>
+<text x="1136" y="267" font-size="14" fill="#334155" font-weight="400" class="">明确反馈依据</text>
+</g>
+<g id="event"><rect x="40" y="475" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M41 521H359V481Q359 476 354 476H46Q41 476 41 481Z" fill="#eff6ff"/>
+<text x="56" y="504" font-size="16" fill="#111827" font-weight="600">过程记录 TaskEvent</text>
+<line x1="40" y1="521" x2="360" y2="521" stroke="#94a3b8"/>
+<text x="56" y="547" font-size="14" fill="#334155" font-weight="400" class="pk">PK event_id</text>
+<text x="56" y="572" font-size="14" fill="#334155" font-weight="400" class="fk">FK task_id</text>
+<text x="56" y="597" font-size="14" fill="#334155" font-weight="400" class="">发生时间 / 事件类型</text>
+<text x="56" y="622" font-size="14" fill="#334155" font-weight="400" class="">短原因 / 状态变化 / 引用</text>
+</g>
+<g id="coverage"><rect x="850" y="475" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M851 521H1169V481Q1169 476 1164 476H856Q851 476 851 481Z" fill="#f0fdf4"/>
+<text x="866" y="504" font-size="16" fill="#111827" font-weight="600">验收覆盖 AcceptanceScope</text>
+<line x1="850" y1="521" x2="1170" y2="521" stroke="#94a3b8"/>
+<text x="866" y="547" font-size="14" fill="#334155" font-weight="400" class="pk">PK coverage_id</text>
+<text x="866" y="572" font-size="14" fill="#334155" font-weight="400" class="fk">FK acceptance_id</text>
+<text x="866" y="597" font-size="14" fill="#334155" font-weight="400" class="fk">FK delivery_id</text>
+<text x="866" y="622" font-size="14" fill="#334155" font-weight="400" class="">覆盖范围 / 结论</text>
+</g>
+<text x="40" y="715" font-size="14" fill="#475569" >同一交付可在多次验收中覆盖不同范围；有效结论必须绑定明确版本，不能从通知发送推断通过。</text>
+<text x="40" y="740" font-size="14" fill="#475569" >过程记录只保留必要变化与引用，不保存整段聊天。验收覆盖表的可选性和冲突规则仍是建议。</text>
+</svg></section>
+<section id="relations"><svg xmlns="http://www.w3.org/2000/svg" width="1480" height="710" viewBox="0 0 1480 710" role="img" aria-label="05  任务间的关系是有类型的记录">
+<style>text{font-family:"Microsoft YaHei","Segoe UI",sans-serif}.fk{font-style:italic}.pk{text-decoration:underline}</style>
+<rect width="1480" height="710" fill="#fff"/>
+<text x="40" y="45" font-size="25" fill="#111827" font-weight="600">05  任务间的关系是有类型的记录</text>
+<text x="40" y="78" font-size="14" fill="#475569" >已确认：问题来源、执行依赖、补丁修复对象不可混淆。下方两个 Task 框指向同一实体类型。</text>
+<path d="M360 239 L580 239" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M370.0 232.0 L370.0 246.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M377.0 232.0 L377.0 246.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M564.0 239.0 L580.0 246.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M564.0 239.0 L580.0 239.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M564.0 239.0 L580.0 232.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="553.0" cy="239.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<text x="403" y="227" font-size="13" fill="#475569" text-anchor="middle">1</text>
+<text x="537" y="227" font-size="13" fill="#475569" text-anchor="middle">0..N</text>
+<text x="470.0" y="227.0" font-size="13" fill="#475569" text-anchor="middle">作为来源端</text>
+<path d="M1120 290 L900 290" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M1110.0 297.0 L1110.0 283.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M1103.0 297.0 L1103.0 283.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M916.0 290.0 L900.0 283.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M916.0 290.0 L900.0 290.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M916.0 290.0 L900.0 297.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="927.0" cy="290.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<text x="1077" y="278" font-size="13" fill="#475569" text-anchor="middle">1</text>
+<text x="943" y="278" font-size="13" fill="#475569" text-anchor="middle">0..N</text>
+<text x="1010.0" y="278.0" font-size="13" fill="#475569" text-anchor="middle">作为目标端</text>
+<path d="M740 465 L740 348" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M733.0 455.0 L747.0 455.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="740.0" cy="442.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<path d="M740.0 364.0 L747.0 348.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M740.0 364.0 L740.0 348.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M740.0 364.0 L733.0 348.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="740.0" cy="375.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<text x="752" y="435" font-size="13" fill="#475569" text-anchor="start">0..1</text>
+<text x="752" y="382" font-size="13" fill="#475569" text-anchor="start">0..N</text>
+<text x="753.0" y="406.5" font-size="13" fill="#475569" >引用所需交付</text>
+<g id="source"><rect x="40" y="175" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M41 221H359V181Q359 176 354 176H46Q41 176 41 181Z" fill="#eff6ff"/>
+<text x="56" y="204" font-size="16" fill="#111827" font-weight="600">任务 Task〔来源端角色〕</text>
+<line x1="40" y1="221" x2="360" y2="221" stroke="#94a3b8"/>
+<text x="56" y="247" font-size="14" fill="#334155" font-weight="400" class="pk">PK task_id</text>
+<text x="56" y="272" font-size="14" fill="#334155" font-weight="400" class="">同一稳定任务身份</text>
+<text x="56" y="297" font-size="14" fill="#334155" font-weight="400" class="">不是额外创建一份任务</text>
+</g>
+<g id="relation"><rect x="580" y="165" width="320" height="183" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M581 211H899V171Q899 166 894 166H586Q581 166 581 171Z" fill="#eff6ff"/>
+<text x="596" y="194" font-size="16" fill="#111827" font-weight="600">任务关系 TaskRelation</text>
+<line x1="580" y1="211" x2="900" y2="211" stroke="#94a3b8"/>
+<text x="596" y="237" font-size="14" fill="#334155" font-weight="400" class="pk">PK relation_id</text>
+<text x="596" y="262" font-size="14" fill="#334155" font-weight="400" class="fk">FK source_task_id</text>
+<text x="596" y="287" font-size="14" fill="#334155" font-weight="400" class="fk">FK target_task_id</text>
+<text x="596" y="312" font-size="14" fill="#334155" font-weight="400" class="">类型 / 阶段条件 / 依据</text>
+<text x="596" y="337" font-size="14" fill="#334155" font-weight="400" class="fk">FK delivery_id（可空，拟议）</text>
+</g>
+<g id="target"><rect x="1120" y="175" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M1121 221H1439V181Q1439 176 1434 176H1126Q1121 176 1121 181Z" fill="#eff6ff"/>
+<text x="1136" y="204" font-size="16" fill="#111827" font-weight="600">任务 Task〔目标端角色〕</text>
+<line x1="1120" y1="221" x2="1440" y2="221" stroke="#94a3b8"/>
+<text x="1136" y="247" font-size="14" fill="#334155" font-weight="400" class="pk">PK task_id</text>
+<text x="1136" y="272" font-size="14" fill="#334155" font-weight="400" class="">同一稳定任务身份</text>
+<text x="1136" y="297" font-size="14" fill="#334155" font-weight="400" class="">不由布局推断关系</text>
+</g>
+<g id="delivery"><rect x="580" y="465" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M581 511H899V471Q899 466 894 466H586Q581 466 581 471Z" fill="#eff6ff"/>
+<text x="596" y="494" font-size="16" fill="#111827" font-weight="600">交付 Delivery〔同一实体引用〕</text>
+<line x1="580" y1="511" x2="900" y2="511" stroke="#94a3b8"/>
+<text x="596" y="537" font-size="14" fill="#334155" font-weight="400" class="pk">PK delivery_id</text>
+<text x="596" y="562" font-size="14" fill="#334155" font-weight="400" class="">交付版本 / 引用</text>
+<text x="596" y="587" font-size="14" fill="#334155" font-weight="400" class="">需要时绑定具体交付</text>
+</g>
+<text x="40" y="645" font-size="14" fill="#475569" >关系表的 source / target 是角色，不统一等于“谁必须等待谁”；每种关系必须明确方向语义。</text>
+<text x="40" y="670" font-size="14" fill="#475569" >依赖环、自关联、部分受阻与交付失效的规则另行约定；ER 图不代替执行状态机。</text>
+</svg></section></main><footer>概念确认后，再补数据库约束、事件状态机与现有实现映射；本文件无脚本、无网络请求，可单文件分享。</footer></body></html>
