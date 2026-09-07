@@ -1,14 +1,14 @@
 # 实施准备：持久任务历史与回收后接续
 
-Status: A/Q1 preparation authorized — 2026-09-06; implementation not started
+Status: Candidate preview stage — 2026-09-07; maintainer experience acceptance and full-plan validation pending
 
 Date: 2026-09-05
 
-Decision: [Proposed amendment](../../decisions/0038-durable-task-identity-and-resumption.md)
+Decision: [Accepted decision](../../decisions/0038-durable-task-identity-and-resumption.md)
 
 Additional decision: [同源规划与增量复核](../../decisions/0039-unified-planning-and-incremental-execution-preflight.md) governs E. ADR拆分不改变A–E工作包，不增加Worker或派发权限。
 
-Design: [Draft Design](../../design/durable-task-retention-and-resumption.md)
+Design: [Approved Design](../../design/durable-task-retention-and-resumption.md)
 
 Validation: [Pending Validation](../../validation/2026-09-05-durable-task-retention-and-resumption.md)
 
@@ -26,7 +26,34 @@ Validation: [Pending Validation](../../validation/2026-09-05-durable-task-retent
 - 准备后由当前唯一整合owner先提交本地B整合及C/E精确范围/验证配置，再交原协调台复用原Worker实施；不让协调台自行扩schema/共享产品文件、不让两个Agent写同目录。不重写旧frozen候选，不覆盖W7.5的Personal/CLI脏改动。无法安全隔离的页面写入面先报告，不以“明早有页面”为由覆盖。
 - 等待只针对本批相关任务；回执状态区分已收到/待审阅/已处理。用户讨论优先，已到达的candidate-ready随后消费，不要求用户重复提醒。没有其他有益工作时使用平台等待，不靠模型持续推理或反复读取聊天维持推进。
 
-2026-09-06维护者解除本轮文档HOLD并要求正式安排，随后明确指定备用协调台替代异常的原协调台。以下启动修订为当前控制；早期“未提交/未派发”描述只保留编写阶段事实。本计划的实现尚未开始，不把方向接受等同于运行/发布事实。
+2026-09-06维护者解除本轮文档HOLD并要求正式安排，随后明确指定备用协调台替代异常的原协调台。以下最新启动修订为当前控制；早期“未提交/未派发/未实现”描述只保留编写阶段事实。当前阶段与候选证据见PROGRESS/Validation，不把方向接受、候选预览等同于整体验收或发布。
+
+## 2026-09-07 启动修订9：消除投影重复Git查询导致的后台超时
+
+修订8候选a7db77a已交付且其单目标waiting-for-user登记成功，但最终观察发现服务重复触发120秒provider deadline、未发布等待状态。主owner只读诊断证明169秒内manifest前后完全相同，Core/Observatory投影均ready；另一次分段计时为167.733秒，其中352次rev-parse累计111.627秒、62次merge-base约20.244秒，Graph加载124.944秒。真实服务日志连续记录timeout，不能把前台0.6秒当后台闭环通过。诊断时原服务也在运行，时长不是隔离benchmark或模型效率比较。
+
+### 同任务限定修复
+
+继续原W7.4/1192，不创建性能任务/helper。主协调台核对clean exact `a7db77a23c96dbb028d08c259fa3b41ddbf9ddc1`、原绑定、scope21/primary participation10及waiting-for-user状态；本修订明确授权为此技术缺口恢复runtime active（reason指向后台超时修复，lifecycle仍implementing），按支持接口导入本修订exact authority、登记以下六路径并fresh gate后才写代码。不得仅把runtime改回active后就声称问题解决，最终必须在fresh waiting-for-user状态下验证发布。
+
+1. 新 `packages/project-orrery-core/src/project_orrery_core/projection_git_cache.py`
+2. `packages/project-orrery-core/src/project_orrery_core/collaboration.py`：仅只读Git wrapper接线，禁止改Scope/guard/权限/lifecycle逻辑或mutation runner。
+3. `packages/project-orrery-core/src/project_orrery_core/workstream_relations.py`：仅只读Git wrapper接线，不改关系选择/验证/历史语义。
+4. `scripts/docsite/build_workstream_relation_graph.py`
+5. `skills/project-orrery/assets/project-template/scripts/docsite/build_workstream_relation_graph.py`
+6. `docs/validation/2026-09-07-w7-4-graph-planning-preview.md`
+
+只在Observatory provider的一次只读调用里显式进入投影查询作用域；默认CLI、guard、scope refresh、writer和普通Core调用不启用。作用域用调用/线程隔离，异常或嵌套退出恢复原状态，不留下跨请求全局缓存，不monkeypatch进程全局subprocess.run。缓存key包含真实工作目录、完整参数、返回模式及必要环境区分；保留stdout/bytes、returncode与异常行为，不让调用者修改一份共享可变结果。
+
+白名单限rev-parse只读元数据/引用解析，以及明确immutable OID参数的merge-base/rev-list；未知参数/失败查询不缓存，status/diff/写操作不缓存，mutation函数不改。每次作用域最多512项/2MiB结果，达到上限执行原查询而不是丢记录。HEAD/ref查询复用只限该投影窗口；退出后GraphDelivery原本的pre/post manifest与发布复核必须使用真实未缓存输入，漂移仍拒绝发布。缓存不是证据、权限或新事实源。
+
+本段目标是减少重复启动进程，不删来源、不放宽120秒deadline、输入上限、hash/schema/Unknown校验或屏蔽错误；不增加长TTL、后台服务、模型调用或发布开关。Core保持平台中立，Windows隐藏子进程行为保留。root/template入口一致，旧无投影作用域路径保持原执行方式。出现Direct/L3/Unknown或范围外必要文件先返回精确证据，不waive。
+
+### 有界验证与最终交付
+
+仅静态/语法/parity及现有真实provider/HTTP/浏览器检查，不运行suite、旧冻结实验或真实迁移/历史writer。可使用现有169秒/167.733秒诊断作前值；允许一次带命中/实际Git调用数的修改后只读采集与一次正常服务发布观察，真实输入/source_version/50身份/原关系与Unknown保留，不以精简成另一份数据获得提速。声明场景未覆盖则Pending，不伪造fixture来填结果。
+
+重启只限核对后的43871自有服务/进程树，其他服务/W7.5/root产品分支不动。后台须在原120秒限制内实际发布新generation，不仅直接函数调用成功。返回clean Candidate与发布耗时/真实同源结果；产品owner技术审阅后再按修订8单目标流程置waiting-for-user，并实际观察这个fresh状态进入两页。一般化E/Q4自动收尾、用户接受及发布仍未完成。
 
 ## 2026-09-07 启动修订8：可见页面跟随版本与本任务交付登记
 

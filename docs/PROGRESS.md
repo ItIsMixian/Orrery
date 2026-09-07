@@ -1,12 +1,14 @@
 # 当前进度
 
-Updated: 2026-09-04
+Updated: 2026-09-07
 
 ## 当前阶段
 
-2026-09-06 A/Q1准备已返回，当前推进[启动修订2](implementation/plans/2026-09-05-durable-task-retention-and-resumption.md#2026-09-06-启动修订2复用w74完成core持久身份首段)：复用W7.4既有会话，恢复独立环境后仅做Core/schema/test/本段Validation四文件持久身份基础。未开始真实历史修复、Graph接线、自动回收或通知产品写入。旧fe75fc冻结候选与W7.5 dirty预览继续保护。
+2026-09-07最新技术阻塞：候选预览可打开，但后台完整采集约167秒，超过既有120秒deadline，收尾等待状态未能发布；不能宣布夜间Goal完成。已提交[修订9](implementation/plans/2026-09-05-durable-task-retention-and-resumption.md#2026-09-07-启动修订9消除投影重复git查询导致的后台超时)，仅原任务投影内去除重复Git查询，保留所有安全/数据边界，不增加任务或放宽超时。
 
-2026-09-06当前控制更新：维护者授权持久任务/规划与协作体验两线正式安排，并指定原备用协调台 `01a06ef1-b5dd-7280-b922-4790dd453b3e` 作为主执行入口，原协调台停用。当前只开放[持久任务Plan启动修订1](implementation/plans/2026-09-05-durable-task-retention-and-resumption.md#2026-09-06-启动修订1新协调入口与有界aq1准备)的A/Q1有界准备；正式Worker Astra medium标准速度，优先复用且不预建任务。产品写入等待精确scope提交。W7.5未验收dirty预览继续保护，自动回收、模型实验和公开发布未启动。
+2026-09-07夜间预览候选 `a7db77a23c96dbb028d08c259fa3b41ddbf9ddc1` 已完成有界技术审阅，代码仍在原W7.4/1192候选分支，未合流root/main或发布。[Personal](http://127.0.0.1:43871/#personal-observatory)与[Graph](http://127.0.0.1:43871/#workstream-relation-graph)消费同源已发布快照；50观察身份含37已有历史，0新版v2真实登记，10工作包关联1个实际任务。暖态Personal约0.6秒，后台完整更新仍约100–122秒；可见页面自动跟随、过期提示与详情失效已有受控观察。见[夜间技术审阅与剩余验收](validation/2026-09-05-durable-task-retention-and-resumption.md#夜间预览技术审阅2026-09-07)。
+
+当前停点是交付候选预览、等待维护者体验，不是整个持久任务计划已完成。主协调台仍为 `01a06ef1-b5dd-7280-b922-4790dd453b3e`，产品owner仍为本轮唯一整合者；仅按[修订8](implementation/plans/2026-09-05-durable-task-retention-and-resumption.md#2026-09-07-启动修订8可见页面跟随版本与本任务交付登记)收尾原W7.4运行登记，实际revision以本机记录为准。W7.5 dirty、原fe75fc候选继续保护。自动suite/坏源与冷态覆盖、真实历史恢复/迁移、E/Q4一般化登记收尾、通知闭环、集成与发布仍Pending；不默认继续扩大夜间范围。
 
 W8.8 final exact `c55cd23...` 已完成本地 validation、trusted current-host acceptance 与 integration：Graph
 generation 6 fresh/ready，W8.1-W8.8 primary 可见，四个 INT/G1/G2 auxiliary folded；Console-managed Hook

@@ -1,8 +1,10 @@
 # 测试覆盖 State
 
-Updated: 2026-09-04
+Updated: 2026-09-07
 
 ## 当前验证体系
+
+- 2026-09-07 Worktree Candidate a7db77a：B身份基础有分阶段focused证据；C/E及返工只运行授权的静态/语法/parity、真实HTTP和浏览器检查，没有suite/Hosted。主owner独立核对两页同源50身份/37既有历史/0 v2，源码修复不丢合法.lock身份及旧详情失效；暖态约0.6秒的Worker记录与后台约100–122秒必须分开。坏源/冷态/取消/隐私等完整自动覆盖、人工接受和root整合仍Pending，见[夜间审阅](../validation/2026-09-05-durable-task-retention-and-resumption.md#夜间预览技术审阅2026-09-07)。下面schema-only条目是root集成范围，不否认1192后续候选实现。
 
 - 2026-09-06唯一整合者schema-only提交 `85da0e1...` 新增workstream-history-index-v2严格事件资源：Draft2020-12自检及4正/17负内存样例PASS，旧v1未改。没有新增正式CI test ID或修改registry；Core存储/CAS实现与完整持久接续验证仍Pending，见[本段Validation](../validation/2026-09-06-w7-4-durable-identity-core.md)。
 
