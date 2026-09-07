@@ -1,5 +1,9 @@
 # 开发日志
 
+## 2026-09-06 — 修正W7.4 schema资源所有权
+
+- 产品owner确认零finding仍有schema-migration独立L3门；先前把新schema列入Worker范围是安排遗漏。按既有W3.1/W8模式，由当前唯一整合者bootstrap一个strict v2 schema，Worker缩为三文件只读消费schema，不改守卫、不增helper。
+
 ## 2026-09-06 — W7.4接续的单目标operational修复授权
 
 - 协调台已恢复1192环境及同任务绑定，Scope因3735声明HEAD过期失败关闭，零产品写入。当前产品owner只读核对clean378284a/participation revision2旧b7d1867，提交精确Local-only修订3；不放宽Unknown或增加任务。

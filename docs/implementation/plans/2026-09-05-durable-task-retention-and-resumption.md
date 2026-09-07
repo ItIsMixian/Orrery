@@ -44,6 +44,18 @@ A/Q1结果供当前产品owner补齐首个精确实施scope并提交后，再由
 
 ## 顺序
 
+## 2026-09-06 启动修订4：整合者schema bootstrap，Worker只读消费
+
+修订3已由协调台完成3735声明revision3刷新；原finding已resolved。W7.4 fresh refresh仍exit5，findings为0，但新v2 schema路径触发 `schema-migration` exclusive L3。产品owner核对 `evaluate_scope_expansion` 确认exclusive是独立硬门；修订2将schema列入Worker写入范围不符合现有路径，不得靠确认或修改守卫绕过。
+
+复用W3.1/此前W8的integrator-owned bootstrap方式：维护者已授权的当前唯一整合owner（本会话）在干净integration工作树创建且仅创建 `packages/project-orrery-core/src/project_orrery_core/schema/workstream-history-index-v2.json`，按Design首段B契约完成strict schema及隔离正负样例校验。不得改v1 schema、history实现、CLI/Graph/Skill或真实事件；不得新增bootstrap会话。先提交本授权，再提交独立schema资源与其验证回执。
+
+schema固定四类typed payload：registration、status-observed、delivery-referenced、binding-observed；使用原workstream_id，事件链/CAS/hash与来源声明遵守Design；不赋予关闭、分类、执行或删除权限。字段明细以中央提交的schema资源为唯一实现契约，Worker不能另写兼容草稿。
+
+bootstrap完成后主协调台消费最终exact SHA，将schema路径从W7.4 expected_writes移除但保留为只读依赖；Worker可写范围缩为history模块、新tests/test_workstream_history.py、本段Validation三文件。自身/1192仅在clean且无产品写入时快进、重新绑定实际identity/Scope/participation，再fresh检查。只有无exclusive/L3/Unknown且local_work_allowed=true才唤醒同一W7.4执行；若剩余L2来自本三文件已授权范围，按受支持的本机确认程序核对并处理，不添加新写入面。新冲突保持失败关闭。
+
+此修订仅修正schema所有权，不增加功能范围、不自动确认关系或关闭任务；旧frozen分支与W7.5保持原状。bootstrap回执通过不代表Core实现或整体验收完成。
+
 ## 2026-09-06 启动修订3：刷新唯一旧operational声明
 
 启动修订2已恢复1192隔离worktree、分支 `codex/w7-4-durable-identity`、原W7.4平台绑定和fresh scope revision 7，零产品写入。唯一阻塞 `finding-c1255674250f31da637b` 来自3735的product-decision participation旧HEAD，非已证实的产品文件重叠；不得waive Unknown。
