@@ -15,14 +15,40 @@ A/Q1/K0有界准备与C0首段契约已交回，作为前置准备来源保留�
 {
   "schema_version": 1,
   "plan_id": "global-execution-registry",
-  "revision": 2,
+  "revision": 3,
   "packages": [
+    {
+      "package_id": "K0",
+      "label": "有界准备与现有契约核对",
+      "line": "全局实施安排",
+      "scope_ref": "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md",
+      "depends_on": [],
+      "task_ids": []
+    },
+    {
+      "package_id": "C0",
+      "label": "首段契约与精确范围",
+      "line": "全局实施安排",
+      "scope_ref": "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md",
+      "depends_on": [
+        {
+          "package_id": "K0",
+          "condition": "interface-ready"
+        }
+      ],
+      "task_ids": []
+    },
     {
       "package_id": "B",
       "label": "持久记录与更新",
       "line": "全局实施安排",
       "scope_ref": "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md",
-      "depends_on": [],
+      "depends_on": [
+        {
+          "package_id": "C0",
+          "condition": "interface-ready"
+        }
+      ],
       "task_ids": [
         "W7.4-workstream-history-relation-decision-ux"
       ]
@@ -35,6 +61,10 @@ A/Q1/K0有界准备与C0首段契约已交回，作为前置准备来源保留�
       "depends_on": [
         {
           "package_id": "B",
+          "condition": "interface-ready"
+        },
+        {
+          "package_id": "C0",
           "condition": "interface-ready"
         }
       ],
@@ -84,6 +114,10 @@ A/Q1/K0有界准备与C0首段契约已交回，作为前置准备来源保留�
       "depends_on": [
         {
           "package_id": "B",
+          "condition": "interface-ready"
+        },
+        {
+          "package_id": "K0",
           "condition": "interface-ready"
         }
       ],
@@ -209,3 +243,5 @@ A/Q1/K0有界准备与C0首段契约已交回，作为前置准备来源保留�
 ```
 
 2026-09-08 revision 2：新增DOC-DEMO独立演示资产，现共12项。已委派的临时Worker在其Plan中记录，不伪造native task_ids/自动运行状态；原11项产品覆盖仍保留，新增项按同一索引刷新，不固定数量丢弃。
+
+2026-09-08 revision3：14项可见工作含K0/C0两项已完成准备与原12包；原文关于准备不入图的安排由本轮用户指示更新，不新建Worker。输入分组见package-input-groups，不能把包已交付当所有阶段ready。

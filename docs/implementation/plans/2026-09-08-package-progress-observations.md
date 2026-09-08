@@ -6,7 +6,7 @@ Date: 2026-09-08
 
 本文件由中央按已交付回执、整合提交和人工反馈整理。来源强度为作者记录，非自动工具认证；不放行消费条件、不改变任务生命周期。候选/整合/验收独立，partial不等于整包完成。DOC-DEMO无Git候选，故OID为null；模块归类来自明确作者指定。
 
-设计：[独立包进度输入](../../design/preview-aligned-workgraph.md)。本轮绑定registry revision2共12包；后续范围改变需更新观察绑定，不用最高revision掩盖冲突。
+设计：[独立包进度输入](../../design/preview-aligned-workgraph.md)。本轮绑定registry revision3共14项（含两项已完成准备）；后续范围改变需更新观察绑定，不用最高revision掩盖冲突。
 
 <!-- orrery:package-progress:v1 -->
 ```json
@@ -16,7 +16,51 @@ Date: 2026-09-08
   "observations": [
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 2,
+      "registry_revision": 3,
+      "package_id": "C0",
+      "observation_revision": 1,
+      "delivery_state": "delivered",
+      "integration_state": "not-applicable",
+      "acceptance_state": "not-requested",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md",
+        "docs/validation/2026-09-07-task-model-graph-and-coordination.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": null,
+      "recorded_at": "2026-09-08T07:33:15Z",
+      "current_note": "首段契约与范围已正式化，供本轮实施引用；不证明下游产品完成。",
+      "primary_subsystem_id": "documentation-system",
+      "affected_subsystem_ids": [
+        "authority-meta-model"
+      ]
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 3,
+      "package_id": "K0",
+      "observation_revision": 1,
+      "delivery_state": "delivered",
+      "integration_state": "not-applicable",
+      "acceptance_state": "not-requested",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md",
+        "docs/validation/2026-09-07-task-model-graph-and-coordination.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": null,
+      "recorded_at": "2026-09-08T07:33:15Z",
+      "current_note": "准备核对成果已取得，作为后续范围定义依据；非当前执行任务。",
+      "primary_subsystem_id": "documentation-system",
+      "affected_subsystem_ids": [
+        "authority-meta-model"
+      ]
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 3,
       "package_id": "B",
       "observation_revision": 1,
       "delivery_state": "partial",
@@ -35,7 +79,7 @@ Date: 2026-09-08
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 2,
+      "registry_revision": 3,
       "package_id": "C",
       "observation_revision": 1,
       "delivery_state": "partial",
@@ -54,7 +98,7 @@ Date: 2026-09-08
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 2,
+      "registry_revision": 3,
       "package_id": "D",
       "observation_revision": 1,
       "delivery_state": "partial",
@@ -73,7 +117,7 @@ Date: 2026-09-08
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 2,
+      "registry_revision": 3,
       "package_id": "E",
       "observation_revision": 1,
       "delivery_state": "partial",
@@ -92,7 +136,7 @@ Date: 2026-09-08
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 2,
+      "registry_revision": 3,
       "package_id": "Q2",
       "observation_revision": 1,
       "delivery_state": "delivered",
@@ -111,7 +155,7 @@ Date: 2026-09-08
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 2,
+      "registry_revision": 3,
       "package_id": "Q3",
       "observation_revision": 1,
       "delivery_state": "not-started",
@@ -130,7 +174,7 @@ Date: 2026-09-08
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 2,
+      "registry_revision": 3,
       "package_id": "Q4",
       "observation_revision": 1,
       "delivery_state": "partial",
@@ -149,7 +193,7 @@ Date: 2026-09-08
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 2,
+      "registry_revision": 3,
       "package_id": "Q5",
       "observation_revision": 1,
       "delivery_state": "not-started",
@@ -168,7 +212,7 @@ Date: 2026-09-08
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 2,
+      "registry_revision": 3,
       "package_id": "K3",
       "observation_revision": 1,
       "delivery_state": "not-started",
@@ -187,7 +231,7 @@ Date: 2026-09-08
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 2,
+      "registry_revision": 3,
       "package_id": "K6",
       "observation_revision": 1,
       "delivery_state": "partial",
@@ -206,7 +250,7 @@ Date: 2026-09-08
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 2,
+      "registry_revision": 3,
       "package_id": "EXCL",
       "observation_revision": 1,
       "delivery_state": "delivered",
@@ -225,7 +269,7 @@ Date: 2026-09-08
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 2,
+      "registry_revision": 3,
       "package_id": "DOC-DEMO",
       "observation_revision": 1,
       "delivery_state": "delivered",
