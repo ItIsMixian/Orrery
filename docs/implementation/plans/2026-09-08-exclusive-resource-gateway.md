@@ -20,10 +20,16 @@ Design: [本机独占写入](../../design/exclusive-resource-ownership.md)，以
 
 ## 完整产品与证据写入面
 
+### 2026-09-08 共享CLI入口分工修正
+
+实际fresh发现EXCL预期写`project_orrery_cli/__main__.py`与W7.5的unstaged/expected写集Direct/L3重叠。保留W7.5未验收成果，不ack此Direct，不复制总入口到别处规避。EXCL Worker写集移除`__main__.py`，该文件仅只读参考。原`exclusive_resources.py`薄模块、其parser/main与隔离接口测试仍在完整授权范围；可用模块自身的标准入口验证CLI行为，不能声称总入口已接通。
+
+CLI总入口的最小注册由中央在独立模块候选到达后、核对W7.5候选/未提交差异并明确唯一整合写入时处理；目前不修改或宣称已完成此接线。原Worker先完成其独立模块与测试，不等待这个末端整合步骤，也不自行扩大模块名/API范围。原EXCL完整交付仍包含最终总入口接线，由中央承担这个子项，未接线前不宣布完整产品完成。只读/已授权文件的实际fresh更新按支持流程进行，Direct/Unknown仍不能豁免。
+
 - 新`packages/project-orrery-core/src/project_orrery_core/exclusive_resource_ownership.py`：grant/claim/operation严格校验、记录和受控apply。
 - 新`packages/project-orrery-core/src/project_orrery_core/exclusive_resource_platform.py`：Windows/POSIX锁与路径/文件身份适配，能力不足拒绝。
 - `packages/project-orrery-core/src/project_orrery_core/schema.py`：仅新增独立资源注册。
-- 新`packages/project-orrery-cli/src/project_orrery_cli/exclusive_resources.py`及同目录`__main__.py`：薄入口，不自签人类批准。
+- 新`packages/project-orrery-cli/src/project_orrery_cli/exclusive_resources.py`：薄入口，不自签人类批准；同目录`__main__.py`只读，注册由上述中央整合子项负责。
 - 新`packages/project-orrery-observatory/src/project_orrery_observatory/exclusive_resource_panel.py`：独立本机确认页面，不改Graph。
 - `scripts/docsite/serve_orrery.py`及`skills/project-orrery/assets/project-template/scripts/docsite/serve_orrery.py`：仅默认关闭的独占请求/确认/检查路由与页面接线，保留既有服务/Graph/cache安全边界。
 - 新`tests/test_exclusive_resource_ownership.py`、新`tests/test_exclusive_resource_gateway.py`、新`tests/fixtures/exclusive-resource-ownership/`下小型fixture：有界语义/并发/崩溃/路由/安全测试。
