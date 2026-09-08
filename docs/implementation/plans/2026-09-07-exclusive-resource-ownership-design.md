@@ -1,6 +1,6 @@
 # 独占资源可验证写入授权：并行设计任务
 
-Status: Design-only authorized — implementation and gate changes not authorized
+Status: Design deliverable complete and centrally reviewed; runtime registration closeout pending; implementation not authorized
 
 ## 2026-09-08 设计交付后的身份登记与中央收口
 

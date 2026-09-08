@@ -4,6 +4,8 @@ Updated: 2026-09-07
 
 ## 当前阶段
 
+EXCL-DESIGN设计交付已中央收口：三文件候选收录，当前选择既有bootstrap分工；未来独占授权平台仍Proposed，未开始产品实现。恢复任务Unknown已定位为该新设计树缺session，协调台获828078b授权如实登记三文件写集后复核，不忽略Unknown。
+
 恢复成果已落到外部locked工作树w7-4-20260908，snapshot四文件校验一致；待原任务受支持重绑定/登记与最终验证。当前18个有效linked登记中无integrated/closed session，closure目录/清理队列无可用条目，未删除工作树。旧预览服务已停止，自动跟进保持暂停。
 
 当前实施暂停：1192目录被宿主清理期间变空；已找到Codex startup-cleanup快照0bfb7bb4，原Worker新模块/测试可见，尚未验证完整或恢复。先保护恢复现场，不继续派发/创建工作树。见[事故证据](validation/2026-09-08-codex-worktree-cleanup-incident.md)。

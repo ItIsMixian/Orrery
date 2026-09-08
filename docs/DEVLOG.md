@@ -1,5 +1,10 @@
 # 开发日志
 
+## 2026-09-08 — 两任务接续与设计交付收口
+
+- 复现路径规范化hash确认恢复Unknown local-47278da1cbfd0362对应6a37新设计树；批准标准workstream登记，不以operational跳过其真实三文档写集。
+- 中央选择性收录a19e0e5+5044a4f三文档并完成设计交付审阅。近期沿用既有bootstrap，B未来平台仍Proposed/Draft；无Core gate放宽。原Graph恢复通过门后继续，非设计前置。
+
 ## 2026-09-08 UTC — 宿主清理事故恢复
 
 - 用户否认手动清理；Codex日志有自动worktree-cleanup，snapshot0bfb7bb4 parent581b4dcf保留四文件新增修改。用户授权后恢复到非managed locked新目录，未覆盖旧树/分支，快照一致性通过但实现测试未完成。
