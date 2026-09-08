@@ -1,5 +1,14 @@
 # W7.4 C/E只读Graph与规划预览
 
+## 2026-09-08 Owner 返工：刷新保留阅读状态（局部验证）
+
+- 在 clean `5bcc864f4a7afe72f95d5e7ca13ea646c842ecdc` 上继续原 e5ce3c4/14路径契约；首写前按既有机械授权定向核对 scope 的 path/subsystem/authority/exclusive 面完全不变，更新自身实际 HEAD/dirty/integration，保留已有 finding/ack。独立 session current/stale[]、Scope5、participation4 current/findings[]、L0/allowed=true/hard_block=false，integration12c782fb。未扫描/修改活跃 EXCL 登记。
+- root/template hydration 同步保存 conditionFocus 的稳定 ID、同事实列表展开和带稳定键的条件/任务来源、规划技术来源展开；不保存旧 selection.item。新快照重新查找真实条件/辅助身份；消失的端点或条件退出对应状态并显示提示，不恢复旧详情。用户主动清除聚焦、关闭详情/来源展开保持为空。
+- 后台布局期间对仍可交互旧页面重读最新阅读状态；若异步布局期间用户又改变状态，最多重新恢复3次，持续变化则保留原页面、延后替换。新旧 article 分别持有自身 runtime，避免用户在旧图操作时串用新图状态。正常轮询/刷新仍启用，不改 server/cache 或原生事件。
+- 新增阅读层3个 focused 测试通过：真实 remember/restore JS 的新对象查找、辅助身份、展开/清除/删除；root/template字节一致与晚到操作保护；真实 activate JS 的布局中清除及持续变化时有界延后。首轮第3例失败来自测试替身成功替换后仍返回旧 article ID，修正替身后仅重跑该例 PASS（0.134秒）；前两例 PASS（0.163秒）。未变 Core/之前21例未重跑。Python编译、两段JS node --check、diff --check通过。
+- 仅核对并停止自身旧 PID48256，按原环境正常启动恢复目录隐藏服务 PID274696 / 43871；四Plan、w7-4-night-preview、no-external-network、源码PYTHONPATH不变，无fixed authority。正常缓存 generation62 / validated-cache-hit / provider_runs_since_start=0；初始 browser receipt atomic_swaps1/activation_failures0，ELK ready。实际打开 G2 双输入聚焦、事实列表、关系详情和作者原始来源展开；当前尚待下一次正常替换验证，不能以静止状态冒充刷新通过。
+- 此返工先交协调台/Owner技术审阅，暂不发起用户体验。真实删除端点/交付版本变化和刷新中连续点击仅在局部模拟验证，不改真实来源制造条件；全UI suite与整体交付仍 Pending。
+
 ## 2026-09-08 恢复后收尾：真实双输入与分阶段关系已验证
 
 - 本节替代下节暂停前的 G2 阻塞判断；下节保留为诊断历史。G2 并非身份丢失：实际已验证 `auxiliary_sessions` 保留 `W8.2-G2-scope-confirmation-cas`，parent 为 `W8.2-graph-currentness-primary-visibility`，participation retired / claim released，交付 HEAD `8cce2e2723d44aef2cc21c62d7297e4c7f39c92b`。此前只连接主任务集合，漏接折叠辅助来源。

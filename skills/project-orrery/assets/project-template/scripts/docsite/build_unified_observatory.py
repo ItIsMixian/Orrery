@@ -275,19 +275,20 @@ function active(){return !document.hidden&&slot()?.classList.contains('on')}
 function note(message){const article=slot();if(!article)return;let node=article.querySelector('[data-wg-live-status]');if(!node){node=document.createElement('p');node.dataset.wgLiveStatus='';node.setAttribute('role','status');article.prepend(node)}node.textContent=message}
 function visible(element){if(!element)return false;const rect=element.getBoundingClientRect(),style=getComputedStyle(element);return rect.width>0&&rect.height>0&&style.display!=='none'&&style.visibility!=='hidden'&&style.opacity!=='0'}
 function sampleVisual(){const visiblePages=[...document.querySelectorAll('article.page')].filter(visible),shellVisible=visible(document.querySelector('header.top'))||visible(document.querySelector('.sidebar'));runtimeReceipt.visual_samples+=1;if(!shellVisible&&!visiblePages.length)runtimeReceipt.page_blank_samples+=1;if(!visiblePages.length)runtimeReceipt.content_blank_samples+=1}
-function remember(){
-  const graph=window.__orreryWorkstreamGraph,state=graph?.state,article=slot(),viewport=article?.querySelector('[data-wg-viewport]');
+function remember(graph=window.__orreryWorkstreamGraph,article=slot()){
+  const state=graph?.state,viewport=article?.querySelector('[data-wg-viewport]');
   if(!state)return null;
   const item=state.selection?.item||null;
-  return{surface:state.surface,planSelection:state.planSelection,planDisclosures:[...article.querySelectorAll('[data-wg-plan-disclosure][open]')].map(item=>item.dataset.wgPlanDisclosure),actualControlsOpen:Boolean(article.querySelector('[data-wg-actual-controls]')?.open),lens:state.lens,graphMode:state.graphMode,expandedChains:[...(state.expandedChains||[])],expandedFolds:[...(state.expandedFolds||[])],scope:state.scope,subsystem:state.subsystem,runtime:state.runtime,zoom:state.zoom,comparisons:state.comparisons,externalContext:state.externalContext,affectedContext:state.affectedContext,selection:state.selection?{kind:state.selection.kind,id:item?.workstream_id||item?.displayEdgeId||item?.relation_id||item?.id||null,item}:null,scrollX:viewport&&viewport.scrollWidth>viewport.clientWidth?viewport.scrollLeft/(viewport.scrollWidth-viewport.clientWidth):0,scrollY:viewport&&viewport.scrollHeight>viewport.clientHeight?viewport.scrollTop/(viewport.scrollHeight-viewport.clientHeight):0};
+  return{surface:state.surface,conditionFocus:state.conditionFocus?[...state.conditionFocus].sort():null,ledgerOpen:Boolean(article.querySelector('.wg-mobile-ledger')?.open),readingDisclosures:[...article.querySelectorAll('[data-wg-reading-disclosure][open]')].map(item=>item.dataset.wgReadingDisclosure),planSelection:state.planSelection,planDisclosures:[...article.querySelectorAll('[data-wg-plan-disclosure][open]')].map(item=>item.dataset.wgPlanDisclosure),actualControlsOpen:Boolean(article.querySelector('[data-wg-actual-controls]')?.open),lens:state.lens,graphMode:state.graphMode,expandedChains:[...(state.expandedChains||[])],expandedFolds:[...(state.expandedFolds||[])],scope:state.scope,subsystem:state.subsystem,runtime:state.runtime,zoom:state.zoom,comparisons:state.comparisons,externalContext:state.externalContext,affectedContext:state.affectedContext,selection:state.selection?{kind:state.selection.kind,id:item?.workstream_id||item?.displayEdgeId||item?.relation_id||item?.id||null}:null,scrollX:viewport&&viewport.scrollWidth>viewport.clientWidth?viewport.scrollLeft/(viewport.scrollWidth-viewport.clientWidth):0,scrollY:viewport&&viewport.scrollHeight>viewport.clientHeight?viewport.scrollTop/(viewport.scrollHeight-viewport.clientHeight):0};
 }
 function installStyle(text){let style=document.getElementById(styleId);if(!style){style=document.createElement('style');style.id=styleId;document.head.append(style)}if(style.textContent!==text)style.textContent=text}
 function run(text,label){const script=document.createElement('script');script.dataset.wgDeliveryAsset=label;script.textContent=text;document.body.append(script);script.remove()}
 function waitFor(test,timeout=45000){return new Promise((resolve,reject)=>{const started=performance.now();function check(){if(test())return resolve();if(performance.now()-started>timeout)return reject(new Error('Graph delivery layout timed out'));requestAnimationFrame(check)}check()})}
 async function restore(article,saved){
   if(!saved)return;
-  const current=window.__orreryWorkstreamGraph?.state;if(!current)return;
+  const current=article.__orreryGraphRuntime?.state;if(!current)return;
   current.restoring=true;
+  article.dispatchEvent(new CustomEvent('wg-restore-reading-context',{detail:{conditionFocus:saved.conditionFocus}}));
   current.expandedChains=new Set(saved.expandedChains||[]);current.expandedFolds=new Set(saved.expandedFolds||[]);current.zoom=Number.isFinite(saved.zoom)?saved.zoom:1;current.comparisons=Boolean(saved.comparisons);current.externalContext=Boolean(saved.externalContext);current.affectedContext=Boolean(saved.affectedContext);current.viewportAnchor={x:saved.scrollX,y:saved.scrollY};
   const mode=article.querySelector(`[data-wg-mode="${saved.graphMode||'compact'}"]`);if(mode)mode.click();
   for(const [selector,value] of [['[data-wg-scope]',saved.scope],['[data-wg-subsystem]',saved.subsystem],['[data-wg-runtime]',saved.runtime]]){const control=article.querySelector(selector);if(control&&[...control.options].some(option=>option.value===value)){control.value=value;control.dispatchEvent(new Event('change'))}}
@@ -300,13 +301,18 @@ async function restore(article,saved){
   if(saved.selection?.kind==='node')article.dispatchEvent(new CustomEvent('wg-restore-node-selection',{detail:{id:saved.selection.id}}));
   const content=article.querySelector('[data-wg-content]');if(content){if([...content.options].some(option=>option.value===saved.surface&&!option.disabled))content.value=saved.surface;content.dispatchEvent(new Event('change'))}
   await waitFor(()=>article.dataset.wgLayoutReady==='true'||!article.querySelector('[data-wg-layout-failure]')?.hidden);
-  if(saved.selection?.id){const id=CSS.escape(saved.selection.id),node=article.querySelector(`[data-wg-node-id="${id}"]`),edge=article.querySelector(`[data-wg-edge-id="${id}"]`),plan=article.querySelector(`[data-wg-plan-node="${id}"]`);(plan||node||edge)?.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
+  let missingSelection=false;
+  if(saved.selection?.id){const id=CSS.escape(saved.selection.id),selector=saved.selection.kind==='node'?`[data-wg-node-id="${id}"]`:saved.selection.kind==='planning'?`[data-wg-plan-node="${id}"]`:`[data-wg-edge-id="${id}"]`,target=article.querySelector(selector);if(target)target.dispatchEvent(new MouseEvent('click',{bubbles:true}));else{current.selection=null;const shell=article.querySelector('[data-wg-inspector-shell]');if(shell){shell.hidden=true;shell.setAttribute('aria-hidden','true')}missingSelection=true}}
+  const ledger=article.querySelector('.wg-mobile-ledger');if(ledger)ledger.open=Boolean(saved.ledgerOpen);
+  for(const disclosure of article.querySelectorAll('[data-wg-reading-disclosure]'))disclosure.open=(saved.readingDisclosures||[]).includes(disclosure.dataset.wgReadingDisclosure);
+  article.querySelector('[data-wg-reading-status]')?.remove();
+  if(missingSelection||article.dataset.wgFocusRestore==='missing'){const message=document.createElement('p');message.dataset.wgReadingStatus='';message.setAttribute('role','status');message.textContent='原聚焦身份或所选关系已不在当前视图，已退出对应阅读状态；未保留旧快照详情。';article.prepend(message)}
 }
 async function activate(envelope){
   const delivery=envelope.browser_delivery;if(!delivery||delivery.contract_type!=='workstream-graph-browser-delivery-v1')return false;
   const generation=Number(envelope.generation);if(!Number.isInteger(generation)||generation<appliedGeneration)return false;
   if(generation===appliedGeneration&&delivery.projection_hash===appliedHash)return true;
-  const current=slot();if(!current)return false;const saved=remember(),priorId=current.id,priorRuntime=window.__orreryWorkstreamGraph;current.id='workstream-relation-graph-previous';
+  const current=slot();if(!current)return false;const priorId=current.id,priorRuntime=window.__orreryWorkstreamGraph;current.id='workstream-relation-graph-previous';
   const template=document.createElement('template');template.innerHTML=delivery.panel_html.trim();const article=template.content.firstElementChild;
   if(!article||article.tagName!=='ARTICLE'){current.id=priorId;throw new Error('Graph delivery panel is invalid')}
   article.classList.add('wg-hydration-offscreen');article.dataset.wgDeliveryGeneration=String(generation);article.dataset.wgDeliveryStatus=envelope.status;current.after(article);runtimeReceipt.delivery_attempts+=1;runtimeReceipt.offscreen_layouts+=1;sampleVisual();const visualMonitor=setInterval(sampleVisual,16);
@@ -315,11 +321,18 @@ async function activate(envelope){
     if(typeof ELK!=='function')run(delivery.vendor_script,'elk');
     run(delivery.presentation_script,'presentation');
     await waitFor(()=>article.dataset.wgLayoutReady==='true'||!article.querySelector('[data-wg-layout-failure]')?.hidden);
-    await restore(article,saved);
-    await waitFor(()=>article.dataset.wgLayoutReady==='true'||!article.querySelector('[data-wg-layout-failure]')?.hidden);
-    if(stopped||document.hidden){article.remove();current.id=priorId;window.__orreryWorkstreamGraph=priorRuntime;clearInterval(visualMonitor);return false}
+    let stable=false;
+    for(let attempt=0;attempt<3&&!stable;attempt++){
+      const saved=remember(current.__orreryGraphRuntime||priorRuntime,current);
+      await restore(article,saved);
+      await waitFor(()=>article.dataset.wgLayoutReady==='true'||!article.querySelector('[data-wg-layout-failure]')?.hidden);
+      stable=JSON.stringify(saved)===JSON.stringify(remember(current.__orreryGraphRuntime||priorRuntime,current));
+    }
+    if(!stable){article.remove();current.id=priorId;window.__orreryWorkstreamGraph=current.__orreryGraphRuntime||priorRuntime;clearInterval(visualMonitor);return false}
+    if(stopped||document.hidden){article.remove();current.id=priorId;window.__orreryWorkstreamGraph=current.__orreryGraphRuntime||priorRuntime;clearInterval(visualMonitor);return false}
+    window.__orreryWorkstreamGraph=article.__orreryGraphRuntime;
     article.classList.remove('wg-hydration-offscreen');if(current.classList.contains('on'))article.classList.add('on');current.replaceWith(article);sampleVisual();clearInterval(visualMonitor);appliedGeneration=generation;appliedHash=delivery.projection_hash;runtimeReceipt.atomic_swaps+=1;runtimeReceipt.generations.push({generation,projection_hash:delivery.projection_hash,layout_ready:article.dataset.wgLayoutReady==='true',geometry_passed:article.dataset.wgGeometryPassed==='true',node_count:article.querySelectorAll('[data-wg-node-id]').length,edge_count:article.querySelectorAll('[data-wg-edge-id]').length});publishReceipt();return true;
-  }catch(error){clearInterval(visualMonitor);runtimeReceipt.activation_failures+=1;article.remove();current.id=priorId;window.__orreryWorkstreamGraph=priorRuntime;sampleVisual();publishReceipt();throw error}
+  }catch(error){clearInterval(visualMonitor);runtimeReceipt.activation_failures+=1;article.remove();current.id=priorId;window.__orreryWorkstreamGraph=current.__orreryGraphRuntime||priorRuntime;sampleVisual();publishReceipt();throw error}
 }
 function fail(message){const current=slot();if(!current)return;current.dataset.wgDeliveryState='failed';const card=current.querySelector('.wg-activation-card');if(card)card.innerHTML=`<div><b>任务关系暂不可用</b><span>${message}</span></div>`}
 async function poll(key){

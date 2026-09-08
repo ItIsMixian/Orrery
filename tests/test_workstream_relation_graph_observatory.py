@@ -121,6 +121,82 @@ class WorkstreamRelationGraphObservatoryTests(unittest.TestCase):
         for hardcoded in ("hist-w74-w75", "W8.2-G2-scope-confirmation-cas", "fe75fc2"):
             self.assertNotIn(hardcoded, script)
 
+    def test_refresh_reading_state_uses_fresh_identity_and_honors_clear(self) -> None:
+        import build_unified_observatory as unified
+        hydration = unified._DYNAMIC_GRAPH_HYDRATION_JS
+        remember = hydration.split("function remember(", 1)[1].split("function installStyle", 1)[0]
+        restore = hydration.split("async function restore(", 1)[1].split("async function activate", 1)[0]
+        focus = graph_ui.WORKSTREAM_GRAPH_JS.split("page.addEventListener('wg-restore-reading-context',", 1)[1].split("\n});", 1)[0]
+        harness = r"""
+const assert=require('node:assert/strict');
+class CustomEvent{constructor(type,options){this.type=type;this.detail=options.detail}}
+class Event{constructor(type){this.type=type}} class MouseEvent extends Event{}
+const CSS={escape:value=>value};const window={};const waitFor=async test=>assert.ok(test());
+const fresh={displayEdgeId:'condition:r',condition:{revision:2}};
+const state={surface:'execution',conditionFocus:new Set(['producer','auxiliary','consumer']),selection:{kind:'edge',item:{displayEdgeId:'condition:r',condition:{revision:1}}}};
+const nodeMap=new Map(['producer','auxiliary','consumer'].map(id=>[id,{workstream_id:id}]));
+let deliveryContext={requirements:[{requirement:{producer_workstream_id:'producer',consumer_workstream_id:'consumer'}},{requirement:{producer_workstream_id:'auxiliary',consumer_workstream_id:'consumer'}}]};
+const raw={dataset:{wgReadingDisclosure:'condition-source:r'},open:true};const ledger={open:true};const shell={hidden:false,setAttribute(){}};let notice=null;
+const page={dataset:{wgLayoutReady:'true'},__orreryGraphRuntime:{state},prepend(n){notice=n},
+ querySelectorAll(s){if(s==='[data-wg-reading-disclosure][open]')return raw.open?[raw]:[];if(s==='[data-wg-reading-disclosure]')return [raw];return []},
+ querySelector(s){if(s==='[data-wg-viewport]')return {scrollWidth:100,clientWidth:100,scrollHeight:100,clientHeight:100};if(s==='.wg-mobile-ledger')return ledger;if(s==='[data-wg-actual-controls]')return {open:false};if(s==='[data-wg-inspector-shell]')return shell;if(s==='[data-wg-reading-status]')return notice;if(s==='[data-wg-edge-id="condition:r"]'&&freshPresent)return {dispatchEvent(){state.selection={kind:'edge',item:fresh};shell.hidden=false}};return null},
+ dispatchEvent(event){if(event.type==='wg-restore-reading-context')focusHandler(event)}};
+let freshPresent=true;function closeInspector(){state.selection=null;shell.hidden=true}
+const document={createElement(){return {dataset:{},setAttribute(){},remove(){notice=null}}}};const slot=()=>page;
+window.__orreryWorkstreamGraph=page.__orreryGraphRuntime;
+"""
+        checks = r"""
+(async()=>{
+ const saved=remember();assert.equal(saved.selection.item,undefined);assert.deepEqual(saved.conditionFocus,['auxiliary','consumer','producer']);
+ await restore(page,saved);assert.equal(state.selection.item,fresh);assert.equal(state.selection.item.condition.revision,2);assert.ok(raw.open&&ledger.open);assert.equal(page.dataset.wgFocusRestore,'restored');
+ state.conditionFocus=null;closeInspector();raw.open=false;ledger.open=false;
+ const cleared=remember();await restore(page,cleared);assert.equal(state.conditionFocus,null);assert.equal(state.selection,null);assert.ok(shell.hidden&&!raw.open&&!ledger.open);
+ freshPresent=false;nodeMap.delete('auxiliary');await restore(page,saved);assert.equal(state.conditionFocus,null);assert.equal(state.selection,null);assert.ok(shell.hidden);assert.match(notice.textContent,/未保留旧快照详情/);
+ nodeMap.set('auxiliary',{workstream_id:'auxiliary'});deliveryContext={requirements:[]};await restore(page,saved);assert.equal(state.conditionFocus,null);
+ console.log('fresh condition, auxiliary identity, disclosure, explicit clear, removed endpoint/condition PASS');
+})().catch(error=>{console.error(error);process.exitCode=1});
+"""
+        result = subprocess.run(["node", "-"], input=harness + "\nconst focusHandler=" + focus + "\n};\nfunction remember(" + remember + "\nasync function restore(" + restore + checks, text=True, capture_output=True, encoding="utf-8", cwd=ROOT, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_refresh_reading_state_template_parity_and_late_user_intent(self) -> None:
+        import build_unified_observatory as unified
+        root = ROOT / "scripts/docsite/build_unified_observatory.py"
+        template = ROOT / "skills/project-orrery/assets/project-template/scripts/docsite/build_unified_observatory.py"
+        self.assertEqual(root.read_bytes(), template.read_bytes())
+        script = unified._DYNAMIC_GRAPH_HYDRATION_JS
+        self.assertIn("attempt<3&&!stable", script)
+        self.assertIn("remember(current.__orreryGraphRuntime||priorRuntime,current)", script)
+        self.assertIn("stable=JSON.stringify(saved)===JSON.stringify(remember", script)
+        self.assertIn("if(!stable){article.remove()", script)
+        self.assertNotIn("null,item}", script)
+
+    def test_refresh_atomic_swap_respects_user_clear_during_layout(self) -> None:
+        import build_unified_observatory as unified
+        activate = unified._DYNAMIC_GRAPH_HYDRATION_JS.split("async function activate(", 1)[1].split("function fail", 1)[0]
+        harness = r"""
+const assert=require('node:assert/strict');let appliedGeneration=-1,appliedHash='',stopped=false,continuous=false,restores=[];
+const runtimeReceipt={delivery_attempts:0,offscreen_layouts:0,atomic_swaps:0,activation_failures:0,generations:[]};
+const oldState={conditionFocus:['a','b'],selection:'condition:r',sourceOpen:true};
+const current={id:'workstream-relation-graph',__orreryGraphRuntime:{state:oldState},classList:{contains:()=>true},after(){},replaceWith(){this.swapped=true}};
+const article={tagName:'ARTICLE',dataset:{wgLayoutReady:'true',wgGeometryPassed:'true'},classList:{add(){},remove(){}},querySelectorAll:()=>[],remove(){this.removed=true},__orreryGraphRuntime:{state:{}}};
+const window={__orreryWorkstreamGraph:current.__orreryGraphRuntime};const document={hidden:false,createElement:()=>({content:{firstElementChild:article}})};
+const slot=()=>current,remember=graph=>JSON.parse(JSON.stringify(graph.state)),sampleVisual=()=>{},installStyle=()=>{},publishReceipt=()=>{};
+const run=()=>{window.__orreryWorkstreamGraph=article.__orreryGraphRuntime};class ELK{}
+const waitFor=async test=>assert.ok(test());
+async function restore(target,saved){restores.push(saved);if(continuous){oldState.sourceOpen=!oldState.sourceOpen}else if(restores.length===1){oldState.conditionFocus=null;oldState.selection=null;oldState.sourceOpen=false}target.__orreryGraphRuntime.state=saved}
+const envelope={generation:1,status:'ready',browser_delivery:{contract_type:'workstream-graph-browser-delivery-v1',panel_html:'<article></article>',projection_hash:'new'}};
+"""
+        checks = r"""
+(async()=>{
+ assert.equal(await activate(envelope),true);assert.equal(restores.length,2);assert.equal(window.__orreryWorkstreamGraph.state.selection,null);assert.equal(window.__orreryWorkstreamGraph.state.conditionFocus,null);assert.equal(window.__orreryWorkstreamGraph.state.sourceOpen,false);
+ continuous=true;restores=[];current.id='workstream-relation-graph';current.swapped=false;article.removed=false;assert.equal(await activate({...envelope,generation:2}),false);assert.equal(restores.length,3);assert.ok(article.removed&&!current.swapped);assert.equal(current.id,'workstream-relation-graph');
+ console.log('late clear respected; continuously changing intent defers bounded atomic swap PASS');
+})().catch(error=>{console.error(error);process.exitCode=1});
+"""
+        result = subprocess.run(["node", "-"], input=harness + "\nasync function activate(" + activate + checks, text=True, capture_output=True, encoding="utf-8", cwd=ROOT, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_plain_chinese_status_taxonomy_has_no_generic_pending_fallback(self) -> None:
         cases = (
             ({"runtime_condition": "active"}, ("正在进行", "in-progress")),

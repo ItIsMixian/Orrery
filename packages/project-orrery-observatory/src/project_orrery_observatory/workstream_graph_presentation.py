@@ -101,7 +101,7 @@ function renderPlanning(){
   for(const plan of planInputs.plans||[]){for(const pack of plan.packages){const row=el('div','wg-coverage-row');row.append(el('b',null,pack.label),el('span',null,pack.task_ids.length?'显式关联 '+pack.task_ids.join('、'):'未映射任务身份 · 不补造节点'),el('small',null,plan.source.path+' · '+pack.package_id));
     for(const id of pack.task_ids){const button=el('button','wg-button',nodeMap.has(id)?'查看关联任务':'缺少对应身份');button.type='button';button.disabled=!nodeMap.has(id);button.addEventListener('click',()=>{openInspector('node',nodeMap.get(id));render()});row.append(button)}
     row.append(el('small',null,pack.depends_on.length?'计划条件：'+pack.depends_on.map(edge=>edge.package_id+' / '+edge.condition).join('、')+'；非已确认执行闸门':'没有声明计划条件；不推断可并行'));coverage.append(row)}}
-  const technical=el('details');technical.append(el('summary',null,'来源版本与技术诊断'),el('pre',null,JSON.stringify({source_version:planContext.source_version,source_mode:planContext.source_mode,coverage:planContext.coverage,planning:planInputs,diagnostics:planContext.diagnostics},null,2)));coverage.append(technical);host.append(coverage);
+  const technical=el('details');technical.dataset.wgReadingDisclosure='planning-source-diagnostics';technical.append(el('summary',null,'来源版本与技术诊断'),el('pre',null,JSON.stringify({source_version:planContext.source_version,source_mode:planContext.source_mode,coverage:planContext.coverage,planning:planInputs,diagnostics:planContext.diagnostics},null,2)));coverage.append(technical);host.append(coverage);
   surfaceControl.value=state.surface;
 }
 function setSurface(value){
@@ -159,7 +159,7 @@ async function renderTaskCanvas(revision){
       for(const port of card.ports){const edge=port.edge,r=edge.condition?.requirement,d=r?.required_delivery,and=port.side==='in'&&r?deliveryGroups.get(r.requirement_id):null,text=se('text',{x:port.side==='in'?14:card.width-14,y:port.y+4,'text-anchor':port.side==='in'?'start':'end',class:'wg-node-meta',style:'font-size:12px;fill:var(--wg-yellow)'});text.textContent=and?'AND · '+and.members.length+' 项 · '+checkpointLabel(and.checkpoint):r?(port.side==='in'?checkpointLabel(r.checkpoint)+' · '+requiredForLabels[r.required_for]:(deliveryKindLabels[d.kind]||d.kind)+' '+d.head_oid.slice(0,7)+' →'):port.side==='in'?'输入 · '+(requiredForLabels[edge.required_for]||'关系记录'):'关系记录 →';group.append(se('circle',{cx:port.side==='in'?0:card.width,cy:port.y,r:4,fill:'var(--wg-yellow)','data-wg-port':port.id}),text)}
       card.groups.forEach((and,i)=>{const badge=se('text',{x:14,y:card.baseHeight+card.ports.length*32+26+i*42,class:'wg-node-meta','data-wg-and-group':and.group_id,style:'font-size:12px;fill:var(--wg-yellow)'});badge.textContent='已知输入汇合，未证明完整就绪';group.append(badge)});
       keyboardActivate(group,()=>openInspector('node',item));fragment.append(group)}
-    svg.replaceChildren(fragment);svg.setAttribute('viewBox','0 0 '+Math.max(1,layout.width)+' '+Math.max(1,layout.height));window.__orreryWorkstreamGraph={state,model:{...view,width:Math.max(1,layout.width),height:Math.max(1,layout.height)}};
+    svg.replaceChildren(fragment);svg.setAttribute('viewBox','0 0 '+Math.max(1,layout.width)+' '+Math.max(1,layout.height));window.__orreryWorkstreamGraph=page.__orreryGraphRuntime={state,model:{...view,width:Math.max(1,layout.width),height:Math.max(1,layout.height)}};
     page.dataset.wgLayoutReady='true';layoutLoading.hidden=true;applyViewportScale();if(state.viewportAnchor){const anchor=state.viewportAnchor;state.viewportAnchor=null;viewport.scrollLeft=anchor.x*Math.max(0,viewport.scrollWidth-viewport.clientWidth);viewport.scrollTop=anchor.y*Math.max(0,viewport.scrollHeight-viewport.clientHeight)}
     engineStatus.textContent='ELK · 实际尺寸与端口 · '+view.nodes.length+' 任务 / '+view.edges.length+' 关系';
     ledger.replaceChildren();for(const node of view.nodes){const button=el('button','wg-ledger-item',taskIdentity(node)+' · '+(node.display_name||'任务记录')+' · '+taskStatus(node)+' · '+taskEvidenceLabel(node)+(view.edges.some(edge=>[edge.displayFrom,edge.displayTo].includes(node.workstream_id))?'':' · 关系尚未补全'));button.type='button';button.addEventListener('click',()=>openInspector('node',node));ledger.append(button)}for(const edge of view.edges){const button=el('button','wg-ledger-edge',taskEdgeLabel(edge)+'：'+edge.displayFrom+' → '+edge.displayTo);button.type='button';button.addEventListener('click',()=>openInspector('edge',edge));ledger.append(button)}
@@ -170,6 +170,12 @@ async function renderTaskCanvas(revision){
 renderPlanning();
 surfaceControl.addEventListener('change',()=>setSurface(surfaceControl.value));
 page.addEventListener('wg-restore-node-selection',event=>{const item=nodeMap.get(event.detail?.id);if(item)openInspector('node',item)});
+page.addEventListener('wg-restore-reading-context',event=>{
+  closeInspector();state.conditionFocus=null;page.dataset.wgFocusRestore='clear';
+  const ids=event.detail?.conditionFocus;if(!ids?.length)return;
+  const endpoints=new Set((deliveryContext.requirements||[]).filter(item=>!(item.missing_endpoint_ids||[]).length).flatMap(item=>[item.requirement.producer_workstream_id,item.requirement.consumer_workstream_id]));
+  if(ids.every(id=>nodeMap.has(id)&&endpoints.has(id))){state.conditionFocus=new Set(ids);page.dataset.wgFocusRestore='restored'}else page.dataset.wgFocusRestore='missing';
+});
 page.querySelector('[data-wg-relation-filter]').addEventListener('change',event=>page.querySelector('[data-wg-lens="'+event.target.value+'"]').click());
 function relationLabel(edge,compact=false){if(edge.relation_type==='series-display')return compact?'系列演进':'同系列演进（仅展示）';if(edge.relation_type==='comparison-suggestion')return compact?'比较建议':'需要比较／证据待刷新';if(state.lens==='conflict')return edge.certainty==='confirmed'?(compact?'确认冲突':'已确认任务冲突'):(compact?'冲突待确认':'冲突事实待确认');if(edge.collapsedHistoryEdge)return'历史接续';if(edge.lifecycle==='proposed'||edge.certainty==='unknown')return state.lens==='dependency'?(compact?'依赖待确认':'依赖等待人工确认'):(compact?'接续待确认':'接续等待人工确认');if(state.lens==='succession'&&edge.relation_type==='derived_from'&&(!edge.effective_active_succession||(edge.evidence_reason_codes||[]).includes('endpoint-not-current')))return compact?'接续待刷新':'接续状态待刷新';if(edge.lifecycle==='stale')return state.lens==='dependency'?(compact?'依赖过期':'依赖证据过期'):(compact?'接续过期':'接续证据过期');return state.lens==='dependency'?'依赖':'接续'}
 function seriesDisplayEdges(){const groups=new Map();(data.nodes||[]).forEach(node=>{if(!node.series_id||node.series_order==null)return;if(!groups.has(node.series_id))groups.set(node.series_id,[]);groups.get(node.series_id).push(node)});const result=[];sorted(groups.keys()).forEach(seriesId=>{const nodes=groups.get(seriesId).sort((a,b)=>a.series_order-b.series_order||a.workstream_id.localeCompare(b.workstream_id));for(let index=1;index<nodes.length;index++){const previous=nodes[index-1],current=nodes[index];result.push({displayEdgeId:`series:${seriesId}:${previous.workstream_id}:${current.workstream_id}`,relation_type:'series-display',lifecycle:'presentation-only',certainty:'explicit-metadata',series_id:seriesId,source_workstream_id:current.workstream_id,target_workstream_id:previous.workstream_id,displayFrom:previous.workstream_id,displayTo:current.workstream_id,presentation_only:true,reason_codes:['explicit-series-adjacency-presentation-only'],source_links:[]})}});return result}
@@ -299,7 +305,7 @@ function appendConditionDetails(condition){
   const ref=r.source_authority,located=condition.source_resolution?.authority;
   section.append(el('p',null,'来源 '+ref.commit_oid+' / '+ref.path),el('p',null,'条款：'+ref.clause+' · '+(located?.status||'unresolved')+(located?.line?' · 第 '+located.line+' 行':'')));
   const and=deliveryGroups.get(r.requirement_id);if(and)section.append(el('p','wg-plan-warning','AND · '+and.members.length+' 项已知输入汇合，未证明完整就绪；覆盖'+(and.complete_coverage?'由输入声明，非独立全面审计':'不完整')+'。'));
-  const raw=el('details');raw.append(el('summary',null,'作者原始观察、定位结果与确认边界'),el('pre',null,JSON.stringify(condition,null,2)));section.append(raw);inspectorBody.append(section);
+  const raw=el('details');raw.dataset.wgReadingDisclosure='condition-source:'+r.requirement_id;raw.append(el('summary',null,'作者原始观察、定位结果与确认边界'),el('pre',null,JSON.stringify(condition,null,2)));section.append(raw);inspectorBody.append(section);
 }
 function closeInspector(){if(state.surface==='planning')state.planSelection=null;inspector.hidden=true;inspector.setAttribute('aria-hidden','true');state.selection=null;applySelectionFocus();live.textContent=''}
 function renderInspector(){
@@ -319,7 +325,7 @@ function renderInspector(){
     const task=planTasks.get(item.workstream_id)||{},section=el('section','wg-task-observations');
     section.append(el('h4',null,'交付与历史观察 · 独立于运行状态'),el('p',null,taskEvidenceLabel(item)+'；不推导 accepted / closed 或当前可消费。'));
     if(item.auxiliary_context)section.append(el('p',null,'真实辅助身份：'+item.workstream_id+'；归属 '+item.parent_workstream_id+'；参与状态 '+item.participation_state+' / '+item.claim_state+'。仅展开被条件引用的端点，不晋升为主任务。'));
-    const appendObservation=(title,value)=>{const details=el('details');details.append(el('summary',null,title),el('pre',null,JSON.stringify(value,null,2)));section.append(details)};
+    const appendObservation=(title,value)=>{const details=el('details');details.dataset.wgReadingDisclosure='node-source:'+item.workstream_id+':'+title;details.append(el('summary',null,title),el('pre',null,JSON.stringify(value,null,2)));section.append(details)};
     if(item.candidate_status_code)appendObservation('候选验证观察 · '+(item.validation_status||'Unknown'),{source_class:'candidate-lifecycle-projection',candidate_state:item.candidate_state,validation_status:item.validation_status,closure_state:item.closure_state,candidate_sha:item.candidate_sha||null,observed_head:item.head_oid,version_gap:item.candidate_sha?null:'当前快照未保留独立candidate_sha；不以HEAD代替',evidence_freshness:item.evidence_freshness,scope_status:item.scope_status,source_links:item.source_links});
     for(const delivery of task.deliveries||[])appendObservation('交付引用 · '+(delivery.source_class||'来源类别缺失'),delivery);
     for(const condition of deliveryContext.requirements||[])if([condition.requirement.producer_workstream_id,condition.requirement.consumer_workstream_id].includes(item.workstream_id))appendConditionDetails(condition);
@@ -401,7 +407,7 @@ function paintModel(model){
   comparisonToggle.textContent=state.comparisons?'隐藏比较建议':'显示比较建议';
   applySelectionFocus();
   page.dataset.wgLayoutReady='true';
-  window.__orreryWorkstreamGraph={model,state};
+  window.__orreryWorkstreamGraph=page.__orreryGraphRuntime={model,state};
   if(state.viewportAnchor){const anchor=state.viewportAnchor;state.viewportAnchor=null;requestAnimationFrame(()=>{viewport.scrollLeft=anchor.x*Math.max(0,viewport.scrollWidth-viewport.clientWidth);viewport.scrollTop=anchor.y*Math.max(0,viewport.scrollHeight-viewport.clientHeight)})}
 }
 function useTotalSuccessionCompounds(){return state.scope==='all'&&state.lens==='succession'&&state.subsystem==='all'&&state.runtime==='all'&&!state.externalContext&&!state.affectedContext}
@@ -530,7 +536,7 @@ async function render(){
     layoutError.textContent=`${error?.message||error}。同事实清单仍可阅读；不会自动切换旧版布局。`;
     layoutFailure.hidden=false;
     engineStatus.textContent='ELK 布局失败 · 未自动回退';
-    window.__orreryWorkstreamGraph={model:semantic,state,error};
+    window.__orreryWorkstreamGraph=page.__orreryGraphRuntime={model:semantic,state,error};
   }
 }
 function applyViewportScale(){const accepted=window.__orreryWorkstreamGraph?.model;if(!accepted||page.dataset.wgLayoutReady!=='true')return false;svg.setAttribute('width',String(accepted.width*state.zoom));svg.setAttribute('height',String(accepted.height*state.zoom));zoomReadout.textContent=`${Math.round(state.zoom*100)}%`;return true}
