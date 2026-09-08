@@ -215,7 +215,7 @@ Date: 2026-09-08
           "input_id": "E-to-Q4",
           "producer_package_id": "E",
           "label": "增量对账接口",
-          "observation": "unknown",
+          "observation": "recorded-unavailable",
           "evidence_refs": [
             "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md",
             "docs/validation/2026-09-08-current-package-input-reconciliation.md"
@@ -234,7 +234,7 @@ Date: 2026-09-08
           "input_id": "Q3-to-Q5",
           "producer_package_id": "Q3",
           "label": "真实宿主投递能力",
-          "observation": "unknown",
+          "observation": "recorded-unavailable",
           "evidence_refs": [
             "docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md",
             "docs/validation/2026-09-08-current-package-input-reconciliation.md"
@@ -244,7 +244,7 @@ Date: 2026-09-08
           "input_id": "Q4-to-Q5",
           "producer_package_id": "Q4",
           "label": "按需读取与对账交付",
-          "observation": "unknown",
+          "observation": "recorded-unavailable",
           "evidence_refs": [
             "docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md",
             "docs/validation/2026-09-08-current-package-input-reconciliation.md"
@@ -282,7 +282,7 @@ Date: 2026-09-08
           "input_id": "C-to-K6",
           "producer_package_id": "C",
           "label": "工作图与历史查询交付",
-          "observation": "unknown",
+          "observation": "recorded-rejected",
           "evidence_refs": [
             "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md",
             "docs/validation/2026-09-08-current-package-input-reconciliation.md"
@@ -292,7 +292,7 @@ Date: 2026-09-08
           "input_id": "D-to-K6",
           "producer_package_id": "D",
           "label": "回收接续交付",
-          "observation": "unknown",
+          "observation": "recorded-unavailable",
           "evidence_refs": [
             "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md",
             "docs/validation/2026-09-08-current-package-input-reconciliation.md"
@@ -302,7 +302,7 @@ Date: 2026-09-08
           "input_id": "E-to-K6",
           "producer_package_id": "E",
           "label": "增量对账接口",
-          "observation": "unknown",
+          "observation": "recorded-unavailable",
           "evidence_refs": [
             "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md",
             "docs/validation/2026-09-08-current-package-input-reconciliation.md"
@@ -312,7 +312,7 @@ Date: 2026-09-08
           "input_id": "K3-to-K6",
           "producer_package_id": "K3",
           "label": "验收覆盖与过程记录",
-          "observation": "unknown",
+          "observation": "recorded-unavailable",
           "evidence_refs": [
             "docs/implementation/plans/2026-09-08-k3-feedback-coverage.md",
             "docs/validation/2026-09-08-current-package-input-reconciliation.md"
@@ -322,7 +322,7 @@ Date: 2026-09-08
           "input_id": "Q5-to-K6",
           "producer_package_id": "Q5",
           "label": "真实交付闭环验证",
-          "observation": "unknown",
+          "observation": "recorded-unavailable",
           "evidence_refs": [
             "docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md",
             "docs/validation/2026-09-08-current-package-input-reconciliation.md"
@@ -335,3 +335,5 @@ Date: 2026-09-08
 ```
 
 2026-09-08中央定向核对：新增7项recorded-available，均仅指已列接口的本地交付依据，不是当前执行授权。未完成/范围未验收项的具体原因见docs/validation/2026-09-08-current-package-input-reconciliation.md；资源现只支持available/unknown，未以unknown冒充已核实阻塞。
+
+当前更新：11项已有可用记录保留，7项按核对报告记明确等待交付，C→K6记对应Graph体验未通过，C→D/E/Q4三项仍缺完整消费范围依据而保留Unknown。未改真实任务运行/验收/批准记录，未运行测试。
