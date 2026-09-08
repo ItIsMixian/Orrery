@@ -7,7 +7,20 @@ description: Prepare and hand off new or materially rescoped Orrery-managed task
 
 Create a task reference, not a second copy of its requirements.
 
+## Reuse the Plan purpose
+
+When the project Plan provides a stable work-package ID, purpose and section anchor, use that single authored purpose.
+Register/reference the Plan path, package ID, anchor and actual committed authority revision; do not rewrite a separate
+card summary in the task message. A package ID, execution-task ID and module label are distinct identities. Keep progress
+and acceptance separate from purpose. Missing legacy purpose is a bounded authoring gap, not permission for bulk migration
+or guessed content. This applies equally when one agent owns all roles; it does not require another coordinator session.
+
 ## Authorization granularity
+
+This skill prepares or changes a handoff; it is not a requirement to pause after every implementation step.
+For already-authorized execution, continue the existing task through its stated delivery boundary. A progress
+explanation is not a completed delivery. When a real scope or safety constraint prevents continuation, identify
+the exact constraint and the affected action; do not invent a new approval step for an ordinary in-scope choice.
 
 Authorize a coherent, verifiable outcome, not a succession of mechanical steps. Include the relevant component/path
 envelope, acceptance criteria, ordinary implementation, debugging, related tests and any permitted owned-service

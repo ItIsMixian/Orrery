@@ -18,6 +18,8 @@ For new drafts, ensure the current authoring guidance is available in context: r
 
 ## Project Orrery decisions
 
+- [ADR-0051: 明确验收反馈的Agent代录](0051-agent-transcribed-user-acceptance.md) — Accepted；项目授权、确定交付范围、明确代录来源，不冒充宿主认证或其它安全批准。
+
 - [ADR-0050: 收尾与清理前可恢复历史保全](0050-recoverable-history-preservation-before-cleanup.md) — Accepted；独立保全协议、partial恢复与删除前失败关闭，隔离实现先行。
 
 - [ADR-0049: 未核实的归档父引用](0049-unresolved-archived-parent-references.md) — Accepted；仅目标确实缺失时保留有界只读来源声明，不生成确认关系或执行权。

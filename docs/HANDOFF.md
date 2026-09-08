@@ -4,7 +4,9 @@ Updated: 2026-09-08
 
 ## 当前控制状态
 
-**用户已重启并明确恢复，自动跟进已ACTIVE。** 已只读确认原W7.4和协调台上轮completed/notLoaded、恢复目录隐藏.git存在，已续接协调台安排原Worker按ADR0050继续。暂停时4Core dirty未测未提交，须保全并按实际漂移定向核对；不新建树、不循环Git、不盲复用旧PID/session。Q2/EXCL/DOC-DEMO不为纯确认唤醒。
+**用户已重启并明确恢复推进，自动跟进已ACTIVE。** 中央先只读确认三任务上轮completed/notLoaded，已让协调台恢复原Graph用途/文档阅读dcfd945，并准备自动记录链的有界精确实施范围。最后已知恢复树HEAD989240ea5d5ac1369f883fd10861deca876af07c仅线索，四dirty及备份plan-purpose-dispatch-20260908T161837Z须保全；新增scope实际允许后才写。UI禁测先视觉继续，不盲旧PID、不新建树或循环Git。范围验收ff7b73b由中央本地复审整合，不为确认唤醒原执行者。
+
+当前续接以本段为准，下面旧候选/旧暂停信息仅历史：Graph视觉仍未接受、用户禁测先视觉，自有43872与中央43871分开；最新任务说明dcfd94538148f4c803ac5b65724b1d25e39b8a23，见2026-09-08-plan-purpose-and-source-reading Plan/Pending。模板三处和source/本机Dispatch已更新，reader/文档弹窗未完成。范围验收与短过程记录ff7b73b已回待中央整合，不再按旧K3未实施恢复。Q2/EXCL已本地整合；Demo已交扁卡/模块探索，归发布与工具链。不要盲复用任何旧PID。
 
 Graph候选63b1450已交、协调台确认clean及最终服务ready；中央定向源码初审，12包与历史核实保真有回执，但数据generation89 cached-stale/refreshing，不是最新事实或人工接受。原W7.4目前已接ADR0050正常收尾保全：author9e1b58e、schema修正cbbc76f，本段11路径，最新允许Scope17/participation22；首次导入基线a2bdd4b4不是暂停时实际HEAD。K3继续资源队列。DOC-DEMO成品已交待体验；用户要求主模块改“发布与工具链”，尚待落实，不要忘记。当前中央：`01a06c88-8547-72d3-929a-1d729aa2176c`。
 

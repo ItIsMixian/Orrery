@@ -14,6 +14,8 @@ Acceptance: [待执行验收清单](../../validation/2026-09-06-quiet-coordinati
 
 ### 2026-09-08 补齐：正常派发到Graph的自动记录闭环
 
+反馈信任选择已按ADR-0051收口，不再以等待该产品选择阻塞准备。下一步中央冻结operation/source receipt/context版本资源与精确写集，复用已有空闲执行者完成正式操作入口；Graph只读消费接线待其当前文档阅读范围稳定后顺序合流。旧feedback-v1/identity-v2不私加human字段，真实路径仍需受支持context和项目授权，不能直接解除fixture限制。
+
 本链必须同时交付单Agent/单会话与多Agent适配：入口按操作而非角色拓扑设计；单会话由当前Agent绑定/登记交付/登记明确反馈，默认必要自检后交用户，独立审阅仅按任务既定要求增加。不为了记录状态创建协调台或拆任务；暂停、重启和跨会话接续保持稳定身份。Pending矩阵新增两模式等价绑定、不同包不误更新、单会话反馈歧义澄清、重启幂等恢复与审阅规则一致性；不得只测中央→协调台→Worker一种流程。
 
 维护者已确认[Design自动记录链](../../design/quiet-coordination-and-current-context.md)并要求写入现有计划。本补充覆盖端到端接线，不只提出“自动更新”。Q2已本地整合，但只证明投递子记录；Graph会刷新、ADR0050会保全及K3隔离writer均不能替代本链。
