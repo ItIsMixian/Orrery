@@ -1,12 +1,14 @@
 # DOC-DEMO · 动态演示验收
 
-Status: Asset candidate delivered; browser and maintainer acceptance pending
+Status: Rework pending; first candidate not accepted
 
 Date: 2026-09-08
 
 Plan: [DOC-DEMO](../implementation/plans/2026-09-08-workgraph-showcase-demo.md)
 
 Stable identity: `global-execution-registry/DOC-DEMO`
+
+2026-09-08维护者反馈：动态节点过少，图标端口位置错误，探索默认场景与图外层级需调整。第一版12项DOM PASS不代表本轮视觉通过。新增验收：约9–12个职责清晰节点的新旧线重叠故事；黄色Ⅱ/绿圈勾准确对应消费端口/AND输入；有明确流向；探索默认旧线运行中新线加入；说明收敛、低频内容折叠；三关键状态截图和桌面/窄屏检查。细则见Plan dated rework，均Pending。
 
 Worker已交`Orrery-动态演示版.html`（约1.91MB）及orrery-showcase-*可编辑/检查资产，位于Plan约定的visualizations目录。约40秒自动故事、手动章节/速度/暂停/重播、依赖详情、低动效及原图/ER内嵌探索已制作。尚无人工接受或发布结论。
 
