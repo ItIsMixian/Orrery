@@ -4,6 +4,20 @@ Updated: 2026-09-07
 
 ## 当前停止点
 
+- 当前Graph新指令：按ADR-0046/preview-aligned-workgraph Design完整替换默认工作页，旧入口退出默认并归档，保留聚焦和原始数据。原W7.4等新exact导入/允许后写；不得继续仅按旧面板范围补几条线。EXCL的serve_orrery/独占模块不可碰，原任务不取消。
+
+- Graph最新候选3af3ae0已技术审阅，可交用户体验真实链路/刷新阅读状态；服务43871，owner API观察ready generation65，非永久fresh承诺。Graph在人工反馈前不扩新阶段。EXCL仍继续原12c782fb完整隔离实现，不因Graph体验门整体暂停。
+
+- EXCL当前资源前置已就绪：e169e3e schema-only bootstrap，12分支自检通过；Worker只读消费并从预期写集移除草案/正式资源，fresh允许后完整实现。schema.py注册仍由Worker，__main__.py末端接线仍归中央。不得把资源已好当真实授权或测试完成。
+
+- 用户已重启并明确恢复。Owner定向确认两目录/.git存在：W7.4 HEAD仍ebf47ff6，六文件dirty与暂停回执列表一致；EXCL HEAD383de3da且clean。保留现场，原authority Graph=e5ce3c4、EXCL=4c3475d0，不新建树/改名/重做已完成检查。协调台串行处理必要的当前观察维护和握手后续接，避免同时启动大扫描；此前暂停不再是当前指令。新服务按实际后续验证需要启动，不自动恢复旧PID。
+
+- 暂停回执齐全：W7.4/EXCL/协调台均确认安全边界停下。W7.4恢复树HEAD ebf47ff6，六文件dirty未提交（planning_context.py、workstream_delivery_condition_sources.py、workstream_graph_presentation.py、两个sources/Graph测试、原Validation），18新增用例通过但G2端点/刷新/最终提交未完。EXCL最后协调台确认HEAD383de3da，无已知未提交；尚未新fresh放行。W7.4预览PID603836已由owner按命令归属停止；只读inspect session66986不在owner工具会话内，未确认退出。没有原子文件写入未结束，用户可重启；恢复时先保留dirty再核对，不自动重建managed树。
+
+- 用户最高优先级暂停：内存接近上限，准备重启。已通知协调台及W7.4/EXCL停止新操作、保存已落盘现场；自动跟进已PAUSED。不得自动恢复Scope/测试/服务或清理，等用户明确恢复。Graph使用外部locked恢复树，authority e5ce3c4；EXCL使用6a37，authority4c3475d0，不写共享CLI入口。EXCL已回暂停且无自己启动进程；其它暂停回执以本会话后续消息为准。为避免额外负载，本次不运行Git提交/全量检查。
+
+- 用户要求独占设计继续落地，已形成ADR-0045及2026-09-08完整实施Plan，原EXCL复用、独立写集、仅隔离测试，实际grant/Team/default启用仍未授权。schema草案回owner按同一Planbootstrap，不让Worker碰独占资源。
+
 - 最新：原W7.4 clean d0363b2及20tests回执已收到，owner批准2026-09-08真实来源/Graph完整切片；原恢复目录/分支/lock和原任务不变，按新exact范围一次登记续接，正常相关验证与自有服务更新已包含。不得升级作者历史观察为当前确认或改native writer。
 
 - 最新恢复门回执已处理：6a37设计树按标准流程登记，原Unknown finding已resolved；协调台报告W7.4 Scope2 allowed=true、findings空，已续接原Worker，owner宿主状态核对为active。产品仍29b03e321四路径和外部locked恢复目录；最终focused/clean回执尚待返回，不重复Scope。独占设计交付已收录，未来机制仍Proposed，不等待正式ADR号、不阻塞Graph。

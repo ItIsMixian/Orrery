@@ -2,6 +2,16 @@
 
 Status: Draft
 
+## 2026-09-08 实施选择（本节已批准，历史候选讨论保留）
+
+依据[ADR-0045](../decisions/0045-opt-in-local-exclusive-write-gateway.md)，选择B本机完整通路进入隔离实现：JSON事务envelope+平台锁，不使用SQLite；确认入口是现有Orrery loopback服务的独立本机页面/路由，不猜测Codex官方插件确认能力。Core负责语义/记录/受控apply，CLI只能请求/检查/提交，不能公开以actor=human自签批准入口。页面确认与服务会话、exact请求和本机能力绑定；无有效上下文失败关闭。保证仅覆盖合作受控工具，不对同OS恶意进程宣称不可绕过。
+
+入口默认关闭，不接入Graph批准按钮，不需要修改Graph或Personal分类面。首次演示/集成测试只在临时隔离仓库和文件上形成grant/claim/operation，明确标fixture；不能给self-host工作树发真实grant。参数用显式输入和有界合法范围，未实测的时长/性能数字不变成默认阻断指标。
+
+先将schema作为纯文档草案交唯一整合者bootstrap，Worker不写schema资源路径；这是一个完整实施安排内的既定分工，不为每个内部步骤新增产品授权。产品不能从文档草案路径加载schema绕过独占门。平台锁、规范路径、CAS/epoch、撤销与apply、崩溃恢复、旧门兼容必须一起测试；平台能力不支持时显式unsupported，不降级到裸路径写入。
+
+现有root/template serve_orrery路径与Graph Worker写入面分离；不得触碰build_unified_observatory/Graph呈现的并发写入面。确认页可从明确的独立路由进入，不需先改全壳导航。细节与验证/运行权见[实施Plan](../implementation/plans/2026-09-08-exclusive-resource-gateway.md)。
+
 Date: 2026-09-07
 
 Scope: EXCL-DESIGN 文档候选；design-only，无产品或运行变更。
