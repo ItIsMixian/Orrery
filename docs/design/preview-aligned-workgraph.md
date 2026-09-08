@@ -16,6 +16,14 @@ Decision: [ADR-0046](../decisions/0046-preview-aligned-workgraph-and-legacy-ui-a
 
 ## 对齐基准，不是模拟数据移植
 
+### 2026-09-08 历史缺失父引用
+
+按[ADR-0049](../decisions/0049-unresolved-archived-parent-references.md)，原严格归档reader区分target-missing和target-ambiguous/invalid/unavailable。仅前者可在完整有效源与可验证Git依据下生成隔离的unresolved reference投影。保持原有效records语义；新引用不得混入旧active/confirmed记录或交付门。实现可选独立有界返回集合，不修改持久schema或旧writer；若strict消费边界无法在现有写集兼容，返回具体反例，不静默放宽。
+
+引用键绑定源证据摘要、源ID、父ID及base/version；端点复用精确ID并明确“父归档缺失／未核实”，不猜标题/模块/HEAD/生命周期。真实身份已存在时复用且保留缺少归档验证的说明。历史任务演化和模块一跳可显示弱化来源连接，详情含源证据/版本与缺口；执行依赖画布、AND及当前就绪不消费此连接。缺失引用计数不计为已验证恢复数。
+
+只有full known input上确实无关系/引用的历史身份才默认折叠；筛选隐藏的边不使节点变成无历史关系。保留数量、搜索、展开、选中和必要上下文；11项全局计划仍完整。目标后来出现、变歧义、证据失效时重算当前投影并明确变化，保留原档案而不存造假历史。
+
 基准为维护者认可的本地`orrery-evolving-map.html`及其最终相关样式/交互脚本，目录由实施Plan给出。Worker必须先阅读该页面与实际加载的局部覆盖脚本，不能仅凭聊天摘要重做外观。ER资产仍是概念说明，不替代页面基准。
 
 | 层次 | 新默认呈现 | 不保留为平级入口 |
