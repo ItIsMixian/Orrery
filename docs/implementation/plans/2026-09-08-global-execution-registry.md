@@ -15,7 +15,7 @@ A/Q1/K0有界准备与C0首段契约已交回，作为前置准备来源保留�
 {
   "schema_version": 1,
   "plan_id": "global-execution-registry",
-  "revision": 1,
+  "revision": 2,
   "packages": [
     {
       "package_id": "B",
@@ -195,7 +195,17 @@ A/Q1/K0有界准备与C0首段契约已交回，作为前置准备来源保留�
       "task_ids": [
         "EXCL-DESIGN-exclusive-resource-ownership"
       ]
+    },
+    {
+      "package_id": "DOC-DEMO",
+      "label": "工作图动态演示",
+      "line": "全局实施安排",
+      "scope_ref": "docs/implementation/plans/2026-09-08-workgraph-showcase-demo.md",
+      "depends_on": [],
+      "task_ids": []
     }
   ]
 }
 ```
+
+2026-09-08 revision 2：新增DOC-DEMO独立演示资产，现共12项。已委派的临时Worker在其Plan中记录，不伪造native task_ids/自动运行状态；原11项产品覆盖仍保留，新增项按同一索引刷新，不固定数量丢弃。
