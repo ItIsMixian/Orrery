@@ -798,33 +798,128 @@ def inspect_preservations(project_root: Path) -> dict[str, Any]:
     return {"records": records, "writes_performed": False, "execution_capability": False}
 
 
+def _preservation_metadata(project_root: Path, entries: Sequence[Mapping[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    """One bounded local metadata pass, not a status/provider scan per peer.
+
+    Git's common worktrees/<id>/gitdir backlinks locate private sessions without
+    running rev-parse/status in every checkout. These bytes route inspection;
+    only the selected endpoints' actual inspection can establish evidence.
+    """
+    if len(entries) > MAX_RECORDS:
+        raise ValueError("preservation metadata entry limit")
+    common = history_storage_root(project_root).parent.parent
+    def path_key(path: Path) -> str:
+        return os.path.normcase(os.path.realpath(path))
+    registered = {path_key(Path(str(e["worktree"]))): Path(str(e["worktree"])) for e in entries}
+    candidates = []
+    # The primary checkout has no common/worktrees backlink.
+    for path in registered.values():
+        if path_key(path / ".git") == path_key(common):
+            candidates.append((path, common))
+    directory = common / "worktrees"
+    if directory.exists():
+        if _unsafe(directory) or not directory.is_dir():
+            raise ValueError("unsafe preservation metadata directory")
+        for count, admin in enumerate(directory.iterdir(), 1):
+            if count > MAX_RECORDS:
+                raise ValueError("preservation metadata entry limit")
+            backlink = admin / "gitdir"
+            try:
+                if _unsafe(admin) or not admin.is_dir() or _unsafe(backlink) or not backlink.is_file():
+                    continue
+                with backlink.open("rb") as stream:
+                    raw = stream.read(4097)
+                if len(raw) > 4096:
+                    continue
+                gitfile = Path(raw.decode("utf-8").strip())
+                if not gitfile.is_absolute():
+                    gitfile = admin / gitfile
+                path = registered.get(path_key(gitfile.parent))
+                if path is not None and gitfile.name == ".git":
+                    candidates.append((path, admin))
+            except (OSError, UnicodeError, ValueError):
+                continue  # An unreadable unrelated peer is not a global veto.
+    index: dict[str, list[dict[str, Any]]] = {}
+    for path, admin in candidates:
+        session_path = admin / "orrery" / "worktree.json"
+        try:
+            if not path.is_dir() or _unsafe(session_path.parent) or _unsafe(session_path) or not session_path.is_file():
+                continue
+            with session_path.open("rb") as stream:
+                raw = stream.read(MAX_RECORD_BYTES + 1)
+            if len(raw) > MAX_RECORD_BYTES:
+                continue
+            value = json.loads(raw, object_pairs_hook=_identity_object)
+            if not isinstance(value, dict) or not isinstance(value.get("workstream_id"), str):
+                continue
+            lineage = value.get("lineage")
+            routing = {"workstream_id": value["workstream_id"], "head": value.get("head"), "branch": value.get("branch"),
+                       "lineage": {"base_workstream_id": lineage.get("base_workstream_id") if isinstance(lineage, Mapping) else None}}
+            index.setdefault(value["workstream_id"], []).append({"path": path, "record": routing, "session_sha256": _digest(value)})
+        except (OSError, UnicodeError, ValueError, RecursionError):
+            continue
+    return index
+
+
+def _preservation_endpoints(project_root: Path, workstream_id: str) -> dict[str, list[dict[str, Any]]]:
+    from .collaboration import _worktree_records, inspect_worktree_status
+    entries = _worktree_records(project_root)
+    index = _preservation_metadata(project_root, entries)
+    def parent(record: Mapping[str, Any]) -> str | None:
+        lineage = record.get("lineage")
+        value = lineage.get("base_workstream_id") if isinstance(lineage, Mapping) else None
+        return value if isinstance(value, str) and value else None
+    own = index.get(workstream_id, [])
+    if len(own) != 1 or os.path.normcase(os.path.realpath(own[0]["path"])) != os.path.normcase(os.path.realpath(project_root)):
+        raise ValueError("ambiguous or unavailable preservation source identity")
+    selected = {workstream_id}
+    if parent(own[0]["record"]):
+        selected.add(parent(own[0]["record"]))
+    selected.update(identifier for identifier, records in index.items()
+                    if any(parent(item["record"]) == workstream_id for item in records))
+    if len(selected) > 65:  # At most 64 preserved incident lineages plus self.
+        raise ValueError("preservation related endpoint limit")
+    # Walk only selected endpoints' parent chains in the lightweight index.
+    # Ancestors can expose a relevant cycle, but do not trigger expensive status
+    # checks unless they are an actual endpoint of this preservation operation.
+    checked = set()
+    for identifier in selected:
+        chain = set()
+        while identifier is not None and identifier not in checked:
+            if identifier in chain:
+                raise ValueError("preservation related lineage cycle")
+            chain.add(identifier)
+            records = index.get(identifier, [])
+            if len(records) > 1:
+                raise ValueError("ambiguous preservation related identity")
+            identifier = parent(records[0]["record"]) if records else None
+        checked.update(chain)
+    live = {}
+    for identifier in sorted(selected):
+        records = index.get(identifier, [])
+        if not records:
+            continue  # Missing parent stays Unknown or uses exact retained evidence.
+        metadata = records[0]
+        status = inspect_worktree_status(metadata["path"], worktree_records=entries)
+        actual = status["session"].get("record")
+        if (_digest(actual) != metadata["session_sha256"] or status["identity"]["head"] != actual.get("head")
+                or status["identity"]["branch"] != actual.get("branch")):
+            raise ValueError("preservation related endpoint version drift")
+        live[identifier] = [status]
+    return live
+
+
 def _preservation_snapshot(project_root: Path, session: Mapping[str, Any],
                            validation_refs: Sequence[str]) -> dict[str, Any]:
-    from .collaboration import _worktree_records, inspect_worktree_status
     from .worktree_participation import integration_stale_parent_session_is_current
     from .workstream_relations import load_relation_history, project_legacy_session_relation
     workstream_id = str(session["workstream_id"])
-    live: dict[str, list[dict[str, Any]]] = {}
-    entries = _worktree_records(project_root)
-    for entry in entries:
-        path = Path(str(entry["worktree"]))
-        if not path.is_dir():
-            continue
-        status = inspect_worktree_status(path, worktree_records=entries)
-        actual = status["session"].get("record")
-        if isinstance(actual, dict):
-            live.setdefault(str(actual["workstream_id"]), []).append(status)
+    live = _preservation_endpoints(project_root, workstream_id)
     def state(status: Mapping[str, Any]) -> str:
         if integration_stale_parent_session_is_current(identity=status["identity"], session=status["session"]["record"],
                 session_state=status["session"]["state"]):
             return "current"
         return str(status["session"]["state"])
-    if any(len(statuses) != 1 for statuses in live.values()):
-        raise ValueError("ambiguous preservation live identity")
-    _preservation_acyclic((identifier, status["session"]["record"]["lineage"]["base_workstream_id"])
-        for identifier, statuses in live.items() for status in statuses
-        if isinstance(status["session"]["record"].get("lineage"), Mapping)
-        and status["session"]["record"]["lineage"].get("base_workstream_id"))
     lineage = {}
     for source_id, statuses in live.items():
         if len(statuses) != 1:

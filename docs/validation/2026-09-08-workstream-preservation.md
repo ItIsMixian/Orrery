@@ -21,6 +21,18 @@ Plan: [B/D保全切片](../implementation/plans/2026-09-08-workstream-preservati
 
 ## 2026-09-08 原 W7.4 隔离实施证据
 
+### 中央对 0b17c32 的审阅返工：定向端点采集
+
+`0b17c32e86b8465b9080092885fa20a96ca12665` 因采集范围问题未通过中央技术审阅：旧 `_preservation_snapshot` 在筛选相关身份前对全部现存 worktree 调用完整 status，并全局检查重复身份和环，导致无关 peer 可以阻塞本次保存。下述返工替代该实现；前版其余正常链/故障证据不等于此问题已通过。
+
+- 返工仅修改 `workstream_history.py`、`tests/test_workstream_history.py` 和本 Validation，仍在原 11 路径授权内。首写前原候选 clean，自身 session current、Scope17、scope gate clear、L0 unchanged/allowed，无真实 peer scope 刷新、无新增豁免。
+- 一次有上限的 Git worktree registry 读取，加一次 common-private metadata pass：从 Git 管理目录 `worktrees/<id>/gitdir` backlink 定位私有 session，不在每个 peer 中运行 rev-parse/status。单文件有字节上限，索引仅保留 ID/HEAD/branch/父引用和完整 session 摘要，不积存所有 peer 的完整 payload。
+- 定位唯一自身、必要父、明确引用自身的子端点；最多 64 条关联谱系加自身。仅这些端点调用完整实际检查，并把实际 session 摘要、HEAD、branch 与轻量索引绑定，漂移拒绝。相关父链上的环在轻量索引内检查，不触发全祖先实际采集；无关重复、坏状态、环不进入本操作的拒绝条件。
+- 新 `TargetedPreservationTests`：107 个轻量索引身份（含 100 个额外无关身份）加无关重复、环、坏状态时完整 status 恰 3 次，且调用目标集合恰自身/父/子；registry 与 metadata 各 1 次。自身/父/子重复、相关环、实际 HEAD 漂移、metadata→actual 变化共 6 个负例都拒绝，最多进行 1 次完整检查。
+- 真实临时 linked tree 的 metadata discovery 只产生 1 条 common-dir Git 查询，完整 status 调用为 0；检查索引仅保留 4 个路由字段和摘要。不得把此轻量发现阶段当作事实核实，事实核实仍由选中端点的真实检查完成。
+- 针对受影响的机械保全路径，把独立双端测试改为父先 close/remove、子后 close/remove，仍使用真实 parent-binding builder、公有 close、已验证临时路径和正常 Git remove；父保存时必须捕获相关子端点的当时核实，子保存时读取精确保留依据。未重跑耗时全组或全库 Git；复用前版其余未变目标。
+- 本轮第一轮 4 个目标 PASS（33.808 秒）；随后收紧轻量索引内存占用与端点数量上限，当前源码的同 4 个定向目标再次 PASS（35.278 秒）。修改 Python 语法和 diff 检查 PASS。没有更改资源/schema.py、Graph/UI/CLI/server、workspace_cleanup.py，没有操作真实 close/remove 或重启服务。
+
 本节取代上方最初 Pending 产品状态；原始矩阵保留。消费 author `9e1b58e4d461114ef2ceaa50353a4cc2947d9b05`、bootstrap `355f6c76c7fcc66eab28ddfdb7501402e0a5ddbe` 和 runtime 修正 `cbbc76f02bd1610f1bbfd90ed6f16d88ecd63318`。恢复起点 `63a54d5ad7e58a16c90ea1e17cd7c702fc3f48a4`；协调台已保全重启前 28,995 字节 patch，自身 Scope17/participation24/current、gate clear/L0 allowed 的恢复回执已消费。只改 Plan 的 5 Core、5 tests 和本 Validation 共 11 路径，不变资源/schema.py、旧 writer、UI/CLI/server、workspace_cleanup.py、全局作者入口。
 
 ### 实现

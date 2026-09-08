@@ -307,6 +307,90 @@ class DurableIdentityTests(unittest.TestCase):
         self.assertEqual(before, self.snapshot())
 
 
+class TargetedPreservationTests(unittest.TestCase):
+    def topology(self):
+        root = Path(tempfile.gettempdir()) / "preservation-routing-only"
+        def item(identifier, parent=None, suffix=""):
+            record = {"workstream_id": identifier, "head": "1" * 40, "branch": "refs/heads/" + identifier,
+                      "lineage": {"base_workstream_id": parent}}
+            return {"path": root if identifier == "own" and not suffix else root.parent / (identifier + suffix),
+                    "record": record, "session_sha256": history._digest(record)}
+        index = {"own": [item("own", "parent")], "parent": [item("parent")],
+                 "child": [item("child", "own")], "unrelated": [item("unrelated"), item("unrelated", suffix="-duplicate")],
+                 "cycle-a": [item("cycle-a", "cycle-b")], "cycle-b": [item("cycle-b", "cycle-a")],
+                 "bad-state": [item("bad-state")]}
+        index["bad-state"][0]["record"]["runtime_condition"] = "invalid-unrelated-runtime"
+        for number in range(100):
+            identifier = "unrelated-" + str(number)
+            index[identifier] = [item(identifier)]
+        return root, index
+
+    def actual(self, index):
+        by_path = {item["path"]: item["record"] for items in index.values() for item in items}
+        def inspect(path, **kwargs):
+            record = by_path[path]
+            return {"session": {"state": "current", "record": record},
+                    "identity": {"head": record["head"], "branch": record["branch"]}}
+        return inspect
+
+    def test_only_actual_endpoints_checked_despite_unrelated_duplicates_cycles_and_bad_state(self):
+        from project_orrery_core import collaboration as c
+        root, index = self.topology()
+        with mock.patch.object(c, "_worktree_records", return_value=[]) as registry, \
+             mock.patch.object(history, "_preservation_metadata", return_value=index) as metadata, \
+             mock.patch.object(c, "inspect_worktree_status", side_effect=self.actual(index)) as inspect:
+            result = history._preservation_endpoints(root, "own")
+        self.assertEqual(set(result), {"own", "parent", "child"})
+        self.assertEqual(inspect.call_count, 3)
+        self.assertEqual({call.args[0] for call in inspect.call_args_list},
+                         {index[key][0]["path"] for key in ("own", "parent", "child")})
+        registry.assert_called_once(); metadata.assert_called_once()
+
+    def test_related_ambiguity_cycles_and_version_changes_are_rejected(self):
+        from project_orrery_core import collaboration as c
+        import copy
+        for failure in ("duplicate-own", "duplicate-parent", "duplicate-child", "cycle", "version-drift", "metadata-drift"):
+            with self.subTest(failure=failure):
+                root, index = self.topology()
+                if failure.startswith("duplicate-"):
+                    key = failure.removeprefix("duplicate-")
+                    index[key].append(copy.deepcopy(index[key][0]))
+                if failure == "cycle":
+                    index["parent"][0]["record"]["lineage"]["base_workstream_id"] = "own"
+                actual = self.actual(index)
+                def inspect(path, **kwargs):
+                    value = copy.deepcopy(actual(path, **kwargs))
+                    if failure == "version-drift":
+                        value["identity"]["head"] = "2" * 40
+                    if failure == "metadata-drift":
+                        value["session"]["record"]["lineage"]["base_workstream_id"] = "changed"
+                    return value
+                with mock.patch.object(c, "_worktree_records", return_value=[]), \
+                     mock.patch.object(history, "_preservation_metadata", return_value=index), \
+                     mock.patch.object(c, "inspect_worktree_status", side_effect=inspect) as calls:
+                    with self.assertRaisesRegex(ValueError, "ambiguous|cycle|drift"):
+                        history._preservation_endpoints(root, "own")
+                self.assertLessEqual(calls.call_count, 1)
+
+    def test_metadata_discovery_uses_one_common_lookup_and_no_peer_git_status(self):
+        from tests.fixtures.collaboration.git_fixture import CollaborationGitFixture
+        from project_orrery_core import collaboration as c
+        with CollaborationGitFixture() as fixture:
+            c.write_workstream_session(fixture.worktree_b, workstream_id="metadata-own",
+                primary_subsystem_id="project-structure", expected_writes=["README.md"], lifecycle_phase="implementing")
+            entries = c._worktree_records(fixture.repository)
+            run = history.subprocess.run
+            with mock.patch.object(c, "inspect_worktree_status", side_effect=AssertionError("full peer inspection")), \
+                 mock.patch.object(history.subprocess, "run", wraps=run) as commands:
+                index = history._preservation_metadata(fixture.worktree_b, entries)
+            self.assertEqual(set(index), {"metadata-own"})
+            self.assertEqual(index["metadata-own"][0]["path"].resolve(), fixture.worktree_b.resolve())
+            self.assertEqual(set(index["metadata-own"][0]["record"]), {"workstream_id", "head", "branch", "lineage"})
+            self.assertEqual(len(index["metadata-own"][0]["session_sha256"]), 64)
+            self.assertEqual(commands.call_count, 1)
+            self.assertEqual(commands.call_args.args[0][-2:], ["rev-parse", "--git-common-dir"])
+
+
 class PreservationFlowTests(unittest.TestCase):
     def test_closed_failures_recover_without_duplicate_transition(self):
         from tests.fixtures.collaboration.git_fixture import CollaborationGitFixture
@@ -452,7 +536,9 @@ class PreservationFlowTests(unittest.TestCase):
             c._write_private_session(child, c.build_workstream_session(child, workstream_id="preserved-child",
                 primary_subsystem_id="project-structure", expected_writes=["README.md"], lifecycle_phase="implementing",
                 base_workstream_id="preserved-parent", task_base_oid=base))
-            for target in (child, fixture.worktree_b):
+            # Parent first: its incoming child's verification must survive and
+            # be reused when the child subsequently closes without a live parent.
+            for target in (fixture.worktree_b, child):
                 result = c.transition_workstream_session(target, lifecycle_phase="closed", closure_reason="abandoned",
                     runtime_condition="offline", reason="isolated completed observation", occurred_at="2026-09-08T06:01:00Z")
                 self.assertTrue(result["preservation"]["history_snapshot_ready"])
