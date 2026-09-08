@@ -1,6 +1,8 @@
 # Plan用途与图内源文档阅读
 
-Status: Purpose and Plan/ADR reading accepted in user experience; two interaction defects pending
+Status: Purpose, Plan/ADR reading and two interaction fixes accepted in user experience; broader Graph scope remains open
+
+维护者后续明确认可线条/标签黑框修复及未开始卡片详情切换两项。此为对应交互体验接受，不是自动测试/安全路径通过，不代表包历史收录、整个Graph或自动记录链完成。后续应继续Graph自身历史呈现责任，后端收尾事实生产另有owner；每个可体验交付到达需一次明确提醒，不能只记录回执。
 
 维护者实际体验明确认可用途/任务详情及打开关联Plan/ADR。本次只记录该范围体验认可，不外推安全案例、所有交互、全部Graph或自动链已验收。另报两项原范围缺陷待修：点击线/线标签出现粗黑焦点框；未开始任务（真实宿主安静投递）点击不能切换详情，仍显示先前Q2。修复应保留合适键盘焦点提示、使所有状态的卡片可读，且不借此新增启动/执行权限。此前禁测先视觉未解除。
 

@@ -32,6 +32,10 @@ CLI：新增packages/project-orrery-cli/src/project_orrery_cli/operations.py。
 
 ## Graph消费精确写面（接口冻结后原W7.4）
 
+维护者已通过用途/Plan阅读及两项交互修复，并明确要求原Graph继续历史收录。责任划分：后端生成并持久化package close/交付/反馈证据；Graph负责同包稳定身份的历史条目/用途版本/交付/验收/连线展示、执行按消费者留锚点与收拢。不能将后端输入依赖解释为历史收录不属Graph，不能把已有底层任务历史当包历史已完成。
+
+在最终后端接口未冻结时，原Graph可沿当前既有UI/reader授权完整核对并推进无需新接口的视图结构、按现有明确收尾来源的过滤与关联、选中暂留/返回等代码；无close证据不制造关闭。新task_operation_projection、cache/服务增量接线仍需下文exact接口SHA及准入，不提前并写后端或声称整链运行。将真正被接口阻塞的剩余点一次列明，不能整项只等待或另做无关装饰。新可体验结果必须向维护者一次通知，等待明确回馈，不反复提醒未变化内容。
+
 Core planning_context.py；Observatory新增task_operation_projection.py、修改workstream_experience.py/workstream_graph_cache.py；root/template scripts/docsite/serve_orrery.py；tests/test_task_operation_projection.py及本Validation。该阶段必须另有exact接口交付SHA和明确准入消息才产品写入，不能现在并写。保留文档阅读/EXCL/HTTP安全与用户已认可视觉。
 
 ## 完成定义
