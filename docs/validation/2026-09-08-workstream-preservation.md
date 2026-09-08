@@ -8,6 +8,8 @@ Plan: [B/D保全切片](../implementation/plans/2026-09-08-workstream-preservati
 
 已定位：maintenance备份目录与reader来源不同，builder无正常调用者；这是源码核对，不是已修复。
 
+中央修正schema runtime枚举遗漏：原合法closed/abandoned/failed反例不能被初版资源接受。现在逐值保留collaboration原七值，移除不属于runtime的unknown别名；使用AST读取常量与schema集合相等检查、七值逐项validate及unknown负例/资源自检，不导入运行模块或操作真实session。Worker继续相关合法状态的实际隔离链测试；此资源修正不新增产品范围。
+
 中央bootstrap `355f6c76c7fcc66eab28ddfdb7501402e0a5ddbe`只有一个独立schema资源，JSON解码、Draft2020-12 check_schema及diff检查PASS；未执行正常writer/删除、真实数据或产品测试。资源shape不验证权限/真实性/CAS，实施必须补语义校验。
 
 - 隔离linked树走合法integration/closed→自动prepare/commit→实际maintenance remove→主树reader；真实lifecycle不伪造closed，身份/当时机械及native核实保留，当前effective=false。

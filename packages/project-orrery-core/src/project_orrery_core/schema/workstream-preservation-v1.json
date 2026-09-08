@@ -32,7 +32,7 @@
       "required": ["lifecycle_phase", "runtime_condition", "closure_reason", "task_code", "label", "primary_subsystem_id", "branch_ref", "validation_refs", "mechanical_lineage", "native_relation_refs"],
       "properties": {
         "lifecycle_phase": {"enum": ["integrated", "closed"]},
-        "runtime_condition": {"enum": ["active", "paused", "offline", "unknown"]},
+        "runtime_condition": {"enum": ["active", "waiting-for-user", "paused", "blocked-by-conflict", "failed", "offline", "stale-unknown"]},
         "closure_reason": {"anyOf": [{"type": "string", "minLength": 1, "maxLength": 128}, {"type": "null"}]},
         "task_code": {"anyOf": [{"$ref": "#/$defs/id"}, {"type": "null"}]},
         "label": {"type": "string", "minLength": 1, "maxLength": 256},
