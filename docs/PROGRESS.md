@@ -4,6 +4,8 @@ Updated: 2026-09-08
 
 ## 正在实施
 
+- **自动记录链**：已有完整Design/精确Plan与中央operation/context资源c6f2e28，已交协调台安排原6178后端准入；尚未确认产品开工。包含包级收尾与历史保留，不只现有底层任务保全。[实施](implementation/plans/2026-09-08-task-operation-recording.md)。
+
 | 工作 | 当前状态 | 有效安排 |
 | --- | --- | --- |
 | DOC-DEMO / 工作图动态演示 | 离线HTML候选已交；12项基础DOM检查回执PASS，实际浏览器/人工体验待验 | [演示任务](implementation/plans/2026-09-08-workgraph-showcase-demo.md) |

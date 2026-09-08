@@ -16,6 +16,8 @@ Validation: [Pending](../../validation/2026-09-08-task-operation-recording.md)
 
 ## 中央资源先行
 
+本轮最小资源补充已授权：task-operation-v1新增reopen以表达明确用户重开且无负面反馈的情况，字段/边界见Design。中央修改资源，原后端10路径内实现/隔离验证，原范围与权限不扩大；资源到达前继续其它kind并对纯重开返回unsupported，不伪装成bind/rework。
+
 本说明提交后，中央仅bootstrap Core schema/task-operation-v1.json和schema/task-operation-context-v1.json两资源，再给exact提交；Worker只读消费，不改schema.py或旧schema。资源无法表达Design的确切案例时报告最小字段差异，中央修资源；不通过另起草案绕独占门。CLI __main__最后由中央接入。
 
 ## 后端精确写集（原6178）
@@ -31,6 +33,10 @@ CLI：新增packages/project-orrery-cli/src/project_orrery_cli/operations.py。
 只允许隔离临时项目中走新writer及受控adapter案例，禁止对用户真实项目注入任务/反馈/接受/close、修改成员权限/删除/网络/push。普通操作拦截subprocess验证零Git；prepare必要检查与普通路径分别计数。沿已批准后端有界测试，当前Graph用户禁测不被本Plan解除，勿重跑旧反馈/保全全suite。
 
 ## Graph消费精确写面（接口冻结后原W7.4）
+
+维护者已通过用途/Plan阅读及两项交互修复，并明确要求原Graph继续历史收录。责任划分：后端生成并持久化package close/交付/反馈证据；Graph负责同包稳定身份的历史条目/用途版本/交付/验收/连线展示、执行按消费者留锚点与收拢。不能将后端输入依赖解释为历史收录不属Graph，不能把已有底层任务历史当包历史已完成。
+
+在最终后端接口未冻结时，原Graph可沿当前既有UI/reader授权完整核对并推进无需新接口的视图结构、按现有明确收尾来源的过滤与关联、选中暂留/返回等代码；无close证据不制造关闭。新task_operation_projection、cache/服务增量接线仍需下文exact接口SHA及准入，不提前并写后端或声称整链运行。将真正被接口阻塞的剩余点一次列明，不能整项只等待或另做无关装饰。新可体验结果必须向维护者一次通知，等待明确回馈，不反复提醒未变化内容。
 
 Core planning_context.py；Observatory新增task_operation_projection.py、修改workstream_experience.py/workstream_graph_cache.py；root/template scripts/docsite/serve_orrery.py；tests/test_task_operation_projection.py及本Validation。该阶段必须另有exact接口交付SHA和明确准入消息才产品写入，不能现在并写。保留文档阅读/EXCL/HTTP安全与用户已认可视觉。
 
