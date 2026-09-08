@@ -59,6 +59,10 @@ Decision: [ADR-0046](../decisions/0046-preview-aligned-workgraph-and-legacy-ui-a
 
 ### 2026-09-08 整合后体验未通过：卡片、状态事实与详情
 
+最新维护者在原Worker纠正卡片身份显示：**左上角显示主要模块短标签，不显示Q4/W8.4/W7.4等任务/内部包号**；状态符号和短状态同顶行，随后标题、附加模块标签、底部当前说明。此明确指示优先于此前“编号顶行”。原任务ID/package_id/plan_id保持不变，放到默认折叠的『身份与来源』详情；跨视图选中/定位仍使用原稳定键，不用显示简称作主键。
+
+本轮真实模块字典沿用项目State身份：authority-meta-model→AUTH/权威与契约，documentation-system→DOC/文档与观测台，multi-worktree-collaboration→COL/协作，project-structure→PRJ/项目结构，release-and-toolchain→REL/发布与工具链，test-coverage→VAL/验证与测试，context-routing-research→CTX/上下文研究。未有明确映射显示『未标注』，不能拿编号猜。截图REC/OBS属于模拟标签，尚无对应真实State模块批准映射，不能直接重命名真实分类。包级显式作者主模块可以用于该包卡片；同Worker多个包保留各自包键与模块，详情关联一个真实任务，不复制runtime。历史任务仍原task键，需关联时通过显式task_ids而非名称匹配。
+
 后续维护者在原Worker明确指定现有动态演示HTML为本轮视觉参考：画布首屏优先，侧栏/12包导航默认收起可召回，详情去重复，同任务对线条以聚合呈现保留全部原条件详情。不改原生语义或移植模拟事实；这项明确选择优先于本节此前“动态demo尚非基准”的表述。本轮用户要求不测试先看预览，具体边界见Plan。
 
 #### 工作包进度的独立只读输入
