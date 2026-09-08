@@ -1,5 +1,11 @@
 # 开发日志
 
+## 2026-09-08 — 入口收口与中央加载壳
+
+- PROGRESS/HANDOFF原累计内容分别完整归档到snapshots/2026-09-08-progress-entry-history.md与handoff-entry-history.md，相对链接已调整；入口改为当前摘要/位置/风险/历史链接，不再叠加失效停点。原文本合计46478字符，新入口约三千字符，未删除历史证据。
+- K3队列明确为执行槽等待，不是Graph产品依赖；Graph0ea26fd与Q2 59c13e1候选已回，中央接续审阅。
+- 仅修改root/template加载壳函数，保留健康轮询/安全/EXCL路由；纯函数结构和parity检查通过，真实冷启动待候选消费后验证。
+
 ## 2026-09-08 — EXCL本地接线、Q2接替实施槽
 
 - EXCL候选f0c8f84收录为1b9ef5a；中央检查W7.5未提交入口差异并保持原树，单独注册exclusive-resources及可选exclusive-fixture依赖，help/TOML/resource检查通过。未重跑耗时suite，未真实授权或发布。
