@@ -2,6 +2,8 @@
 
 Status: Pending implementation
 
+本机适配续段：中央813ca4d仅bootstrap authorization-v1/context-v2/source-v1及禁用示例，未运行资源测试/未生成真实签发密钥或grant；按local-operation-adapter Plan实际派发原6178。旧17方法/P1修正是隔离Host阶段证据，不覆盖新Local adapter、跨CLI恢复或Graph实际消费。
+
 新增待验收：明确用户请求、精确close ID/revision/hash及覆盖子集的reopen，保留close历史；无反馈也可合法重开，但无授权/缺证据不能仅凭payload.reason重开。重复幂等、错误/被替代close、越界覆盖/版本漂移/部分重开冲突拒绝；不重置无关范围或工作树权限。
 
 Date: 2026-09-08

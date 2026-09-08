@@ -4,6 +4,8 @@ Updated: 2026-09-08
 
 ## 正在实施
 
+- **自动记录链本机适配**：813ca4d已补中央三份版本资源与禁用授权示例，已交协调台按12路径实际续接原6178；准入/产品开工待回执。验收要求真实Local adapter跨进程及普通路径零Git，不能以隔离Host代替；不启用本项目真实写入。
+
 - **自动记录链本机接入**：隔离后端516a3a7已回且撤销包写权缺陷已修；真实prepare/跨进程adapter尚未实现，中央已固定[本机适配12路径](implementation/plans/2026-09-08-local-operation-adapter.md)，待版本资源冻结后原6178续接。不能把隔离候选当整链上线。
 
 - **自动记录链**：已有完整Design/精确Plan与中央operation/context资源c6f2e28，已交协调台安排原6178后端准入；尚未确认产品开工。包含包级收尾与历史保留，不只现有底层任务保全。[实施](implementation/plans/2026-09-08-task-operation-recording.md)。
