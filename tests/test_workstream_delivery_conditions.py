@@ -82,6 +82,15 @@ class DeliveryConditionsTests(unittest.TestCase):
         with self.assertRaises(DeliveryConditionsError):
             validate_delivery_conditions(" " * (1024 * 1024 + 1))
 
+    def test_nested_input_has_total_value_and_depth_limits(self):
+        with self.assertRaisesRegex(DeliveryConditionsError, "input-value-limit"):
+            validate_delivery_conditions([[1] * 256] * 256)
+        nested = 1
+        for _ in range(22):
+            nested = [nested]
+        with self.assertRaisesRegex(DeliveryConditionsError, "input-depth-limit"):
+            validate_delivery_conditions(nested)
+
     def test_unknown_members_and_duplicate_ids_rejected(self):
         for key in ("requirements", "groups"):
             value = canonical_fixture(); value[key].append(copy.deepcopy(value[key][0]))
