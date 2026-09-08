@@ -494,6 +494,9 @@ def acknowledge_coordination_delivery(project_root: Path, *, event_id: str, expe
     if not _EVENT_ID.fullmatch(event_id):
         raise CoordinationEventError("event_id is invalid")
     root = coordination_storage_root(Path(project_root))
+    histories = _read_histories(root)
+    if not any(event["event_id"] == event_id for events in histories.values() for event in events):
+        raise CoordinationEventError("delivery acknowledgement event does not exist in the inbox")
     state = _read_delivery_state(root)
     if state["revision"] != expected_revision:
         raise CoordinationEventError("delivery state CAS revision mismatch")
