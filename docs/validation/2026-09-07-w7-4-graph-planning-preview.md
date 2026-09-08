@@ -2,7 +2,7 @@
 
 Date: 2026-09-07
 
-Status: K1a/K2 amendment2 candidate implemented with explicit coverage gaps; reader focused tests and bounded real preview checked; human acceptance/UI suite Pending
+Status: Amendment7 recovered Core condition candidate focused-validated; real source adapter, complete Graph experience and UI suite Pending
 
 当前阶段：K1a/K2首段改为真实身份执行/演化/模块关系，共用单画布；未映射计划留在图外覆盖清单。实际就绪、阶段和修复对象不足明确保留，不复刻模拟闸门。本段不恢复夜间Goal，不自动进入K3–K6；人工接受、UI suite、真实迁移及整体交付仍未完成。
 
@@ -12,7 +12,17 @@ Design: [统一规划接入及机器可读契约](../design/durable-task-retenti
 
 ## K1a/K2启动修订2：真实身份执行图（当前候选）
 
-### 启动修订7：一次运行更新与独立只读交付条件（实施中）
+### 启动修订7：一次运行更新与独立只读交付条件（恢复后focused验证完成；真实来源适配Pending）
+
+- 2026-09-08环境恢复：Owner定位startup-cleanup快照`0bfb7bb47f5063091492a13037f36b5c2af5a66a`（parent `581b4dcf59ec64c18154c7cfcdc6cd82f9611926`），将其保全到locked linked worktree `D:/coding warehouse/project-orrery-recovery/w7-4-20260908` / `codex/w7-4-recovery-20260908`。本Worker独立核对该clean HEAD、四路径快照差异、session current/stale[]、Scope2原四写集/原任务绑定、participation1 current/findings[]；integration_oid为环境恢复线`cd009192222f430dd995493638996bdd0d814ab9`，产品authority仍`29b03e3210d7654752b9e920522ff5d664328367`。对已核对scope observation执行纯gate评估allowed=true/hard_block=false，不重新扫描peer或刷新登记。恢复目录独占执行，未写旧1192。
+- 恢复快照中存在独立schema注册、新Core模块、19个测试和原Validation开工段；Core最后的32768值/depth20边界、路径语义拒绝及同事件版本hash冲突修正均在。清理前尚未成功追加的输入边界测试本轮补齐；快照不是最终验证通过证据，不声称恢复了本次范围之外全部dirty。
+- 本轮完整受测代码/测试版本为`3c6239fa61c7e522013cc27bd121fe0cf02f3b49`（Core源码来自上述恢复快照，本提交补齐边界fixture）；之后仅收口本Validation，不将环境恢复提交或快照名当成产品验证。
+- 原运行更新证据（恢复前，不冒充新恢复环境验证）：旧记录PID451408已不存在；独立核对真实监听PID12688命令/cwd均为1192后，仅正常隐藏重启自有43871一次为433020，三Plan/隔离cache/no-network配置保持。先validated-cache-hit，随后正常activate启动一次provider，HTTP ready/generation50/provider_runs_since_start=1，captured_at=2026-09-08T00:12:32Z、refreshed_at=00:13:26Z，约54秒，未放宽120秒或重试。真实DOM显示13身份/2依赖/0来源线/1上下文、ELK ready且单SVG，两条边分别为实现/整合前置（提议/待核对）；W8.1详情candidate validated与runtime paused独立，交付引用/就绪缺口保留。Owner后来已停止433020；本轮不重新启动服务，不将43871写成当前可用预览。
+- 接口：`validate_delivery_conditions(value: str | dict) -> dict`返回隔离的严格结构/成员校验输入，拒绝重复JSON键、未知字段/版本、非法引用、跨scope/阶段/checkpoint或虚报完整的AND成员，完全相同observation_id幂等；`evaluate_delivery_conditions(value) -> dict`返回逐需求五态与原因/完整观察、独立confirmation轴和显式组members_by_state；`describe_legacy_condition(required_for)`仅返回legacy-unspecified/unknown。三接口固定caller-supplied、sources_independently_verified=false、read_only、writes/network/execution=false；不解析引用、不执行Git、不认证调用者assertion/source_resolution。
+- 版本依据：requirement revision、producer、consumer scope、delivery head/scope/kind精确匹配；旧版或stale观察不能满足新版本。缺失/unknown不默认unsatisfied，只有匹配的明确负面观察才形成unsatisfied；同版正负或同事件版本不同hash保留conflicting，不按时间挑赢家。相同阶段显式all组只有输入成员都满足且声明覆盖完整才all-satisfied；覆盖只是caller声明，all_requirements_discovered恒false。关系确认/撤销/确认revision/freshness另列，提议或撤销不因条件满足被升级为confirmed；all-satisfied也没有执行/验收/关闭权。
+- 规范fixture为`tests/test_workstream_delivery_conditions.py::canonical_fixture()`：一条validation/passed版本化交付、消费者implementation/phase-a、完整all组及匹配观察，confirmation仍proposed；可供后续adapter复用字段结构，不能作为实项目依据。另覆盖同交付不同消费阶段、部分满足+unknown、版本漂移、撤销、重复/冲突、原发生时间Unknown和补录时间、无IO/无输入修改。限额128需求/64组/256观察，输入1MiB、32768值、深度20及schema文本限额，不增加新依赖或存储。
+- 失败历史保留：恢复前首次新增owner为18 tests/0.027s，17通过、1结构负例失败。冻结schema正则允许source_authority.path=`docs/../secret.md`；资源未改，按设计的非法引用语义检查补充路径段拒绝，不绕过strict或开放路径读取。随后失败组与新增同事件hash冲突2 tests/0.004s PASS；再加入总值边界后，最后测试追加/提交遭工作树清理中断，彼时无最终Candidate。本次在恢复环境补齐边界fixture，最终仅新增owner `python -X utf8 tests/test_workstream_delivery_conditions.py`：20 tests/0.034s/OK；相关Core API imports、diff --check PASS。没有重复schema资源自检、旧测试、UI suite或全项目扫描。
+- 本段真实source adapter/committed来源解析、历史关系补录、Graph消费新条件、真实阶段AND/局部等待、人工体验及旧执行门改造均未接线；不因纯函数PASS或旧DOM局部结果宣布关系补全。保持四路径、冻结schema及旧capture/writer/执行门/A产品/W7.5不变，无服务重启、真实事件/迁移删除/push/main/release/helper/Goal。恢复后提交导致HEAD/dirty变化，后续登记由协调者按实际下一动作处理；不自行waiting-for-user/关闭或推进下一契约。
 
 - 已读取并登记authority `29b03e3210d7654752b9e920522ff5d664328367`的启动修订7/恢复修订5运行更新许可、ADR-0043、Approved Design及Pending。schema bootstrap `26e3b821ded7c923ebedafef38854a832d202d81`只读，未重复资源自检。首次写入前clean HEAD `581b4dcf59ec64c18154c7cfcdc6cd82f9611926`，独立inspect session current/stale[]、Scope37/integration匹配/四路径/原绑定、participation20 current/findings[]。不改资源或原A产品/旧执行门。
 
