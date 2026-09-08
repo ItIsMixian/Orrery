@@ -84,7 +84,9 @@ def _shape(value: Any, schema: Mapping[str, Any], label: str) -> None:
             raise FeedbackCoverageError(f"{label}: invalid string")
         if "pattern" in schema and re.fullmatch(schema["pattern"], value) is None:
             raise FeedbackCoverageError(f"{label}: invalid string pattern")
-        if re.search(r"(?i)(?:sk-|ghp_|github_pat_|bearer\s|prompt|transcript)", value):
+        # Credential prefixes must begin a token; the suffix of "task-one"
+        # is not an API key. Keep the separate private-body restrictions.
+        if re.search(r"(?i)(?:(?<![A-Za-z0-9_])(?:sk-|ghp_|github_pat_|bearer\s)|prompt|transcript)", value):
             raise FeedbackCoverageError(f"{label}: private content is not supported")
     elif kind == "integer":
         if type(value) is not int or not schema["minimum"] <= value <= schema["maximum"]:

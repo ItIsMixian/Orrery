@@ -74,6 +74,22 @@ Core、CLI、owner test 的 py_compile PASS；git diff --cached --check PASS，s
 
 ## 限制与后续
 
+### 2026-09-08 普通复审修正：合法 task 标识
+
+中央在候选 `b41350a22b3ef92867c20f788cacea6c02ac1430` 复现合法 `workstream_id=task-one` 被凭据
+子串 `sk-` 误拒。修复前 HEAD 为该候选、工作树干净；沿同一 authority 与五路径范围处理。
+凭据前缀匹配改为 token 起点（前方不能是 ASCII 字母、数字或下划线），保留独立 prompt/transcript
+正文限制；只读 schema 未改。`task-*` 身份、来源/交付/范围引用和 task/ask 短说明可用，真正形似凭据
+的起始 token 或分隔符后 token 仍拒绝。
+
+新增 `test_task_identifiers_are_valid_but_credential_tokens_are_rejected`，覆盖合法 build/validate、
+8 个字段位置的 6 类合成凭据负例，以及 Bearer/prompt/transcript 内容拒绝。与既有受影响
+`test_strict_shape_bounds_privacy_and_duplicate_coverage` 定向运行：2/2 PASS（1.636 秒）。
+Core/test py_compile、git diff --check PASS。没有重跑全组或旧产品测试，本次只改 Core、owner test、
+本 Validation；替代候选 SHA 由提交及中央回执关联。本修正不改变真实来源/写入能力边界。
+
+### 尚未支持的运行范围
+
 可信源和交付解析仅在独立 fixture 上下文中可用；普通项目查询返回 unsupported/unverified 与未解析引用，
 不从 Git HEAD、kind 字符串或自由文本推导真实接受。fixture 信任不随 JSON 搬运，不作为持久真实用户认证。
 当前模块明确拒绝真实 store 写入；真实宿主验证器、正式入口/Graph 接线与通知桥接仍待各自范围实现。
