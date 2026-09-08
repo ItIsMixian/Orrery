@@ -17,6 +17,11 @@ or guessed content. This applies equally when one agent owns all roles; it does 
 
 ## Authorization granularity
 
+This skill prepares or changes a handoff; it is not a requirement to pause after every implementation step.
+For already-authorized execution, continue the existing task through its stated delivery boundary. A progress
+explanation is not a completed delivery. When a real scope or safety constraint prevents continuation, identify
+the exact constraint and the affected action; do not invent a new approval step for an ordinary in-scope choice.
+
 Authorize a coherent, verifiable outcome, not a succession of mechanical steps. Include the relevant component/path
 envelope, acceptance criteria, ordinary implementation, debugging, related tests and any permitted owned-service
 updates in the initial Plan. Check known exclusive resources and arrange their supported owner/bootstrap workflow

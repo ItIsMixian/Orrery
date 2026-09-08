@@ -17,6 +17,10 @@ Build a living project observatory without confusing ideas, decisions, plans, im
 
 ## Consume the existing Meta Model before project facts
 
+Acquire the required inventory on first use or when its version changes. Reuse the complete, unchanged inventory
+when it is still available in context; after a context reset, reacquire missing guidance. Reuse is not permission
+to omit governing evidence, suppress an Unknown result, or bypass a required route preflight.
+
 Before scaffold, audit, maintenance, migration, or a claim about whether a capability/rule/decision exists, read the complete versioned [Orrery operating-rules inventory](references/orrery-operating-rules-v1.json). It is an exact Skill projection of Core-owned `orrery-operating-rules-v1`; it extends consumption of the existing Authority Meta Model and is not a target-project fact or Seed.
 
 When the platform-neutral CLI is available, run a read-only preflight before answering existence, implementation, validation, distribution/visibility, public/default/release, novelty, or absence questions:
@@ -116,7 +120,12 @@ Standard keyring mode prevents plaintext project storage but does not isolate a 
 
 Never package API keys, `ai-config.json`, keyring contents, `.doccache.json`, `.port`, or generated `docs/_site/` into the skill or a public repository.
 
-## Verify before handoff
+## Verify installation and viewer changes
+
+Apply the installation/build checklist below to scaffold, installation, migration or viewer changes that need it.
+For an ordinary author-document edit, use the task's relevant document review requirements; do not automatically
+install dependencies, build the site, contact a provider, or rerun an unchanged suite. Explicit project gates and
+the user's current verification instructions still apply. State what was and was not verified.
 
 1. Run dependency-free validation, then `validate_installation.py --build` after installing requirements.
 2. Use `--require-integrated` only after the target project has accepted an adoption ADR and updated its real entrances.
