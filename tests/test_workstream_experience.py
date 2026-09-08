@@ -182,7 +182,7 @@ class WorkstreamExperienceTests(unittest.TestCase):
     def test_execution_planned_work_never_collapses_as_history_orphan(self):
         model = wx.build_experience_model(registry_source())
         result = self.js("const v=experienceView(model,{tab:'execution'});console.log(JSON.stringify(v.nodes.filter(n=>n.planned_work).map(n=>n.code)));", model)
-        self.assertEqual(set(result), {'D', 'E', 'Q3', 'Q4', 'Q5', 'K6'})
+        self.assertEqual(set(result), {'D', 'E', 'Q3', 'Q4', 'Q5', 'K6', 'DOC-DEMO'})
 
     def test_conflicted_observation_not_running(self):
         p = source(); p['planning_context']['actual_tasks'] = [{'workstream_id': 'W1-work', 'source_conflicts': ['conflict']}]

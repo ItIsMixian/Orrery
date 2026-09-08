@@ -2,6 +2,12 @@
 
 Status: Implemented candidate; targeted checks passed; pending central technical review
 
+## 中央审阅记录：候选与已修复发现
+
+候选0b17c32的隔离writer/维护链由Worker报告9个不同目标覆盖，协调台独立确认clean及11路径；中央审阅正常收尾/commit/删除前顺序和存储代码时发现_preservation_snapshot逐个inspect全部live树、无关重复/cycle也全局否决，要求同范围返工，未将该候选判通过。
+
+后续b9539f9f27ceeb1479d1d93f8b2c07d1202f34fc在原候选上改3路径。中央读取exact源码差异，确认实际检查改为一轮有界轻量metadata识别本身份/父/明确子端点，actual仅对所选端点执行；相关父链歧义/环与实际版本漂移仍拒绝，无关歧义不再全局否决。该项源码发现已消解。Worker报告107身份fixture下actual仅3次、4目标最终PASS35.278s及父先回收测试；中央未重跑耗时测试或冒称现场集成通过。完整候选仍待本地整合，未真实close/remove、发布、用户接受或释放工作树锁。
+
 Date: 2026-09-08
 
 Plan: [B/D保全切片](../implementation/plans/2026-09-08-workstream-preservation.md)

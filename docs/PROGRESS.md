@@ -7,8 +7,8 @@ Updated: 2026-09-08
 | 工作 | 当前状态 | 有效安排 |
 | --- | --- | --- |
 | DOC-DEMO / 工作图动态演示 | 离线HTML候选已交；12项基础DOM检查回执PASS，实际浏览器/人工体验待验 | [演示任务](implementation/plans/2026-09-08-workgraph-showcase-demo.md) |
-| Graph / 原W7.4 | 63b1450候选保留待体验；正常收尾保全按ADR-0050/已备schema安排原Worker接续，尚未修复完成 | [保全实施](implementation/plans/2026-09-08-workstream-preservation.md) / [Graph范围](implementation/plans/2026-09-07-task-model-graph-and-coordination.md) |
-| Q2 / 原W8.4 | 隔离候选59c13e1已回，11项新测试回执通过；待中央末端审阅/CLI接线 | [Q2完整范围](implementation/plans/2026-09-08-q2-durable-delivery.md) |
+| Graph / 原W7.4 | 已本地整合ab108f7；38项共同检查＋正常收尾隔离重放通过，真实统一观测台已检查，可分范围体验；非真实清理启用 | [整合验证](validation/2026-09-08-local-graph-preservation-integration.md) |
+| Q2 / 原W8.4 | 修正版25046bd已本地收录，coordination-delivery总入口接线和轻量路由验证完成；非真实宿主通知/发布 | [Q2完整范围](implementation/plans/2026-09-08-q2-durable-delivery.md) |
 
 ## 已就绪 / 排队
 
@@ -17,8 +17,8 @@ Updated: 2026-09-08
 
 ## 下一步
 
-1. 中央完成加载壳补丁并交Graph候选消费；以整页预览对照和真实数据共同验收，不只验几条线。
-2. Q2交回完整候选；空出实施槽后按已备契约续接K3。
+1. 在中央整合版43871进行统一Graph分范围体验；真实就绪/修复与native运行状态缺口仍明确保留。
+2. Q2已本地接线，按已备契约安排空闲执行槽续接K3。
 3. 普通机械恢复留执行侧；只有完整交付、需要新决定或安全风险升级。
 
 ## 未完成范围与边界
