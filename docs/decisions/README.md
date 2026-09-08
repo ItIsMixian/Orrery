@@ -18,6 +18,8 @@ For new drafts, ensure the current authoring guidance is available in context: r
 
 ## Project Orrery decisions
 
+- [ADR-0050: 收尾与清理前可恢复历史保全](0050-recoverable-history-preservation-before-cleanup.md) — Accepted；独立保全协议、partial恢复与删除前失败关闭，隔离实现先行。
+
 - [ADR-0049: 未核实的归档父引用](0049-unresolved-archived-parent-references.md) — Accepted；仅目标确实缺失时保留有界只读来源声明，不生成确认关系或执行权。
 
 - [ADR-0048: 统一观测台与完整计划工作](0048-integrated-observatory-and-complete-planned-work.md) — Accepted；新工作图在观测台内，具体待安排工作可见而不伪造Worker，纠正ADR-0046外层替换解释。
