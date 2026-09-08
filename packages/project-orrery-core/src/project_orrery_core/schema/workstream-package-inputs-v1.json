@@ -94,7 +94,9 @@
                 "observation": {
                   "enum": [
                     "unknown",
-                    "recorded-available"
+                    "recorded-available",
+                    "recorded-unavailable",
+                    "recorded-rejected"
                   ]
                 },
                 "evidence_refs": {
