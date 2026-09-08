@@ -2,6 +2,15 @@
 
 Status: Draft
 
+## 2026-09-08 隔离实现对照
+
+EXCL Worktree 按 `12c782fbd172f78ce1e955a423916f5f95bbe46d` 实施选择，消费中央
+`e169e3ead21511795579807479cf932104df52a3` 正式 schema。新增 Core owner/platform、独立 CLI
+和默认关闭的 loopback 确认页面；JSON envelope、锁、受控 create/update、撤销和恢复在临时 fixture
+验证。显式转移目前仅支持同 worktree 且已保全的边界；跨 worktree 转移 unsupported，POSIX 尚未实测。
+实际覆盖、失败及限制见[实施验证](../validation/2026-09-08-exclusive-resource-gateway.md)。
+这不改变下方历史候选的批准状态；真实项目启用、总 CLI 入口整合和发布未完成。
+
 ## 2026-09-08 实施选择（本节已批准，历史候选讨论保留）
 
 依据[ADR-0045](../decisions/0045-opt-in-local-exclusive-write-gateway.md)，选择B本机完整通路进入隔离实现：JSON事务envelope+平台锁，不使用SQLite；确认入口是现有Orrery loopback服务的独立本机页面/路由，不猜测Codex官方插件确认能力。Core负责语义/记录/受控apply，CLI只能请求/检查/提交，不能公开以actor=human自签批准入口。页面确认与服务会话、exact请求和本机能力绑定；无有效上下文失败关闭。保证仅覆盖合作受控工具，不对同OS恶意进程宣称不可绕过。

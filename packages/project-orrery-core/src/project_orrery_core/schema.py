@@ -32,4 +32,5 @@ CANDIDATE_VALIDATION_RECEIPT_SCHEMA = _read_schema("candidate-validation-receipt
 PLATFORM_SESSION_BINDING_SCHEMA = _read_schema("platform-session-binding-v1.json")
 WORKTREE_PARTICIPATION_SCHEMA = _read_schema("worktree-participation-v1.json")
 COORDINATION_EVENT_SCHEMA = _read_schema("coordination-event-v1.json")
+EXCLUSIVE_RESOURCE_OWNERSHIP_SCHEMA = _read_schema("exclusive-resource-ownership-v1.json")
 REQUIRED_SCAFFOLD_FILES = tuple(AUTHORITY_SCHEMA["required_scaffold_files"])
