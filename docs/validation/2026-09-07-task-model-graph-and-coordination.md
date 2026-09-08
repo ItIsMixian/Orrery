@@ -4,6 +4,8 @@ Status: 首段体验未通过 — 关系信息不足；修订3证据核对已授
 
 ## 修订3待验证：真实关系补全
 
+2026-09-08真实source切片Pending：恢复候选d0363b2已clean，20新owner tests来自Worker回执；owner未重复运行。新增author映射4requirement/1不完整AND组，3个作者历史观察仍unresolved/unknown，纯函数结构检查4项均Unknown且execution=false；源blob SHA256已算、3个交付commit存在，不是重验历史交付。后续必须证明来源解析/五态保持/同pair分阶段/实际页面同源，不得把raw作者assertion或已解析blob当当前确认。无native record写入。
+
 修订6 bootstrap已由owner完成：schema-only `26e3b821ded7c923ebedafef38854a832d202d81`；使用本机Python json.loads与jsonschema.Draft202012Validator.check_schema，一次PASS，diff检查通过。没有运行产品测试/真实记录/服务。修订7将schema移出Worker写集，仅允许四路径，fresh gate和条件测试仍Pending。作者实现不等于schema已合流Worker或发布。
 
 修订5执行前停于L3：协调台报告新schema exclusive_resource_ids含schema-migration，findings无具体peer，但现有门无条件拒绝Worker此写入。未唤醒Worker或运行更新。修订6采用已存在的唯一整合者schema-only bootstrap，既有gate不改；资源自检/提交及Worker新scope仍Pending。

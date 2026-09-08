@@ -4,6 +4,8 @@ Updated: 2026-09-07
 
 ## 当前停止点
 
+- 最新：原W7.4 clean d0363b2及20tests回执已收到，owner批准2026-09-08真实来源/Graph完整切片；原恢复目录/分支/lock和原任务不变，按新exact范围一次登记续接，正常相关验证与自有服务更新已包含。不得升级作者历史观察为当前确认或改native writer。
+
 - 最新恢复门回执已处理：6a37设计树按标准流程登记，原Unknown finding已resolved；协调台报告W7.4 Scope2 allowed=true、findings空，已续接原Worker，owner宿主状态核对为active。产品仍29b03e321四路径和外部locked恢复目录；最终focused/clean回执尚待返回，不重复Scope。独占设计交付已收录，未来机制仍Proposed，不等待正式ADR号、不阻塞Graph。
 
 - 更新：用户授权后，1192成果已从snapshot0bfb7bb4恢复到非managed且Git locked的`D:/coding warehouse/project-orrery-recovery/w7-4-20260908`，四文件一致/恢复树clean。原Worker重绑定和最终验证尚未做，旧失效43871进程已停止。清理核对无已闭合且可删除目标，本次零删除；勿自动闭合或覆盖原现场。
