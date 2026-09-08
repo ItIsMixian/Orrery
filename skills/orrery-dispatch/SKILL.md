@@ -7,6 +7,14 @@ description: Prepare and hand off new or materially rescoped Orrery-managed task
 
 Create a task reference, not a second copy of its requirements.
 
+## Reuse the Plan purpose
+
+When the project Plan provides a stable work-package ID, purpose and section anchor, use that single authored purpose.
+Register/reference the Plan path, package ID, anchor and actual committed authority revision; do not rewrite a separate
+card summary in the task message. A package ID, execution-task ID and module label are distinct identities. Keep progress
+and acceptance separate from purpose. Missing legacy purpose is a bounded authoring gap, not permission for bulk migration
+or guessed content. This applies equally when one agent owns all roles; it does not require another coordinator session.
+
 ## Authorization granularity
 
 Authorize a coherent, verifiable outcome, not a succession of mechanical steps. Include the relevant component/path

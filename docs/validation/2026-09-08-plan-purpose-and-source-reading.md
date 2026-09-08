@@ -2,6 +2,8 @@
 
 Status: Pending implementation and maintainer experience
 
+作者模板阶段已写入三个implementation README，source/本机Dispatch Skill同步引用式用途规则；未运行测试/验证脚本，未发布。以下reader/UI和安全项仍Pending，旧工作包purpose兼容字段尚未自动退役。
+
 Date: 2026-09-08
 
 Plan: [实施范围](../implementation/plans/2026-09-08-plan-purpose-and-source-reading.md)
