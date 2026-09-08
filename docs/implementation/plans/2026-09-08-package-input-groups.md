@@ -1,0 +1,317 @@
+# 全局包级输入分组
+
+Status: Author-recorded plan inputs; not execution gates
+
+Date: 2026-09-08
+
+本文件明确每个包本阶段列出的输入，按registry revision3。AND只汇合已列项，不宣称全量覆盖。K0/C0准备依据已有记录，其余满足性Unknown；不从静态快照/进度颜色制造当前ready。正式消费前仍核证据，原任务/条件/批准记录不改。当前按用户要求不运行测试或资源检查，先供视觉呈现。
+
+<!-- orrery:package-inputs:v1 -->
+```json
+{
+  "schema_version": 1,
+  "contract_type": "workstream-package-inputs",
+  "plan_id": "global-execution-registry",
+  "registry_revision": 3,
+  "source_class": "author-recorded",
+  "groups": [
+    {
+      "group_id": "inputs-C0",
+      "consumer_package_id": "C0",
+      "stage": "本包所列接口接入前",
+      "operator": "all",
+      "coverage": "listed-only",
+      "inputs": [
+        {
+          "input_id": "K0-to-C0",
+          "producer_package_id": "K0",
+          "label": "准备核对结果",
+          "observation": "recorded-available",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md"
+          ]
+        }
+      ]
+    },
+    {
+      "group_id": "inputs-B",
+      "consumer_package_id": "B",
+      "stage": "本包所列接口接入前",
+      "operator": "all",
+      "coverage": "listed-only",
+      "inputs": [
+        {
+          "input_id": "C0-to-B",
+          "producer_package_id": "C0",
+          "label": "已定首段契约",
+          "observation": "recorded-available",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md"
+          ]
+        }
+      ]
+    },
+    {
+      "group_id": "inputs-C",
+      "consumer_package_id": "C",
+      "stage": "本包所列接口接入前",
+      "operator": "all",
+      "coverage": "listed-only",
+      "inputs": [
+        {
+          "input_id": "B-to-C",
+          "producer_package_id": "B",
+          "label": "持久身份与交付读取接口",
+          "observation": "unknown",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md"
+          ]
+        },
+        {
+          "input_id": "C0-to-C",
+          "producer_package_id": "C0",
+          "label": "已定首段契约",
+          "observation": "recorded-available",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md"
+          ]
+        }
+      ]
+    },
+    {
+      "group_id": "inputs-D",
+      "consumer_package_id": "D",
+      "stage": "本包所列接口接入前",
+      "operator": "all",
+      "coverage": "listed-only",
+      "inputs": [
+        {
+          "input_id": "B-to-D",
+          "producer_package_id": "B",
+          "label": "持久身份与交付读取接口",
+          "observation": "unknown",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md"
+          ]
+        },
+        {
+          "input_id": "C-to-D",
+          "producer_package_id": "C",
+          "label": "工作图与历史查询交付",
+          "observation": "unknown",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md"
+          ]
+        }
+      ]
+    },
+    {
+      "group_id": "inputs-E",
+      "consumer_package_id": "E",
+      "stage": "本包所列接口接入前",
+      "operator": "all",
+      "coverage": "listed-only",
+      "inputs": [
+        {
+          "input_id": "B-to-E",
+          "producer_package_id": "B",
+          "label": "持久身份与交付读取接口",
+          "observation": "unknown",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md"
+          ]
+        },
+        {
+          "input_id": "C-to-E",
+          "producer_package_id": "C",
+          "label": "工作图与历史查询交付",
+          "observation": "unknown",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md"
+          ]
+        }
+      ]
+    },
+    {
+      "group_id": "inputs-Q2",
+      "consumer_package_id": "Q2",
+      "stage": "本包所列接口接入前",
+      "operator": "all",
+      "coverage": "listed-only",
+      "inputs": [
+        {
+          "input_id": "B-to-Q2",
+          "producer_package_id": "B",
+          "label": "持久身份与交付读取接口",
+          "observation": "unknown",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md"
+          ]
+        },
+        {
+          "input_id": "K0-to-Q2",
+          "producer_package_id": "K0",
+          "label": "准备核对结果",
+          "observation": "recorded-available",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md"
+          ]
+        }
+      ]
+    },
+    {
+      "group_id": "inputs-Q3",
+      "consumer_package_id": "Q3",
+      "stage": "本包所列接口接入前",
+      "operator": "all",
+      "coverage": "listed-only",
+      "inputs": [
+        {
+          "input_id": "Q2-to-Q3",
+          "producer_package_id": "Q2",
+          "label": "投递记录与去重接口",
+          "observation": "unknown",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-08-q2-durable-delivery.md"
+          ]
+        }
+      ]
+    },
+    {
+      "group_id": "inputs-Q4",
+      "consumer_package_id": "Q4",
+      "stage": "本包所列接口接入前",
+      "operator": "all",
+      "coverage": "listed-only",
+      "inputs": [
+        {
+          "input_id": "B-to-Q4",
+          "producer_package_id": "B",
+          "label": "持久身份与交付读取接口",
+          "observation": "unknown",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md"
+          ]
+        },
+        {
+          "input_id": "C-to-Q4",
+          "producer_package_id": "C",
+          "label": "工作图与历史查询交付",
+          "observation": "unknown",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md"
+          ]
+        },
+        {
+          "input_id": "E-to-Q4",
+          "producer_package_id": "E",
+          "label": "增量对账接口",
+          "observation": "unknown",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md"
+          ]
+        }
+      ]
+    },
+    {
+      "group_id": "inputs-Q5",
+      "consumer_package_id": "Q5",
+      "stage": "本包所列接口接入前",
+      "operator": "all",
+      "coverage": "listed-only",
+      "inputs": [
+        {
+          "input_id": "Q3-to-Q5",
+          "producer_package_id": "Q3",
+          "label": "真实宿主投递能力",
+          "observation": "unknown",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md"
+          ]
+        },
+        {
+          "input_id": "Q4-to-Q5",
+          "producer_package_id": "Q4",
+          "label": "按需读取与对账交付",
+          "observation": "unknown",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md"
+          ]
+        }
+      ]
+    },
+    {
+      "group_id": "inputs-K3",
+      "consumer_package_id": "K3",
+      "stage": "本包所列接口接入前",
+      "operator": "all",
+      "coverage": "listed-only",
+      "inputs": [
+        {
+          "input_id": "B-to-K3",
+          "producer_package_id": "B",
+          "label": "持久身份与交付读取接口",
+          "observation": "unknown",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md"
+          ]
+        }
+      ]
+    },
+    {
+      "group_id": "inputs-K6",
+      "consumer_package_id": "K6",
+      "stage": "总体汇总验收前",
+      "operator": "all",
+      "coverage": "listed-only",
+      "inputs": [
+        {
+          "input_id": "C-to-K6",
+          "producer_package_id": "C",
+          "label": "工作图与历史查询交付",
+          "observation": "unknown",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md"
+          ]
+        },
+        {
+          "input_id": "D-to-K6",
+          "producer_package_id": "D",
+          "label": "回收接续交付",
+          "observation": "unknown",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md"
+          ]
+        },
+        {
+          "input_id": "E-to-K6",
+          "producer_package_id": "E",
+          "label": "增量对账接口",
+          "observation": "unknown",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md"
+          ]
+        },
+        {
+          "input_id": "K3-to-K6",
+          "producer_package_id": "K3",
+          "label": "验收覆盖与过程记录",
+          "observation": "unknown",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-08-k3-feedback-coverage.md"
+          ]
+        },
+        {
+          "input_id": "Q5-to-K6",
+          "producer_package_id": "Q5",
+          "label": "真实交付闭环验证",
+          "observation": "unknown",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md"
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
