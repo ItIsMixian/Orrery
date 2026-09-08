@@ -1040,6 +1040,10 @@ class UnifiedHandler(LegacyCompatibleHandler):
             self._send_json(HTTPStatus.MISDIRECTED_REQUEST, {"error": "Host must match the current loopback listener"})
             return
         path = urlsplit(self.path).path
+        if path == "/exclusive-resources" or path.startswith("/api/v1/exclusive-resources"):
+            from project_orrery_observatory.exclusive_resource_panel import handle_exclusive_route
+            if handle_exclusive_route(self):
+                return
         try:
             if path == "/":
                 self._send_page()
@@ -1120,6 +1124,10 @@ class UnifiedHandler(LegacyCompatibleHandler):
             self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(error)[:400]})
 
     def do_POST(self) -> None:  # noqa: N802
+        if urlsplit(self.path).path.startswith("/api/v1/exclusive-resources"):
+            from project_orrery_observatory.exclusive_resource_panel import handle_exclusive_route
+            if handle_exclusive_route(self):
+                return
         if not self._require_mutation_boundary():
             return
         path = urlsplit(self.path).path

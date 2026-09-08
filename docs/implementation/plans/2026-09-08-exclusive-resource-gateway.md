@@ -64,4 +64,12 @@ CLI总入口的最小注册由中央在独立模块候选到达后、核对W7.5�
 
 ## 完成与回执
 
+### 中央末端整合范围（2026-09-08）
+
+候选f0c8f84已回传，源码审阅确认隔离validator按需使用jsonschema，Core当前pyproject尚无相应依赖声明。中央已定向读取W7.5未提交CLI总入口差异：只增加classification注册；保留其工作树，不导入未验收classification改动。
+
+当前唯一整合者可在根integration择取EXCL候选13文件（保留Proposed历史与实际未覆盖项），并只补`packages/project-orrery-cli/src/project_orrery_cli/__main__.py`的独立exclusive-resources命令注册、`packages/project-orrery-core/pyproject.toml`的可选exclusive-fixture依赖组jsonschema>=4,<5。普通Core默认安装仍不新增强制依赖，功能缺依赖返回现有unsupported；未做实际安装/发布。不得修改W7.5目录、吞并classification入口或更改其授权。
+
+允许中央只运行TOML解析/依赖元数据核对、根CLI及新子命令help、source资源存在性和diff检查；不重跑30项耗时suite，不声称Windows/POSIX/真实项目完整验证。同步对应State/Validation/DEVLOG，完成本地候选接线，不push/main/release。隔离演示与真实启用仍遵守上文边界。
+
 保存clean candidate、原设计/实施差异、schema bootstrap、接口/禁用默认、真实测试结果和未覆盖平台/宿主能力。中央先技术审阅，再进行隔离体验或决定实际启用；没有可信入口/平台能力的环境继续bootstrap。此完整实现授权不依赖W7.4完成，也不替代后续用户的真实项目授权。

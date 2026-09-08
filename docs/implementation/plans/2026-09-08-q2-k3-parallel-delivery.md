@@ -2,6 +2,18 @@
 
 Status: Parallel arrangement approved; bounded interface verification authorized; product dispatch pending prerequisites
 
+## 接口核对后的中央安排
+
+2026-09-08后续已落实Q2完整实施队列：[Q2持久投递Plan](2026-09-08-q2-durable-delivery.md)，复用原W8.4事件协调任务，在当前Graph/EXCL释放一个实施槽后开始，不创建managed树。K3通用验收writer契约仍由中央正式化，不重复接口调查、不冒充当前可写；其与Q2只共享事件/交付引用，writer边界分离后可并行。
+
+协调台已按8文件上限返回事实：events已有入箱/CAS/精确重放，reference transport仍是纯构造器；投递ack缺事件存在校验，未证明实际attempt/失败/重试/查看持久状态。候选history v2只含单交付引用，review仍为单package决定，均不是K3多范围版本化反馈writer。以上来自静态核对，未运行产品验证。
+
+中央据此维持“可并行，但不是B完成即两包全部放行”：Q2先消费现有真实事件/稳定任务引用完善投递状态；K3先正式化反馈覆盖契约，不能拿只读condition当验收写入。两者只共享不可变的任务/交付/版本引用接口，不共享一份可自由修改的通知/验收状态。Q2记录送达不能产生K3接受；K3输出结果事件可供Q2消费，不需要等待Q2真实宿主能力证明才能实现隔离记录。
+
+后续完整范围优先分离为Q2通知状态/适配模块及其测试、K3版本化反馈记录/覆盖模块及其测试；旧coordination_events.py、history writer、review.py、schema.py/CLI总入口若需要变更，先指定唯一整合owner，不把两方都列为写入者。现有Graph/EXCL写入面不借用。共享引用与新验收决定尚需中央正式化，本段不生成新task名/系列或未获准的状态事件。
+
+当前安排落实为：保留已批准并行方向和两个独立交付；先完成必要契约和真实owner/文件映射，再提交完整产品派发。不是启动八文件之外的新调查、不是要求协调台重新规划，也不是等待B整包或独占通路平台完成。
+
 Date: 2026-09-08
 
 Authority: [ADR-0033](../../decisions/0033-dual-plane-event-driven-orrery-coordination.md)、[ADR-0039](../../decisions/0039-unified-planning-and-incremental-execution-preflight.md)、[ADR-0040](../../decisions/0040-quiet-notification-and-delivery-routing.md)、[ADR-0044](../../decisions/0044-outcome-scoped-dispatch-and-material-amendments.md)

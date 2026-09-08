@@ -1,5 +1,10 @@
 # 开发日志
 
+## 2026-09-08 — EXCL本地接线、Q2接替实施槽
+
+- EXCL候选f0c8f84收录为1b9ef5a；中央检查W7.5未提交入口差异并保持原树，单独注册exclusive-resources及可选exclusive-fixture依赖，help/TOML/resource检查通过。未重跑耗时suite，未真实授权或发布。
+- 协调台回执Q2原W8.4/6178已获Scope6允许，复用原树与已备schema接替空闲槽，不新建managed树。Graph继续整页；K3仍待中央契约正式化。
+
 ## 2026-09-08 — EXCL正式schema bootstrap
 
 - 原任务只读返回结构建议，中央直接建立12分支正式资源并以e169e3e单独提交，JSON/Draft2020-12自检通过。没有创建grant或改旧安全门；Worker不用再写命中独占映射的草案。

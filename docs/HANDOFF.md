@@ -4,6 +4,14 @@ Updated: 2026-09-07
 
 ## 当前停止点
 
+- 最新实施队列：Graph整页替换继续；Q2原W8.4/6178已接替EXCL空闲槽，authority2de3efcf/bootstrap d09c883、协调台报告Scope6允许。EXCL f0c8f84已本地收录及中央CLI/optional dependency接线，不再占实施槽，仍仅隔离能力，真实启用/发布未批准。K3反馈契约中央负责。
+
+- 用户本轮重启后已明确恢复，不再受下方暂停指令约束。已只读确认协调台/W7.4/EXCL都非活动后向协调台发实际恢复：Graph现在正式按55a0e66整页替换；EXCL保留56b7f731后的dirty排错按12c782fb继续。Git限必要定向检查，串行不重复。Q2完整实现已安排复用原W8.4、等待空闲实施槽与中央schema；K3契约中央负责，不重复调查。
+
+- 本次EXCL暂停回执：原6a37最后已知HEAD56b7f731，已落盘dirty实现/两组测试/Validation未提交。既有测试session81456已结束exit1，最新4例在submit_request报grant-invalid: incomplete or unsupported resource set，未最终通过；无已知自有运行进程。不要重启后覆盖这些改动或重建。Graph与协调台宿主已idle；新55a0e66仍未分发，自动跟进暂停。
+
+- 用户再次明确暂停准备重启：新Graph整页authority55a0e66fd0a529b6d8a37937ceb1cb339768cf60已提交但未正式分发，禁止自动导入/登记/实施。协调台及两Worker已收到安全暂停通知，自动跟进PAUSED；等用户明确恢复再处理原dirty和新分发。不要因下方旧状态自动启动。
+
 - 当前Graph新指令：按ADR-0046/preview-aligned-workgraph Design完整替换默认工作页，旧入口退出默认并归档，保留聚焦和原始数据。原W7.4等新exact导入/允许后写；不得继续仅按旧面板范围补几条线。EXCL的serve_orrery/独占模块不可碰，原任务不取消。
 
 - Graph最新候选3af3ae0已技术审阅，可交用户体验真实链路/刷新阅读状态；服务43871，owner API观察ready generation65，非永久fresh承诺。Graph在人工反馈前不扩新阶段。EXCL仍继续原12c782fb完整隔离实现，不因Graph体验门整体暂停。
