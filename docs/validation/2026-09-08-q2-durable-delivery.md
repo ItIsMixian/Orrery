@@ -1,6 +1,6 @@
 # Q2持久投递状态验证
 
-Status: Worktree implementation verified — clean Candidate/integration pending
+Status: Review corrections verified in Worktree — replacement Candidate review/integration pending
 
 Plan: [完整Q2安排](../implementation/plans/2026-09-08-q2-durable-delivery.md)
 
@@ -31,3 +31,34 @@ Plan: [完整Q2安排](../implementation/plans/2026-09-08-q2-durable-delivery.md
 
 这些结果只证明隔离 Worktree 实现。尚无 clean Candidate、中央 CLI 注册、integration、真实宿主投递、Q3、
 K3、网络服务、main、Promotion、release、closure 或 cleanup 事实；两份历史 stash 未消费。
+
+## 2026-09-08 Candidate review corrections
+
+中央复核未接受 `59c13e141c8774844cfb19547ce31d8973acd404`：sender 抛异常可能发生在实际发送后，
+必填标识/null 与 schema_version/bool 校验不严，以及递归枚举先遍历后限额、缺少目录安全检查。
+以下是在同一 authority、原六条白名单内对该 Candidate 的修正；旧测试通过不代表这三个缺陷不存在。
+
+- 恢复时 HEAD 为上述 Candidate，工作树干净；session revision 7 仅 integration-oid-changed。
+  按授权机械刷新至 `cecc60f450b859a270a2915ce77b6e757eaada59`，比较前后 path_entries、
+  declared/derived subsystem、governing docs 与 validation surfaces 均相同，保留既有 findings/history。
+  实际 evaluate_scope_expansion 返回 L0、allowed=true、hard_block=false；没有跳过安全门。
+- sender 异常追加 delivery-unknown/outcome-unknown；只有明确失败返回才记录 failed。
+  send-then-throw 回归验证重新读取后仍为 unknown，第二次发送被拒绝，sender 总调用数为 1。
+- 四个必填标识明确要求 string，schema_version 明确要求非 bool 的整数 1。负例重新计算正确 ID/hash，
+  确保拒绝原因是 schema 类型而不是摘要失配；正式 schema 资源没有修改。
+- 存储读取只枚举 root/item/record 两层，枚举过程中限制 item、record 和包含 lock/tmp 的总条目数。
+  任意更深目录被拒绝；读取前检查所有祖先、root、item 和 lock 目录的 symlink/reparse 标记。
+  不递归任意子树；断链路径使用 lexists 检查。目录测试包含早停计数、非法深度及模拟重解析点。
+- 新增测试：test_required_identifiers_and_version_reject_schema_invalid_values、
+  test_sender_send_then_throw_persists_unknown_and_rejects_retry、
+  test_storage_enumeration_is_bounded_and_rejects_illegal_depth、
+  test_storage_rejects_unsafe_ancestors_items_and_lock_directories。
+  与受影响既有 test_fixture_sender_persists_success_failure_and_unknown、
+  test_append_is_cas_ordered_and_exact_replay_is_idempotent 一起运行：6/6 PASS，8.516 秒。
+  补充 tmp 总数上限和 lexists 后仅重跑两个 storage 用例：2/2 PASS，1.148 秒。
+  原 11 项整组未重跑；其余未变测试复用此前 Candidate 证据。
+- 修改的 Core/test 文件 py_compile PASS；git diff --check PASS。
+  coordination-delivery-v1.json、schema.py、CLI __main__.py 对 bootstrap diff 为空。
+
+本次仅修改 delivery Core、owner test 与本 Validation。提交后的 exact Candidate SHA 由 Git 和中央回执
+关联本节；仍待中央复核与整合，不产生真实投递、验收、关闭或发布事实。
