@@ -18,6 +18,8 @@ binding冻结trigger（integration/closed-transition/pre-remove）、operation_i
 
 ## 时序与失败
 
+runtime_condition逐值保存既有collaboration.RUNTIME_CONDITIONS七种合法值：active、waiting-for-user、paused、blocked-by-conflict、failed、offline、stale-unknown。unknown属于其它证据维度，不作为新的runtime别名；本未发布资源修正为原枚举全集，不将failed/stale-unknown折算unknown，不放宽原transition门。
+
 review.write_closure_record通过原门后prepare，以原closure绑定幂等识别已有/半完成操作；原记录与session改变后commit。integration本来不是closed，不改成closed来满足builder。collaboration.transition_workstream_session合法closed变化同样接入，保存不能放入现有best-effort维护通知的忽略异常分支。
 
 maintenance在fresh、资格和原完整archive hash验证成功后、executing/remove前保证同一版本的保全已经committed且复读通过；保存无效时不删除。只保全已有事实，不凭pre-remove新建闭合事实。现有executing/unknown/interrupted处理保守保留，不因envelope存在放行盲重试。
