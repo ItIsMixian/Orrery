@@ -18,6 +18,8 @@ operation_context由prepare入口产生，不能让调用者随便给一个目�
 
 ## 操作记录与兼容
 
+明确重开补充：新增reopen kind，仅表示用户明确要求重新打开已收尾包的指定范围，不要求伪造负面反馈。payload绑定close_operation_id、close_revision、close_event_sha256、coverage、reason和evidence_refs。Core核对旧close确实有效、同一绑定包及对应交付版本，coverage为原close覆盖的明确子集，当前授权和明确用户请求依据成立；空/越界/旧hash/已被替代关闭拒绝，重复幂等。部分重开只改变相应范围，保留原close及后续重开历史；多个矛盾重开请求不last-write-wins。reopen不创建新bind、不把原任务所有包重开、不恢复旧工作树权限，不执行remove或发布。已有rework仍用于反馈定位后的返工。
+
 独立task-operation-v1追加记录绑定operation_id、revision/previous hash、幂等键、recorded_at、workstream_id、context_ref、binding_ref、kind和payload。kind仅bind、delivery、technical-review、feedback、rework、acceptance-carry-forward、close。每种payload由Core严格验证固定字段，拒绝未知项；中央资源shape不代替语义验证。旧history-v2/feedback-v1/event-v1不塞新字段，不能伪造旧event type。
 
 bind：plan_id/package_id/registry_revision、authority_sha/path/anchor、scope_ref/revision、目标说明及证据引用。delivery：稳定交付ref、版本head或artifact hash、实际覆盖/未完成范围、验证/技术审阅引用。technical-review必须引用现有授权review结果，不从Agent声明passed自造；无要求时不强加中央审阅。

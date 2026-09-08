@@ -16,6 +16,8 @@ Validation: [Pending](../../validation/2026-09-08-task-operation-recording.md)
 
 ## 中央资源先行
 
+本轮最小资源补充已授权：task-operation-v1新增reopen以表达明确用户重开且无负面反馈的情况，字段/边界见Design。中央修改资源，原后端10路径内实现/隔离验证，原范围与权限不扩大；资源到达前继续其它kind并对纯重开返回unsupported，不伪装成bind/rework。
+
 本说明提交后，中央仅bootstrap Core schema/task-operation-v1.json和schema/task-operation-context-v1.json两资源，再给exact提交；Worker只读消费，不改schema.py或旧schema。资源无法表达Design的确切案例时报告最小字段差异，中央修资源；不通过另起草案绕独占门。CLI __main__最后由中央接入。
 
 ## 后端精确写集（原6178）
