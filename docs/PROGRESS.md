@@ -7,18 +7,18 @@ Updated: 2026-09-08
 | 工作 | 当前状态 | 有效安排 |
 | --- | --- | --- |
 | DOC-DEMO / 工作图动态演示 | 离线HTML候选已交；12项基础DOM检查回执PASS，实际浏览器/人工体验待验 | [演示任务](implementation/plans/2026-09-08-workgraph-showcase-demo.md) |
-| Graph / 原W7.4 | 已本地整合ab108f7；38项共同检查＋正常收尾隔离重放通过，真实统一观测台已检查，可分范围体验；非真实清理启用 | [整合验证](validation/2026-09-08-local-graph-preservation-integration.md) |
+| Graph / 原W7.4 | 原视觉返工仍未接受；正在恢复Plan用途单一来源及图内文档阅读，保全原dirty，UI禁测先视觉 | [当前范围](implementation/plans/2026-09-08-plan-purpose-and-source-reading.md) |
 | Q2 / 原W8.4 | 修正版25046bd已本地收录，coordination-delivery总入口接线和轻量路由验证完成；非真实宿主通知/发布 | [Q2完整范围](implementation/plans/2026-09-08-q2-durable-delivery.md) |
 
 ## 已就绪 / 排队
 
-- **K3**：契约/schema/运行登记已准备，实际尚无产品写入；同一Worker先处理用户要求的Graph集成返工，K3保留队列。是执行者排队，不是Graph产品依赖，详见[K3安排](implementation/plans/2026-09-08-k3-feedback-coverage.md)。
+- **范围验收与短过程记录（原K3）**：隔离实现及修正版已本地整合，feedback CLI入口可用；真实反馈来源/宿主/Graph自动记录接线仍待实施，不再按未开工排队。见[验证](validation/2026-09-08-k3-feedback-coverage.md)。
 - **EXCL**：隔离候选已本地收录，CLI总入口及可选依赖接线完成；实际项目仍default-off/unsupported，未公开发布，平台与真实启用未全面验证。[证据](validation/2026-09-08-exclusive-resource-gateway.md)。
 
 ## 下一步
 
 1. 在中央整合版43871进行统一Graph分范围体验；真实就绪/修复与native运行状态缺口仍明确保留。
-2. Q2已本地接线，按已备契约安排空闲执行槽续接K3。
+2. 协调台准备自动记录链的精确入口/写入面/owner，覆盖单会话与多Agent；中央据此正式化后安排空闲执行者，不把隔离反馈基础当完整链。
 3. 普通机械恢复留执行侧；只有完整交付、需要新决定或安全风险升级。
 
 ## 未完成范围与边界

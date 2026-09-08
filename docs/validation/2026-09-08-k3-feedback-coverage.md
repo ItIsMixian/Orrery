@@ -1,6 +1,8 @@
 # 范围验收与短过程记录验证（内部 K3）
 
-Status: Isolated Worktree implementation verified — Candidate review/integration pending
+Status: Isolated implementation locally integrated; real-source adapters and end-to-end feedback pending
+
+中央已阅读完整Core/独立CLI及ff7b73b修正，将b41350a/ff7b73b收录为413d437/a1b525b；总CLI入口feedback已接线，help实际可用，未调用fixture-run或真实writer、未重跑19方法测试。旧task-one误判已修；真实反馈writer仍unsupported，必须模块自有隔离fixture才可写，来源字符串不认证反馈。此为本地基础接线，不是完整自动记录链/宿主/Graph反馈桥接已实现，也非main或发布。
 
 Plan: [K3完整安排](../implementation/plans/2026-09-08-k3-feedback-coverage.md)
 

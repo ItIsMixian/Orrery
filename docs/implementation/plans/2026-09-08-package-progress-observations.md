@@ -768,6 +768,26 @@ Date: 2026-09-08
         "test-coverage"
       ],
       "purpose": "用可单文件分享的动态工作图和模块探索，向朋友或项目访客解释Orrery的工作方式。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 4,
+      "package_id": "K3",
+      "observation_revision": 5,
+      "delivery_state": "delivered",
+      "integration_state": "integrated",
+      "acceptance_state": "pending",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/validation/2026-09-08-k3-feedback-coverage.md"
+      ],
+      "candidate_oid": "ff7b73b1a135f3487fbb9f96993ce1dfcbba4044",
+      "integration_oid": "a1b525b82c5e11cdd46a5f7dd443d6f93e17f52c",
+      "recorded_at": "2026-09-08T16:26:53Z",
+      "current_note": "隔离反馈记录/归约/查询及修正版已本地整合，feedback入口可用；真实反馈适配和自动记录链仍未接通，未验收或发布。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": [],
+      "purpose": "把你的反馈关联到具体交付版本与范围，保留验收、驳回和返工过程，避免误改其他工作。"
     }
   ]
 }
