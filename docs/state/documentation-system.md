@@ -8,6 +8,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- ADR-0049已正式化缺失父归档的只读未核实引用例外；原reader仍将missing/ambiguous一并拒绝，新行为尚未实现或验证。原W7.4追加两条精确文件，未改变真实writer/批准/执行门；见[Pending](../validation/2026-09-07-task-model-graph-and-coordination.md)。
+
 - EXCL本机隔离实现已收录本地integration，中央补齐CLI入口和可选jsonschema依赖声明；实际项目仍unsupported/default-off，非授权工具已上线或发布。候选30测试为隔离证据，中央只做入口/元数据轻量检查；Graph/Q2继续各自独立范围。
 
 - ADR-0044澄清完整交付授权与实质修订：分发Design和仓库/本机Dispatch Skill已更新，范围内实施与普通恢复不自动新增作者版本。结构/条款对照通过，Core gate未变、独立运行行为未测；见[验证](../validation/2026-09-07-outcome-scoped-dispatch.md)。

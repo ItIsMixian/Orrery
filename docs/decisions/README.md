@@ -18,6 +18,8 @@ For new drafts, ensure the current authoring guidance is available in context: r
 
 ## Project Orrery decisions
 
+- [ADR-0049: 未核实的归档父引用](0049-unresolved-archived-parent-references.md) — Accepted；仅目标确实缺失时保留有界只读来源声明，不生成确认关系或执行权。
+
 - [ADR-0048: 统一观测台与完整计划工作](0048-integrated-observatory-and-complete-planned-work.md) — Accepted；新工作图在观测台内，具体待安排工作可见而不伪造Worker，纠正ADR-0046外层替换解释。
 
 - [ADR-0047: 版本化反馈覆盖](0047-version-bound-feedback-coverage-records.md) — Accepted；记录/来源/接受/生命周期分离，K3隔离实现先行，不自动批准真实反馈。

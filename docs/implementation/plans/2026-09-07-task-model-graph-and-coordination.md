@@ -2,6 +2,19 @@
 
 Status: Full preview-aligned workgraph authorized; previous UI not accepted
 
+## 2026-09-08 实质修订：未核实历史父引用（追加，不替代完整Graph交付）
+
+依据[ADR-0049](../../decisions/0049-unresolved-archived-parent-references.md)及[Approved Design](../../design/preview-aligned-workgraph.md)，由原W7.4继续完成底层缺失父归档引用、同源接线和历史呈现。原20条精确路径不变，新增且仅新增：
+
+- `packages/project-orrery-core/src/project_orrery_core/workstream_relations.py`：仅load_archived_lineage_projection及必要只读组合辅助逻辑；不得改真实关系writer、确认、执行门或持久schema。
+- `tests/test_workstream_relations.py`：本段恢复及拒绝回归。
+
+保持原任务、模型、branch和外部locked恢复目录，保全已有dirty，所有命令显式正确workdir。新增范围先读取本提交exact SHA并按支持流程登记22路径，必要定向门禁允许后再写；不覆盖、强制提交或清理已有成果，不用本修订豁免Unknown/Direct/L3。协调台只登记/交接，产品由原Worker唯一写入。
+
+以三条报告线索W5E→CI1、W7.2.3→W7.2.2、CI6→W6.1做有界核对，箭头表示源声明所指父引用而非执行顺序。它们不是预先确认的验收事实，真实ID与方向须取原字段；不扫描所有Git历史、猜线、改写档案或写缓存。正常局部测试与既定服务验证权限继续有效。
+
+一次完整实施至原统一壳＋11项全局工作结果，并附本修订正负例与真实来源分类证据；不会仅交“发现三条线索”的说明就结束。真实依赖/确认/运行状态不受Unknown引用影响；遇到具体安全或公共契约阻塞返回最小证据，其余范围内排错/测试自主完成。K3仍为后续资源队列。
+
 ## 2026-09-08 统一观测台＋完整全局执行登记纠偏（当前优先范围）
 
 维护者未接受独立外层页面和只显示历史链的候选，明确要求立即安排本段。以[ADR-0048](../../decisions/0048-integrated-observatory-and-complete-planned-work.md)及[更新Design](../../design/preview-aligned-workgraph.md)为准：新Graph内层按预览，外层在统一观测台保留项目/文档/工具导航；只归档被替代的旧Graph控制，不能替换整个观测台。
