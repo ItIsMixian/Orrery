@@ -288,7 +288,172 @@ Date: 2026-09-08
         "documentation-system",
         "test-coverage"
       ]
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 3,
+      "package_id": "B",
+      "observation_revision": 2,
+      "delivery_state": "partial",
+      "integration_state": "partial",
+      "acceptance_state": "pending",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/validation/2026-09-08-local-graph-preservation-integration.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": "ab108f7fecc8427300ad6a531d7e19d6fa0a8b2e",
+      "recorded_at": "2026-09-08T15:24:31Z",
+      "current_note": "持久身份、交付读取及收尾保全已本地整合；已核对的接口可供接线，整包兼容/真实启用未全部验收。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": []
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 3,
+      "package_id": "C",
+      "observation_revision": 2,
+      "delivery_state": "partial",
+      "integration_state": "partial",
+      "acceptance_state": "rework-requested",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/validation/2026-09-07-task-model-graph-and-coordination.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md"
+      ],
+      "candidate_oid": "ddb8131673c0063289c13c82e1dd3c6d0d070858",
+      "integration_oid": null,
+      "recorded_at": "2026-09-08T15:24:31Z",
+      "current_note": "7173f34已本地整合但视觉未通过；原Worker已给出进一步未测试预览，待用户反馈，不能记为已验收。",
+      "primary_subsystem_id": "documentation-system",
+      "affected_subsystem_ids": []
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 3,
+      "package_id": "D",
+      "observation_revision": 2,
+      "delivery_state": "partial",
+      "integration_state": "partial",
+      "acceptance_state": "pending",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/validation/2026-09-08-workstream-preservation.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": "ab108f7fecc8427300ad6a531d7e19d6fa0a8b2e",
+      "recorded_at": "2026-09-08T15:24:31Z",
+      "current_note": "正常收尾/删除前保全已本地整合并有隔离链证据；通用重建接续整包仍未完成，不授权真实清理。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": []
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 3,
+      "package_id": "E",
+      "observation_revision": 2,
+      "delivery_state": "partial",
+      "integration_state": "partial",
+      "acceptance_state": "pending",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": null,
+      "recorded_at": "2026-09-08T15:24:31Z",
+      "current_note": "完整结果派发规则已落实；自动登记链共识已写入Plan，正式操作与包进度自动归约接线尚未完成。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": []
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 3,
+      "package_id": "Q2",
+      "observation_revision": 2,
+      "delivery_state": "delivered",
+      "integration_state": "integrated",
+      "acceptance_state": "pending",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/validation/2026-09-08-q2-durable-delivery.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md"
+      ],
+      "candidate_oid": "25046bd4107ceb560fe20288f777e69997ae83d9",
+      "integration_oid": "57f6b607ceb215c4d2c51cd795b75ff241ac2e67",
+      "recorded_at": "2026-09-08T15:24:31Z",
+      "current_note": "修正版25046bd及coordination-delivery入口已本地整合；投递记录/去重接口可供Q3接线，不代表真实宿主通知已实现。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": []
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 3,
+      "package_id": "K3",
+      "observation_revision": 2,
+      "delivery_state": "not-started",
+      "integration_state": "not-integrated",
+      "acceptance_state": "not-requested",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-08-k3-feedback-coverage.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": null,
+      "recorded_at": "2026-09-08T15:24:31Z",
+      "current_note": "反馈覆盖schema和Plan已备，尚无产品实现交付；已有读取基础不再统一记未知，仍未开始本包实施。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": []
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 3,
+      "package_id": "Q4",
+      "observation_revision": 2,
+      "delivery_state": "partial",
+      "integration_state": "not-integrated",
+      "acceptance_state": "not-requested",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": null,
+      "recorded_at": "2026-09-08T15:24:31Z",
+      "current_note": "已有上下文读取基础；自动操作对账、事件游标补齐与包进度自动接线仍待实现。",
+      "primary_subsystem_id": "context-routing-research",
+      "affected_subsystem_ids": []
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 3,
+      "package_id": "DOC-DEMO",
+      "observation_revision": 2,
+      "delivery_state": "delivered",
+      "integration_state": "not-applicable",
+      "acceptance_state": "pending",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-08-workgraph-showcase-demo.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": null,
+      "recorded_at": "2026-09-08T15:24:31Z",
+      "current_note": "动态演示、扁卡片及模块探索已交；用户认可整体流程，未记录最终整包验收或GitHub发布。",
+      "primary_subsystem_id": "release-and-toolchain",
+      "affected_subsystem_ids": [
+        "documentation-system",
+        "test-coverage"
+      ]
     }
   ]
 }
 ```
+
+本次追加观察revision2，保留revision1作为历史；最新条款见定向核对记录，不把旧时间戳视为当前运行状态。
