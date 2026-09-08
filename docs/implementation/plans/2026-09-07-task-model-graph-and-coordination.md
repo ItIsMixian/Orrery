@@ -2,6 +2,19 @@
 
 Status: Full preview-aligned workgraph authorized; previous UI not accepted
 
+<a id="current-reading-route"></a>
+## 当前阅读导航（不新增授权）
+
+本文累积了多轮历史修订，不适合日常整篇重复读取。先按任务说明的exact版本定位；下列链接帮助导航，不能替代所引用的完整范围/边界。
+
+- 正在做**用途单一来源与图内文档阅读**：先读[独立Plan](2026-09-08-plan-purpose-and-source-reading.md)及其Pending，再按需读本文仍适用的UI边界。
+- **视觉返工、包级输入和状态说明**：本文下一节“整合后返工”及[当前Design](../../design/preview-aligned-workgraph.md)。本轮用户禁测先视觉，不能从下方旧修订恢复测试权限。
+- **自动记录链**：[协同Plan当前补充](2026-09-06-quiet-coordination-and-current-context.md)；单会话共识已收口，但尚不代表产品接线完成。
+- **范围验收与短过程记录**：[独立Plan](2026-09-08-k3-feedback-coverage.md#package-K3)，不要继续沿用本文旧“等待Graph后复用W7.4”的安排。
+- 下方2026-09-07启动修订1–7等保留历史；仅在当前范围明确引用或排查相关问题时读对应完整章节，不能拿旧目录/停点当当前事实。
+
+不清楚阅读方式时看[Agent 使用索引](../../AGENT-GUIDE.md)。本轮只加导航，未迁移/删除原文、未调整强制阅读规则或宣称访问已被机械限制。
+
 2026-09-08已确认自动记录链补充见[现有E/Q4/Q5与K3协同Plan](2026-09-06-quiet-coordination-and-current-context.md)：图自动刷新必须由正常派发/交付/反馈/整合的持久记录驱动，不以人工package-progress观察作为最终闭环。此补充仅规划后续接线，不扩当前用户直连UI返工或解除禁测。
 
 ## 2026-09-08 整合后返工：视觉与可读详情，状态接线核查
