@@ -307,5 +307,190 @@ class DurableIdentityTests(unittest.TestCase):
         self.assertEqual(before, self.snapshot())
 
 
+class PreservationFlowTests(unittest.TestCase):
+    def test_closed_failures_recover_without_duplicate_transition(self):
+        from tests.fixtures.collaboration.git_fixture import CollaborationGitFixture
+        from project_orrery_core import collaboration as c
+        with CollaborationGitFixture() as fixture:
+            c.write_workstream_session(fixture.worktree_b, workstream_id="preservation-failed",
+                primary_subsystem_id="project-structure", expected_writes=["README.md"], lifecycle_phase="implementing")
+            request = dict(lifecycle_phase="closed", closure_reason="abandoned", runtime_condition="failed",
+                           reason="isolated failure", occurred_at="2026-09-08T06:00:00Z")
+            original = c.inspect_worktree_status(fixture.worktree_b)["session"]["record"]
+            with mock.patch.object(history.os, "fsync", side_effect=OSError("disk unavailable")):
+                with self.assertRaises(OSError):
+                    c.transition_workstream_session(fixture.worktree_b, **request)
+            self.assertEqual(history.inspect_preservations(fixture.repository)["records"], [])
+            self.assertEqual(original, c.inspect_worktree_status(fixture.worktree_b)["session"]["record"])
+            real_link = history.os.link
+            def publish_then_fail(*args, **kwargs):
+                real_link(*args, **kwargs)
+                raise OSError("reply lost after prepare publication")
+            with mock.patch.object(history.os, "link", side_effect=publish_then_fail):
+                with self.assertRaises(OSError):
+                    c.transition_workstream_session(fixture.worktree_b, **request)
+            self.assertEqual(history.inspect_preservations(fixture.repository)["records"], [])
+            self.assertEqual(original, c.inspect_worktree_status(fixture.worktree_b)["session"]["record"])
+            with mock.patch.object(c, "_write_private_session", side_effect=OSError("before action")):
+                partial = c.transition_workstream_session(fixture.worktree_b, **request)
+            self.assertEqual(partial["preservation"]["status"], "partial")
+            self.assertEqual(history.inspect_preservations(fixture.repository)["records"], [])
+            with mock.patch.object(history, "commit_preservation", side_effect=OSError("after action")):
+                partial = c.transition_workstream_session(fixture.worktree_b, **request)
+            self.assertEqual(partial["preservation"]["status"], "partial")
+            changed = c.inspect_worktree_status(fixture.worktree_b)["session"]["record"]
+            self.assertEqual(changed["lifecycle_revision"], original["lifecycle_revision"] + 1)
+            self.assertEqual(changed["runtime_condition"], "failed")
+            completed = c.transition_workstream_session(fixture.worktree_b, **request)
+            self.assertTrue(completed["preservation"]["history_snapshot_ready"])
+            self.assertEqual(changed, c.inspect_worktree_status(fixture.worktree_b)["session"]["record"])
+            with self.assertRaisesRegex(ValueError, "idempotency"):
+                c.transition_workstream_session(fixture.worktree_b, **{**request, "occurred_at": "2026-09-08T06:01:00Z"})
+            records = history.inspect_preservations(fixture.repository)["records"]
+            self.assertEqual(len(records), 1)
+            event = records[0]
+            directory = history._preservation_directory(fixture.repository, "preservation-failed")
+            pending = next(p for p in directory.iterdir() if p.name.startswith("1-"))
+            clean = pending.read_bytes()
+            pending.write_bytes(clean.replace(b'"prepared"', b'"committed"'))
+            with self.assertRaises(ValueError):
+                history.inspect_preservations(fixture.repository)
+            pending.write_bytes(clean)
+            with mock.patch.object(history, "_unsafe", return_value=True):
+                with self.assertRaises(ValueError):
+                    history.inspect_preservations(fixture.repository)
+            with self.assertRaisesRegex(ValueError, "CAS"):
+                history._append_preservation(fixture.repository, {**event, "phase": "failed"}, expected_revision=0, expected_previous=None)
+            lock = directory / ".writer.lock"
+            lock.write_bytes(b"isolated competing writer")
+            with self.assertRaisesRegex(ValueError, "locked"):
+                history.commit_preservation(fixture.worktree_b, event)
+            lock.unlink()
+            # Product semantic/strict-store checks, not a repeat of schema bootstrap.
+            import copy
+            bad = copy.deepcopy(event)
+            del bad["snapshot"]["branch_ref"]
+            bad["event_sha256"] = history._digest({k: v for k, v in bad.items() if k != "event_sha256"})
+            with self.assertRaises(ValueError):
+                history.validate_preservation_event(bad)
+            bad = copy.deepcopy(event)
+            bad["snapshot"]["label"] = "C:/private/credential.txt"
+            bad["event_sha256"] = history._digest({k: v for k, v in bad.items() if k != "event_sha256"})
+            with self.assertRaises(ValueError):
+                history.validate_preservation_event(bad)
+            with self.assertRaisesRegex(ValueError, "cycle"):
+                history._preservation_acyclic([("a", "b"), ("b", "c"), ("c", "a")])
+            with self.assertRaisesRegex(ValueError, "idempotency"):
+                history._append_preservation(fixture.repository, {**event, "snapshot": {**event["snapshot"], "label": "conflict"}},
+                    expected_revision=2, expected_previous=event["event_sha256"])
+            fixture.git(fixture.worktree_b, "commit", "--allow-empty", "-m", "isolated post-close drift")
+            with self.assertRaisesRegex(ValueError, "drift"):
+                history.commit_preservation(fixture.worktree_b, event)
+
+    def test_normal_integration_closed_and_exact_replay(self):
+        from tests.fixtures.collaboration.git_fixture import CollaborationGitFixture
+        from tests.test_workspace_maintenance import WorkspaceMaintenanceTests
+        from project_orrery_core import collaboration as c
+        from project_orrery_core.review import write_closure_record
+        with CollaborationGitFixture() as fixture:
+            package, closure = WorkspaceMaintenanceTests()._closed(fixture)
+            self.assertTrue(closure["preservation"]["history_snapshot_ready"])
+            events = history.inspect_preservations(fixture.repository)["records"]
+            self.assertEqual([e["snapshot"]["lifecycle_phase"] for e in events], ["integrated", "closed"])
+            before = c.inspect_worktree_status(fixture.worktree_b)["session"]["record"]
+            replay = c.transition_workstream_session(fixture.worktree_b, lifecycle_phase="closed",
+                closure_reason="integrated", reason="maintenance fixture closes the integrated workstream",
+                occurred_at="2026-08-01T12:10:01Z")
+            self.assertTrue(replay["preservation"]["history_snapshot_ready"])
+            self.assertEqual(before, c.inspect_worktree_status(fixture.worktree_b)["session"]["record"])
+            self.assertEqual(events, history.inspect_preservations(fixture.repository)["records"])
+
+    def test_unverified_parent_stays_unknown_and_unrelated_identity_collision_blocks_prepare(self):
+        from tests.fixtures.collaboration.git_fixture import CollaborationGitFixture
+        from project_orrery_core import collaboration as c
+        with CollaborationGitFixture() as fixture:
+            head = fixture.git(fixture.worktree_b, "rev-parse", "HEAD").stdout.strip()
+            c.write_workstream_session(fixture.worktree_b, workstream_id="unknown-child",
+                primary_subsystem_id="project-structure", expected_writes=["README.md"], lifecycle_phase="implementing",
+                base_workstream_id="missing-parent", task_base_oid=head)
+            result = c.transition_workstream_session(fixture.worktree_b, lifecycle_phase="closed", closure_reason="abandoned",
+                reason="isolated unknown", occurred_at="2026-09-08T06:02:00Z")
+            edge, = result["preservation"]["event"]["snapshot"]["mechanical_lineage"]
+            self.assertEqual(edge["status"], "unknown")
+            self.assertIsNone(edge["target_head_oid"])
+            # A trusted earlier snapshot of a different task base is still not
+            # confirmation of the newly bound missing-parent reference.
+            import copy
+            old = copy.deepcopy(result["preservation"]["event"])
+            old_edge = old["snapshot"]["mechanical_lineage"][0]
+            old_edge.update(status="verified", task_base_oid="a" * 40, target_head_oid="a" * 40)
+            actual = c.inspect_worktree_status(fixture.worktree_b)["session"]["record"]
+            with mock.patch.object(history, "inspect_preservations", return_value={"records": [old]}):
+                refreshed = history._preservation_snapshot(fixture.worktree_b, actual, [])
+            self.assertEqual(refreshed["mechanical_lineage"][0]["status"], "unknown")
+            self.assertEqual(refreshed["mechanical_lineage"][0]["task_base_oid"], head)
+            # A second registered identity with the same key is not evidence.
+            c.write_workstream_session(fixture.worktree_a, workstream_id="unknown-child",
+                primary_subsystem_id="project-structure", expected_writes=["README.md"], lifecycle_phase="implementing")
+            with self.assertRaisesRegex(ValueError, "ambiguous"):
+                c.transition_workstream_session(fixture.worktree_a, lifecycle_phase="closed", closure_reason="abandoned",
+                    reason="collision", occurred_at="2026-09-08T06:03:00Z")
+
+    def test_both_endpoints_removed_preserve_mechanical_verification_only(self):
+        from tests.fixtures.collaboration.git_fixture import CollaborationGitFixture
+        from project_orrery_core import collaboration as c
+        from project_orrery_core.workstream_relations import load_relation_graph
+        with CollaborationGitFixture() as fixture:
+            child = fixture.root / "preservation-child"
+            fixture.git(fixture.repository, "worktree", "add", "-b", "codex/preservation-child", str(child), "main")
+            c.write_workstream_session(fixture.worktree_b, workstream_id="preserved-parent",
+                primary_subsystem_id="project-structure", expected_writes=["README.md"], lifecycle_phase="implementing")
+            base = fixture.git(child, "rev-parse", "HEAD").stdout.strip()
+            # Model a legacy session predating native auto-capture. The normal
+            # builder still verifies real Git and parent bindings; no confirmed
+            # history is fabricated. Closing below uses the real public path.
+            c._write_private_session(child, c.build_workstream_session(child, workstream_id="preserved-child",
+                primary_subsystem_id="project-structure", expected_writes=["README.md"], lifecycle_phase="implementing",
+                base_workstream_id="preserved-parent", task_base_oid=base))
+            for target in (child, fixture.worktree_b):
+                result = c.transition_workstream_session(target, lifecycle_phase="closed", closure_reason="abandoned",
+                    runtime_condition="offline", reason="isolated completed observation", occurred_at="2026-09-08T06:01:00Z")
+                self.assertTrue(result["preservation"]["history_snapshot_ready"])
+                self.assertEqual(target.resolve().parent, fixture.root.resolve())
+                self.assertTrue(fixture.root.name.startswith("orrery-collaboration-"))
+                self.assertNotEqual(target.resolve(), ROOT.resolve())
+                fixture.git(fixture.repository, "worktree", "remove", "--", str(target.resolve()))
+            records = history.inspect_preservations(fixture.repository)["records"]
+            self.assertEqual(len(records), 2)
+            self.assertTrue(all(e["snapshot"]["mechanical_lineage"][0]["status"] == "verified" for e in records))
+            graph = load_relation_graph(fixture.repository, include_legacy=False)
+            self.assertEqual({n["workstream_id"] for n in graph["nodes"]}, {"preserved-parent", "preserved-child"})
+            self.assertEqual(graph["edges"], [])
+            self.assertEqual(len(graph["historical_relation_events"]), 1)
+            self.assertEqual(graph["historical_relation_events"][0]["evidence"]["status"], "confirmed")
+            self.assertEqual(graph["historical_relation_events"][0]["origin"], "workstream-preservation-v1")
+            self.assertFalse(any(n["session_state"] == "current" for n in graph["nodes"]))
+
+    def test_actual_maintenance_remove_requires_committed_preservation(self):
+        from tests.fixtures.collaboration.git_fixture import CollaborationGitFixture
+        from tests.test_workspace_maintenance import WorkspaceMaintenanceTests
+        from project_orrery_core.maintenance import run_maintenance_scan, execute_quick_remove_item
+        with CollaborationGitFixture() as fixture:
+            WorkspaceMaintenanceTests()._closed(fixture)
+            # Explicit disposable boundary before the real remove function.
+            self.assertTrue(fixture.root.name.startswith("orrery-collaboration-"))
+            self.assertEqual(fixture.worktree_b.resolve().parent, fixture.root.resolve())
+            self.assertNotEqual(fixture.worktree_b.resolve(), ROOT.resolve())
+            scan = run_maintenance_scan(fixture.repository, reason="manual", now="2026-08-27T12:00:00Z")
+            item = next(i for i in scan["queue"] if Path(i["workspace_path"]).resolve() == fixture.worktree_b.resolve())
+            result = execute_quick_remove_item(fixture.repository, item_id=item["item_id"], actor_id="maintainer",
+                                              confirmed_at="2026-08-27T12:02:00Z")
+            self.assertEqual(result["receipt"]["outcome"], "verified", result)
+            self.assertTrue(result["receipt"]["preflight"]["preservation"]["verified"])
+            self.assertFalse(fixture.worktree_b.exists())
+            self.assertEqual(len(history.inspect_preservations(fixture.repository)["records"]), 3)
+            fixture.git(fixture.repository, "cat-file", "-e", item["binding"]["head"] + "^{commit}")
+
+
 if __name__ == "__main__":
     unittest.main()

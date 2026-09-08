@@ -70,6 +70,49 @@ def _same_workspace_path(left: str | os.PathLike[str], right: str | os.PathLike[
 
 
 class WorkspaceMaintenanceTests(unittest.TestCase):
+    def test_preservation_failure_and_unknown_remove_keep_evidence_and_forbid_replay(self):
+        from project_orrery_core import workstream_history as history, maintenance as maintenance_core
+        for fault in ("save", "readback", "remove-failed", "remove-unknown"):
+            with self.subTest(fault=fault), CollaborationGitFixture() as fixture:
+                self._closed(fixture)
+                self.assertEqual(fixture.worktree_b.resolve().parent, fixture.root.resolve())
+                self.assertTrue(fixture.root.name.startswith("orrery-collaboration-"))
+                self.assertNotEqual(fixture.worktree_b.resolve(), REPOSITORY_ROOT.resolve())
+                scan = run_maintenance_scan(fixture.repository, reason="manual", now="2026-08-27T12:00:00Z")
+                item = next(i for i in scan["queue"] if _same_workspace_path(i["workspace_path"], fixture.worktree_b))
+                authorization = authorize_maintenance_item(fixture.repository, item_id=item["item_id"],
+                    action="remove-worktree", actor_id="maintainer", authorized_at="2026-08-27T12:02:00Z")["authorization"]
+                real_commit = history.commit_preservation
+                def commit(root, event):
+                    if fault == "save":
+                        raise OSError("isolated disk failure")
+                    result = real_commit(root, event)
+                    if fault == "readback":
+                        raise OSError("isolated readback loss")
+                    return result
+                def remove(*args, **kwargs):
+                    if fault in {"save", "readback"}:
+                        self.fail("remove passed a failed preservation gate")
+                    if fault == "remove-unknown":
+                        raise subprocess.TimeoutExpired("isolated Git remove", 1)
+                    return subprocess.CompletedProcess(args[0], 1, "", "isolated remove failure")
+                with mock.patch.object(history, "commit_preservation", side_effect=commit), \
+                     mock.patch.object(maintenance_core, "_run_worktree_remove", side_effect=remove) as removal:
+                    result = execute_maintenance_authorization(fixture.repository, authorization_id=authorization["authorization_id"])
+                self.assertTrue(fixture.worktree_b.exists())
+                self.assertTrue(result["receipt"]["preflight"]["session_archive"]["verified"])
+                self.assertTrue(Path(result["receipt"]["preflight"]["session_archive"]["archive"]).is_dir())
+                if fault in {"save", "readback"}:
+                    self.assertEqual(result["receipt"]["outcome"], "failed")
+                    removal.assert_not_called()
+                else:
+                    self.assertTrue(result["receipt"]["preflight"]["preservation"]["verified"])
+                    self.assertEqual(result["receipt"]["outcome"], "unknown" if fault == "remove-unknown" else "failed")
+                self.assertEqual(len(history.inspect_preservations(fixture.repository)["records"]), 2 if fault == "save" else 3)
+                with mock.patch.object(maintenance_core, "_run_worktree_remove", side_effect=AssertionError("blind retry")):
+                    with self.assertRaisesRegex(ValueError, "not executable"):
+                        execute_maintenance_authorization(fixture.repository, authorization_id=authorization["authorization_id"])
+
     def _closed(self, fixture: CollaborationGitFixture) -> tuple[dict[str, object], dict[str, object]]:
         (fixture.worktree_b / "README.md").write_text("# fixture\nmaintenance candidate\n", encoding="utf-8")
         fixture.git(fixture.worktree_b, "add", "README.md")

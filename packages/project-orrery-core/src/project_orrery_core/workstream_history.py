@@ -555,6 +555,396 @@ def build_verified_closure_snapshot(
     return {"schema_version": 1, "contract_type": "workstream-history-snapshot-readiness", "history_snapshot_ready": True, "record": record, "record_hash": _digest(record), "read_only": True, "writes_performed": False}
 
 
+def preservation_storage_root(project_root: Path) -> Path:
+    """Independent private namespace; never reuse a legacy archive directory."""
+    root = history_storage_root(project_root).with_name("workstream-preservation-v1")
+    for path in (root.parent, root):
+        if os.path.lexists(path) and (not path.is_dir() or _unsafe(path)):
+            raise ValueError("unsafe preservation storage")
+    return root
+
+
+def validate_preservation_event(event: Mapping[str, Any]) -> None:
+    schema = json.loads((Path(__file__).with_name("schema") / "workstream-preservation-v1.json").read_text(encoding="utf-8"))
+    _preservation_shape(event, schema, schema)
+    _identity_privacy(event)
+    if len(_canonical(event)) > MAX_RECORD_BYTES:
+        raise ValueError("preservation size limit")
+    if event["event_sha256"] != _digest({k: v for k, v in event.items() if k != "event_sha256"}):
+        raise ValueError("preservation hash mismatch")
+    if event["operation_key"] != _digest({"workstream_id": event["workstream_id"], "binding": event["binding"]}):
+        raise ValueError("preservation operation binding mismatch")
+    snapshot = event["snapshot"]
+    required_phase = {"integration": "integrated", "closed-transition": "closed"}.get(event["binding"]["trigger"])
+    if required_phase is not None and snapshot["lifecycle_phase"] != required_phase:
+        raise ValueError("preservation trigger lifecycle mismatch")
+    if snapshot["lifecycle_phase"] == "closed" and snapshot["closure_reason"] not in _CLOSURE_REASONS:
+        raise ValueError("preservation closed reason missing")
+    for reference in snapshot["validation_refs"]:
+        _safe_ref(reference, "preservation validation ref")
+    seen = set()
+    for edge in snapshot["mechanical_lineage"]:
+        if event["workstream_id"] not in (edge["source_workstream_id"], edge["target_workstream_id"]):
+            raise ValueError("preservation unrelated lineage")
+        own_head = edge["source_head_oid"] if event["workstream_id"] == edge["source_workstream_id"] else edge["target_head_oid"]
+        if own_head != event["binding"]["head_oid"]:
+            raise ValueError("preservation lineage source version mismatch")
+        if edge["source_workstream_id"] == edge["target_workstream_id"]:
+            raise ValueError("preservation self lineage")
+        for reference in edge["source_refs"]:
+            _safe_ref(reference, "preservation lineage ref")
+        body = {k: v for k, v in edge.items() if k != "evidence_sha256"}
+        if edge["evidence_sha256"] != _digest(body):
+            raise ValueError("preservation lineage hash mismatch")
+        if edge["status"] == "verified" and (not all(edge[k] for k in ("task_base_oid", "source_head_oid", "target_head_oid"))
+                or edge["target_head_oid"] != edge["task_base_oid"]):
+            raise ValueError("preservation verified lineage lacks exact versions")
+        key = (edge["source_workstream_id"], edge["target_workstream_id"])
+        if key in seen:
+            raise ValueError("ambiguous preservation lineage")
+        seen.add(key)
+    _preservation_acyclic(seen)
+    native_refs = [(r["relation_id"], r["revision"]) for r in snapshot["native_relation_refs"]]
+    if len(set(native_refs)) != len(native_refs):
+        raise ValueError("ambiguous preservation native references")
+
+
+def _preservation_acyclic(edges: Any) -> None:
+    parents = {}
+    for source, target in edges:
+        parents.setdefault(source, set()).add(target)
+    visiting, visited = set(), set()
+    def visit(node: str) -> None:
+        if node in visiting:
+            raise ValueError("preservation lineage cycle")
+        if node in visited:
+            return
+        visiting.add(node)
+        for parent in parents.get(node, ()):
+            visit(parent)
+        visiting.remove(node)
+        visited.add(node)
+    for node in parents:
+        visit(node)
+
+
+def _preservation_shape(value: Any, rule: Mapping[str, Any], schema: Mapping[str, Any]) -> None:
+    # The new schema uses anyOf. Do not change the old identity contract checker.
+    if "$ref" in rule:
+        return _preservation_shape(value, schema["$defs"][rule["$ref"].split("/")[-1]], schema)
+    if "anyOf" in rule:
+        for choice in rule["anyOf"]:
+            try:
+                _preservation_shape(value, choice, schema)
+                return
+            except ValueError:
+                pass
+        raise ValueError("preservation union mismatch")
+    shallow = {k: v for k, v in rule.items() if k not in {"properties", "items"}}
+    if rule.get("type") == "object":
+        shallow["properties"] = {k: {} for k in rule.get("properties", {})}
+    _identity_schema_check(value, shallow, schema)
+    if isinstance(value, dict):
+        for key, child in rule.get("properties", {}).items():
+            if key in value:
+                _preservation_shape(value[key], child, schema)
+    if isinstance(value, list):
+        for item in value:
+            _preservation_shape(item, rule.get("items", {}), schema)
+
+
+def _preservation_directory(project_root: Path, workstream_id: str) -> Path:
+    # Hash IDs so schema-valid ':' and reserved device names never become paths.
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}", workstream_id):
+        raise ValueError("invalid preservation identity")
+    directory = preservation_storage_root(project_root) / _digest(workstream_id)
+    if os.path.lexists(directory) and (not directory.is_dir() or _unsafe(directory)):
+        raise ValueError("unsafe preservation identity directory")
+    return directory
+
+
+def _read_preservation(directory: Path, workstream_id: str | None = None) -> list[dict[str, Any]]:
+    events: list[dict[str, Any]] = []
+    operations: dict[str, dict[str, Any]] = {}
+    operation_ids: dict[tuple[str, str], str] = {}
+    if not directory.exists():
+        return events
+    if _unsafe(directory) or not directory.is_dir():
+        raise ValueError("unsafe preservation directory")
+    files = []
+    for count, path in enumerate(directory.iterdir(), 1):
+        if count > MAX_RECORDS * 2 or _unsafe(path) or not path.is_file():
+            raise ValueError("unsafe preservation entry")
+        if path.name == ".writer.lock" or (path.name.startswith(".pending-") and path.suffix == ".tmp"):
+            continue
+        match = _STRICT_RECORD_FILE.fullmatch(path.name)
+        if not match:
+            raise ValueError("unexpected preservation entry")
+        files.append((int(match[1]), match[2], path))
+    for revision, digest, path in sorted(files):
+        if len(events) >= MAX_RECORDS or path.stat().st_size > MAX_RECORD_BYTES:
+            raise ValueError("preservation limit")
+        with path.open("rb") as stream:
+            raw = stream.read(MAX_RECORD_BYTES + 1)
+        if len(raw) > MAX_RECORD_BYTES:
+            raise ValueError("preservation size limit")
+        event = json.loads(raw, object_pairs_hook=_identity_object)
+        validate_preservation_event(event)
+        workstream_id = workstream_id or event["workstream_id"]
+        if (event["workstream_id"] != workstream_id or directory.name != _digest(workstream_id)
+                or revision != len(events) + 1 or event["revision"] != revision
+                or event["event_sha256"] != digest
+                or event["previous_event_sha256"] != (events[-1]["event_sha256"] if events else None)):
+            raise ValueError("broken preservation chain")
+        old = operations.get(event["operation_key"])
+        identity = (event["binding"]["trigger"], event["binding"]["operation_id"])
+        if identity in operation_ids and operation_ids[identity] != event["operation_key"]:
+            raise ValueError("ambiguous preservation operation")
+        operation_ids[identity] = event["operation_key"]
+        if old is None:
+            if event["phase"] != "prepared":
+                raise ValueError("preservation missing prepare")
+        elif (old["phase"] == "committed" or event["phase"] not in {"committed", "failed"}
+              or any(event[k] != old[k] for k in ("binding", "snapshot", "recorded_at"))):
+            raise ValueError("invalid preservation phase transition")
+        operations[event["operation_key"]] = event
+        events.append(event)
+    return events
+
+
+def find_preservation(project_root: Path, workstream_id: str, trigger: str, operation_id: str) -> dict[str, Any] | None:
+    matches = [e for e in _read_preservation(_preservation_directory(project_root, workstream_id), workstream_id)
+               if e["binding"]["trigger"] == trigger and e["binding"]["operation_id"] == operation_id]
+    if len({e["operation_key"] for e in matches}) > 1:
+        raise ValueError("ambiguous preservation operation")
+    return matches[-1] if matches else None
+
+
+def _append_preservation(project_root: Path, event: Mapping[str, Any], *, expected_revision: int,
+                         expected_previous: str | None) -> dict[str, Any]:
+    directory = _preservation_directory(project_root, str(event["workstream_id"]))
+    for path in (directory.parent.parent, directory.parent, directory):
+        if os.path.lexists(path) and (not path.is_dir() or _unsafe(path)):
+            raise ValueError("unsafe preservation storage")
+        path.mkdir(exist_ok=True)
+    lock = directory / ".writer.lock"
+    try:
+        descriptor = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except FileExistsError as exc:
+        raise ValueError("preservation writer locked") from exc
+    temporary = None
+    try:
+        current = _read_preservation(directory, str(event["workstream_id"]))
+        for old in current:
+            if old["operation_key"] == event["operation_key"] and old["phase"] == event["phase"]:
+                if any(old[k] != event[k] for k in ("binding", "snapshot", "recorded_at")):
+                    raise ValueError("preservation idempotency conflict")
+                return old
+        if len(current) != expected_revision or (current[-1]["event_sha256"] if current else None) != expected_previous:
+            raise ValueError("preservation CAS conflict")
+        if len(current) >= MAX_RECORDS:
+            raise ValueError("preservation event count limit")
+        material = {**event, "revision": expected_revision + 1, "previous_event_sha256": expected_previous}
+        material["event_sha256"] = _digest({k: v for k, v in material.items() if k != "event_sha256"})
+        validate_preservation_event(material)
+        if any(e["binding"]["trigger"] == material["binding"]["trigger"]
+               and e["binding"]["operation_id"] == material["binding"]["operation_id"]
+               and e["operation_key"] != material["operation_key"] for e in current):
+            raise ValueError("preservation operation binding conflict")
+        old = next((e for e in reversed(current) if e["operation_key"] == material["operation_key"]), None)
+        latest = {e["operation_key"]: e for e in current}
+        if material["phase"] == "prepared" and any(e["phase"] != "committed" for e in latest.values()):
+            raise ValueError("preservation pending operation requires recovery")
+        if ((old is None and material["phase"] != "prepared") or
+                (old and (old["phase"] == "committed" or material["phase"] not in {"committed", "failed"}
+                 or any(old[k] != material[k] for k in ("binding", "snapshot", "recorded_at"))))):
+            raise ValueError("invalid preservation phase transition")
+        fd, name = tempfile.mkstemp(prefix=".pending-", suffix=".tmp", dir=directory)
+        temporary = Path(name)
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(_canonical(material)); stream.flush(); os.fsync(stream.fileno())
+        os.link(temporary, directory / f"{material['revision']}-{material['event_sha256']}.json")
+        return material
+    finally:
+        try:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
+        finally:
+            os.close(descriptor)
+            lock.unlink()
+
+
+def inspect_preservations(project_root: Path) -> dict[str, Any]:
+    """Strict committed evidence only; no Git re-verification of removed trees."""
+    from .workstream_relations import load_relation_history
+    root = preservation_storage_root(project_root)
+    records = []
+    if root.exists():
+        for count, directory in enumerate(sorted(root.iterdir()), 1):
+            if count > MAX_RECORDS or not _HASH.fullmatch(directory.name):
+                raise ValueError("invalid preservation inventory")
+            events = _read_preservation(directory)
+            latest = {}
+            for event in events:
+                latest[event["operation_key"]] = event
+            records.extend(event for event in latest.values() if event["phase"] == "committed")
+    native = load_relation_history(project_root)
+    native_events = {(e["relation_id"], e["revision"]): e for h in native["histories"] for e in h["events"]}
+    for event in records:
+        for ref in event["snapshot"]["native_relation_refs"]:
+            target = native_events.get((ref["relation_id"], ref["revision"]))
+            if target is None or _digest(target) != ref["event_sha256"]:
+                raise ValueError("preservation native exact reference unavailable")
+    return {"records": records, "writes_performed": False, "execution_capability": False}
+
+
+def _preservation_snapshot(project_root: Path, session: Mapping[str, Any],
+                           validation_refs: Sequence[str]) -> dict[str, Any]:
+    from .collaboration import _worktree_records, inspect_worktree_status
+    from .worktree_participation import integration_stale_parent_session_is_current
+    from .workstream_relations import load_relation_history, project_legacy_session_relation
+    workstream_id = str(session["workstream_id"])
+    live: dict[str, list[dict[str, Any]]] = {}
+    entries = _worktree_records(project_root)
+    for entry in entries:
+        path = Path(str(entry["worktree"]))
+        if not path.is_dir():
+            continue
+        status = inspect_worktree_status(path, worktree_records=entries)
+        actual = status["session"].get("record")
+        if isinstance(actual, dict):
+            live.setdefault(str(actual["workstream_id"]), []).append(status)
+    def state(status: Mapping[str, Any]) -> str:
+        if integration_stale_parent_session_is_current(identity=status["identity"], session=status["session"]["record"],
+                session_state=status["session"]["state"]):
+            return "current"
+        return str(status["session"]["state"])
+    if any(len(statuses) != 1 for statuses in live.values()):
+        raise ValueError("ambiguous preservation live identity")
+    _preservation_acyclic((identifier, status["session"]["record"]["lineage"]["base_workstream_id"])
+        for identifier, statuses in live.items() for status in statuses
+        if isinstance(status["session"]["record"].get("lineage"), Mapping)
+        and status["session"]["record"]["lineage"].get("base_workstream_id"))
+    lineage = {}
+    for source_id, statuses in live.items():
+        if len(statuses) != 1:
+            continue
+        status = statuses[0]; source = status["session"]["record"]
+        declaration = source.get("lineage")
+        if not isinstance(declaration, Mapping) or not declaration.get("base_workstream_id"):
+            continue
+        parent_id = str(declaration["base_workstream_id"])
+        if workstream_id not in (source_id, parent_id) or source_id == parent_id:
+            continue
+        parents = live.get(parent_id, [])
+        parent_status = parents[0] if len(parents) == 1 else None
+        projection = project_legacy_session_relation(source, session_state=state(status),
+            parent_session=parent_status["session"]["record"] if parent_status else None,
+            parent_state=state(parent_status) if parent_status else "unknown", project_root=project_root)
+        evidence = projection["evidence"]
+        edge = {"source_workstream_id": source_id, "target_workstream_id": parent_id,
+                "task_base_oid": evidence.get("task_base_oid"), "source_head_oid": evidence.get("source_head_oid"),
+                "target_head_oid": parent_status["session"]["record"]["head"] if parent_status else None,
+                "status": "verified" if declaration.get("status") == "current" and evidence["status"] == "confirmed" else "unknown",
+                "source_refs": ["session-sha256:" + _digest(source)] +
+                    (["session-sha256:" + _digest(parent_status["session"]["record"])] if parent_status else [])}
+        edge["evidence_sha256"] = _digest(edge)
+        lineage[(source_id, parent_id)] = edge
+    # Once a parent is gone, preserve prior exact verification, never infer it.
+    retained_validation_refs = set(validation_refs)
+    for event in inspect_preservations(project_root)["records"]:
+        if event["workstream_id"] == workstream_id and event["binding"]["head_oid"] == session["head"]:
+            retained_validation_refs.update(event["snapshot"]["validation_refs"])
+        for edge in event["snapshot"]["mechanical_lineage"]:
+            endpoint_oid = edge["source_head_oid"] if edge["source_workstream_id"] == workstream_id else edge["target_head_oid"]
+            if workstream_id not in (edge["source_workstream_id"], edge["target_workstream_id"]) or endpoint_oid != session["head"]:
+                continue
+            key = (edge["source_workstream_id"], edge["target_workstream_id"])
+            current = lineage.get(key)
+            if edge["status"] == "verified" and (current is None or
+                    (current["source_head_oid"] == edge["source_head_oid"]
+                     and current["task_base_oid"] == edge["task_base_oid"]
+                     and not live.get(edge["target_workstream_id"]))):
+                lineage[key] = edge
+    native = load_relation_history(project_root)
+    refs = [{"relation_id": event["relation_id"], "revision": event["revision"], "event_sha256": _digest(event)}
+            for history in native["histories"] for event in history["events"]
+            if workstream_id in (event["source_workstream_id"], event["target_workstream_id"])]
+    # The older identity namespace supports fewer ID characters than the new
+    # hashed namespace. Its absence must not rename an otherwise valid identity.
+    identity = inspect_workstream_identity(project_root, workstream_id) if _SAFE_ID.fullmatch(workstream_id) else {"status": "unavailable", "events": []}
+    if identity["status"] == "degraded":
+        raise ValueError("preservation identity evidence degraded")
+    label = identity["events"][0]["payload"]["label"] if identity["events"] else workstream_id
+    from .workstream_relation_capture import inspect_task_series
+    series = [s for s in inspect_task_series(project_root)["items"] if s["workstream_id"] == workstream_id]
+    task_code = series[0].get("task_code") if len(series) == 1 else None
+    return {"lifecycle_phase": session["lifecycle_phase"], "runtime_condition": session["runtime_condition"],
+            "closure_reason": session.get("closure_reason"), "task_code": task_code, "label": label,
+            "primary_subsystem_id": session.get("primary_subsystem_id"), "branch_ref": session["branch"],
+            "validation_refs": sorted(retained_validation_refs), "mechanical_lineage": list(lineage.values()),
+            "native_relation_refs": refs}
+
+
+def prepare_preservation(project_root: Path, *, before: Mapping[str, Any], after: Mapping[str, Any],
+                         trigger: str, operation_id: str, operation_evidence: Mapping[str, Any],
+                         recorded_at: str, validation_refs: Sequence[str] = ()) -> dict[str, Any]:
+    """Called only after the owning action's gates; never accepts a claimed snapshot."""
+    from .collaboration import inspect_worktree_status, validate_collaboration_contract
+    validate_collaboration_contract(after)
+    status = inspect_worktree_status(project_root)
+    if status["session"].get("record") != before or status["identity"]["head"] != before["head"]:
+        raise ValueError("preservation source version drift")
+    if before["workstream_id"] != after["workstream_id"] or before["head"] != after["head"]:
+        raise ValueError("preservation identity changed")
+    binding = {"trigger": trigger, "operation_id": operation_id, "operation_evidence_sha256": _digest(operation_evidence),
+               "session_sha256": _digest(after), "head_oid": after["head"]}
+    old = find_preservation(project_root, str(after["workstream_id"]), trigger, operation_id)
+    if old:
+        if old["binding"] != binding or old["recorded_at"] != recorded_at:
+            raise ValueError("preservation idempotency conflict")
+        return old
+    event = {"schema_version": 1, "contract_type": "workstream-preservation-event", "workstream_id": after["workstream_id"],
+             "binding": binding, "phase": "prepared", "recorded_at": recorded_at,
+             "snapshot": _preservation_snapshot(project_root, after, validation_refs)}
+    event["operation_key"] = _digest({"workstream_id": event["workstream_id"], "binding": binding})
+    events = _read_preservation(_preservation_directory(project_root, str(after["workstream_id"])))
+    return _append_preservation(project_root, event, expected_revision=len(events),
+                                expected_previous=events[-1]["event_sha256"] if events else None)
+
+
+def commit_preservation(project_root: Path, prepared: Mapping[str, Any]) -> dict[str, Any]:
+    from .collaboration import inspect_worktree_status
+    current = inspect_worktree_status(project_root)
+    if (current["identity"]["head"] != prepared["binding"]["head_oid"] or
+            _digest(current["session"].get("record")) != prepared["binding"]["session_sha256"]):
+        raise ValueError("preservation action not complete or source drifted")
+    events = _read_preservation(_preservation_directory(project_root, str(prepared["workstream_id"])))
+    # Revalidate native exact references before reporting persistence success.
+    from .workstream_relations import load_relation_history
+    native = {(e["relation_id"], e["revision"]): e for h in load_relation_history(project_root)["histories"] for e in h["events"]}
+    for ref in prepared["snapshot"]["native_relation_refs"]:
+        if _digest(native.get((ref["relation_id"], ref["revision"]))) != ref["event_sha256"]:
+            raise ValueError("preservation native exact reference unavailable")
+    committed = _append_preservation(project_root, {**prepared, "phase": "committed"}, expected_revision=len(events),
+                                    expected_previous=events[-1]["event_sha256"] if events else None)
+    verified = find_preservation(project_root, str(prepared["workstream_id"]),
+                                 str(prepared["binding"]["trigger"]), str(prepared["binding"]["operation_id"]))
+    if verified != committed or verified["phase"] != "committed":
+        raise ValueError("preservation commit readback failed")
+    return {"status": "committed", "history_snapshot_ready": True, "event": committed,
+            "writes_performed": prepared["phase"] != "committed"}
+
+
+def preservation_result(project_root: Path, prepared: Mapping[str, Any]) -> dict[str, Any]:
+    """The original action may already be durable. Never conceal that partial state."""
+    try:
+        return commit_preservation(project_root, prepared)
+    except (OSError, ValueError) as error:
+        return {"status": "partial", "history_snapshot_ready": False, "reason": "history-not-ready",
+                "error_type": type(error).__name__, "operation_key": prepared["operation_key"], "writes_performed": True}
+
+
 def history_nodes(project_root: Path) -> list[dict[str, Any]]:
     """Project strict records into read-only Graph nodes without changing state axes."""
     nodes: list[dict[str, Any]] = []

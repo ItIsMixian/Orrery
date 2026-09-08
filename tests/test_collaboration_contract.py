@@ -57,6 +57,39 @@ from tests.fixtures.collaboration.git_fixture import CollaborationGitFixture  # 
 
 
 class CollaborationContractTests(unittest.TestCase):
+    def test_preservation_keeps_original_transition_gates_and_recovers_lost_commit_reply(self):
+        from project_orrery_core import collaboration as c, workstream_history as h
+        from tests.fixtures.collaboration.git_fixture import CollaborationGitFixture
+        with CollaborationGitFixture() as fixture:
+            c.write_workstream_session(fixture.worktree_b, workstream_id="gate-preservation",
+                primary_subsystem_id="project-structure", expected_writes=["README.md"], lifecycle_phase="implementing")
+            original = c.inspect_worktree_status(fixture.worktree_b)["session"]["record"]
+            for changes in ({"lifecycle_phase": "integrated"}, {"lifecycle_phase": "closed", "closure_reason": "integrated"},
+                            {"lifecycle_phase": "closed"}):
+                with self.assertRaises(ValueError):
+                    c.transition_workstream_session(fixture.worktree_b, reason="invalid original transition", **changes)
+            self.assertEqual(original, c.inspect_worktree_status(fixture.worktree_b)["session"]["record"])
+            self.assertFalse(h.preservation_storage_root(fixture.repository).exists())
+            real_append = h._append_preservation
+            def append(*args, **kwargs):
+                result = real_append(*args, **kwargs)
+                if args[1]["phase"] == "committed":
+                    raise OSError("lost committed reply")
+                return result
+            request = dict(reason="isolated close", lifecycle_phase="closed", closure_reason="abandoned",
+                           runtime_condition="blocked-by-conflict", occurred_at="2026-09-08T06:00:00Z")
+            with mock.patch.object(h, "_append_preservation", side_effect=append):
+                partial = c.transition_workstream_session(fixture.worktree_b, **request)
+            self.assertEqual(partial["preservation"]["status"], "partial")
+            events = h.inspect_preservations(fixture.repository)["records"]
+            self.assertEqual(len(events), 1)
+            self.assertEqual(events[0]["snapshot"]["runtime_condition"], "blocked-by-conflict")
+            replay = c.transition_workstream_session(fixture.worktree_b, **request)
+            self.assertTrue(replay["preservation"]["history_snapshot_ready"])
+            self.assertEqual(events, h.inspect_preservations(fixture.repository)["records"])
+            self.assertEqual(c.inspect_worktree_status(fixture.worktree_b)["session"]["record"]["lifecycle_revision"],
+                             original["lifecycle_revision"] + 1)
+
     def assertSameFilesystemPath(self, left: Path, right: Path) -> None:  # noqa: N802
         self.assertEqual(
             os.path.normcase(os.path.realpath(os.path.abspath(left))),
