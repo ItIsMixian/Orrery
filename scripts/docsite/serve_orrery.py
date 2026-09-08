@@ -254,28 +254,23 @@ document.getElementById('stop').addEventListener('click',async()=>{{await fetch(
 
 
 def _bootstrap_shell_page() -> str:
-    """Return an immediately navigable shell while local consumers activate."""
+    """Show the new workgraph frame without reviving archived navigation."""
     return """<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Orrery · Local Observatory</title><style>
-:root{color-scheme:dark;--bg:#0f1115;--panel:#171a21;--panel2:#1e232d;--line:#2b303b;--text:#eef1f6;--muted:#aab2c0;--accent:#8db4ff}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
-.shell{min-height:100vh;display:grid;grid-template-columns:230px minmax(0,1fr)}aside{position:sticky;top:0;height:100vh;padding:24px 16px;border-right:1px solid var(--line);background:#12151b}
-.brand{margin:0 8px 24px;color:var(--accent);font-size:.78rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase}.brand b{display:block;margin-top:5px;color:var(--text);font-size:1.15rem;letter-spacing:0;text-transform:none}
-nav{display:grid;gap:5px}nav a{padding:9px 11px;border-radius:8px;color:var(--muted);text-decoration:none}nav a:hover,nav a:focus{background:var(--panel2);color:var(--text);outline:none}
-main{width:min(1100px,100%);padding:28px 34px 60px}.top{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:24px}.top h1{margin:0;font-size:1.55rem}.ready{color:#8fd3a7;font-size:.8rem}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.card{scroll-margin-top:18px;min-height:160px;padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}.card h2{margin:0 0 8px;font-size:1rem}.card p{margin:0;color:var(--muted)}
-.graph{grid-column:1/-1;min-height:230px}.graph-local{display:grid;min-height:155px;place-items:center;margin-top:16px;border:1px dashed #41506a;border-radius:10px;background:#141923;text-align:center}.graph-local b{display:block;margin-bottom:5px}.pulse{display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:var(--accent);animation:pulse 1.5s infinite}
-@keyframes pulse{50%{opacity:.3}}@media(max-width:720px){.shell{grid-template-columns:1fr}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}nav{grid-template-columns:repeat(3,minmax(0,1fr))}main{padding:22px 16px}.grid{grid-template-columns:1fr}.graph{grid-column:auto}}@media(prefers-reduced-motion:reduce){.pulse{animation:none}}
-</style></head><body><div class="shell" data-orrery-runtime-state="starting"><aside><div class="brand">Orrery<b>项目观测台</b></div><nav aria-label="Orrery 导航">
-<a href="#overview">总览</a><a href="#documents">项目文档</a><a href="#personal">个人工作台</a><a href="#team">团队协作</a><a href="#maintenance">工作区维护</a><a href="#workstream-relation-graph">任务关系</a>
-</nav></aside><main><header class="top"><h1 id="overview">Orrery Shell</h1><span class="ready">本机导航已可用</span></header><div class="grid">
-<section class="card" id="documents"><h2>项目文档</h2><p>权威文档阅读入口已保留；完整本机索引激活后会在同一 URL 更新。</p></section>
-<section class="card" id="personal"><h2>个人工作台</h2><p>Personal Mode 保持本机、零网络边界。</p></section>
-<section class="card" id="team"><h2>团队协作</h2><p>中央视图保持只读与 request-only。</p></section>
-<section class="card" id="maintenance"><h2>工作区维护</h2><p>维护动作仍要求同源本机确认。</p></section>
-<section class="card graph" id="workstream-relation-graph"><h2>任务关系</h2><div class="graph-local" role="status"><div><b><span class="pulse" aria-hidden="true"></span>Graph 正在本机加载</b><p>其他导航与页面不等待 Graph provider。</p></div></div></section>
-</div></main></div><script>
+<title>Orrery · 工作图</title><style>
+:root{color-scheme:dark;--bg:#101719;--panel:#172125;--line:#385057;--text:#e7efec;--muted:#a9bcb8;--accent:#a4d4c4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
+header{padding:18px 28px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:18px}.brand{font-size:22px;font-weight:650;letter-spacing:.02em}.brand small{font-size:13px;color:var(--muted);margin-left:14px;font-weight:400}
+main{max-width:1800px;margin:auto;padding:28px}h1{font-size:26px;font-weight:600;margin:0 0 6px}p{color:var(--muted);margin:6px 0 20px}
+nav{display:flex;gap:8px;border-bottom:1px solid var(--line);margin:20px 0 0}button{font:inherit;padding:12px 24px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted)}button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}button:disabled{opacity:1}
+.loading{min-height:350px;border:1px solid var(--line);border-top:0;background:var(--panel);display:grid;place-items:center;padding:32px;text-align:center}.loading b{font-size:18px;font-weight:500}.loading p{margin:10px 0;font-size:14px}.status{font-size:13px;color:var(--muted)}
+@media(max-width:700px){header{padding:14px 18px}.brand small{margin-left:8px}main{padding:20px 14px}h1{font-size:23px}.loading{min-height:300px;padding:20px}button{padding:10px 18px}}
+</style></head><body data-orrery-runtime-state="starting">
+<header><span class="brand">Orrery <small>工作图</small></span><span class="status">本机启动中</span></header>
+<main><h1>工作图</h1><p>查看当前工作与历史脉络。</p>
+<nav role="tablist" aria-label="工作图视图"><button type="button" role="tab" aria-selected="true" disabled>执行视图</button><button type="button" role="tab" aria-selected="false" disabled>历史脉络</button></nav>
+<section class="loading" role="status" aria-live="polite" aria-busy="true"><div><b>正在载入工作图</b><p>页面准备好后自动显示任务，载入期间暂不可切换视图。</p></div></section>
+</main><script>
 let delay=250;async function poll(){try{const response=await fetch('/api/v1/health',{cache:'no-store'});const health=await response.json();if(health.status==='ready'){location.replace('/'+location.hash);return;}if(health.status==='failed'){location.reload();return;}}catch(_error){}delay=Math.min(1500,delay+150);window.setTimeout(poll,delay)}window.setTimeout(poll,delay);
 </script></body></html>"""
 
