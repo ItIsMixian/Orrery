@@ -111,7 +111,8 @@ def validate_coordination_delivery(value: Mapping[str, Any]) -> None:
         missing = sorted(set(required) - set(value))
         extra = sorted(set(value) - set(required))
         raise CoordinationDeliveryError(f"delivery record shape mismatch: missing={missing} extra={extra}")
-    if value["schema_version"] != 1 or value["contract_type"] != "coordination-delivery-event":
+    if (type(value["schema_version"]) is not int or value["schema_version"] != 1
+            or value["contract_type"] != "coordination-delivery-event"):
         raise CoordinationDeliveryError("delivery record version or contract is unsupported")
     if (not isinstance(value["revision"], int) or isinstance(value["revision"], bool)
             or not 1 <= value["revision"] <= 2147483647):
@@ -124,6 +125,8 @@ def validate_coordination_delivery(value: Mapping[str, Any]) -> None:
     if not isinstance(value["source_event_id"], str) or re.fullmatch(r"coord-event-[0-9a-f]{24}", value["source_event_id"]) is None:
         raise CoordinationDeliveryError("source_event_id is invalid")
     for name in ("item_key", "workstream_id", "event_key", "route_target"):
+        if not isinstance(value[name], str):
+            raise CoordinationDeliveryError(f"{name} must be a string")
         _opaque(value[name], name)
     for name in ("attempt_id", "receipt_ref"):
         _opaque(value[name], name)
@@ -220,14 +223,59 @@ def _item_directory(item_key: str) -> str:
     return hashlib.sha256(item_key.encode("utf-8")).hexdigest()
 
 
-def _read_histories(root: Path) -> dict[str, list[dict[str, Any]]]:
+def _delivery_files(root: Path) -> list[Path]:
+    # Check ancestors before exists()/enumeration can follow a redirected directory.
+    for directory in (*reversed(root.absolute().parents), root):
+        if directory.is_symlink() or (os.path.lexists(directory) and (
+                _unsafe(directory) or not directory.is_dir())):
+            raise CoordinationDeliveryError("delivery storage directory is unsafe")
     if not root.exists():
-        return {}
-    if _unsafe(root) or not root.is_dir():
-        raise CoordinationDeliveryError("delivery storage root is unsafe")
-    files = sorted(root.rglob("*.json"))
-    if len(files) > MAX_DELIVERY_RECORDS:
-        raise CoordinationDeliveryError("delivery record count exceeds the limit")
+        return []
+    files: list[Path] = []
+    entries = 0
+    items = 0
+    # Include locks and interrupted temporary writes in the enumeration budget.
+    entry_limit = MAX_DELIVERY_RECORDS + 2 * MAX_DELIVERY_ITEMS + 1
+    def bounded(directory: Path):
+        nonlocal entries
+        with os.scandir(directory) as children:
+            for child in children:
+                entries += 1
+                if entries > entry_limit:
+                    raise CoordinationDeliveryError("delivery entry count exceeds the limit")
+                path = Path(child.path)
+                if _unsafe(path):
+                    raise CoordinationDeliveryError("delivery storage directory or entry is unsafe")
+                yield path
+    try:
+        for directory in bounded(root):
+            if not directory.is_dir() or (directory.name != ".locks" and not _HASH.fullmatch(directory.name)):
+                raise CoordinationDeliveryError("delivery storage contains an invalid directory")
+            if directory.name != ".locks":
+                items += 1
+                if items > MAX_DELIVERY_ITEMS:
+                    raise CoordinationDeliveryError("delivery item count exceeds the limit")
+            for path in bounded(directory):
+                if not path.is_file():
+                    raise CoordinationDeliveryError("delivery storage contains an invalid depth or entry")
+                if directory.name == ".locks":
+                    if not re.fullmatch(r"[0-9a-f]{64}\.lock", path.name):
+                        raise CoordinationDeliveryError("delivery lock entry is invalid")
+                elif re.fullmatch(r"\.delivery-record-[0-9a-f]{24}\.[0-9]+\.tmp", path.name):
+                    continue
+                elif _RECORD_FILE.fullmatch(path.name):
+                    files.append(path)
+                    if len(files) > MAX_DELIVERY_RECORDS:
+                        raise CoordinationDeliveryError("delivery record count exceeds the limit")
+                else:
+                    raise CoordinationDeliveryError("delivery storage contains an invalid entry")
+    except OSError as exc:
+        raise CoordinationDeliveryError("cannot enumerate delivery storage") from exc
+    return files
+
+
+def _read_histories(root: Path) -> dict[str, list[dict[str, Any]]]:
+    files = _delivery_files(root)
     histories: dict[str, list[dict[str, Any]]] = {}
     seen_ids: set[str] = set()
     for path in files:
@@ -542,7 +590,7 @@ def execute_fixture_delivery_attempt(
     try:
         result = sender(request)
     except Exception:  # Adapter details and exception bodies are deliberately not persisted.
-        result = {"outcome": "failed", "failure_code": "send-failed"}
+        result = {"outcome": "unknown"}
     if not isinstance(result, Mapping):
         result = {"outcome": "unknown"}
     outcome = result.get("outcome")

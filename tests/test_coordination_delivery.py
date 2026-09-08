@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import os
 import subprocess
@@ -8,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
@@ -28,6 +30,7 @@ from project_orrery_core.coordination_delivery import (  # noqa: E402
     queue_coordination_delivery,
     validate_coordination_delivery,
 )
+from project_orrery_core import coordination_delivery as delivery  # noqa: E402
 from project_orrery_core.coordination_events import (  # noqa: E402
     CoordinationEventError,
     acknowledge_coordination_delivery,
@@ -45,6 +48,89 @@ FIXTURE = json.loads(
 
 
 class CoordinationDeliveryTests(unittest.TestCase):
+    def test_required_identifiers_and_version_reject_schema_invalid_values(self):
+        for field, invalid in [(name, None) for name in (
+                "item_key", "workstream_id", "event_key", "route_target")]+[("schema_version", True)]:
+            with self.subTest(field=field):
+                record = self._build()
+                record[field] = invalid
+                record["record_id"] = "delivery-record-" + hashlib.sha256(
+                    delivery._canonical(delivery._record_id_seed(record))).hexdigest()[:24]
+                record["record_sha256"] = delivery.coordination_delivery_sha256(record)
+                with self.assertRaises(CoordinationDeliveryError):
+                    validate_coordination_delivery(record)
+
+    def test_sender_send_then_throw_persists_unknown_and_rejects_retry(self):
+        self._queue()
+        sent = []
+        def sender(request):
+            sent.append(dict(request))
+            raise RuntimeError("fixture exception after send")
+        sender.orrery_fixture_sender = True
+        result = execute_fixture_delivery_attempt(
+            self.root, item_key="fixture.delivery", expected_revision=1, attempt_id="attempt-one",
+            recorded_at="2026-09-08T00:02:00Z", completed_at="2026-09-08T00:03:00Z", sender=sender)
+        self.assertEqual(result["result"]["record"]["action"], "delivery-unknown")
+        self.assertEqual(result["result"]["record"]["failure_code"], "outcome-unknown")
+        stored = load_coordination_deliveries(self.root)
+        self.assertEqual(stored["current_records"][0]["action"], "delivery-unknown")
+        with self.assertRaisesRegex(CoordinationDeliveryError, "resolved before retry"):
+            execute_fixture_delivery_attempt(
+                self.root, item_key="fixture.delivery", expected_revision=3, attempt_id="attempt-two",
+                recorded_at="2026-09-08T00:04:00Z", completed_at="2026-09-08T00:05:00Z", sender=sender)
+        self.assertEqual(len(sent), 1)
+
+    def test_storage_enumeration_is_bounded_and_rejects_illegal_depth(self):
+        root = self.root / "bounded-delivery"
+        item = root / ("a" * 64)
+        item.mkdir(parents=True)
+        for revision in range(1, 5):
+            (item / f"{revision:08d}-delivery-record-{'a' * 24}.json").touch()
+        visited = []
+        original = delivery._unsafe
+        def checked(path):
+            if path.suffix == ".json":
+                visited.append(path)
+            return original(path)
+        with patch.object(delivery, "MAX_DELIVERY_RECORDS", 2), patch.object(delivery, "_unsafe", checked):
+            with self.assertRaisesRegex(CoordinationDeliveryError, "record count"):
+                delivery._read_histories(root)
+        self.assertEqual(len(visited), 3)
+        nested_root = self.root / "nested-delivery"
+        (nested_root / ("b" * 64) / "unexpected" / "deeper").mkdir(parents=True)
+        with self.assertRaisesRegex(CoordinationDeliveryError, "invalid depth"):
+            delivery._read_histories(nested_root)
+        with patch.object(delivery, "MAX_DELIVERY_ITEMS", 0):
+            with self.assertRaisesRegex(CoordinationDeliveryError, "item count"):
+                delivery._read_histories(root)
+        temporary_root = self.root / "temporary-delivery"
+        temporary_item = temporary_root / ("d" * 64)
+        temporary_item.mkdir(parents=True)
+        for process in range(4):
+            (temporary_item / f".delivery-record-{'a' * 24}.{process}.tmp").touch()
+        with patch.object(delivery, "MAX_DELIVERY_RECORDS", 0), patch.object(delivery, "MAX_DELIVERY_ITEMS", 1):
+            with self.assertRaisesRegex(CoordinationDeliveryError, "entry count"):
+                delivery._read_histories(temporary_root)
+
+    def test_storage_rejects_unsafe_ancestors_items_and_lock_directories(self):
+        root = self.root / "unsafe-delivery"
+        item = root / ("c" * 64)
+        locks = root / ".locks"
+        item.mkdir(parents=True)
+        locks.mkdir()
+        original_lstat = Path.lstat
+        for unsafe in (root.parent, root, item, locks):
+            with self.subTest(unsafe=unsafe):
+                def marked(path, *args, **kwargs):
+                    result = original_lstat(path, *args, **kwargs)
+                    if path == unsafe:
+                        from types import SimpleNamespace
+                        return SimpleNamespace(st_mode=result.st_mode, st_file_attributes=1024)
+                    return result
+                with patch.object(Path, "lstat", marked), patch.object(delivery.stat, "FILE_ATTRIBUTE_REPARSE_POINT", 1024, create=True):
+                    with self.assertRaisesRegex(CoordinationDeliveryError, "unsafe"):
+                        delivery._read_histories(root)
+
     def setUp(self) -> None:
         self.temporary = tempfile.TemporaryDirectory()
         self.root = Path(self.temporary.name)
