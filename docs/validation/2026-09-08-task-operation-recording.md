@@ -113,6 +113,31 @@ py_compile PASS，git diff --check与git diff --cached --check PASS。最终stag
 
 ## 尚未验证/支持的边界
 
+### 2026-09-08 普通复审修正：当前写入授权与历史权限分离
+
+中央对`9c13524e36f273d532fa5bb89cf019f1da6428fc`复现P1：新context的registry已移除包A，仍可凭
+旧binding写新delivery。原候选因此尚未复审通过。原issuance快照应只支持历史读取，不能延续写权限。
+
+修复在原十路径/authority内：新增操作意图发布前、未完成步骤恢复前、最终回执发布前核对当前有效context
+的exact workstream/package/binding/scope及全部原requirements，操作政策也必须仍匹配。包移除、权限
+收窄、scope/authority变化或重绑定均拒绝。受控feedback owner的直接入口同样逐coverage核对当前授权，
+不能绕过操作层。查询和已完整落盘结果的幂等回读不要求恢复旧包写权限；反馈executor检查只约束真正的新写
+或未完成步骤，允许新合法只读context读回另一个执行者已完成的原结果。
+
+恢复边界：仅有intent或已成功feedback owner但尚无完整回执时，恢复仍会执行新持久步骤，必须有当前精确
+授权。授权不足保持pending，已写入的owner记录原样保留；恢复相同授权后只补未完成步骤。完整回执已存在时
+只验证并返回原结果，不再次调用owner或发布回执。原registry快照、原close历史和只读查询保持可用。
+
+新增定向用例：test_current_registry_grants_gate_new_writes_but_preserve_historical_reads（6种变更）、
+test_pending_owner_and_receipt_steps_require_current_grants（intent后与owner后两断点）、
+test_completed_feedback_can_be_replayed_read_only_after_grant_removal（含直接owner绕过拒绝）。
+与受影响test_each_publication_boundary_recovers_same_intent_and_child、
+test_single_and_multi_agent_chain_has_zero_git_and_package_history合计5/5 PASS（16.854秒）。
+未重跑原完整矩阵。修复前HEAD为上述候选且clean；本次仅修改task_operations.py、feedback_coverage.py、
+test_task_operations.py和本Validation，正式资源未变。修复候选exact SHA由Git提交及中央回执关联。
+
+### 未支持的真实运行范围
+
 本候选是**隔离后端**：真实项目/宿主/Scope/source的prepare适配尚不存在；跨进程descriptor恢复明确
 needs-revalidation，真实CLI prepare为unsupported，其余命令不签发能力。fixture政策/来源由独立测试
 host提供，不代表真实授权或宿主认证。真实Graph必须先取得受支持只读context/adapter，再按冻结接口

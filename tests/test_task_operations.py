@@ -94,6 +94,84 @@ class TaskOperationTests(unittest.TestCase):
         self.run = FixtureRun()
         self.addCleanup(self.run.host.close)
 
+    def test_current_registry_grants_gate_new_writes_but_preserve_historical_reads(self):
+        for change in ("removed", "scope", "authority", "requirements", "workstream", "rebinding"):
+            with self.subTest(change=change):
+                r=FixtureRun()
+                try:
+                    r.bind()
+                    original=op._load(r.context)[0]
+                    before=op.query_operations(r.context)
+                    package=r.host.catalog["packages"][0]
+                    if change=="removed":r.host.catalog["packages"].pop(0)
+                    elif change=="scope":package["binding"]["scope_revision"]+=1
+                    elif change=="authority":package["binding"]["authority_sha"]="d"*40
+                    elif change=="requirements":package["required_scopes"]=["scope-a1"]
+                    elif change=="workstream":package["workstream_id"]="task-other"
+                    else:package["binding"]["scope_ref"]="scope-rebound"
+                    r.context=oc.prepare_operation_context(fixture=r.host,actor_ref="agent-two")["context"]
+                    with patch.object(subprocess,"run",side_effect=AssertionError("ordinary path must not Git")):
+                        with self.assertRaisesRegex(oc.OperationError,"current write authority"):
+                            r.delivery()
+                        view=op.query_operations(r.context)
+                        self.assertEqual(view["events"],before["events"])
+                        self.assertEqual(view["packages"][0]["binding_ref"],before["packages"][0]["binding_ref"])
+                        replay=op.record_operation(r.context,workstream_id="task-one",kind="bind",payload=original["payload"],
+                                                   idempotency_key=original["idempotency_key"],expected_revision=0)
+                        self.assertTrue(replay["deduplicated"])
+                finally:r.host.close()
+
+    def test_pending_owner_and_receipt_steps_require_current_grants(self):
+        for boundary in ("events","feedback-coverage-v1"):
+            with self.subTest(boundary=boundary):
+                r=FixtureRun()
+                try:
+                    r.bind();delivery=r.delivery();payload=r.feedback_payload(delivery)
+                    replace=oc.os.replace
+                    fired=[]
+                    def interrupt(source,target):
+                        replace(source,target)
+                        if target.parent.name==boundary and not fired:
+                            fired.append(True)
+                            raise OSError("fixture interruption after publication")
+                    with patch.object(oc.os,"replace",interrupt):
+                        with self.assertRaises((OSError,fb.FeedbackCoverageError)):
+                            r.call("feedback",payload,key="pending-feedback")
+                    rows_before=fb._read(oc.controlled_feedback_root(r.context,r.host.root))
+                    self.assertEqual(len(rows_before),0 if boundary=="events" else 1)
+                    r.host.catalog["packages"].pop(0)
+                    r.context=oc.prepare_operation_context(fixture=r.host,actor_ref="agent-one")["context"]
+                    with patch.object(op,"publish",side_effect=AssertionError("unauthorized receipt write")):
+                        with self.assertRaisesRegex(oc.OperationError,"current write authority"):
+                            r.call("feedback",payload,key="pending-feedback")
+                    view=op.query_operations(r.context)
+                    self.assertEqual(view["cursor"]["revision"],2)
+                    self.assertEqual(len(view["pending_operations"]),1)
+                    self.assertEqual(fb._read(oc.controlled_feedback_root(r.context,r.host.root)),rows_before)
+                    r.host.catalog=copy.deepcopy(CATALOG)
+                    r.context=oc.prepare_operation_context(fixture=r.host,actor_ref="agent-one")["context"]
+                    self.assertTrue(r.call("feedback",payload,key="pending-feedback")["deduplicated"])
+                    self.assertEqual(len(fb._read(oc.controlled_feedback_root(r.context,r.host.root))),1)
+                finally:r.host.close()
+
+    def test_completed_feedback_can_be_replayed_read_only_after_grant_removal(self):
+        r=self.run;r.bind();delivery=r.delivery();payload=r.feedback_payload(delivery)
+        completed=r.call("feedback",payload,key="completed-feedback")
+        r.host.catalog["packages"].pop(0)
+        r.context=oc.prepare_operation_context(fixture=r.host,actor_ref="agent-two")["context"]
+        with patch.object(op,"publish",side_effect=AssertionError("completed replay must not publish")):
+            with patch.object(fb,"append_feedback",side_effect=AssertionError("completed replay must not write owner")):
+                replay=r.call("feedback",payload,key="completed-feedback")
+        self.assertTrue(replay["deduplicated"])
+        self.assertEqual(replay["result"],completed["result"])
+        self.assertEqual(op.query_operations(r.context)["packages"][0]["acceptance"][0]["decision"],"accepted")
+        unregistered=r.feedback_payload(delivery,"direct-owner-bypass")
+        record=oc.evidence(r.context,unregistered["feedback_ref"])
+        # Use the original actor to isolate scope revocation from actor mismatch.
+        r.context=oc.prepare_operation_context(fixture=r.host,actor_ref="agent-one")["context"]
+        with self.assertRaisesRegex(oc.OperationError,"current write authority"):
+            fb.append_feedback(r.host.root,record,expected_revision=0,operation_context=r.context)
+
     def test_explicit_partial_reopen_without_feedback_preserves_other_scope_and_history(self):
         r=self.run;r.bind();r.bind(1);delivery=r.delivery();r.review(delivery)
         r.call("feedback",r.feedback_payload(delivery));closed=r.call("close",r.close_payload(delivery))["event"]

@@ -356,8 +356,49 @@ def _states(context, records):
     return result
 
 
+def _authorize_write(context, event, states):
+    """Historical issuances permit reading; current exact grants permit mutation."""
+    current = require_context(context)
+    if event["kind"] == "bind":
+        required = _package(context, event)
+    else:
+        bound = states.get(event["binding_ref"])
+        if bound is None or bound["workstream_id"] != event["workstream_id"]:
+            raise OperationError("current write authority: binding unresolved")
+        required = bound["requirements"]
+    if required not in current["host"].catalog["packages"]:
+        raise OperationError("current write authority: exact package/binding/scope no longer granted")
+    if event["kind"] == "feedback" and event["payload"].get("actor_ref") != current["record"]["actor_ref"]:
+        raise OperationError("feedback actor does not match prepared executor")
+    origin, _ = issuance(context, event["context_ref"])
+    if (origin["policy_ref"], origin["policy_sha256"]) != (current["record"]["policy_ref"], current["record"]["policy_sha256"]):
+        raise OperationError("current write authority: original operation policy changed")
+
+
+def authorize_feedback_append(context, record):
+    """Guard the controlled owner adapter too, including direct calls to it."""
+    current = require_context(context)
+    if record["source"]["member_id"] != current["record"]["actor_ref"]:
+        raise OperationError("current write authority: feedback executor mismatch")
+    states = _states(context, _load(context))
+    for item in record["coverage"]:
+        authorized = False
+        for state in states.values():
+            delivery = state["deliveries"].get(item["delivery_ref"])
+            if (state["workstream_id"] == item["workstream_id"] and delivery is not None
+                    and state["requirements"] in current["host"].catalog["packages"]
+                    and any((x["version"], x["scope_ref"]) == (item["head_oid"], item["scope_ref"])
+                            for x in delivery["coverage"])):
+                authorized = True
+                break
+        if not authorized:
+            raise OperationError("current write authority: feedback coverage no longer granted")
+
+
 def _finish(context, event, prior):
-    result = _apply(context, event, _states(context, prior))
+    states = _states(context, prior)
+    _authorize_write(context, event, states)
+    result = _apply(context, event, copy.deepcopy(states))
     if event["kind"] == "feedback":
         source = evidence(context, event["payload"]["feedback_ref"], event["payload"]["feedback_sha256"])
         if source is not None:
@@ -365,6 +406,7 @@ def _finish(context, event, prior):
             feedback.append_feedback(host.root, source, expected_revision=source["revision"]-1, operation_context=context)
     receipt = {"operation_sha256": event["event_sha256"], "result": result}
     receipt["receipt_sha256"] = digest(receipt)
+    _authorize_write(context, event, states)
     publish(_receipt_path(context, event), receipt)
     return result
 
@@ -383,8 +425,6 @@ def record_operation(context, *, workstream_id, kind, payload, idempotency_key, 
         records = _load(context)
         intent = {"workstream_id": workstream_id, "binding_ref": binding_ref, "kind": kind,
                   "payload": copy.deepcopy(payload), "idempotency_key": idempotency_key}
-        if kind == "feedback" and payload.get("actor_ref") != state["record"]["actor_ref"]:
-            raise OperationError("feedback actor does not match prepared executor")
         for event in records:
             if event["idempotency_key"] == idempotency_key:
                 if {k: event[k] for k in intent} != intent:
@@ -406,13 +446,15 @@ def record_operation(context, *, workstream_id, kind, payload, idempotency_key, 
                  "context_ref": state["record"]["context_id"]}
         event["event_sha256"] = event_hash(event)
         validate_operation(event)
-        _apply(context, event, _states(context, records))
+        prior_states = _states(context, records)
+        _authorize_write(context, event, prior_states)
+        _apply(context, event, copy.deepcopy(prior_states))
         if kind == "feedback":
             source = evidence(context, payload["feedback_ref"], payload["feedback_sha256"])
             if source is not None:
                 feedback.append_feedback(state["host"].root, source, expected_revision=source["revision"]-1,
                                          operation_context=context, apply=False)
-        require_context(context)
+        _authorize_write(context, event, prior_states)
         publish(state["host"].store / "events" / f"{event['revision']:010d}.json", event)
         result = _finish(context, event, records)
         return {"event": event, "result": result, "deduplicated": False, "git_calls": 0, "model_calls": 0}

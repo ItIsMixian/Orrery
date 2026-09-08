@@ -348,6 +348,9 @@ def append_feedback(project_root: Path, record: Mapping[str, Any], *, expected_r
         if len(records) >= MAX_RECORDS:
             raise FeedbackCoverageError("feedback record limit exceeded")
         _validate_history(sorted([*records, value], key=lambda r: (r["feedback_id"], r["revision"])))
+        if operation_context is not None:
+            from .task_operations import authorize_feedback_append
+            authorize_feedback_append(operation_context, value)
         if apply:
             if operation_context is not None:
                 controlled_feedback_root(operation_context, project_root)
