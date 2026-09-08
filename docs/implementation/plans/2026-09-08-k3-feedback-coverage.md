@@ -8,6 +8,8 @@ Decision: [ADR-0047](../../decisions/0047-version-bound-feedback-coverage-record
 
 ## 一次完整交付与owner
 
+2026-09-08后续闭环要求已确认：聊天反馈由Agent经正式入口关联具体版本/范围登记，不读取聊天猜批准；技术审阅和人工验收分开，新版本不自动继承、未改部分只有明确证据与可追溯沿用记录才复用。详见[自动记录链Plan](2026-09-06-quiet-coordination-and-current-context.md)。本文件原隔离writer范围只覆盖基础记录，不能单独宣称完整链已完成；真实入口/Graph归约接线与沿用机制需后续exact scope，不因此放宽当前5路径、可信来源或原批准门。
+
 补齐反馈记录writer、幂等/CAS、覆盖版本归约、冲突/局部返工与来源强度查询及隔离负面测试。不是重建review、修改旧schema或实现Q2投递。中央已完成必要语义决定，当前Graph Worker在整页候选稳定并交回审阅后，可复用原任务与外部locked恢复树进入K3后端隔离阶段；必须由协调台在那时按本exact范围取得允许后正式续接。Graph人工页面审阅与K3独立后端实现可分开，不能因正在等待UI反馈改动已交候选页面。
 
 Q2继续原W8.4独立入箱/投递范围，两边不共享writer文件。EXCL源码保留、schema.py/CLI总入口由中央统一整合。尽量保持两个产品实施槽，安全检查串行，不创建managed树或新系列/命名任务。本Plan不改变当前正在运行的Graph范围，不能中途偷偷加K3写集。
