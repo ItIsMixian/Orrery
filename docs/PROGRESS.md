@@ -7,7 +7,7 @@ Updated: 2026-09-08
 | 工作 | 当前状态 | 有效安排 |
 | --- | --- | --- |
 | DOC-DEMO / 工作图动态演示 | 离线HTML候选已交；12项基础DOM检查回执PASS，实际浏览器/人工体验待验 | [演示任务](implementation/plans/2026-09-08-workgraph-showcase-demo.md) |
-| Graph / 原W7.4 | 63b1450候选保留待体验；正常收尾保全按ADR-0050/已备schema安排原Worker接续，尚未修复完成 | [保全实施](implementation/plans/2026-09-08-workstream-preservation.md) / [Graph范围](implementation/plans/2026-09-07-task-model-graph-and-coordination.md) |
+| Graph / 原W7.4 | Graph63b1450保留待体验；保全候选b9539f9已回，中央指出的全树actual扫描已定向修正，待整合，非真实清理启用 | [保全实施](implementation/plans/2026-09-08-workstream-preservation.md) / [Graph范围](implementation/plans/2026-09-07-task-model-graph-and-coordination.md) |
 | Q2 / 原W8.4 | 隔离候选59c13e1已回，11项新测试回执通过；待中央末端审阅/CLI接线 | [Q2完整范围](implementation/plans/2026-09-08-q2-durable-delivery.md) |
 
 ## 已就绪 / 排队
