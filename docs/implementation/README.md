@@ -1,6 +1,12 @@
 # Implementation
 
+- [Q2/K3并行交付安排](plans/2026-09-08-q2-k3-parallel-delivery.md) — 中央判断并行与接口边界；只读接口核对获准，产品派发等待具体前置。
+
+- [独占资源授权并行设计](plans/2026-09-07-exclusive-resource-ownership-design.md) — Design-only authorized；独立文档任务，不改变Core门或阻塞Graph实现。
+
 Plans live under `docs/implementation/plans/` and describe how an approved design will be implemented.
+
+- [2026-09-07 任务模型、Graph与低打扰协调](plans/2026-09-07-task-model-graph-and-coordination.md) — Draft；复用/缺口、工作包、并行与人工体验门已列出，当前仅写作，不是产品派发授权。
 
 Every active plan should map:
 

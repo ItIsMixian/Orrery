@@ -1,13 +1,109 @@
 # 跨会话交接
 
-Updated: 2026-09-03
+Updated: 2026-09-07
 
 ## 当前停止点
 
-- Internal Coordination Efficiency 当前本地 integration 已包含 W8.3 single-pass exact `aef91335...` 与 W8.2
-  validated exact `c789d106...`；W8.2 Candidate/integration owner 均 30/30 PASS，CI registry/diff/clean-tree PASS。
-  两个 W8.2 preservation stash 仍保留。下一步只应先为 W8.4 写 committed task scope/Pending Validation 并复用
-  单一 primary task；不得从本事实外推 main、release、cleanup 或自动开始后三个收尾切片。
+- 用户本轮重启后已明确恢复，不再受下方暂停指令约束。已只读确认协调台/W7.4/EXCL都非活动后向协调台发实际恢复：Graph现在正式按55a0e66整页替换；EXCL保留56b7f731后的dirty排错按12c782fb继续。Git限必要定向检查，串行不重复。Q2完整实现已安排复用原W8.4、等待空闲实施槽与中央schema；K3契约中央负责，不重复调查。
+
+- 本次EXCL暂停回执：原6a37最后已知HEAD56b7f731，已落盘dirty实现/两组测试/Validation未提交。既有测试session81456已结束exit1，最新4例在submit_request报grant-invalid: incomplete or unsupported resource set，未最终通过；无已知自有运行进程。不要重启后覆盖这些改动或重建。Graph与协调台宿主已idle；新55a0e66仍未分发，自动跟进暂停。
+
+- 用户再次明确暂停准备重启：新Graph整页authority55a0e66fd0a529b6d8a37937ceb1cb339768cf60已提交但未正式分发，禁止自动导入/登记/实施。协调台及两Worker已收到安全暂停通知，自动跟进PAUSED；等用户明确恢复再处理原dirty和新分发。不要因下方旧状态自动启动。
+
+- 当前Graph新指令：按ADR-0046/preview-aligned-workgraph Design完整替换默认工作页，旧入口退出默认并归档，保留聚焦和原始数据。原W7.4等新exact导入/允许后写；不得继续仅按旧面板范围补几条线。EXCL的serve_orrery/独占模块不可碰，原任务不取消。
+
+- Graph最新候选3af3ae0已技术审阅，可交用户体验真实链路/刷新阅读状态；服务43871，owner API观察ready generation65，非永久fresh承诺。Graph在人工反馈前不扩新阶段。EXCL仍继续原12c782fb完整隔离实现，不因Graph体验门整体暂停。
+
+- EXCL当前资源前置已就绪：e169e3e schema-only bootstrap，12分支自检通过；Worker只读消费并从预期写集移除草案/正式资源，fresh允许后完整实现。schema.py注册仍由Worker，__main__.py末端接线仍归中央。不得把资源已好当真实授权或测试完成。
+
+- 用户已重启并明确恢复。Owner定向确认两目录/.git存在：W7.4 HEAD仍ebf47ff6，六文件dirty与暂停回执列表一致；EXCL HEAD383de3da且clean。保留现场，原authority Graph=e5ce3c4、EXCL=4c3475d0，不新建树/改名/重做已完成检查。协调台串行处理必要的当前观察维护和握手后续接，避免同时启动大扫描；此前暂停不再是当前指令。新服务按实际后续验证需要启动，不自动恢复旧PID。
+
+- 暂停回执齐全：W7.4/EXCL/协调台均确认安全边界停下。W7.4恢复树HEAD ebf47ff6，六文件dirty未提交（planning_context.py、workstream_delivery_condition_sources.py、workstream_graph_presentation.py、两个sources/Graph测试、原Validation），18新增用例通过但G2端点/刷新/最终提交未完。EXCL最后协调台确认HEAD383de3da，无已知未提交；尚未新fresh放行。W7.4预览PID603836已由owner按命令归属停止；只读inspect session66986不在owner工具会话内，未确认退出。没有原子文件写入未结束，用户可重启；恢复时先保留dirty再核对，不自动重建managed树。
+
+- 用户最高优先级暂停：内存接近上限，准备重启。已通知协调台及W7.4/EXCL停止新操作、保存已落盘现场；自动跟进已PAUSED。不得自动恢复Scope/测试/服务或清理，等用户明确恢复。Graph使用外部locked恢复树，authority e5ce3c4；EXCL使用6a37，authority4c3475d0，不写共享CLI入口。EXCL已回暂停且无自己启动进程；其它暂停回执以本会话后续消息为准。为避免额外负载，本次不运行Git提交/全量检查。
+
+- 用户要求独占设计继续落地，已形成ADR-0045及2026-09-08完整实施Plan，原EXCL复用、独立写集、仅隔离测试，实际grant/Team/default启用仍未授权。schema草案回owner按同一Planbootstrap，不让Worker碰独占资源。
+
+- 最新：原W7.4 clean d0363b2及20tests回执已收到，owner批准2026-09-08真实来源/Graph完整切片；原恢复目录/分支/lock和原任务不变，按新exact范围一次登记续接，正常相关验证与自有服务更新已包含。不得升级作者历史观察为当前确认或改native writer。
+
+- 最新恢复门回执已处理：6a37设计树按标准流程登记，原Unknown finding已resolved；协调台报告W7.4 Scope2 allowed=true、findings空，已续接原Worker，owner宿主状态核对为active。产品仍29b03e321四路径和外部locked恢复目录；最终focused/clean回执尚待返回，不重复Scope。独占设计交付已收录，未来机制仍Proposed，不等待正式ADR号、不阻塞Graph。
+
+- 更新：用户授权后，1192成果已从snapshot0bfb7bb4恢复到非managed且Git locked的`D:/coding warehouse/project-orrery-recovery/w7-4-20260908`，四文件一致/恢复树clean。原Worker重绑定和最终验证尚未做，旧失效43871进程已停止。清理核对无已闭合且可删除目标，本次零删除；勿自动闭合或覆盖原现场。
+
+- 最高优先级：1192宿主工作树清理事故，Worker停写/自动跟进暂停。已找到startup-cleanup快照0bfb7bb4（parent581b4dcf）含新模块/测试，完整性未确认且未恢复。勿重建覆盖1192、gc/prune或继续Scope刷新。见[事故证据](validation/2026-09-08-codex-worktree-cleanup-incident.md)。
+
+- 独占资源授权设计获准新任务并行，写三份独立proposal/Draft/Validation，不改产品、不分配正式ADR号、不操作原1192；原Graph工作不等待此方案。任务创建/实际进度以宿主回执为准。
+
+- 分发粒度规则已按ADR-0044在Design/源Skill/本机Skill修正。范围内普通实现无需新修订，但现有任务精确限制不追溯放宽；当前Worker继续原29b03e321 authority。Core独占授权不是小改，本轮未修改安全门，schema仍用既有bootstrap。
+
+- 最新修订7接续：原Worker不写schema，消费整合者26e3b821资源，四路径实现并重新取得允许的目标scope。旧L3无具体peer不等于可绕过；按既有bootstrap流程处理。资源自检已做，无需重复。正常43871更新沿用修订5许可，真实源适配/关系恢复后续继续。
+
+- 最新按修订5执行：原Worker唯一负责五路径只读条件契约；允许43871一次正常更新及必要有界provider，纠正先前过窄的零采集限制。不改service/cache安全门；新schema独立于capture v2。clean回执后owner继续真实source接线，不再请用户验收尚未补全的稀疏图。
+
+- 当前按修订4续接原W7.4修复既有证据投影，协调台仅并行只读准备最小阶段交付契约；两个回执交owner形成下一权威修订，不将局部字段修复当完工或再次人工体验门。无schema/真实关系writer放行。
+
+- 最新反馈：首段体验未通过，真实关系信息不足。按新Plan修订3由原协调台一次有界只读核对，回执交owner提交后续exact接线范围并续接，不等用户重复授权普通实施。原Worker写入在下一修订之前暂停；恢复自动跟进仅接收回执，不做全量采集/内存压力复现。
+
+- 最新：原W7.4首段两项标签返工已技术审阅，clean Candidate `664eb43028f9b98631159e6324c470eeb2318bb7`，43871真实页面可供阶段体验；未合流、未用户接受。不是最终执行视图完成：全局Plan覆盖、真实AND/阶段就绪与演化闭环仍Pending。详细证据见[首段审阅](validation/2026-09-07-task-model-graph-and-coordination.md)。维持Plan修订2人工体验门，不自动运行UI suite或越界进入K3–K6。
+
+- 2026-09-07维护者已授权安排实现、到人工体验节点提醒。[新Plan启动修订2](implementation/plans/2026-09-07-task-model-graph-and-coordination.md)限定原W7.4顺序实施K1a/K2十路径；旧候选c41074c需定向核对并补齐过期登记，禁止waive安全门。普通进度留执行侧，真实页面准备好后通知一次；不恢复夜间Goal，不自动迁移/回收/发布。
+
+- 2026-09-07当前：K0有界回执已收到，后续Graph实施尚未派发。维护者要求先补“历史模块展开的关系呈现”边界，已写入主设计/K2/Pending并加入独立预览；历史依赖不作当前阻塞、外部一跳上下文不截断。下一步仍需正式化首段只读契约和exact范围，不能拿人工执行快照当产品写入授权。
+
+- 2026-09-07维护者在本地备份完成后要求开始；[新Plan启动修订1](implementation/plans/2026-09-07-task-model-graph-and-coordination.md)授权当前主协调台一次K0只读准备，产出复用映射、原候选事实及首段exact写入建议。不启动Worker或刷新Scope，不恢复夜间Goal；产品写入等待后续权威修订。下方“未派发”的写作记录是历史停点。
+
+- 2026-09-07维护者授权的[迁移前本地保全](validation/2026-09-07-pre-migration-local-backup.md)已完成；项目外本地备份`pre-migration-20260907T204247Z`包含19工作目录现场及Git-private任务/关系记录，哈希和4个恢复样本检查通过。无Git调用/停任务/迁移；不停写副本不是事务快照，实际切换前必须补齐新变化。不得把该私有备份上传或当作模型已可迁移的证明。
+
+- 2026-09-07最新写作停点：[任务模型/Graph/协调实施草案](implementation/plans/2026-09-07-task-model-graph-and-coordination.md)与[Pending清单](validation/2026-09-07-task-model-graph-and-coordination.md)已补齐，主设计第9节记录成员和团队协商共识。只写文档，未Git提交或派发；下一步是K0有界契约映射及所需决定正式化、确定exact首段范围。不要直接按K0–K6宽表放行产品写入，不重启夜间Goal。
+
+- 2026-09-07后续概念讨论已按维护者要求整理到[任务模型与低打扰协调Draft](design/task-model-and-execution-experience.md)，并加入[ER图索引](design/task-model-er.md)及仓库内源图。当前仅文档整理，未Git提交/派发；不能把讨论原则或逻辑ER字段当成已批准实现/迁移。后续先审阅概念映射与独立决定主题，不恢复旧夜间Goal或运行重扫描。
+
+- 2026-09-07维护者要求继续修改Graph：按Plan启动修订10复用原W7.4/1192，统一计划与实际画布、减少视角。主协调台负责fresh gate后续接，不恢复夜间Goal；旧候选未被用户接受。仅预览返工，真实迁移/删除/发布与W7.5仍禁止，产品完成状态以新回执及审阅为准。
+
+- 2026-09-07用户报告强制重启后，按其明确请求仅恢复1192候选43871服务。代码仍clean 3a0a56f，运行标记由标准启动恢复为PID20844；12:45 UTC health=ready、Graph validated-cache-hit/generation26、Personal ready/50行、已有本地协调通道hook-ready/model_calls0。8765/8766旧版服务未重启，未唤醒Worker或重启Goal；PID及实时缓存状态仍应按实际运行记录核对。此次未诊断死机原因，不能归因于特定组件。
+
+- 2026-09-07最终停点：夜间真实预览已到达可供用户验收状态。主协调台完成本任务fresh waiting-for-user；主owner独立确认generation24在原120秒内发布（约95.096秒），两页50身份同源且实际显示等待确认/等待人工确认，Graph两图layout-ready。保留本地预览服务，停止新产品阶段；不把用户接受、一般化E/Q4、正式验证/迁移/发布写成完成。后续generation/revision是可变运行数据，以实际工具记录为准。
+
+- 2026-09-07夜间目标已获授权并经维护者重组确认：当前产品owner继续通过指定主协调台复用原W7.4，先审阅/收口B，再准备C/E真实页面接线；[夜间边界](implementation/plans/2026-09-05-durable-task-retention-and-resumption.md#2026-09-07-夜间目标授权与下一段准备)。维护者最新Goal将额度改为初始主周已用5%、新增最多45个百分点，总接近50%停止启动新阶段并收尾；重建Goal不重置预算，取消Agent自行添加的纽约08:00期限，用户仅要求明早集中验收。可见体验留用户，禁止真实迁移/删除、发布、helper及覆盖W7.5；底层或单独Graph阶段不能冒充整体页面目标完成。
+- 当前预览候选 `3a0a56f3e0d0920eae006f1eed280b69f6f3e8ea`，最后产品源码 `5c8bd6e472ada2e68d308a0b96f0c2dec7de9c8c`；代码位于原1192 / `codex/w7-4-durable-identity`，root仅收口作者文档，未合流产品。原W7.4 task `01a05d61-c0fb-7de1-b9ab-867a38ec3b58` 不重建，W7.5/7ebb未验收dirty仍保留；a7db77a及旧失败/受限证据保持历史。
+- 验收入口：[个人工作台](http://127.0.0.1:43871/#personal-observatory)、[任务关系图](http://127.0.0.1:43871/#workstream-relation-graph)。最后回执的候选服务隐藏PID1135308，1192中运行python -X utf8 scripts/docsite/serve_orrery.py --port 43871 --no-browser，独立cache key w7-4-night-preview；不要关闭8765/8766。PID可能过期，任何操作先核对命令/目录/监听身份；本地页面依赖本机服务运行。
+- 技术审阅已覆盖源码/真实页面/同源API对照；当前停在用户体验前，不能替用户接受。仅按修订8由主协调台对本任务作waiting-for-user运行登记收尾，保留implementing与原claims，不宣称Closed/Integrated或一般化E/Q4已实现；运行revision以Git-private工具结果为准，不在作者入口反复复制。
+- 真实v2登记仍0；37条v1历史是已保存记录，不是迁移完成。后台最新自然发布约81–92秒，暖态前台约0.6秒，两者必须分开；坏源/冷态/取消等完整自动覆盖与真实U2.5历史恢复仍未完成。夜间技术审阅和验收方法见[Validation](validation/2026-09-05-durable-task-retention-and-resumption.md#夜间预览技术审阅2026-09-07)，首段/返工证据保留在候选的两份Validation和Git历史；不把局部PASS外推整体可用。
+- 当前产品owner `01a06c88-8547-72d3-929a-1d729aa2176c`、主协调台 `01a06ef1-b5dd-7280-b922-4790dd453b3e` 不变。旧协调台/旧辅助保留停用，不读全量聊天、不新建helper/validator、不用reset/加速。schema门与恢复路由偏移等旧停止点已收口，历史通过DEVLOG/Plan修订进入，不再作为当前未启动状态。
+
+- 维护者明确拒绝把当前整体体验称为“可用”。[2026-09-04 consumer usability audit](snapshots/2026-09-04-current-consumer-usability-audit.md)
+  记录 Personal stale/duplicate auxiliary 状态、Relation Inbox 机器化文案、Maintenance 约二十秒等待/空状态与
+  Team 未验收。W8.8 的 Hook/Graph/component PASS 继续有效，但只证明基础设施，不证明 consumer-ready。
+
+- 当前高优先级顺序固定为：先冻结 `693428d...` 功能/成本基线；(1) Graph 分类/lifecycle 与 Dispatch 必填门；
+  (2) 维护者验收 Graph＋Personal＋Relation Inbox＋Maintenance；(3) role-routed `AGENTS.md` 与长期中央基线更新；
+  (4) exactly one、no-helper 的端到端 Worker canary；(5) 维护者验收真实交互和零人工中转。不得把每个 finding
+  拆成新任务。
+
+- 维护者已于 2026-09-04 指令开始。Gate 1 首个 slice 复用既有 W7.5：从当前 baseline 生成 read-only
+  classification audit/proposal 和真实 Personal 预览，exactly one primary task、zero helper，预览前零测试，
+  并因 W7.4 validation pending 而禁止 apply/Phase B/integration。Relation Inbox、Maintenance、role-routed
+  `AGENTS.md`、长期中央更新与 Canary 不得混入该首个 preview。
+
+- 第 6 项执行/并行 Graph 视图已放入 HANDOFF 后续：机器投影输出 ready/blocked/parallel-eligible/unknown，
+  人类视图分离执行、接续、组织、冲突和运行时间，避免一张图穿越全部关系线。它不阻塞首次单 Worker canary，
+  也不得在 1–5 完成前自动创建实现任务。
+
+- 高优先级后续已记录为 Proposed ADR-0037 与 Draft Design：一般化的用户直连 Worker envelope、单会话
+  Solo/Adaptive/Coordinated 路由、conversation-independent Graph 和显式中央/建任务授权尚未实现。下一步是
+  维护者审阅开放问题并接受或修订；没有创建新 Workstream，也不得把它追加到已完成 W8.8。
+
+- W8.8 final exact `c55cd238558effbaaa816b8907098f60ddbf3e80` 已本地验证/整合。Graph generation 6 为
+  fresh ready，W8.1-W8.8 primary visible，W8.1-INT/W8.2-INT/W8.2-G1/W8.2-G2 auxiliary folded；Console Hook
+  helper、21 focused tests、final correction owner 1/1、fresh scaffold 与 Adapter package parity PASS。维护者
+  显式授权 exact Hook trust，普通真实 turn 已证明自动 Local-only binding 与有界事件投递；该实现任务完成，
+  但当前 consumer usability audit 未通过。
+
+- Internal Coordination Efficiency 已在本地 integration 完成 W8.1-W8.7。W8.2 `c789d106...` 为 30/30；
+  W8.4 `bf88b34...`、W8.5 `c3c7ec5...` 与 W8.6 `a46892e...` 均为 Candidate/integration 10/10；W8.7 final
+  exact `8413f5f...` 已由 freeze/validation receipts 覆盖并整合。Pilot 010 只运行一次 cold-start P/R，因质量
+  0/1 与双侧 contaminated audit 结束为 `not-adopted`，未 retry/resume/Integrator。所有 preservation/recovery
+  stash 与外部 raw root 仍保留；未 push/main/Promotion/release/cleanup，也不冒充 live desktop deployment。
 
 - U2.5 `f28cf6d...` + W3.1 `2296853...` 已由唯一 integrator 完成最短合流，最终 exact
   `dc21ef74a8f2b4b479ba40f810ad880eeade1b04` 的 Promotion run `33679714896`、Windows/Ubuntu required
@@ -167,10 +263,10 @@ Updated: 2026-09-03
 - **S1 Orrery Conductor（长期暂停）：** Phase A `4e44d27...` 与 right-panel `3ac32ec...` 均 clean 保留；inline
   MCP UI 和 Browser Panel 先后因不够原生被维护者拒绝。等待未来受支持的 Codex native sidebar/toolbar 扩展点
   与新的任务说明版本；当前不得继续 client、live binding、测试、安装变更或发布，preview listener 应关闭。
-- **Internal Coordination Efficiency：** ADR-0033/0034 与两个 Approved Design 已建立。W8.1 binding validated，
-  W8.2 Graph 实现待 participation gate，W8.3 explicit worktree role/auxiliary lifecycle 是当前下一任务；W8.4
-  Execution-first event/focus-safe lifecycle、control snapshot、progressive inspection 和 context evaluation 仍须
-  后续完成。两个 Codex 项目属于 Local-only host routing；S1 不是前置条件、owner 或实现载体。
+- **Internal Coordination Efficiency：** ADR-0033/0034 与两个 Approved Design 已由 W8.1-W8.7 完成本地
+  implementation、immutable validation 和 integration。Pilot 010 的 role-aware treatment 明确不采纳，现行
+  AGENTS/template 入口保持不变。两个 Codex 项目仍只是 Local-only host routing；S1 从未成为前置条件、owner
+  或实现载体。live desktop deployment、其他 Adapter、public/default、release 与 cleanup 均未发生。
 - **Brownfield Adoption：** 目前只有保守迁移契约，区分 `scaffold installed`、`authority migration pending` 与 `authority integrated`。尚无研究结论或 Implementation Plan；不得批量覆盖作者文档或补造历史理由。
 - **R4/R5：** alias contract 与 optional default transition 未启动；`orrery` PyPI 名称存在第三方冲突，不能擅自创建同名 distribution/import。
 

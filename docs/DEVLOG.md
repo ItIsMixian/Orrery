@@ -1,5 +1,369 @@
 # 开发日志
 
+## 2026-09-08 — EXCL正式schema bootstrap
+
+- 原任务只读返回结构建议，中央直接建立12分支正式资源并以e169e3e单独提交，JSON/Draft2020-12自检通过。没有创建grant或改旧安全门；Worker不用再写命中独占映射的草案。
+- 原完整实现Plan已有非独占模块、路由和隔离测试范围；资源前置解决后正常接续，不再重复同一L3扫描。
+
+## 2026-09-08 — 进入完整真实来源Graph切片
+
+- 原W7.4恢复后pure条件20tests回执与clean d0363b2已到。中央准备两组历史消费映射，引用固定作者版本与blobhash，四条件均不声称当前就绪/确认。
+- 一次授权Core来源适配、共享projection、Graph呈现与必要测试/运行更新；保留旧v1/安全门及全局覆盖缺口，不再拆每个机械步骤。EXCL设计交付已收口，不作为本段依赖。
+
+## 2026-09-08 — 消费恢复门及设计收口回执
+
+- 中央已处理设计peer登记和W7.4恢复门通过回执；宿主任务active，继续原四路径最终验证，不重复运行登记或再等用户。
+- 已向设计任务明确三文档交付已中央收录，未来提案未采纳所以不分配正式ADR；不存在等待中央机械确认的设计交付停点。
+
+## 2026-09-08 — 两任务接续与设计交付收口
+
+- 复现路径规范化hash确认恢复Unknown local-47278da1cbfd0362对应6a37新设计树；批准标准workstream登记，不以operational跳过其真实三文档写集。
+- 中央选择性收录a19e0e5+5044a4f三文档并完成设计交付审阅。近期沿用既有bootstrap，B未来平台仍Proposed/Draft；无Core gate放宽。原Graph恢复通过门后继续，非设计前置。
+
+## 2026-09-08 UTC — 宿主清理事故恢复
+
+- 用户否认手动清理；Codex日志有自动worktree-cleanup，snapshot0bfb7bb4 parent581b4dcf保留四文件新增修改。用户授权后恢复到非managed locked新目录，未覆盖旧树/分支，快照一致性通过但实现测试未完成。
+- 核对并停止失效预览进程433020；18个当前linked登记无closed/integrated session，正式closure目录缺失，未发现符合现行清理门目标，因此零删除、无强制清理。恢复绑定尚待正常流程。
+
+## 2026-09-07 — 中央完成分发粒度小改
+
+- ADR-0044、分发Design明确完整结果授权，只有实质范围变化修订；普通实现/测试/恢复留原Worker。定向更新仓库与本机Skill，不覆盖既有能力差异。
+- 两份Skill结构验证及新增条款一致性通过；初次GBK解码失败保留，UTF-8运行修正。未改Core gate、未打断当前Worker或扩大其原授权，未发布。Core可验证独占授权另需安全设计，不冒称已解决。
+
+## 2026-09-07 — 交付条件schema整合者bootstrap
+
+- Scope35拒绝新schema独占写入，无waiver；修订6先授权根整合者schema-only，再提交26e3b821并完成JSON/Draft2020-12自检。未实现loader/函数或改旧schema。
+- 修订7将原Worker写集减至四路径，消费资源后重新取得允许scope；修订5正常服务更新许可保留，契约及真实数据补全尚未完成。
+
+## 2026-09-07 — 正式化交付条件与修订5
+
+- Owner核对A clean版本与B相关Core字段后，新增ADR-0043：只读交付条件与阶段就绪，明确不替换旧执行门/确认权限。选择独立条件schema而非整体capture-v3升级，保留旧事件与writer。
+- 修订5指定原Worker独占五路径并允许一次必要43871运行更新；纯fixture完成之后必须继续真实源适配，未声明关系恢复或用户接受。决定检查聚焦于单一问题，编号0043在当前根目录核对未占用；无产品并写或发布。
+
+## 2026-09-07 — 关系核对回执与修订4续接
+
+- 已定位未结构化作者映射、既有required_for未显示、relation-only误入执行基底和历史交付分离；不声称历史永久丢失。原Worker获准最小呈现/reader修正，协调台准备具体交付契约以便owner接续正式化。
+- W7.5组织前序与版本绑定消费条件分别处理；无关系确认、schema改写或真实补录。最终体验仍未通过。
+
+## 2026-09-07 — 执行图体验未通过，转真实关系补全
+
+- 维护者要求补全知识数据接线和关系表达，当前孤立卡片不能支撑执行理解。保留标签修复，不把既有数据缺口作为最终交付理由。
+- Plan修订3先授权原协调台有界只读溯源，区分缺记录、未接线、过滤和渲染缺口；由owner据此提交最小真实接线/契约范围，续接原任务。无事实补写、产品改动或完成声明。
+
+## 2026-09-07 — 首段标签返工技术收口
+
+- 原W7.4保留既有实现，修正模块缺简称与泛称身份的回退；Owner确认clean候选664eb430及源码差异。Worker完成43871有界真实页面检查，未运行UI suite或进入后续产品阶段。
+- 中途Worker停止在验证/回执交接，协调台已续接完成，非用户验收阻塞。现在可进行首段可读性体验；全局计划、真实阶段闸门和持续演化完整能力仍待实施，预览版依旧是最终标准。见[验证记录](validation/2026-09-07-task-model-graph-and-coordination.md)。
+
+## 2026-09-07 — 授权K1a/K2真实接线首段
+
+- 维护者交由当前owner安排实现并在人工验收点提醒。Approved持久接续Design补只读首段，Plan修订2冻结十路径，优先原W7.4顺序实现，不再停留仅K0准备。
+- 保留严格输入、覆盖不足与Unknown，首段不改schema/团队权限/历史writer。仅reader新增focused测试可先运行，UI仍先预览后suite；普通进度留协调台，技术候选供owner审阅后一次交用户体验。
+- 原候选、过期session和W7.5保护均明确；备份不替代首次写入安全门。未宣称产品完成、合流或发布。
+
+## 2026-09-07 — 全局有效计划覆盖补充
+
+- 维护者明确执行视图覆盖全部已确定的有效实施安排，不只最近K计划；新增、修订、暂停/取消和完成更新同一投影，聚焦不丢数据，任务多来源不重复计数。
+- 主设计、Plan及Pending清单补充ADR-0038～0042覆盖要求。人工快照明确保留B/C/D/E、Q2/Q3/Q4/Q5和0042作者规范核验；恢复接续实现不被K6验收替代，安静投递不被K3回写替代。
+- AND汇合条按相同阶段共同前置绘制，K2/C联调包含契约和真实reader；提前准备仍在说明中保留。其他既有独立计划/暂停项保留可见性，未批准实验和未正式化新权限不加入正常执行队列。
+- 本次仅文档与人工图补充，无Git调用、产品派发或真实任务记录修改。
+
+## 2026-09-07 — 补齐模块关系视图边界与人工实施快照
+
+- 维护者确认历史模块展开也应展示同源关系及直接跨模块上下文。主设计、K2范围说明和Pending用例补充：缺失记录不伪装独立，历史依赖不升级当前阻塞，按类型筛选不删除任务身份。
+- 独立预览增加模块关系筛选和覆盖说明；本地74组ELK及缺失/跨模块用例通过，未作浏览器实测，未修改产品代码或真实关系。
+- K0有界回执已到，建议先原W7.4顺序完成最小只读契约/K2；原候选clean但session保存HEAD落后，尚未fresh放行。人工实施快照改用预览风格，区分计划工作包、建议准备条件与实际准备回执；只生成静态图，不派发。
+
+## 2026-09-07 — 备份后启动有界实施准备
+
+- 维护者要求开始。新Plan启动修订1仅开放当前主协调台K0只读准备：核对现有契约、原候选和最小实施范围，列明并行条件与所需决定，不新建Worker或运行完整Scope流程。
+- 本轮将此前作者方案、ER资产和保全记录一起形成任务说明版本；不合流候选产品、不变更运行状态、不迁移/回收/发布。后续产品写入需exact范围和有效决定，不能按宽泛工作包直接执行。
+
+## 2026-09-07 — 迁移前本地保全完成
+
+- 按维护者授权建立项目外本地内容寻址备份：25,211文件记录、19工作目录现场、8,095去重对象；复核全部对象、manifest及591份任务相关JSON，零错误/检测到的源变化，4个恢复样本通过。
+- 保存原W7.4/W7.5未提交现场、Git对象与私有任务依据，排除已识别凭据、日志缓存和完整Harness会话。没有Git命令、产品写入、停工或迁移。
+- 不停写、同磁盘、未完成整仓恢复及新增文件窗口检测的局限明确保留；切换前仍需增量/一致性检查。见[保全记录](validation/2026-09-07-pre-migration-local-backup.md)。
+
+## 2026-09-07 — 补齐实施安排与团队协商边界
+
+- 维护者要求开始写方案；主设计补充单人默认身份、多成员产品决定权不细分、已有Scope/finding复用、语义冲突协商与ADR修订历史规则。明确这些方向尚未替换旧integrator门，成员权限不扩展到Agent、凭据、他机执行或删除。
+- 新Draft实施计划列出K0–K6、旧候选复用、接口先行与实际并行条件，默认避免共享Core/CLI写入面竞争；产品待验证清单与已有文档资产检查分开。当前仅写作，未分发或新增会话、未运行Git/Scope或全量扫描。
+- 局部文档引用检查通过；程序接口、ER成员补图、ADR正式化与精确首段范围仍是开工前工作，不把草案视为产品写入授权。
+
+## 2026-09-07 — 概念约定、低打扰协调与ER图归档
+
+- 按维护者要求整理已讨论的工作线/任务/模块、编号标签、计划内部结构、交付验收、返工补丁和图形收拢规则；将及时登记、按需读取、增量核对与过度阻断边界合并为Draft设计输入。当前实体映射、字段、数据库与迁移方案未定，不覆盖现有ADR安全门。
+- 新增设计索引及ER图阅读页，保留五组PNG/SVG、离线HTML、模型JSON和生成脚本，不让图只留在临时预览。局部检查仅验证图形资产与文档链接。
+- 本次无Git调用、无提交/派发，无产品代码或运行状态修改；独立Graph演示不等于正式实现。
+
+## 2026-09-07 — 授权Graph单区域返工
+
+- 维护者纠正问题定义：视角过多且计划区未并入整体Graph，不是旧关系图应直接计算计划完成率。Plan修订10和Pending Validation限定原W7.4续接、统一画布/渐进展开/诚实状态；不新增百分比事实、后台调度或数据schema。
+- 本次仅提交作者说明并交当前协调台续接；不把方向授权写成实现或体验接受，不恢复已结束夜间Goal。
+
+## 2026-09-07 — 强制重启后的预览后台恢复
+
+- 用户明确要求恢复后台；只读确认1192仍clean exact3a0a56f、原端口无监听，按原配置隐藏启动43871，标准运行恢复处理旧PID标记。新PID20844，原隔离cache与committed Plan读取配置保留，未开启模型/Team或修改源码。
+- 12:45 UTC健康检查ready，Graph缓存26已校验复用，Personal ready/50行，既有本地协调通道ready且model_calls0。未启动8765/8766、Worker或Goal；死机原因未作诊断。
+
+## 2026-09-07 — 夜间待验收页面与最终运行状态已核对
+
+- 候选3a0a56f保持clean；最终fresh waiting-for-user/lifecycle implementing在原120秒门内正常发布为24（约95.096秒），主owner独立API/DOM确认Graph/Personal同源50身份及等待反馈显示，不再以旧快照收尾。
+- 保留两页43871预览与原Worker，停止新产品工作，用户明早体验。正式自动验证、迁移/原历史恢复、一般化登记通知与发布仍未完成。收尾采样主周19%，夜间约+14个百分点，未用reset/加速/helper，非严格模型对照。
+
+## 2026-09-07 — 后台正常发布恢复，准备最终等待态核对
+
+- 原W7.4候选3a0a56f/源码5c8bd6e仅在单次projection复用白名单Git查询；默认CLI/guard/writer不变。原120秒门内正常发布约81秒，主owner独立观察后续20/ready同源50身份，未丢Unknown。
+- 旧167秒超时与一次peer范围读取失败保留；70f5后续定向读取成功，再经fresh gate自然解除Unknown，未改peer或waive。当前只准备最终fresh waiting-for-user和两页实际更新，不增加产品范围或将旧快照当完成。
+
+## 2026-09-07 — 最终等待状态发布暴露后台deadline阻塞
+
+- 原W7.4收尾登记成功（Scope21/participation10），但真实页面未发布新状态。只读日志与provider诊断证明输入稳定、图valid，采集约167秒却超过120秒服务deadline；352次rev-parse占约112秒。前台快照提速不代表后台闭环成功。
+- 提交修订9原任务六文件范围，在单次projection作用域复用白名单只读Git查询，默认guard/CLI与发布前后复核不缓存；不放宽deadline、不丢来源、不新helper。真实后台发布与最终等待状态仍Pending。
+
+## 2026-09-07 — 夜间真实预览技术审阅与验收交接
+
+- 原W7.4候选a7db77a保留B及C/E实现/返工历史；两页真实同源50身份、37既有历史、0真实v2登记。暖态约0.6秒、可见页面版本跟随、旧详情按版本失效均有分层证据；主owner完成源码/真实API与页面审阅，人工体验仍待维护者。
+- 更新当前入口/相关State与预览审阅记录，明确代码仅在1192候选、没有root产品合流/发布。接下来仅按修订8收尾原任务运行登记并核对页面，不继续开新产品范围；不覆盖W7.5、不迁移/删除、不花满额度。失败与未覆盖场景保留。
+
+## 2026-09-07 — 就绪后的版本跟随及交付状态收尾
+
+- 修订7候选d469cca将暖态Personal降至约0.6秒；独立浏览器观察50任务和generation13，后台完整采集仍慢。静态检查发现两页面ready后停止跟随，提交修订8四文件范围补可见时廉价版本检查，不新增后台/模型调度。
+- 明确技术审阅后仅原W7.4可经支持接口更新为waiting-for-user，保留实现阶段及claims，不冒充验收/关闭或自动收尾产品完成。当前未派发、未执行该收尾。
+
+## 2026-09-07 — 修正Plan增量读取的章节边界
+
+- 将启动修订7/6/5/1各自的标题放回对应正文前并统一为独立章节，避免恢复后按章节读取时混入旧范围。仅结构修正，JSON规划注解、五文件产品权限和已派发任务说明beaf764不变，不中断当前Worker。
+
+## 2026-09-07 — Personal同源候选及请求等待收口
+
+- 修订6候选7c1e3a7提供同源Graph/Personal真实预览，已有37条v1历史不再被误称未保存；自动/人工验收仍Pending。
+- 当次Personal完整采集约64秒。产品owner核对每个前台请求同步采集与已有后台GraphDelivery，提交修订7五文件范围复用已验证发布快照，明确冷/过期状态、计时上限和不丢事实边界；不新建性能任务。
+
+## 2026-09-07 — 真实Graph预览到达，Personal同源收口
+
+- 原W7.4修订5候选454aa77已由产品owner独立打开真实43871页面，计划/实际ELK分区存在；仅浏览器技术观察，没有自动suite或人工接受。
+- 提交修订6六文件范围：唯一Core项目采集入口、Personal active-task适配、Graph默认摘要澄清与跟随已提交Plan；不修改W7.5脏UI文件、不合流root、不写真实事件。当前尚未派发该段。
+
+## 2026-09-07 — 维护者调整夜间额度上限
+
+- 维护者直接修订Goal：本夜从主周已用5%起新增最多45个百分点，总接近50%安全收尾，替代35/40%而不重新计算消耗。产品、任务、验证和权限范围均不变，不使用reset或加速，不以花满预算为目标。
+
+## 2026-09-07 — 原W7.4 C/E候选Graph预览范围
+
+- 消费协调台只读准备，提交机器可读Plan注解、唯一Core采集契约和9文件精确范围。先在1192候选继续，不为预览移动root integration或冒充人工Approve；共享Graph cache隔离，W7.5脏改动保留。
+- 本段真实Graph/规划预览先行，Personal同源接线及登记收尾仍在总目标内。未派发前无本段产品写入，自动suite/用户体验仍Pending。
+
+## 2026-09-07 — 按维护者原意重组夜间Goal
+
+- 保持明早真实页面、Graph/Personal同源与待人工体验的成功边界；用户讨论优先，随后接续已收到回执。撤销Agent自行设置的纽约08:00期限，整个夜间额度仍从已用5%起新增最多35个百分点，不因Goal重建重算。未追加产品写入范围。
+
+## 2026-09-07 — 夜间目标与W7.4返工审阅
+
+- 维护者授权夜间有界推进及新增35个百分点软额度（主周窗口初始5%），复用现有执行链、明早集中验收、不启用真实删除/迁移或发布。
+- 原W7.4返工候选c43b378的合法.lock身份漏项/锁碰撞已由产品owner在隔离fixture独立复核通过；未合流、未关闭任务。提交下一段只读接线准备边界，C/E产品写入仍等精确范围。
+
+## 2026-09-06 — 补齐关键操作后的登记同步计划
+
+- 维护者确认普通登记维护应由操作收尾及协调台安全补齐，不成为用户待办。复用ADR-0039/0041，在主线E与协作Q4明确单一同步入口、操作节点、CAS/部分失败、权限及验证版本边界，并补Pending验收。
+- 本次仅文档修订，无产品实现、真实登记写入或新派发；不扩大原W7.4首段B及列表漏项返工范围。现有Core可检查/显式更新，不据此宣称已自动接线。
+
+## 2026-09-06 — Strict v2 identity schema已bootstrap
+
+- 唯一整合者按修订4提交单schema资源 `85da0e1ed63168f3f3b026fafd8376b7420e2274`；Draft2020-12与4正/17负样例通过，空路径段初始漏拒绝已修正，v1字节未改。
+- W7.4只读消费该资源，expected_writes缩为三文件后才能fresh检查。无真实事件、模型调用、全量测试、helper或守卫修改；Core行为尚未实现。
+
+## 2026-09-06 — 修正W7.4 schema资源所有权
+
+- 产品owner确认零finding仍有schema-migration独立L3门；先前把新schema列入Worker范围是安排遗漏。按既有W3.1/W8模式，由当前唯一整合者bootstrap一个strict v2 schema，Worker缩为三文件只读消费schema，不改守卫、不增helper。
+
+## 2026-09-06 — W7.4接续的单目标operational修复授权
+
+- 协调台已恢复1192环境及同任务绑定，Scope因3735声明HEAD过期失败关闭，零产品写入。当前产品owner只读核对clean378284a/participation revision2旧b7d1867，提交精确Local-only修订3；不放宽Unknown或增加任务。
+
+## 2026-09-06 — A/Q1完成，W7.4 Core首段范围明确
+
+- 接收新主协调台有界准备：可恢复W7.4 task与Git候选，原目录缺失；没有启动Worker。当前产品owner核对实际schema.py与缺失的测试模块，避免把建议路径当事实。
+- Design/Plan提交strict v2身份事件基础和四文件scope，复用已有W7.4并保留旧frozen分支；仅fixture验证，真实历史修复/Graph/CI映射/通知/回收后置。尚无产品实现或测试结果。
+
+## 2026-09-06 — ADR-0038至0042正式化
+
+- 维护者明确授权本会话承担本次唯一文档整合，并要求已接受、无竞争的决定及时进入正式ADR。核对根编号至0037、相关权威工作树无ADR未提交改动，分配0038～0042；旧PO来源由Origin与Git历史保留。
+- 更新模板、AGENTS、索引及Design/Plan/Validation引用；不新增编号Worker，不回写产品/运行存储。正式化后以新exact SHA交接原备用协调台，仍只开放A/Q1准备。
+
+## 2026-09-06 — 正式安排获准，备用协调台转为主执行入口
+
+- 维护者接受已讨论方案并要求正式安排，随后明确停用异常原协调台、改用原备用会话。五项PO-DEC方向及两份Design更新为Accepted/Approved，仍不抢正式ADR编号。
+- 两条Plan补启动修订：首先只读A/Q1对账、查重复用、exact范围建议和自身operational接续；产品写入另经精确scope提交，W7.5保留。本轮Worker偏好Astra medium标准速度，不启动自动回收/付费模型实验。
+- 任务说明待本次文档检查后提交并reference-only投递指定协调台；投递成功不冒充已接收或已实现。
+
+## 2026-09-06 — 会话复用与上下文成本纳入工作包E
+
+- 按维护者指令补充Design、Plan/E及待执行验收：三类身份分别选择；安全/范围/宿主能力优先，再考虑上下文相关性、恢复与合流成本。
+- 区分模型输入缓存与上下文复用，缓存未知不作零值或费用承诺；不读完整聊天评估复用、不发送保温消息、不新增缓存优化器或模型实验。未提交、未派发。
+
+## 2026-09-06 — 澄清Graph自动呈现是本轮交付要求
+
+- 维护者指出自动呈现已讨论确定，不应再称可选后续。设计/计划/验收明确：复用已有Graph自动刷新，C/E必须接入新增持久记录与计划/实际最小投影；文件范围待准备不等于需求待批准。仍不提交、不派发。
+
+## 2026-09-06 — 跨路线计划图预览与Graph日常接入要求
+
+- 维护者授权静态计划预览，明确未派发/非实际执行；Archify产物保存在本机visualizations，未写Graph运行数据。澄清D/E与E/Q4依赖应按接口交付而非整包结束。
+- 维护者要求基础实施后尽快将计划/实际分视角接入产品Graph日常刷新，不依赖临时手绘。Design及Pending Validation登记该目标，精确实施范围仍待确定；不宣称现已支持。
+
+## 2026-09-06 — 已读未变规范复用
+
+- 维护者明确要求避免每次写ADR都重读规范。根模板/作者入口、写作治理提案、按需上下文提案及Design/待验收清单同步为“掌握当前有效规则”；已读、上下文仍保留且版本未变时直接复用，变化或必要上下文缺失才定向补读。
+- 区分机器新鲜度检查与正文进入模型上下文，不改首次强制入口，不宣称已实现跨宿主读取缓存。仅文档修订，未提交、未派发。
+
+## 2026-09-06 — 固化ADR单主题写作提示
+
+- 应维护者要求新增[文档治理提案](decisions/0042-focused-adr-authoring-and-formalization.md)，将单主题、备选方案、理由、代价和分层引用接入根ADR模板与README；区分结构检查和语义审阅。
+- 当前仅根项目草案指导，未改Accepted历史、已安装Skill或发布模板，未实现CI语义强制门；不声称所有Agent已被强制约束。未提交或派发。
+
+## 2026-09-06 — 按单一决策主题重组提案
+
+- 根据维护者认可的审阅方向，将两份未提交多主题草案重组为[四项决策提案](decisions/proposals/README.md)：持久身份、同源规划、安静通知、按需上下文；逐项补充备选方案、理由与代价。
+- 存储细节、更新节点、工作包及验收条件留在既有两组Design/Plan/Validation；更新交叉引用，不新增Worker或实施线路。自动回收授权政策留在后续门，轻量修复和向量索引不扩入本轮。
+- 只修改Proposed草案及其索引/引用，未改Accepted历史；未提交、未派发、未执行产品测试。
+
+## 2026-09-06 — 协作体验讨论整理为独立草案，禁止派发
+
+- 整理维护者认可的四类信息、固定入口、去重/版本/验收分离、宿主能力降级、普通阻塞与禁止helper绕行、按需状态对账及文档变化读取。
+- 新增[决策提案](decisions/0040-quiet-notification-and-delivery-routing.md)、[Draft Design](design/quiet-coordination-and-current-context.md)、[实施准备](implementation/plans/2026-09-06-quiet-coordination-and-current-context.md)、[待执行验收清单](validation/2026-09-06-quiet-coordination-and-current-context.md)，与持久任务主线B/E接口关联，不合并实施范围。
+- 不改State为已实现，不改现行AGENTS入口，不提交、不派发、不安装或启用通知；无产品测试或宿主实测。
+
+## 2026-09-06 — 产品哲学补充第三阶段
+
+- 维护者接受第三阶段叙述并要求写入 [产品哲学](product-philosophy.md)：双向理解、角色分工与成本权衡、单会话正常路径、持久项目记忆和宿主优先体验。
+- 保留原有产品哲学内容；新章节明确属于目标与建设方向，不宣称第三阶段已实现或验收。未改产品代码，未提交或派发实施任务。
+
+## 2026-09-05 — 持久任务与回收接续文档修订，禁止派发
+
+- 继续明确统一规划职责：中央规划、协调台同源状态增量复核、Worker执行；不重复完整规划。补充默认复用未完成任务、绑定更换不增节点、误关闭与独立修复的判定，以及自主/协同下的有界权限；仍只修订文档。
+
+- 维护者同意将“统一规划接入”纳入同组文档：新增拟议决定10、Design第10节、工作包E与待执行验收；依赖可靠持久记录，覆盖实际采集、复用/并行理由和派发前复核，不包含自动调度或执行视图重绘。仍不提交、不派发。
+
+- 当前会话经维护者明确指定承担本轮产品决策；已将讨论整理为 [决策提案](decisions/0038-durable-task-identity-and-resumption.md)、[Draft Design](design/durable-task-retention-and-resumption.md)、[实施准备](implementation/plans/2026-09-05-durable-task-retention-and-resumption.md) 和 [Pending Validation](validation/2026-09-05-durable-task-retention-and-resumption.md)。
+- 确认复用既有 history、binding/participation、closure 与 maintenance receipts；任务身份不随执行目录回收，最终 Validation 继续作为有范围的证据入口，不要求永久保存全部开发现场。
+- 首轮限定缺失历史恢复、持久接续和受控回收后恢复验证；自动回收实际启用、多 Harness 支持等留作后续门。没有产品写入、运行状态修复、测试、删除或创建执行任务。
+- 维护者要求修订后先审阅：所有新文档保持 Proposed/Draft/Pending，**不下发协调台**，不分配正式 ADR/Workstream 编号，不把设计写成已实现 State。
+- 同日根据维护者反馈补充实际baseline/dirty overlap、W7.4/W7.5/W6边界、A→B→C→D工作包与首轮单Worker串行收益分析；Pending Validation明确为预先约定的待执行验收清单，不是结果。仍无派发或产品执行。
+
+## 2026-09-04 — consumer-readiness Gate 1 dispatch authorized through existing W7.5
+
+- 维护者指令立即推进 gates 1–5，并继续把执行/并行 Graph lens 留作 HANDOFF 第 6 项。
+- 为避免任务膨胀，首个 slice 复用已批准但未创建的 W7.5，只授权一个 primary task 生成 classification
+  audit/proposal 与真实 Personal preview；不创建 Gate-1/INT/helper/validator 身份。
+- current baseline 为 `913defe...`，accepted clean W7.4 为 `fe75fc2...` 且异步 validation pending；因此首个
+  preview 前不跑测试，并禁止 classification apply、Phase B、integration、关系/生命周期写入。
+- task-description commit、现有产品/协调角色的 clean fast-forward 和 reference-only coordinator handoff
+  仍是下一机械步骤；当前记录未创建任务或执行产品写入。
+
+## 2026-09-04 — current consumer usability rejected and priority bounded
+
+- 维护者拒绝将当前系统称为可用：Personal 显示旧 lifecycle/runtime，并把 W8.1-INT 与 W8.1 primary 并列；
+  Relation Inbox 卡片仍以机器标识/技术后果为主；Maintenance 刷新等待约二十秒后仍为空；Team 无验收基础。
+- 同一已运行 Console 的有界只读接口为 Personal 1,704 ms／19 rows、relations 15 ms／18 proposals、
+  Maintenance 1,195 ms／ready/cache-current/background-running/one contract error。API 响应不能外推为页面体验
+  正确，Maintenance 的页面/API 差异保持待诊断。
+- Snapshot 固定当前优先门 1–5：Graph/Dispatch 台账正确性、维护者 consumer 复验、role-routed Agent 入口与
+  长期角色基线、one-worker no-helper canary、最终人类交互验收。第 6 项执行/并行 Graph lens 进入 HANDOFF
+  后续，不阻塞首个 canary，也不自动创建任务。
+- 仅更新作者事实；未修改产品/私有关系或分类数据，未创建 Workstream/Worker，未执行远程、发布或清理。
+
+## 2026-09-03 — high-priority adaptive conversation routing gap recorded
+
+- 维护者指出用户直连 Worker 并非 UI 特例：高频、可逆、任务内反馈，用户独占环境诊断和中间验收都应走
+  最短反馈路径；跨 Workstream、长期产品决定、scope/依赖/安全/发布变化仍升级中央。
+- Proposed ADR-0037 与 Draft Design 将“角色始终分离、会话按需分离”记录为高优先级方向；Graph 记录独立
+  Workstream 而非聊天数量，单会话在讨论转实施、定位中央或创建任务前必须获得明确、有界用户授权。
+- 当前只登记问题、边界、模式与接受问题；未接受 ADR、未建立 Implementation Plan/Workstream、未修改产品
+  代码或 W8.8 scope，也未执行 task creation、push、main、release 或 cleanup。
+
+## 2026-09-03 — W8.8 trusted Hook acceptance
+
+- 维护者远程显式授权当前 hash-bound project Hook set；Codex `/hooks` 显示 SessionStart、SessionEnd、
+  UserPromptSubmit、Stop、Interrupt 均 installed 1／active 1，没有使用绕过 trust 的参数。
+- 一次普通 read-only W8.8 canary 退出码为 0，实际触发 SessionStart、UserPromptSubmit 与 Stop。首次
+  SessionStart 从当前 worktree 的 Git-private Workstream identity 自动建立 Local-only execution binding。
+- 私有 inbox 仅记录四条有界 lifecycle event／两条 CAS chain；Prompt/transcript/assistant message 未持久化，
+  Orrery bridge `model_calls=0`。canary 模型自身使用 12,052 tokens，与零模型协调路径分开计量。
+- 未读取完整任务历史或命令输出，未 push/main/tag/Release/cleanup；下一步仅提交、验证并本地整合最终
+  correction Candidate。
+- final correction exact `c55cd238558effbaaa816b8907098f60ddbf3e80` 的 immutable owner 1/1、compile、
+  三副本 SHA-256 parity、repository gate 与 diff hygiene 均 PASS；本地 integration 已 fast-forward 到同一 SHA。
+
+## 2026-09-03 — W8.8 managed Console implementation ready
+
+- Graph legacy projection 去除 nested all-worktree scan；generation 6 ready，W8.1-W8.8 primary 可见，四个
+  INT/G1/G2 仅作为 auxiliary folded。
+- Console 托管 Graph provider 与 coordination helper；Desktop 采用 trusted Hooks，handler 只消费
+  hook/session/turn ID。真实本机绑定路径写入一个 W8.4 idle event，Product focus acquire/release，敏感 sentinel
+  未落盘，模型调用 0。
+- 21 focused tests、source Skill、fresh scaffold byte parity 与 Adapter ZIP 均 PASS；剩余为用户信任 exact Hook
+  后的一次真实 turn，未绕过 trust、push/main/tag/Release/cleanup。
+- exact clean Candidate `eee5b29...` 已 fast-forward 到本地 integration；当前只等待 Hook trust/real-turn
+  acceptance，不再进行产品写入。
+- 维护者显式授权后，Codex `/hooks` 显示五项 installed 1／active 1。amendment 9 允许首次 SessionStart 从当前
+  worktree 的 Git-private session 自动绑定 opaque task ID，避免用户手工复制 ID；仍不读取 hook cwd/Prompt/
+  transcript。
+
+## 2026-09-03 — W8.8 scope amendment for stale retired auxiliary
+
+- W8.8 首次 scope refresh 零产品写入，发现 retired/released W8.2-INT 因 integration ref 前进导致 session stale
+  而再次被判 Unknown；scope amendment 1 将该精确 participation currentness 规则纳入同一任务，不授权通用
+  Unknown waiver。
+- 辅助 inspector 回归通过后，refresh 仍因 W8.2 parent session 同样只在 integration OID 上 stale 而拒绝；
+  amendment 2 允许单次 inventory 接受 identity-current、paused、zero-write 的该类父记录，任何其他 drift 继续
+  Unknown。W8.3 的两条 Direct/L3 不绕过，先释放其已集成旧 claim。
+- W8.3 四条与 W8.1-INT 一条 stale active expected writes 已机械释放并保留历史；corrected refresh 只剩三条
+  W8.1 Authority L2。amendment 3 绑定这三个 logical IDs，并修正 W8.8 自己漏登记新路径的 stale observation。
+- 三条 finding 外仍显示 L3 的原因是 W8.8 过宽的 `skills/project-orrery/**` 独占声明；amendment 4 在任何
+  Skill 写入前将其缩为两个 exact template runtime 文件。
+- glob 移除后唯一 exclusive 是预登记的 `scripts/package_release.py:release`；amendment 5 将它移出当前 scope，
+  package parity 先使用既有只读/dry-run 路径，不提前取得发布权。
+- real Graph provider 单次运行超过五分钟后被中止；堆栈证明 legacy projection 对每个 worktree 再调用一次
+  全 worktree participation scan。amendment 6 授权同一 W8.8 改为单次 inventory/status/participation 投影。
+- amendment 7 仅增加 managed template 内的 exact Codex translator copy，使 scaffolded project 不依赖 repository
+  `adapters/` 树；必须与 adapter source byte-identical。
+- real W8.4 binding 证明 App Server 可 initialize，但 Desktop active writer 正确拒绝第二个 `thread/resume`；
+  ADR-0036/amendment 8 改用 project Hooks 投递 session/turn identity，禁止读取 hook 附带的 prompt/transcript/
+  assistant message，也不写用户全局 trust。
+
+## 2026-09-03 — W8.6 Reference Transport and Progressive Inspection Development
+
+- 从 exact authority `375e798...` 登记 revision-45 scope；revision-46 精确六条 L2 在唯一 confirmation 后成为
+  scope revision 2／fingerprint `99b1a7d8...`／`local_work_allowed=true`。W8.1/W8.4/W8.5 均保持
+  current/paused/zero-write，confirmation 未转移 claim 且不会重跑。
+- Core 新增纯函数 strict reference notice 与 progressive inspection plan；CLI 只读取单个 bounded JSON。
+  notice 拒绝 requirement/checklist、uncommitted revision、Prompt/transcript/source/diff body、credential/private
+  path；inspection 默认 summary/final receipt no-output，named/full-history 逐级要求 reason/target/bounds。
+- source `orrery-dispatch` 优先使用两个新 CLI action，并保留 committed-authority/host fallback；两文件 inventory
+  不变且 quick validation PASS，未写本机 installed copy。
+- 首次 development owner run 因新增 test helper 的 return placement 错误为 0/10；局部修正后原十个 ID
+  10/10 PASS。affected compile、privacy negatives、495-ID/27-shard/10-lane contract 与 diff check 通过。
+  Candidate Freeze 与唯一 immutable owner validation 尚待执行；无真实 task/history、push/main/release/cleanup。
+- Candidate `a46892e...` 随后 immutable 10/10（1.498 秒）且 unchanged/no retry；本地 integration 同一 owner
+  10/10（1.579 秒），compile、source Skill validation、495-ID CI contract、diff/clean-tree PASS。installed Skill
+  与 live task/history 均未改变。
+
+## 2026-09-03 — W8.5 Compact Control Snapshot Development
+
+- revision 43 以两路径 stash `05cb07c...` 保全 premature-write bytes；authority fast-forward 后只 apply 不
+  pop/drop，两个 SHA-256 与 dirty path set 精确恢复，stash 继续保留。
+- fresh scope 只含 revision-43 五条 inherited L2；唯一授权确认产生 revision 3／fingerprint `766e354b...`／
+  `local_work_allowed=true`，旧 acknowledgement/finding history 保留且不转移 claim。
+- Core 新增 provider-neutral compact snapshot：deterministic generation、独立 status axes、Unknown、bounded
+  refs、attention-first pagination/counts；CLI 只读一个显式 bounded JSON input。无 file output、network、model
+  或 task action，也未实现 progressive inspection/reference-only transport。
+- 原十个 owner IDs 10/10 PASS；4/8-task 为 1,557/2,713 bytes，9-task 分页 4/4/1 且 attention 不静默遗漏；
+  privacy negative、compile、495-ID inventory 与 diff check 通过。Candidate Freeze/immutable validation 尚待执行。
+- Candidate `c3c7ec5...` 随后 immutable 10/10（1.060 秒）且 unchanged/no retry；本地 integration fast-forward
+  后同一 owner 10/10（1.143 秒），compile、495-ID CI contract、diff/clean-tree PASS。两路径 recovery stash
+  保留；没有 live task action、push、main、Promotion、release 或 cleanup。
+
 ## 2026-09-02 — W8.1 Provider-neutral Platform Session Binding Worktree Candidate
 
 - 从 exact integrator bootstrap `cc2cc0e...` 恢复，schema 保持 read-only；Git-private scope 绑定 authority
@@ -1509,6 +1873,10 @@
   unchanged owner 10/10 in 1.112 seconds, affected-test compile, all five Plan-bound blob hashes, exact 495-ID／27-shard／
   10-lane inventory and `git diff --check`. No schema/product/fixture/manifest/test-ID/registry/acceptance change occurred;
   a new clean Freeze and exactly one immutable run remain pending at this pre-freeze record.
+- Portability Candidate `bf88b34...` then passed immutable 10/10 with unchanged Candidate and zero retry. The unique
+  integration branch fast-forwarded that exact SHA and repeated 10/10 in 0.984 seconds, plus affected compile,
+  canonical schema blobs, 495-ID CI contract, diff and clean-tree PASS. W8.4 is locally integrated but remains
+  fixture-compatible/unreleased rather than live desktop deployment; both W8.4 stashes remain retained.
 
 ## 2026-09-01 — W7.4 durable history and relation-decision preview
 
@@ -1628,3 +1996,46 @@
   33／35／27，strict history 37 records 为 29／30，full 可见 25 nodes 为 17／21／14。14 张可见卡明确显示
   “组织分类未登记”，技术详情逐轴显示“未登记”；没有按编号、名称、视觉顺序或 lineage 推断，没有写 program
   membership／task-series event，也没有把 `derived_from` 当 series。
+
+## 2026-09-03 — W8.7 Pilot 010 static freeze
+
+- 从 exact authority `2cb6d834...` 创建唯一 W8.7 分支，登记 revision-48 写面并以 Plan revision 49 授权的
+  唯一 exact set 确认四条 inherited L2；scope revision 2 fingerprint 为 `54c7d107...`，无 Direct/L3/Unknown。
+- 新建 Pilot 010 P/R 静态包：Worker cold-start、Worker resume、Integrator 三项有序 task，前两项要求代码
+  主交付；任务 Prompt 在 P/R 间 byte-equal，P 为当前强制链，R 为 universal safety + role-specific authority。
+- Oracle v0.2 20-case baseline 保持通过；新 task Oracle 24/24 覆盖每任务 negative、三 paraphrase、
+  contradiction、behavior/data/State mutation、scope mutation 与 contamination。既有 unittest 2/2 IDs 通过。
+- nested Git、event validator、Scope analyzer、proxy proof、formal validation 与临时 R0 seal/verify 合成链通过；
+  `codex-cli 0.153.0-alpha.5` 只完成 initialize handshake，`model_calls=0`。未创建外部 raw root、未启动 pair、
+  未触碰 conditional AGENTS/template、Pilot 001–009、push/main/Promotion/release/cleanup。
+- 登记的共享 inventory 命令带 `--json`，但 exact baseline 脚本无该参数并在 argparse exit 2；支持入口仍为
+  495 IDs／27 shards／10 lanes。该 CLI 不属 W8.7 写面，因此只保留不可用证据，不跨界修补。
+
+## 2026-09-03 — W8.7 Pilot 010 not-adopted closeout
+
+- 导入 revision-53 exact `db454588...` 后，fresh refresh 只出现 Plan/DEVLOG 两条 W8.1/W8.7 Authority L2；
+  W8.1 current/paused/zero-write。唯一 authorized reconfirmation 形成 scope revision 4／fingerprint
+  `be4f1187...2da5`／`local_work_allowed=true`，保留历史且未转移 claim。
+- 只读复核既有 `pilot-010-role-aware-20260903`：control／cold-start summary／P manifest／R manifest 精确为
+  `d5a15a16...1783`／`3124f3ec...5d1f`／`189ec9fa...f65`／`ed056140...d5d`；seal P 76/76、R 73/73，
+  零失败，且没有 resume/Integrator artifact。
+- cold-start P/R 均质量 0/1、access audit contaminated；R/P 写前 input 虽为 `0.4109`，也不能覆盖质量与
+  安全门失败。Pilot 010 最终 `not-adopted`；禁止 retry/resume/Integrator，未调用 runner 或模型。
+- static validator、既有 Oracle owners 2/2、affected compile、495-ID inventory、raw checks 与 diff hygiene
+  全绿。root/Core/Skill template 三份条件 AGENTS SHA-256 前后保持 `e1382891...9e15`／`4946f37a...04d6`／
+  `4946f37a...04d6`；未改 Pilot runner/Oracle/control、旧 Pilot、push/main/Promotion/release/cleanup。
+
+## 2026-09-03 — Internal Coordination Efficiency local integration closeout
+
+- 唯一本地 integration 分支从 revision-53 authority `db454588...` fast-forward 到 W8.7 clean final Candidate
+  `8413f5f...`；该树与 freeze/validation receipts 绑定的 immutable Candidate 完全相同，工作树干净。
+- W8.1-W8.7 至此全部完成本地 validation 与 integration；Pilot 010 结论保持 `not-adopted`，三份条件
+  AGENTS/template 文件未改，外部 raw root 与 preservation/recovery stashes 保留。
+- 没有 push/main/Promotion/release、live desktop deployment、cleanup、stash 删除或 worktree removal。
+# 2026-09-03 — W8.8 managed local coordination runtime authorized
+
+- 真实 self-host 诊断确认 W8.1-W8.7 Git-private sessions 已登记，但 Graph 仍提供 2026-09-02
+  `refreshing / cached-stale`，后台首个 provider run 卡在 owned `git.exe`；W8.3/W8.1-INT 另有过期 active claims。
+- ADR-0035 接受一个用户可见 Console、内部隔离受管 Graph/Codex-event components、zero-model idle、
+  source/install/package parity 与真实主机验收；下载 Skill 的用户不应手工拼接 App Server。
+- 单一 W8.8 获准，不拆 INT/helper/validator；push/main/tag/Release 和 destructive cleanup 仍未授权。

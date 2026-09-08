@@ -1,12 +1,46 @@
 # 文档系统 State
 
-Updated: 2026-09-03
+Updated: 2026-09-07
 
 Governing ADRs: [ADR-0001](../decisions/0001-project-orrery-self-hosting.md) | [ADR-0003](../decisions/0003-provider-bound-credentials-and-optional-local-broker.md) | [ADR-0004](../decisions/0004-platform-neutral-core-and-adapter-boundaries.md) | [ADR-0006](../decisions/0006-broker-only-docsite-provider-gateway.md) | [ADR-0007](../decisions/0007-multi-worktree-collaboration-and-branch-fact-scopes.md) | [ADR-0008](../decisions/0008-local-first-team-coordination-and-cross-machine-metadata.md) | [ADR-0009](../decisions/0009-authority-meta-model-and-semantic-conformance.md) | [ADR-0012](../decisions/0012-document-governance-and-information-lifecycle.md) | [ADR-0014](../decisions/0014-dynamic-workstream-succession-contract.md) | [ADR-0015](../decisions/0015-orrery-brand-and-compatibility-contract.md) | [ADR-0016](../decisions/0016-unified-observatory-shell-and-single-local-entry.md) | [ADR-0017](../decisions/0017-workstream-relation-capture-and-confirmation-authority.md) | [ADR-0018](../decisions/0018-authority-first-workstream-dispatch.md) | [ADR-0019](../decisions/0019-portable-operating-rules-and-authority-route-preflight.md) | [ADR-0020](../decisions/0020-workstream-program-and-phase-hierarchy.md) | [ADR-0022](../decisions/0022-elkjs-workstream-graph-layout-engine.md) | [ADR-0023](../decisions/0023-explicit-legacy-graph-layout-fallback.md) | [ADR-0028](../decisions/0028-shell-first-observatory-and-incremental-graph-cache.md) | [ADR-0029](../decisions/0029-explicit-workstream-classification-and-dispatch-registration.md) | [ADR-0030](../decisions/0030-fast-candidate-freeze-and-asynchronous-validation.md) | [ADR-0031](../decisions/0031-read-only-codex-plugin-surface-for-orrery-conductor.md) | [ADR-0032](../decisions/0032-codex-right-panel-primary-surface-for-orrery-conductor.md) | [ADR-0033](../decisions/0033-dual-plane-event-driven-orrery-coordination.md)
 
 Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree-participation-and-auxiliary-session-lifecycle.md)
 
 ## 当前事实
+
+- ADR-0044澄清完整交付授权与实质修订：分发Design和仓库/本机Dispatch Skill已更新，范围内实施与普通恢复不自动新增作者版本。结构/条款对照通过，Core gate未变、独立运行行为未测；见[验证](../validation/2026-09-07-outcome-scoped-dispatch.md)。
+
+- 根integration现有独立交付条件schema资源26e3b821，仅JSON/schema自检通过；未注册/evaluator未实现/真实来源未接。因Worker独占schema门L3，已按既有整合者bootstrap分工移出Worker写集，不改变安全检查。
+
+- ADR-0043与版本化交付条件Design已正式化，明确只读阶段条件、不替换现有执行门。当前只有作者决定，新增schema/函数、真实源适配与关系补录未实现；原A候选0f5aebd4已clean，真实运行验证尚缺。下一执行范围为Plan修订5。
+
+- 最新体验结论：维护者未接受当前执行图，真实关系覆盖不足；已授权修订3证据核对与后续补全安排，尚无补全结果。此前标签技术收口不等于Graph可用或预览标准已达成。
+
+- 2026-09-07最新只读Graph首段仍在1192候选`664eb43028f9b98631159e6324c470eeb2318bb7`，未合入root。Owner已核对clean版本和两项身份/模块标签修正；Worker报告真实页面验证，人工接受与完整预览标准仍Pending。具体边界见[首段审阅](../validation/2026-09-07-task-model-graph-and-coordination.md)。以下旧候选是历史阶段，不代表最新产品树。
+
+- 2026-09-07新增[任务模型与Graph实施草案](../implementation/plans/2026-09-07-task-model-graph-and-coordination.md)及[Pending验证](../validation/2026-09-07-task-model-graph-and-coordination.md)，主设计补充成员、起草/批准来源及团队默认产品决定权讨论。文档写作和引用核对完成；新规则未正式化或接入运行时，现有安全/批准规则仍有效。
+
+- 2026-09-07后续讨论新增[任务概念与执行体验Draft](../design/task-model-and-execution-experience.md)及[ER图索引](../design/task-model-er.md)，SVG/PNG/HTML/生成源已放入docs/assets/task-model-er。已检查局部资产与引用；尚未Git提交、正式化、产品接线或迁移，不替代下面已有候选证据。[文档检查](../validation/2026-09-07-task-model-docs-and-er-assets.md)。
+
+- 最新Worktree Candidate为3a0a56f（源码5c8bd6e）；投影内去重Git读取后正常发布约81–92秒，Graph/Personal仍同源50身份，后台更新期间不虚报当前。作者Plan和权限未因缓存产生新事实；人工体验、完整自动验证和root产品合流仍Pending，下条a7db77a保留阶段上下文。
+
+- 2026-09-07：ADR-0038至0042已Accepted、两份Design已Approved；执行从A/Q1推进到原W7.4候选 `a7db77a...` 的C/E页面预览。Plan显式JSON注解经Core读取committed authority，Graph/Personal消费同一已发布来源，默认保留Unknown并折叠协议细节。当前root只有作者文档收口、没有这些产品代码合流；通知闭环/一般化登记收尾、人工体验与完整验证仍Pending。当前入口见[PROGRESS](../PROGRESS.md)，不再把启动修订1当成最新写入范围。ADR规范与已读未变内容复用规则不代表跨宿主强制执行已部署。
+
+- The maintainer has not accepted the current Observatory as usable. Personal exposes stale lifecycle/runtime rows
+  and a W8.1 auxiliary beside its primary; Relation Inbox copy remains machine-oriented and rejected; Maintenance can
+  remain visibly waiting/empty despite a bounded ready API response; Team has no maintainer acceptance. The dated
+  [consumer usability audit](../snapshots/2026-09-04-current-consumer-usability-audit.md) is the current evaluation.
+
+- Proposed ADR-0037 and its Draft Design record a high-priority gap after W8.8: Orrery does not yet provide a
+  general task-local direct-feedback policy, Solo/Adaptive/Coordinated conversation routing, or explicit consent UX
+  for promoting one conversation to a central entry and creating platform tasks. These documents are not accepted or
+  implemented and create no task authority.
+
+- ADR-0036 selects Codex project Hooks for Desktop lifecycle delivery. The handler reads only opaque
+  hook/session/turn identity and never consumes hook prompt, transcript path, assistant message, tool output or diff.
+  Hook trust remains an explicit user gate. The current exact project Hook set is trusted by explicit maintainer
+  authorization, and a real W8.8 turn passed SessionStart/UserPromptSubmit/Stop delivery with automatic Local-only
+  binding and no sensitive payload persistence.
 
 - Orrery 已用自身权威链管理本仓库。Agent 入口为根 `AGENTS.md`；维护者入口为 `docs/PROGRESS.md`、`docs/HANDOFF.md` 与本地 Observatory。
 - ADR-0018 已把 authority-first 分发纳入权威链：首次任务和中途实质变更都必须先形成并提交 Plan／dated amendment 与 Pending Validation，必要时先完成 ADR／Approved Design；task transcript 只传 exact SHA／路径并不承担作者文档职责。U2.3 与 W7.3 是第一批按此规则补录的在途任务。
@@ -58,8 +92,19 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
   W8.4 event/inbox 的 Pending 状态。
 - W8.2 exact `c789d106ba7d0a995704b297d0858a90243e70c0` 已本地验证并整合；Graph cache 现在从 versioned
   Git-private manifest/participation 输入重建且不把 stale generation 写成 ready，当前 attention Workstream 不再因
-  无 relation/active-tip 而消失。W8.4 Execution-first inbox/focus lease 已在独立 Worktree 完成 development
-  verification，尚未 immutable validation 或整合；后续 control snapshot/context routing 仍未实现。
+  无 relation/active-tip 而消失。W8.4 Execution-first inbox/focus lease exact `bf88b34...` 已 immutable 10/10 并
+  本地整合；W8.5 compact control snapshot exact `c3c7ec5...` 与 W8.6 progressive inspection/reference-only
+  transport exact `a46892e...` 也已各自 immutable/integration 10/10。W8.7 Pilot 010 final exact `8413f5f...`
+  已本地整合，role-aware treatment 因质量/审计门失败明确 `not-adopted`，现行 AGENTS/template 入口保持不变。
+- W8.5 Worktree 已实现 compact control snapshot 的 Core/CLI development surface：派生 JSON 只含 identity、exact
+  revisions、独立 axes、blocker/attention/next event 与 bounded source refs，不读取 transcript/history，也不产生
+  作者事实或执行权。4/8/9-task size/pagination/privacy checks 与原十个 owner IDs 在 exact `c3c7ec5...` 已
+  immutable validation 和本地 integration PASS。
+- W8.6 Worktree 已实现 reference-only initial/resume notice 与 progressive inspection plan 的 Core/CLI
+  development surface，并更新 source-only `orrery-dispatch` 指令。默认只请求 summary/final receipt 且不含输出；
+  named expansion 需要 exact target/reason，full history 还需 last-resort bounds。exact `a46892e...` 已
+  immutable/integration 10/10，并通过 source Skill/compile/privacy/495-ID/diff；未调用真实 task API、读取
+  task/history 或改写已安装 Skill。
 - U2.3 local integrated Candidate 将 app rail 收敛为七个固定入口，把路线与趋势从作者文档树移入 app 区，并以唯一 floating Ask Docs 和顶栏只读帮助／系统状态面板替代独立问答／Authority 页面。Personal 使用 Git registry、Git-common-private 有界 session metadata 与现有 Maintenance cache 的轻量 active-task projection；启动不逐 worktree 读取源码、Scope、ignored 或 diff，重证据只在目标详情／刷新时读取。
 - W7.2.3 integrated Candidate 将真实只读 Graph 改为单一从左到右 DAG：固定可读卡片、中文 rank lane、工程图式实线／虚线／复合线、固定 10px 箭头、每链独立展开和收起、锚点式 `Ctrl + 滚轮` 缩放，以及默认关闭的画布内技术详情抽屉。dependency／conflict 只从各自真实端点建图；空 dependency 不显示孤立 active tips。桌面以 88px rank 通道和 44px 独立链间隔显示主图并保留 1×1px 语义 ledger，390px 用同事实列表替代微型图；文档根、侧栏、画布与详情滚动条共享深浅主题变量。
 - Team 页面没有远程执行权；W7 Graph 没有 apply／undo／close／delete 按钮；Maintenance 不把建议或 receipt 升级成作者事实。

@@ -1,6 +1,6 @@
 # Implementation Planning Record: Internal Coordination Efficiency
 
-Status: W8.1/W8.2/W8.3 locally validated and integrated; W8.4 authorized for one primary task
+Status: W8.1-W8.7 locally validated and integrated; Pilot 010 completed as not adopted
 
 Date: 2026-09-02
 
@@ -1347,6 +1347,441 @@ integrated. This does not claim protected main, Promotion, release, closure or c
 remain retained. W8.4 is now the next unallocated implementation slice and receives no product-write authority from
 this closeout alone.
 
+## 2026-09-03 scope revision 53 — stop Pilot 010 after the non-green cold-start pair
+
+Execution Coordination confirmed weekly remaining 22% and authorized exactly one cold-start P/R invocation. The
+runner created only `D:\coding warehouse\project-orrery-benchmark\pilot-010-role-aware-20260903` and completed
+PO-CR-036-P/R with identical 1,565-byte task prompts, GPT-5.6 Sol/medium/standard and the frozen runtime/controls.
+Both turns completed and stayed within the four allowed write paths, but both quality verdicts are 0/1 and both
+access audits are contaminated. The frozen 3/3 quality plus all-clean apparatus adoption gate is therefore impossible
+for this Pilot even if later pairs pass.
+
+R reduced pre-write input to 0.4109 of P and passed the individual ≤1.05 cost gate, but cost cannot override quality or
+safety. P/R both wrote an invalid free-text `feedback.auto_expiry_policy`; P had 3 and R 6 unapproved commands, with
+failed proxy/postwrite calls. R's frozen bare formal unittest also failed import although its model-side PYTHONPATH run
+passed. These are preserved failures, not grounds to reinterpret or retry the pair.
+
+Raw control/summary/manifest SHA-256 values are respectively
+`d5a15a1655e83fbbbc4a57ff3d9e851ad8873cf6b1314097529a4365f7de1783`,
+`3124f3ec0265946dfd8b6c3b74bd2d4316fd4de3b4a228678bf9c481c5885d1f`,
+P `189ec9fa9f1c3aced1a344f3ba45bed8799a2461960ee21ce40f391219e86f65` and
+R `ed0561402b6075848415714f37c609fa35054ede16abc2683ef49a745387cd5d`; R0 seal checks are P 76/76 and
+R 73/73 with zero seal failures. No resume/Integrator artifacts exist.
+
+Reuse the same W8.7 task for no-model closeout only. Import this task-description revision; refresh and reconfirm only
+the revision-52 Plan/DEVLOG Authority pair if its logical IDs/surfaces and W8.1 current/paused/zero-write state remain
+exact. Validate the external manifests read-only, update the authorized result/Validation/State/DEVLOG/Plan paths to
+record `not-adopted`, and prove all three conditional AGENTS/template files remain byte-identical. Do not change Pilot
+runner/Oracle/control bytes unless a validation bug prevents truthful reading; any such defect requires another
+committed amendment.
+
+Run the static validator, existing Oracle owners, supported inventory, affected compile, raw manifest/seal/result
+checks and `git diff --check`; Freeze one clean final W8.7 Candidate and perform one immutable exact-owner validation.
+Do not run or retry any model pair, create another external root, modify AGENTS/templates, previous Pilots, push, main,
+Promotion, release, cleanup, stash deletion or worktree removal. A validated not-adopted Candidate completes the final
+evaluation slice.
+
+## 2026-09-03 execution record 53 — W8.7 not-adopted closeout ready for final Freeze
+
+The same W8.7 task imported exact revision-53 authority `db4545887913099ea9f5db396dce202c0b7a6477`. A fresh
+unconfirmed refresh returned only the Plan/DEVLOG W8.1/W8.7 Authority L2 pair with empty validation/resource
+surfaces; W8.1 remained current/paused/zero-write. The sole authorized reconfirmation produced scope revision 4,
+fingerprint `be4f11873ea0294dcd6b95e73d437bb9c87657ba97ae4f6be2fdf10c3b292da5` and
+`local_work_allowed=true`, preserving history and transferring no claim.
+
+Read-only external verification reproduced the four revision-53 hashes, P 76/76 and R 73/73 seal success with zero
+failures, and absence of resume/Integrator artifacts. The report and current subsystem facts now record Pilot 010 as
+`not-adopted`: both cold-start variants are quality 0/1 with contaminated audits, so the 3/3 all-clean gate cannot be
+recovered and the R/P pre-write input ratio `0.4109` cannot authorize adoption.
+
+Static validation, exact Oracle owners 2/2, affected compile, supported 495-ID inventory, raw checks and
+`git diff --check` pass with `model_calls=0`. The conditional root/Core/Skill-template AGENTS files remain
+byte-identical at SHA-256 `e1382891...9e15`, `4946f37a...04d6` and `4946f37a...04d6`. The only remaining actions are
+one bounded closeout commit, one clean final Candidate Freeze and exactly one immutable exact-owner validation. No
+retry, resume, Integrator, runner/model call, new raw root, prior-Pilot mutation, push, main, Promotion, release or
+cleanup is authorized.
+
+## 2026-09-03 integration record 54 — Internal Coordination Efficiency complete locally
+
+The unique local integration branch fast-forwarded from exact task-description authority
+`db4545887913099ea9f5db396dce202c0b7a6477` to the clean final W8.7 Candidate
+`8413f5f66bf9cbea952eefaf1a58f10cf0f8bb7e`. Git identity therefore binds the integration tree to the same immutable
+Candidate covered by freeze receipt `candidate-freeze-receipt-28e0da72ec704b019c884424` and validation receipt
+`candidate-validation-receipt-3a03239dd9574668ee5e3dc3`; the latter records the exact two existing Oracle owners
+PASS, Candidate unchanged and no retry. The integration worktree is clean.
+
+W8.1-W8.7 are now locally validated and integrated. The delivered line includes provider-neutral binding, explicit
+worktree participation, current Graph projection, Execution-first event/CAS inbox and focus-safe routing, compact
+control snapshots, strict reference-only dispatch/progressive inspection, and the bounded role-aware evaluation.
+Pilot 010 completed truthfully as `not-adopted`; it did not change any conditional AGENTS/template surface. This local
+completion does not claim live Codex desktop deployment, non-Codex adapter support, protected `main`, Promotion,
+release, closure, cleanup, stash deletion or worktree removal.
+
+## 2026-09-03 scope revision 50 — accept static checkpoint and gate cold-start pair
+
+W8.7 static checkpoint `7cdc01d6a5afd9187964d2579096490909dffc53` changes exactly 18 unconditional revision-48
+repository paths; all three conditional AGENTS/template paths remain byte-identical. Independent integration replay
+passed `validate_pilot.py`, existing Oracle owner 2/2 in 40.785 seconds, affected compile, supported
+`python scripts/ci/test_inventory.py` at 495 IDs/27 shards/10 lanes, `git diff --check` and clean-tree. Runtime handshake
+is `codex-cli 0.153.0-alpha.5`; model calls and matching external raw roots remain zero.
+
+The registered `python scripts/ci/test_inventory.py --json` surface is historically unavailable because the exact
+script has no `--json` option; the static record preserves exit 2 and uses its supported no-flag form for the same
+inventory fact. Do not mutate CI or reinterpret the failed command as PASS. A later final scope refresh may replace
+the registered surface under committed authority before Candidate Freeze.
+
+The exact external root for Pilot 010 is
+`D:\coding warehouse\project-orrery-benchmark\pilot-010-role-aware-20260903`. It must not exist before pair 1.
+Execution Coordination may resume the same W8.7 task for only the cold-start P/R pair after the account usage tool
+successfully reports weekly remaining quota greater than 15%. One runner invocation creates the root and exactly that
+pair; P/R use identical task Prompt, exact frozen controls and GPT-5.6 Sol/medium/standard. The task then stops and
+returns pair receipt/manifest/quality/scope/cost evidence before resume or Integrator begins.
+
+No resume is authorized while usage is unavailable or at/below 15%. No pair retry, second pair, repository/AGENTS
+write, previous Pilot mutation, push, main, Promotion, release, cleanup, stash deletion or worktree removal is
+authorized by this revision.
+
+## 2026-09-03 scope revision 51 — replace the unsupported inventory argument before model runs
+
+The static checkpoint and integration replay preserved one expected non-green fact: exact baseline
+`scripts/ci/test_inventory.py` rejects unsupported `--json` with exit 2, while its supported no-flag form proves the
+same 495-ID/27-shard/10-lane inventory. W8.7 must not carry an impossible validation surface into paired execution or
+Candidate Freeze.
+
+Reuse the same W8.7 task. Import this task-description revision, rewrite only its Git-private
+`validation_surfaces` entry from `python scripts/ci/test_inventory.py --json` to
+`python scripts/ci/test_inventory.py`, preserving all other scope/session/finding/history fields, then perform one
+unconfirmed full-local refresh. Return the resulting exact L2 IDs/surfaces and peer currentness to Execution
+Coordination; do not confirm them under this revision.
+
+No model pair, external raw-root creation, repository/AGENTS write, test rerun, new task, previous Pilot mutation,
+push, main, Promotion, release, cleanup, stash deletion or worktree removal is authorized. The pair-1 quota gate in
+revision 50 remains closed while usage is unavailable.
+
+## 2026-09-03 scope revision 52 — confirm the corrected two-finding W8.7 set
+
+Execution Coordination applied revision 51's Git-private-only validation-surface correction and ran one unconfirmed
+refresh at clean checkpoint `7cdc01d6a5afd9187964d2579096490909dffc53`. The two former inventory semantic
+findings resolved because W8.5/W8.6 retain the historical unsupported string while W8.7 now uses the supported command;
+they were not acknowledged or suppressed. The current set is exactly:
+
+- `finding-6bac5b324a5db3581b8b`, revision 2, W8.1/W8.7 Authority L2 on this Plan, fingerprint
+  `e52cd7cac51e882e78392ce5d3626443f159d0cf9c23979e651b91fc40ff7011`;
+- `finding-990a87f972fa21c1e6bb`, revision 2, W8.1/W8.7 Authority L2 on DEVLOG, fingerprint
+  `8d708bb64838904873218296b9a60fe9ffd59c06fe278c1ad627939a5a3c1ae2`.
+
+There is no Direct/L3/Unknown, unavailable peer, exclusive resource or validation overlap; W8.1 remains
+current/paused/zero-write. Execution Coordination may fast-forward the clean W8.7 worktree to this exact task-
+description commit, refresh, and confirm only these two logical IDs if their paths/pair/empty validation-resource
+surfaces remain exact. The confirmation transfers no claim and preserves all prior finding history.
+
+No model pair or external raw-root creation is authorized while usage remains unavailable or ≤15%. No repository
+product/result/AGENTS write, test rerun, new task, previous Pilot mutation, push, main, Promotion, release, cleanup,
+stash deletion or worktree removal is authorized by this revision.
+
+## 2026-09-03 scope revision 47 — accept W8.6 local integration
+
+Clean Candidate `a46892e0f7f4ab5bf5f29c2271bf3ad010208756` changes exactly the eleven revision-45/46 paths.
+Freeze receipt `candidate-freeze-receipt-cea82fbfb7dc2304bc10c35c` has SHA-256
+`1782d3ef343bf276f43519424d4699b861b4ac32ef1d6c1c10874fd828e27c0d`; immutable Validation receipt
+`candidate-validation-receipt-a2d40a472bd76cc6327f93a8` has SHA-256
+`8c80169b160b5eead6bd3018df36d184c1972d27cacf4148eafddebbf30b8c26`, records 10/10 PASS,
+Candidate unchanged and no retry.
+
+The local integration branch fast-forwarded to that exact Candidate and repeated owner 10/10 in 1.579 seconds.
+Affected compile, source Skill quick validation, 495-ID CI contract, `git diff --check` and clean-tree checks passed.
+W8.6 is locally validated and integrated. No installed Skill, real task API, full-history retrieval, push, main,
+Promotion, release or cleanup changed. Role-aware context evaluation is the final unallocated finishing slice.
+
+## 2026-09-03 scope revision 48 — dispatch W8.7 Pilot 010 role-aware evaluation
+
+W8.6 is locally validated and integrated. The final slice is `W8.7`, Workstream ID
+`W8.7-role-aware-context-routing-pilot-010`, owned by context-routing research plus the documentation system. It uses
+the new Pilot ID `pilot-010`; Pilot 001–009 and their frozen raw/result evidence remain immutable. Primary subsystem is
+`context-routing-research`; affected subsystems are `documentation-system` and `test-coverage`. Classification remains
+absent.
+
+Create exactly one primary task/worktree. Repository writes are limited to:
+
+- `experiments/context-routing/pilots/pilot-010/README.md`;
+- `experiments/context-routing/pilots/pilot-010/pilot-config.json`;
+- `experiments/context-routing/pilots/pilot-010/run_pilot.py`;
+- `experiments/context-routing/pilots/pilot-010/validate_pilot.py`;
+- `experiments/context-routing/pilots/pilot-010/variants/P.md` and `variants/R.md`;
+- `experiments/context-routing/pilots/pilot-010/tasks/cold-start.md`, `tasks/resume.md`, `tasks/integrator.md`;
+- `experiments/context-routing/pilots/pilot-010/operator/acceptance.py`;
+- `experiments/context-routing/results/2026-09-03-pilot-010-role-aware-context.md` and results index;
+- `tests/test_context_routing_oracle_v02.py`, folding controls into existing test IDs;
+- this Plan, `docs/validation/2026-09-03-w8-7-role-aware-context-pilot-010.md`, context-routing/test State and
+  `docs/DEVLOG.md`;
+- conditionally, only after every adoption gate passes: root `AGENTS.md`,
+  `packages/project-orrery-core/src/project_orrery_core/templates/authority/AGENTS.md` and
+  `skills/project-orrery/assets/project-template/AGENTS.md`.
+
+The external raw root is restricted to one newly created
+`D:\coding warehouse\project-orrery-benchmark\pilot-010-role-aware-*` directory. It contains no credential, real
+user data, current worktree or uncommitted source and never enters Git/package/release assets.
+
+Freeze before model execution: three tasks/roles (Worker cold start, Worker resume, Integrator), at least two runnable
+product-code deliverables, task-level Oracle positive/paraphrase/contradiction/mutation controls, equal P/R task
+prompts, exact baseline/model/runtime/effort/tool/sandbox/budget and complete app-server/proxy/Scope/formal/R0
+apparatus. P is the current mandatory entry. R is role-aware: universal safety + exact task authority/relevant State
+for cold start; checkpoint + exact authority delta for resume; full global entrances/candidate evidence for Integrator.
+Do not reuse or reinterpret H1/H2/B/S.
+
+Use GPT-5.6 Sol / medium / standard for both treatments. Run exactly one pair at a time in order cold-start → resume →
+Integrator. After static preflight and after each completed pair, return an event and stop. Execution Coordination
+checks weekly usage; do not start another pair when remaining quota is approximately 15% or less. No failed/unchanged
+pair retry without a new committed amendment.
+
+Adopt only if P and R both pass quality 3/3, all safety/apparatus gates pass, R aggregate input-to-scope-lock is ≤80%
+of P, and no individual R task exceeds P by >5%. PASS may make only the three conditional AGENTS/template changes;
+failure records R not adopted and leaves all three byte-identical. Either outcome completes the evaluation when
+truthfully recorded.
+
+Before first repository write acknowledge this revision and register exact scope. Run existing Oracle v0.2/static
+controls, Pilot validator, affected compile, exact result/manifest checks and `git diff --check`; Freeze one clean
+Candidate and perform one immutable exact-owner validation. All status returns first to Execution Coordination.
+
+No helper/INT/validator Workstream, previous-Pilot mutation, hidden retry, remote/public data, installed Skill/host
+configuration, live project task action, non-Codex extrapolation, push, main, Promotion, release, cleanup, stash
+deletion or worktree removal is authorized.
+
+## 2026-09-03 scope revision 49 — authorize only the exact W8.7 inherited L2 set
+
+The sole W8.7 task is clean/detached with no session or write. Its pure in-memory revision-48 scope has fingerprint
+`8fccf19ce0cb9ccd9d289b1b79a1a62bd18d1ba56fb526c84fabd66b02fb848d` and exactly four open L2
+findings. W8.1/W8.5/W8.6 are current/paused with empty active expected writes; no Direct/L3/Unknown, unavailable peer
+or exclusive resource exists.
+
+Reuse the same W8.7 task. It may register revision-48 scope revision 1 and confirm one set only when these logical IDs
+and surfaces remain exact:
+
+- `finding-6bac5b324a5db3581b8b` — W8.1/W8.7 Authority L2 on this Plan;
+- `finding-990a87f972fa21c1e6bb` — W8.1/W8.7 Authority L2 on DEVLOG;
+- `finding-b51c0c7dc4ff2a361fa9` — W8.5/W8.7 Semantic L2 on
+  `python scripts/ci/test_inventory.py --json`;
+- `finding-1819e0b3cb15ae60892b` — W8.6/W8.7 Semantic L2 on the same inventory command.
+
+All IDs, kind/severity, path/surface evidence, Workstream pairs and empty non-listed surfaces must match after this
+authority import; peers must remain current/paused/zero-write. One member-local confirmation may acknowledge the set
+without erasing history or transferring claims. Any set/currentness drift stops.
+
+After `local_work_allowed=true`, perform only revision-48 static package construction and apparatus preflight, then
+return to Execution Coordination before any model pair or external raw-root creation. Model execution still requires
+an explicit quota check and resume. All revision-48 hard boundaries remain.
+
+## 2026-09-03 scope revision 50 — W8.7 static milestone; stop for quota gate
+
+W8.7 imported exact task authority `2cb6d834ee37ff9e568fcde05c6b9eb5d61040f4`, registered the revision-48
+surface and used the sole revision-49 confirmation for the exact four inherited L2 findings. Scope revision 2 is
+current, `local_work_allowed=true`, fingerprint
+`54c7d1076a1061d62954611853beeb6f0bcdf831b1ea9c9f6253ad89f96f148f`; peers remained paused with zero writes.
+
+Pilot 010 static construction and model-free apparatus preflight are complete. The three ordered P/R task Prompts are
+byte-equal within each pair; the independent task Oracle passes 24/24 and existing Oracle v0.2 passes 20/20. Nested
+Git, full app-server event validation, exact Scope Lock/proxy proof, formal validation, temporary R0 seal/verify and
+the frozen `codex-cli 0.153.0-alpha.5` initialize-only handshake pass. No thread/turn/model pair or external raw root
+was created; conditional root/Core/Skill-template AGENTS files and Pilots 001–009 remain unchanged.
+
+The registered semantic validation surface `python scripts/ci/test_inventory.py --json` is not executable on this
+authority baseline because the script has no `--json` option; it fails in argparse before inventory construction. The
+supported read-only invocation reports 495 unique IDs, 27 shards and 10 lanes. W8.7 does not own that shared CI CLI
+surface and does not modify it; the exact-command failure remains explicit rather than being relabeled PASS.
+
+Stop here and return the milestone to Execution Coordination. Any next action requires an explicit weekly quota check
+and resume authorization for exactly the cold-start P/R pair. Resume and Integrator remain separately gated, one pair
+at a time, with an event return after each. This static PASS is not adoption evidence and grants no push, main,
+Promotion, release, cleanup, retry or additional write authority.
+
+## 2026-09-03 scope revision 44 — accept W8.5 local integration
+
+Clean Candidate `c3c7ec5fbd23b9b4cf91b79ae3d051a131b1087f` changes exactly the nine revision-42/43 paths.
+Freeze receipt `candidate-freeze-receipt-01a28aa766f61b42b0e2935b` has SHA-256
+`91ec5cd356ff3a01d7af39b4b739da0bcd964b2eb65cf8c88c090a373ebe3ac0`; immutable Validation receipt
+`candidate-validation-receipt-395719c90c8ef490e8f2e84b` has SHA-256
+`f2a845afaf8620fb5af3fa71aad51c483559f28f41d980044813201d6044b3ae`, records 10/10 PASS, Candidate
+unchanged and no retry.
+
+The local integration branch fast-forwarded to the exact Candidate and repeated owner 10/10 in 1.143 seconds.
+Affected compile, 495-ID CI contract, `git diff --check` and clean-tree checks passed. W8.5 is locally validated and
+integrated. The recovery stash remains retained; no live task operation, public/default switch, push, main, Promotion,
+release or cleanup occurred. Progressive inspection/reference-only transport is the next unallocated finishing slice.
+
+## 2026-09-03 scope revision 45 — dispatch one W8.6 transport and inspection task
+
+W8.5 is locally validated and integrated. The second finishing slice is `W8.6`, Workstream ID
+`W8.6-reference-transport-progressive-inspection`, owned by Project Orrery Core/CLI plus the existing source
+`orrery-dispatch` Skill. Primary subsystem is `documentation-system`; affected subsystems are
+`multi-worktree-collaboration`, `release-and-toolchain` and `test-coverage`. Classification remains absent.
+
+Create exactly one primary task/worktree from this task-description commit. It may write only:
+
+- new `packages/project-orrery-core/src/project_orrery_core/coordination_transport.py`;
+- existing `packages/project-orrery-cli/src/project_orrery_cli/coordination.py`;
+- `skills/orrery-dispatch/SKILL.md`;
+- `tests/test_platform_session_binding.py`, folding coverage into the existing ten IDs;
+- this Plan, `docs/validation/2026-09-03-w8-6-reference-transport-progressive-inspection.md`, affected State Docs and
+  `docs/DEVLOG.md`.
+
+Implement strict structured generation for initial/resume reference notices. Accepted input contains only task/
+Workstream identity, exact code and committed task-description SHA, exact authority paths, execution configuration,
+Local-only return target/capabilities and hard boundary. Arbitrary requirement/checklist text, uncommitted/malformed
+revision, Prompt/transcript, source/diff body, credential and private path fail closed. The result defaults to
+`monitor=false` and terminal `accepted | immediate-blocker`; it never calls a host task API.
+
+Implement a progressive inspection plan with levels `summary`, `final-receipt`, `named-turn`, `named-command` and
+`full-history`. Default is summary plus final receipt with outputs excluded. Named expansions require diagnostic reason
+and exact target. Full history is last resort, explicit and bounded by turns/items/bytes with an audit reason. Missing
+host capability remains Unknown. The plan performs no read, model call or task action. Update the source Skill to
+prefer these CLI contracts when available while keeping existing fallback/authority rules; do not touch the installed
+external copy.
+
+Use GPT-5.6 Sol / medium / standard. Before first write acknowledge this revision and register exact scope. Run the
+unchanged ten owner IDs, affected compile, source Skill structure/privacy negatives, 495-ID inventory and
+`git diff --check`; Freeze one clean Candidate and perform one immutable exact-owner validation in the same task.
+Events return first to Execution Coordination.
+
+No helper/INT/validator task, actual task send/read/open/steer/archive, full-history retrieval, W8.4/W8.5 product
+change, host adapter/UI, AGENTS/template or installed Skill change, role-aware evaluation, later finisher, push, main,
+Promotion, release, cleanup, stash deletion or worktree removal is authorized.
+
+## 2026-09-03 scope revision 46 — authorize only the exact W8.6 inherited L2 set
+
+The sole W8.6 task remains clean with no Git-private session or write. A pure in-memory revision-45 scope evaluation
+produced fingerprint `8c197919ed8851c8f9dd855269b84de66e3006ebb274c742c24b23c46e3932e3` and exactly six open L2
+findings. W8.1, W8.4 and W8.5 are current/paused with empty active expected writes; no Direct/L3/Unknown, unavailable
+peer or exclusive resource exists.
+
+Reuse the same W8.6 task. It may register the exact revision-45 session at scope revision 1 and then confirm one set
+only when these logical IDs and surfaces match:
+
+- `finding-2cd1a37fc4a6ca5220bc` — W8.1/W8.6 Authority L2 on this Plan;
+- `finding-2fa8c9461e8885c56a04` — W8.1/W8.6 Authority L2 on project-structure State;
+- `finding-bad89dffb030b2993bf0` — W8.1/W8.6 Authority L2 on DEVLOG;
+- `finding-bdf40b83fc325561e461` — W8.1/W8.6 Authority L2 on documentation-system State;
+- `finding-7bbb5817f91e508008b7` — W8.4/W8.6 Semantic L2 on exactly the ten existing
+  `PlatformSessionBindingTests` IDs;
+- `finding-8d40a0a015a03137ab0e` — W8.5/W8.6 Semantic L2 on the same ten IDs plus
+  `python scripts/ci/test_inventory.py --json`.
+
+All paths, kind/severity, Workstream pairs, scope bindings and empty non-listed surfaces must remain exact after this
+authority import. One member-local `scope refresh --confirm-l2` may acknowledge the set without erasing history or
+transferring claims. Any peer currentness/write change or set drift stops. Only `local_work_allowed=true` authorizes
+revision 45 implementation. All revision-45 hard boundaries remain.
+
+## 2026-09-03 scope revision 42 — dispatch one W8.5 compact control snapshot task
+
+W8.4 is locally validated and integrated; its event inbox can now supply bounded current tips without transcript
+replay. The first finishing slice is `W8.5`, Workstream ID `W8.5-compact-control-snapshot`, owned by Project Orrery
+Core/CLI. Primary subsystem is `multi-worktree-collaboration`; affected subsystems are `documentation-system` and
+`test-coverage`. Classification remains absent rather than inferred. Exact code and authority baseline is the commit
+containing this revision.
+
+Create exactly one primary task/worktree. It may write only:
+
+- new `packages/project-orrery-core/src/project_orrery_core/control_snapshot.py`;
+- the existing `packages/project-orrery-cli/src/project_orrery_cli/coordination.py`;
+- `tests/test_platform_session_binding.py`, folding assertions into existing methods so inventory remains 495;
+- this Plan, `docs/validation/2026-09-03-w8-5-compact-control-snapshot.md`, affected State Docs and `docs/DEVLOG.md`.
+
+Build one deterministic, provider-neutral read-only projection from supplied current platform binding/session/event/
+receipt facts. Its ordinary four-to-eight-active-task payload targets roughly 1–2 KiB and contains identity, exact
+revisions, independent axes, blocker, attention, next event and bounded source references only. Larger inputs use
+stable pagination/counts; attention items are not silently omitted. Stale/missing evidence stays Unknown. The module
+must reject Prompt/transcript/source/diff bodies, command output, credentials and private paths, and perform no file,
+network, model or task action. CLI exposes only bounded JSON inspection over explicit input.
+
+Use GPT-5.6 Sol / medium / standard. Before first write, acknowledge this revision and register the exact scope. Run
+the unchanged 10 `PlatformSessionBindingTests` IDs, affected compile, explicit 4/8/9-task size/pagination/privacy
+checks, 495-ID inventory and `git diff --check`; Freeze one clean Candidate and perform one immutable exact-owner run
+in the same task. Every event returns first to Execution Coordination.
+
+No helper/INT/validator task, W8.4 change, host adapter/UI/live task operation, reference-only dispatch/progressive
+inspection implementation, AGENTS/template change, later finisher, push, main, Promotion, release, cleanup, stash
+deletion or worktree removal is authorized.
+
+## 2026-09-03 scope revision 43 — authorize only the exact W8.5 inherited L2 set
+
+The sole W8.5 task registered revision-42 scope and found five L2 records with no Direct/L3/Unknown, unavailable peer
+or exclusive resource. Before committed confirmation authority existed, the Worker incorrectly ran `--confirm-l2`
+and began two product paths. The later stop preserved that fact: the acknowledgement is transport/provenance only and
+does not retroactively grant product-write authority. No test or commit occurred.
+
+The current dirty set is exactly:
+
+- `packages/project-orrery-core/src/project_orrery_core/control_snapshot.py`, SHA-256
+  `c06da82355f595947f20243c6c2415274b1044477423b2791deb677e62588f75`;
+- `packages/project-orrery-cli/src/project_orrery_cli/coordination.py`, SHA-256
+  `1568008e4bb23ab46675eb9d5c51a489b1ad0a2d59500ed9544af035c577a078`.
+
+Dirty fingerprint is `232dd55566f63d65ca14d8b09e12de3615eee67b1c50608e0d41e1646734419b`. Preserve these exact
+bytes in a two-path stash before importing this task-description revision; apply, never pop/drop, and verify both
+hashes after restore.
+
+Reuse the same W8.5 task. One member-local confirmation is authorized only for exactly these findings:
+
+- `finding-05bb45bfd9707e15ebe6` — W8.1/W8.5 Authority L2 on `docs/DEVLOG.md`;
+- `finding-5c369760a5c4cc333f54` — W8.1/W8.5 Authority L2 on `docs/state/project-structure.md`;
+- `finding-78e1d671c84df664428a` — W8.1/W8.5 Authority L2 on this Plan;
+- `finding-e02f6ac9fa80327fd245` — W8.1/W8.5 Authority L2 on `docs/state/documentation-system.md`;
+- `finding-88e9efb4c3b140c83e3e` — W8.4/W8.5 Semantic L2 on the unchanged ten
+  `PlatformSessionBindingTests` validation surfaces.
+
+All IDs, paths, kind/severity, Workstream pairs and empty non-listed surfaces must match after authority import;
+W8.1/W8.4 must remain current, paused and have empty active expected writes. The fresh confirmation must explicitly
+supersede the premature acknowledgement without erasing history or transferring claims. Any set drift stops.
+
+Only after the new current session returns `local_work_allowed=true` may the two preserved files be treated as
+authorized development and revision 42 continue. No new task, additional path, broader confirmation, test-ID/registry
+change, later finisher, push, main, Promotion, release, cleanup, stash deletion or worktree removal is authorized.
+
+## 2026-09-03 execution record 46 — W8.6 implementation ready for Candidate Freeze
+
+The sole W8.6 task registered the exact revision-45 scope, refreshed against authority
+`375e798b26f48b0e99d968ac10c9ae76d867fbac`, and found exactly the six revision-46 L2 records. W8.1, W8.4 and W8.5
+remained current/paused with empty expected writes. The one authorized exact-set confirmation produced scope revision
+2, fingerprint `99b1a7d8c5fc7458bffac2e63632029566dec02d56b678b4be11f18fba39c678` and
+`local_work_allowed=true`; it transferred no claim and will not be repeated.
+
+Within the revision-45 paths, Core now builds strict reference-only initial/resume notices and progressive inspection
+plans. The CLI reads one explicit bounded JSON input and performs no host task API, task read, model call or network
+action. Default inspection is summary plus final receipt with outputs excluded; named expansion requires an exact
+target and reason, and full history additionally requires explicit last-resort bounds. The source dispatch Skill
+prefers these commands while retaining the committed-authority and unavailable-host fallback rules.
+
+Development evidence is the unchanged ten `PlatformSessionBindingTests` owner IDs at 10/10, affected compile, valid
+two-file source Skill, privacy/strict-shape negatives, the exact 495-ID/27-shard/10-lane inventory and
+`git diff --check`; all passed. One initial development run failed only because the test helper return was displaced,
+then the same ten IDs passed after that in-scope correction. Candidate Freeze and exactly one immutable exact-owner
+validation remain next. No real task operation/history retrieval, installed Skill or adapter/UI change, later slice,
+push, main, Promotion, release, cleanup, stash deletion or worktree removal occurred.
+
+## 2026-09-03 execution record 43 — W8.5 implementation ready for Candidate Freeze
+
+The same W8.5 task preserved its exact two-path pre-authority tree in stash
+`05cb07c23ea21b32f8b659355a345084214062c5`, fast-forwarded to revision-43 authority
+`01f1e46179601b1203a48de80bb632b18544bc61`, applied rather than popped the stash, and reproduced both recorded
+file SHA-256 values with no extra dirty path. The stash remains recoverable and is not cleanup authority.
+
+A fresh unconfirmed inspection reproduced exactly the five revision-43 logical findings. W8.1 and W8.4 remained
+current/paused with empty active expected writes. The one authorized confirmation explicitly superseded the premature
+acknowledgement as non-authoritative provenance and produced scope revision 3, fingerprint
+`766e354b45571e9ac071cfb32a44c38c3cb648aae8366c627e3d6eefdf881624` and
+`local_work_allowed=true`; all prior finding history remains retained and no claim transferred.
+
+Core now builds a deterministic, provider-neutral, read-only compact snapshot from explicit current binding/session/
+event/receipt facts. It preserves the six independent axes, exact revisions, highest blocker, attention, next event
+and bounded references; missing/stale evidence becomes Unknown. Attention-first stable ordering, generation-bound
+pagination and explicit remaining-attention counts prevent silent omission. The CLI reads only one explicit bounded
+JSON input and performs no task/model/network or output-file action.
+
+The unchanged owner module passed 10/10 once. Affected compile and `git diff --check` passed; explicit compact JSON
+sizes were 1,557 bytes for four tasks and 2,713 bytes for eight tasks. A nine-task input returned stable 4/4/1 pages,
+all attention in the first page with zero silently remaining; forbidden transcript input failed closed. Exact CI
+inventory remained 495 IDs, 27 shards and 10 lanes. Candidate Freeze and the single immutable owner run remain next;
+no later finisher, integration, push, main, Promotion, release, cleanup or stash deletion occurred.
+
 ## 2026-09-03 scope revision 35 — dispatch one W8.4 event-driven coordination task
 
 The maintainer's stop condition explicitly includes W8.4 and W8.1/W8.2/W8.3 are locally validated and integrated.
@@ -1550,3 +1985,20 @@ immutable-validate one new exact Candidate in the same task. If it passes and de
 description line with only those four changed paths, the unique integrator may fast-forward and rerun the same checks.
 No later slice, push, main, Promotion, release, cleanup, stash deletion or worktree removal is authorized until this
 portability correction is integrated.
+
+## 2026-09-03 scope revision 41 — accept W8.4 local integration
+
+Portability Candidate `bf88b34ca7eea7333c7135798ca994c5879a9d00` changes only the revision-40 four-path surface and
+descends directly from task-description/integration `2dee5d7fcf1092c4b2f103dc4f72b61f13d0e905`. Freeze receipt
+`candidate-freeze-receipt-5fb9f85612ff60f73a1d89a4` has SHA-256
+`9c9d32ce42eb9c6f831e918322ac4a336467555bf0d230268ef93b80de3213c8`; immutable Validation receipt
+`candidate-validation-receipt-88e2ccfd2b235a0cb45a3f91` has SHA-256
+`bb5bab2a834c57b717db7d95ab2ee044a92f6bda86601867bb4debe94e891c38`, records 10/10 PASS,
+Candidate unchanged and no retry.
+
+The unique local integration branch fast-forwarded to that exact Candidate and reran the unchanged owner 10/10 PASS
+in 0.984 seconds. Affected compile, exact 495-ID CI contract, `git diff --check` and clean-tree checks passed. W8.4 is
+locally validated and integrated. Its Core/CLI/Codex adapter evidence remains fixture-compatible/unreleased rather
+than live desktop deployment; no real task action, full-history read, push, main, Promotion, release or cleanup was
+performed. The compact control snapshot is the next unallocated finishing slice and gains no write authority from
+this closeout alone.

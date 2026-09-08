@@ -1,8 +1,43 @@
 # 测试覆盖 State
 
-Updated: 2026-09-03
+Updated: 2026-09-07
 
 ## 当前验证体系
+
+- 修订9候选3a0a56f：单次受控实读约75.9秒、原服务deadline内自然发布约81秒；主owner独立API观察后续generation20/ready、两页actual_tasks逐值相同50身份。缓存默认不启用/作用域退出、只读白名单及mutation未改由源码审阅支持；线程/异常/容量等分支未跑suite，不外推全覆盖。旧167秒诊断时服务并行，不能把差值当严格benchmark。
+
+- 2026-09-07 Worktree Candidate a7db77a：B身份基础有分阶段focused证据；C/E及返工只运行授权的静态/语法/parity、真实HTTP和浏览器检查，没有suite/Hosted。主owner独立核对两页同源50身份/37既有历史/0 v2，源码修复不丢合法.lock身份及旧详情失效；暖态约0.6秒的Worker记录与后台约100–122秒必须分开。坏源/冷态/取消/隐私等完整自动覆盖、人工接受和root整合仍Pending，见[夜间审阅](../validation/2026-09-05-durable-task-retention-and-resumption.md#夜间预览技术审阅2026-09-07)。下面schema-only条目是root集成范围，不否认1192后续候选实现。
+
+- 2026-09-06唯一整合者schema-only提交 `85da0e1...` 新增workstream-history-index-v2严格事件资源：Draft2020-12自检及4正/17负内存样例PASS，旧v1未改。没有新增正式CI test ID或修改registry；Core存储/CAS实现与完整持久接续验证仍Pending，见[本段Validation](../validation/2026-09-06-w7-4-durable-identity-core.md)。
+
+- A 2026-09-04 bounded live inspection returned Personal in 1,704 ms (19 rows), relations in 15 ms (18 proposals)
+  and Maintenance in 1,195 ms (`ready`, cache current, background refresh running, one contract error). Maintainer
+  screenshots still show incorrect/stale Personal semantics, rejected relation-card readability and approximately
+  twenty seconds of Maintenance waiting/empty UX. Endpoint response evidence therefore does not close consumer
+  usability; Team remains unvalidated.
+
+- W8.8 focused surface passed 21 tests in 189.935 seconds: single-pass participation/legacy projection,
+  timeout-degraded Graph delivery, launcher/helper ownership, Hook CAS/focus/privacy, template parity and binding
+  contracts. Fresh self-host generation 6 and source install/package checks pass. The explicit Hook trust gate and
+  one ordinary real W8.8 turn also pass; automatic binding produced bounded lifecycle events, omitted sensitive
+  payloads and caused zero Orrery model calls. Final correction exact `c55cd23...` passed its immutable owner 1/1,
+  compile, three-copy byte parity, repository gates and clean local integration.
+
+- W8.7 final no-model closeout 复跑既有两个 `ContextRoutingOracleV02Tests` owner IDs，2/2 PASS（50.280 秒）；
+  static validator 通过 Oracle v0.2／Pilot 010 controls、nested Git、Scope/event/proxy/formal/R0 合成链和
+  Codex 0.153.0 handshake，并明确 `model_calls=0`。affected compile、支持的 inventory（495 IDs／27 shards／
+  10 lanes／94 Fast／106 Checkpoint）、P 76/76 与 R 73/73 raw seal 及 `git diff --check` 全部 PASS。旧
+  `--json` argparse exit 2 仍保留为历史事实；没有新增 test ID、重跑 pair 或修改 runner/Oracle/control。
+
+- W8.6 将 reference-only notice strict shape/committed revision/privacy、initial/resume、monitor=false、progressive
+  default/named/full-history/Unknown/zero-action 与两个 bounded CLI action 折叠进原十个
+  `PlatformSessionBindingTests` IDs；Candidate/integration 10/10 PASS（1.498／1.579 秒）。affected compile、source
+  Skill quick validation、exact 495-ID/27-shard/10-lane contract 与 `git diff --check` PASS。
+
+- W8.5 将 deterministic compact projection、4/8-task size、9-task stable pagination/attention counts、missing/
+  duplicate binding、stale→Unknown、privacy、zero-action 与 bounded CLI assertions 折叠进既有十个
+  `PlatformSessionBindingTests` IDs；Candidate/integration 均 10/10 PASS（1.060／1.143 秒），affected compile、
+  495-ID/27-shard/10-lane contract 与 `git diff --check` PASS。不宣称 live platform compatibility 或 release。
 
 - W8.3 Worktree 已新增 8 个 participation owner tests，覆盖 strict schema/cross-field、deterministic hash、
   append-only CAS、CLI dry-run、zero-network、operational currentness、auxiliary lifecycle/parent 和只读 folding；
@@ -37,8 +72,9 @@ Updated: 2026-09-03
   exact-owner run 尚未产生，因此这些结果仍不能升级为 immutable acceptance。
 - W8.4 revision-40 portability correction 将同一既有 owner method 的五个 schema parity 检查统一到 canonical
   `HEAD:<path>` Git blob；development owner 10/10（1.112 秒）、affected-test compile、五个 exact blob hash、
-  495-ID／27-shard／10-lane inventory 与 `git diff --check` 均 PASS。schema、产品、fixture、manifest、test ID、
-  registry 与 acceptance 未变；新 Candidate Freeze／唯一 immutable exact-owner run 在此 State 快照仍 Pending。
+  495-ID／27-shard／10-lane inventory 与 `git diff --check` 均 PASS。最终 Candidate `bf88b34...` immutable 10/10，
+  local integration 10/10（0.984 秒），Candidate unchanged/no retry；schema、产品、fixture、manifest、test ID、
+  registry 与 acceptance 未变。
 - ADR-0030 将 Candidate Freeze 从验证执行中分离：freeze 目标 `<30s` 且禁止运行 unittest/Fast/Checkpoint/
   Candidate/Promotion、临时 Git fixture、site/package/provider scan；异步阶段继续使用现有 exact-SHA 路由、
   budgets、leases 与 no-repeat。W3.1 Worktree 的 Core/CLI/adapter 与 Personal/Graph/Maintenance 投影已由四个

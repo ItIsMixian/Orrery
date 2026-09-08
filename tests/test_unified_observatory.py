@@ -759,6 +759,21 @@ class UnifiedRuntimeTests(unittest.TestCase):
                 delivery.close(timeout=2.0)
                 manifest_patcher.stop()
 
+            session_path.write_text(json.dumps({"session": "current"}) + "\n", encoding="utf-8")
+            workstream_graph_cache.invalidate_workstream_graph_cache(project, reason_code="test-timeout")
+            timed_out = WorkstreamGraphDelivery(project)
+            try:
+                def timeout_provider() -> dict:
+                    raise TimeoutError("bounded fixture timeout")
+
+                timed_out.start(provider=timeout_provider, projector=projector)
+                degraded = await_snapshot(timed_out, lambda value: value["status"] == "degraded")
+                self.assertEqual(degraded["reason_codes"], ["provider-refresh-timeout"])
+                self.assertEqual(degraded["cache_state"], "cached-stale")
+                self.assertEqual(degraded["provider_runs_since_start"], 1)
+            finally:
+                self.assertTrue(timed_out.close(timeout=2.0))
+
     def test_close_reclaims_owned_state_and_bound_port(self) -> None:
         for expected_status in ("ready", "starting", "failed"):
             with self.subTest(expected_status=expected_status), tempfile.TemporaryDirectory(prefix="orrery-unified-close-") as temporary:
@@ -878,7 +893,7 @@ class UnifiedLifecycleAndLauncherTests(unittest.TestCase):
             "packages/project-orrery-core/src/project_orrery_core/workstream_relation_capture.py": 1,
             "packages/project-orrery-observatory/src/project_orrery_observatory/active_task_projection.py": 1,
             "scripts/docsite/docsite_insights.py": 1,
-            "scripts/docsite/serve_orrery.py": 1,
+            "scripts/docsite/serve_orrery.py": 4,
         }
         for relative, expected in required_counts.items():
             source = (ROOT / relative).read_text(encoding="utf-8")
@@ -1078,6 +1093,29 @@ class UnifiedLifecycleAndLauncherTests(unittest.TestCase):
         )
         for launcher in ("Start Orrery.vbs", "Start Orrery Console.bat"):
             self.assertEqual((ROOT / launcher).read_bytes(), (template / launcher).read_bytes())
+        self.assertEqual(
+            (ROOT / "scripts/docsite/serve_orrery.py").read_bytes(),
+            (template / "scripts/docsite/serve_orrery.py").read_bytes(),
+        )
+        bridge = (ROOT / "scripts/docsite/codex_coordination_bridge.py").read_bytes()
+        self.assertEqual(bridge, (template / "scripts/docsite/codex_coordination_bridge.py").read_bytes())
+        self.assertEqual(bridge, (ROOT / "adapters/codex/scripts/coordination_client.py").read_bytes())
+        self.assertEqual(
+            (ROOT / "adapters/codex/scripts/coordination_runtime.py").read_bytes(),
+            (template / "scripts/docsite/coordination_runtime.py").read_bytes(),
+        )
+        self.assertEqual(
+            (ROOT / ".codex/hooks.json").read_bytes(),
+            (template / ".codex/hooks.json").read_bytes(),
+        )
+        hook_text = (ROOT / ".codex/hooks.json").read_text(encoding="utf-8")
+        for event in ("SessionStart", "SessionEnd", "UserPromptSubmit", "Stop", "Interrupt"):
+            self.assertIn(f'"{event}"', hook_text)
+        self.assertIn("--hook-event", hook_text)
+        self.assertNotIn("transcript", hook_text.lower())
+        adapter_manifest = json.loads((ROOT / "adapters/codex/adapter-manifest.json").read_text(encoding="utf-8"))
+        self.assertTrue(adapter_manifest["coordination_events"]["managed_console_client"])
+        self.assertIn("scripts/coordination_client.py", adapter_manifest["distribution"]["files"])
         for retired in ("start-orrery.bat", "start-orrery-control.bat", "start-docsite.bat"):
             self.assertFalse((template / retired).exists(), retired)
         component = json.loads((

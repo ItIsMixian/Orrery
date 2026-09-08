@@ -376,16 +376,31 @@ def inspect_participation_identity(project_root: Path, *, identity: Mapping[str,
         if identity.get("dirty") or event["claim_state"] != "released":
             return _unknown("operational-participation-has-drift-or-active-claims", identity, event=event)
         effect = "operational-non-workstream"
-    elif not isinstance(session, Mapping) or session.get("workstream_id") != event.get("workstream_id") or session_state != "current":
+    elif not isinstance(session, Mapping) or session.get("workstream_id") != event.get("workstream_id"):
         return _unknown("workstream-participation-session-unavailable", identity, event=event)
     elif event["workstream_role"] == "auxiliary":
         if event["parent_workstream_id"] not in set(parent_workstream_ids):
             return _unknown("auxiliary-parent-evidence-missing", identity, event=event)
+        stale_only_from_integration_advance = (
+            session_state == "stale"
+            and event["participation_state"] in {"consumed", "retired"}
+            and event["claim_state"] == "released"
+            and all(
+                session.get(field) == identity.get(field)
+                for field in ("worktree_id", "branch", "head", "integration_ref", "dirty_fingerprint")
+            )
+        )
+        if session_state != "current" and not stale_only_from_integration_advance:
+            return _unknown("workstream-participation-session-unavailable", identity, event=event)
         try:
-            _validate_lifecycle_against_session(event, session, session_state)
+            _validate_lifecycle_against_session(
+                event, session, "current" if stale_only_from_integration_advance else session_state
+            )
         except WorktreeParticipationError as exc:
             return _unknown(str(exc), identity, event=event)
         effect = "auxiliary-folded"
+    elif session_state != "current":
+        return _unknown("workstream-participation-session-unavailable", identity, event=event)
     else:
         effect = "workstream-peer"
     return {
@@ -411,6 +426,22 @@ def _unknown(reason: str, identity: Mapping[str, Any], *, event: Mapping[str, An
     }
 
 
+def integration_stale_parent_session_is_current(*, identity: Mapping[str, Any],
+                                                session: Mapping[str, Any] | None,
+                                                session_state: str) -> bool:
+    """Keep a released parent identity usable when only the integration OID advanced."""
+    if not isinstance(session, Mapping) or session_state != "stale":
+        return False
+    if session.get("runtime_condition") == "active" or session.get("expected_writes"):
+        return False
+    if session.get("integration_oid") == identity.get("integration_oid"):
+        return False
+    return all(
+        session.get(field) == identity.get(field)
+        for field in ("worktree_id", "branch", "head", "integration_ref", "dirty_fingerprint")
+    )
+
+
 def inspect_worktree_participation(project_root: Path) -> dict[str, Any]:
     identity, session, session_state = _current_identity(Path(project_root))
     parent_ids: list[str] = []
@@ -424,7 +455,13 @@ def inspect_worktree_participation(project_root: Path) -> dict[str, Any]:
         except ValueError:
             continue
         peer_session = peer["session"].get("record")
-        if isinstance(peer_session, Mapping) and peer["session"].get("state") == "current":
+        if isinstance(peer_session, Mapping) and (
+            peer["session"].get("state") == "current"
+            or integration_stale_parent_session_is_current(
+                identity=peer["identity"], session=peer_session,
+                session_state=str(peer["session"].get("state", "absent")),
+            )
+        ):
             parent_ids.append(str(peer_session.get("workstream_id")))
     return inspect_participation_identity(
         Path(project_root), identity=identity, session=session, session_state=session_state,

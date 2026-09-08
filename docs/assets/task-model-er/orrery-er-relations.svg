@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1480" height="710" viewBox="0 0 1480 710" role="img" aria-label="05  任务间的关系是有类型的记录">
+<style>text{font-family:"Microsoft YaHei","Segoe UI",sans-serif}.fk{font-style:italic}.pk{text-decoration:underline}</style>
+<rect width="1480" height="710" fill="#fff"/>
+<text x="40" y="45" font-size="25" fill="#111827" font-weight="600">05  任务间的关系是有类型的记录</text>
+<text x="40" y="78" font-size="14" fill="#475569" >已确认：问题来源、执行依赖、补丁修复对象不可混淆。下方两个 Task 框指向同一实体类型。</text>
+<path d="M360 239 L580 239" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M370.0 232.0 L370.0 246.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M377.0 232.0 L377.0 246.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M564.0 239.0 L580.0 246.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M564.0 239.0 L580.0 239.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M564.0 239.0 L580.0 232.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="553.0" cy="239.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<text x="403" y="227" font-size="13" fill="#475569" text-anchor="middle">1</text>
+<text x="537" y="227" font-size="13" fill="#475569" text-anchor="middle">0..N</text>
+<text x="470.0" y="227.0" font-size="13" fill="#475569" text-anchor="middle">作为来源端</text>
+<path d="M1120 290 L900 290" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M1110.0 297.0 L1110.0 283.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M1103.0 297.0 L1103.0 283.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M916.0 290.0 L900.0 283.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M916.0 290.0 L900.0 290.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M916.0 290.0 L900.0 297.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="927.0" cy="290.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<text x="1077" y="278" font-size="13" fill="#475569" text-anchor="middle">1</text>
+<text x="943" y="278" font-size="13" fill="#475569" text-anchor="middle">0..N</text>
+<text x="1010.0" y="278.0" font-size="13" fill="#475569" text-anchor="middle">作为目标端</text>
+<path d="M740 465 L740 348" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M733.0 455.0 L747.0 455.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="740.0" cy="442.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<path d="M740.0 364.0 L747.0 348.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M740.0 364.0 L740.0 348.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M740.0 364.0 L733.0 348.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="740.0" cy="375.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<text x="752" y="435" font-size="13" fill="#475569" text-anchor="start">0..1</text>
+<text x="752" y="382" font-size="13" fill="#475569" text-anchor="start">0..N</text>
+<text x="753.0" y="406.5" font-size="13" fill="#475569" >引用所需交付</text>
+<g id="source"><rect x="40" y="175" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M41 221H359V181Q359 176 354 176H46Q41 176 41 181Z" fill="#eff6ff"/>
+<text x="56" y="204" font-size="16" fill="#111827" font-weight="600">任务 Task〔来源端角色〕</text>
+<line x1="40" y1="221" x2="360" y2="221" stroke="#94a3b8"/>
+<text x="56" y="247" font-size="14" fill="#334155" font-weight="400" class="pk">PK task_id</text>
+<text x="56" y="272" font-size="14" fill="#334155" font-weight="400" class="">同一稳定任务身份</text>
+<text x="56" y="297" font-size="14" fill="#334155" font-weight="400" class="">不是额外创建一份任务</text>
+</g>
+<g id="relation"><rect x="580" y="165" width="320" height="183" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M581 211H899V171Q899 166 894 166H586Q581 166 581 171Z" fill="#eff6ff"/>
+<text x="596" y="194" font-size="16" fill="#111827" font-weight="600">任务关系 TaskRelation</text>
+<line x1="580" y1="211" x2="900" y2="211" stroke="#94a3b8"/>
+<text x="596" y="237" font-size="14" fill="#334155" font-weight="400" class="pk">PK relation_id</text>
+<text x="596" y="262" font-size="14" fill="#334155" font-weight="400" class="fk">FK source_task_id</text>
+<text x="596" y="287" font-size="14" fill="#334155" font-weight="400" class="fk">FK target_task_id</text>
+<text x="596" y="312" font-size="14" fill="#334155" font-weight="400" class="">类型 / 阶段条件 / 依据</text>
+<text x="596" y="337" font-size="14" fill="#334155" font-weight="400" class="fk">FK delivery_id（可空，拟议）</text>
+</g>
+<g id="target"><rect x="1120" y="175" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M1121 221H1439V181Q1439 176 1434 176H1126Q1121 176 1121 181Z" fill="#eff6ff"/>
+<text x="1136" y="204" font-size="16" fill="#111827" font-weight="600">任务 Task〔目标端角色〕</text>
+<line x1="1120" y1="221" x2="1440" y2="221" stroke="#94a3b8"/>
+<text x="1136" y="247" font-size="14" fill="#334155" font-weight="400" class="pk">PK task_id</text>
+<text x="1136" y="272" font-size="14" fill="#334155" font-weight="400" class="">同一稳定任务身份</text>
+<text x="1136" y="297" font-size="14" fill="#334155" font-weight="400" class="">不由布局推断关系</text>
+</g>
+<g id="delivery"><rect x="580" y="465" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M581 511H899V471Q899 466 894 466H586Q581 466 581 471Z" fill="#eff6ff"/>
+<text x="596" y="494" font-size="16" fill="#111827" font-weight="600">交付 Delivery〔同一实体引用〕</text>
+<line x1="580" y1="511" x2="900" y2="511" stroke="#94a3b8"/>
+<text x="596" y="537" font-size="14" fill="#334155" font-weight="400" class="pk">PK delivery_id</text>
+<text x="596" y="562" font-size="14" fill="#334155" font-weight="400" class="">交付版本 / 引用</text>
+<text x="596" y="587" font-size="14" fill="#334155" font-weight="400" class="">需要时绑定具体交付</text>
+</g>
+<text x="40" y="645" font-size="14" fill="#475569" >关系表的 source / target 是角色，不统一等于“谁必须等待谁”；每种关系必须明确方向语义。</text>
+<text x="40" y="670" font-size="14" fill="#475569" >依赖环、自关联、部分受阻与交付失效的规则另行约定；ER 图不代替执行状态机。</text>
+</svg>

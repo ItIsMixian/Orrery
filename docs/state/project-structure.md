@@ -1,6 +1,6 @@
 # 项目结构 State
 
-Updated: 2026-09-03
+Updated: 2026-09-07
 
 Governing ADRs: [ADR-0001](../decisions/0001-project-orrery-self-hosting.md), [ADR-0004](../decisions/0004-platform-neutral-core-and-adapter-boundaries.md), [ADR-0007](../decisions/0007-multi-worktree-collaboration-and-branch-fact-scopes.md), [ADR-0008](../decisions/0008-local-first-team-coordination-and-cross-machine-metadata.md), [ADR-0009](../decisions/0009-authority-meta-model-and-semantic-conformance.md), [ADR-0013](../decisions/0013-claude-code-and-deepseek-harness-adapters.md), [ADR-0014](../decisions/0014-dynamic-workstream-succession-contract.md), [ADR-0015](../decisions/0015-orrery-brand-and-compatibility-contract.md), [ADR-0016](../decisions/0016-unified-observatory-shell-and-single-local-entry.md), [ADR-0017](../decisions/0017-workstream-relation-capture-and-confirmation-authority.md), [ADR-0018](../decisions/0018-authority-first-workstream-dispatch.md), [ADR-0019](../decisions/0019-portable-operating-rules-and-authority-route-preflight.md), [ADR-0020](../decisions/0020-workstream-program-and-phase-hierarchy.md), [ADR-0021](../decisions/0021-v0-3-0-release-scope-default-matrix.md), [ADR-0022](../decisions/0022-elkjs-workstream-graph-layout-engine.md), [ADR-0023](../decisions/0023-explicit-legacy-graph-layout-fallback.md), [ADR-0026](../decisions/0026-durable-workstream-history-and-human-readable-relation-decisions.md), [ADR-0027](../decisions/0027-retain-history-without-bulk-ui-and-recover-archived-lineage.md), [ADR-0028](../decisions/0028-shell-first-observatory-and-incremental-graph-cache.md), [ADR-0029](../decisions/0029-explicit-workstream-classification-and-dispatch-registration.md), [ADR-0030](../decisions/0030-fast-candidate-freeze-and-asynchronous-validation.md), [ADR-0031](../decisions/0031-read-only-codex-plugin-surface-for-orrery-conductor.md), [ADR-0033](../decisions/0033-dual-plane-event-driven-orrery-coordination.md)
 
@@ -9,6 +9,26 @@ Additional governing amendment: [ADR-0032](../decisions/0032-codex-right-panel-p
 Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree-participation-and-auxiliary-session-lifecycle.md)
 
 ## 当前事实
+
+- 最新候选推进至 `3a0a56f3e0d0920eae006f1eed280b69f6f3e8ea`：新增projection_git_cache仅在一次Observatory provider调用显式启用，默认CLI/guard、status/diff/mutation和退出后的manifest复核不缓存，512项/2MiB上限，不创建持久事实库。原120秒服务上限未改，真实generation19及后续20已发布；未合流root。下条a7db77a是其历史预览基础。
+
+- 2026-09-07 Worktree Candidate：原W7.4/1192的 `a7db77a23c96dbb028d08c259fa3b41ddbf9ddc1` 已有v2身份基础、Core planning_context与Graph/Personal共享快照预览；代码未进入root integration/main。数据仍只读消费真实v1/live/native，0个真实v2新登记；未迁移/回收，W7.5脏成果不变。预览范围/证据与剩余项见[夜间审阅](../validation/2026-09-05-durable-task-retention-and-resumption.md#夜间预览技术审阅2026-09-07)。以下未标注该Candidate的描述仍指原集成基线或注明日期的历史，不表示预览已发布。
+
+- W8.8 infrastructure completion is not a consumer-ready claim. Current Personal does not consistently fold
+  auxiliary participation or reconcile integrated lifecycle facts; W8.4-W8.8 classification is incomplete; the
+  Maintenance page/API state is discrepant; Relation Inbox and Team remain unaccepted. These are one bounded
+  usability program, not evidence for five new peer Workstreams.
+
+- The current Graph can project registered Workstreams independently of folded auxiliary sessions, but it does not
+  yet model one host conversation taking sequential roles or participating in multiple Workstreams. Proposed
+  ADR-0037/Draft Design treat conversations, roles, worktrees and Workstreams as separate identities; no new binding
+  or Graph behavior is implemented yet.
+
+- W8.8 current Candidate source makes the single Console supervise bounded Graph and Codex coordination components.
+  Fresh Graph generation 6 contains W8.1-W8.8 primary nodes and folds W8.1-INT/W8.2-INT/W8.2-G1/W8.2-G2; Desktop
+  event delivery uses trusted project Hooks because a second App Server writer is rejected. A trusted real W8.8
+  turn proved automatic Local-only binding from existing Git-private Workstream identity and bounded lifecycle inbox
+  delivery without prompt/transcript persistence.
 
 - 单一 Git 仓库根为 `D:\coding warehouse\project-orrery`；protected `origin/main` 已包含 docs-only SC1 exact `a9369dd`，产品 source baseline 为 `9ee831f`。
 - 项目作者权威根为 `AGENTS.md` 与 `docs/`；`.project-orrery.json` 选择 `authority_status: integrated` 和 `authority_model_version: 1`。
@@ -24,13 +44,25 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 - ADR-0033 已接受 Product/Decision 与 Execution Coordination 双平面、focus-safe 事件收件箱、provider-neutral
   task/worktree 绑定和有界 control snapshot。W8.4 Worktree 已在 Project Orrery owner 下实现 strict
   coordination envelope、Git-common-private CAS inbox、focus lease、Execution-first lifecycle 与 Codex bounded
-  notification translator；当前只有 10/10 owner development evidence，尚未完成 immutable Candidate acceptance、
-  live desktop deployment、整合或发布，且该方向与只读 S1 DAG plugin 无依赖。operational cutover 已从
+  notification translator；final exact `bf88b34...` 已完成 immutable/integration 10/10，但尚无 live desktop
+  deployment 或发布，且该方向与只读 S1 DAG plugin 无依赖。operational cutover 已从
   exact `7e1be0a...` 创建两个无产品 scope 的隔离 Codex role sessions；两者确认职责后保持 idle，旧中央已按
   `dc21ef7...` 改名为可恢复、未归档的历史任务。
 - W8.4 的历史 Freeze glob blocker 已由 revisions 37–39 收口：Git-private scope 现在登记两个 exact fixture
   path，单次 rebind 后 scope revision 3／`local_work_allowed=true`，development checks 全 PASS。两个 W8.4
-  preservation/recovery stash 均保留；Candidate Freeze 与 immutable validation 尚未执行。
+  preservation/recovery stash 均保留。最终 portability Candidate `bf88b34...` 已 immutable 10/10 并完成本地
+  integration 10/10；Core/CLI/Codex translator 仍为 fixture-compatible/unreleased，非 live desktop deployment。
+- W8.5 Worktree 已在 revision-43 exact-set confirmation 后实现 provider-neutral compact control snapshot 与
+  bounded JSON CLI inspection。它只消费调用方显式提供的 current facts，使用 attention-first 稳定分页并将
+  missing/stale evidence 保持为 Unknown；exact `c3c7ec5...` 已 immutable/integration 10/10，并通过 495-ID
+  contract、compile、diff 与 clean-tree。它不是 main、release 或 live task 能力。
+- W8.6 Worktree 在 revision-46 唯一 exact-set confirmation 后新增 Core reference transport module、两个 bounded
+  JSON CLI action，并只修改 source `orrery-dispatch` Skill。notice 只携带 identity、committed revisions、authority
+  paths、execution/Local-only return/boundary tokens；inspection 默认有界且逐级升级。exact `a46892e...` 已
+  immutable/integration 10/10；仍不是 live host task、已安装 Skill、main 或 release 能力。
+- W8.7 Pilot 010 final exact `8413f5f...` 已本地验证和整合。唯一 cold-start P/R 的质量均为 0/1 且 access
+  audit 均 contaminated，因此 role-aware treatment 依冻结门为 `not-adopted`；没有 retry、resume/Integrator
+  pair 或 AGENTS/template 修改。该结果是完成评测后的拒绝结论，不是未完成实现。
 - 当前 self-host 的两个同路径 Codex saved projects 是 Local-only 部署选择：项目级 1M 配置用于 Product/Decision，
   实现项目用于调度与 Worker。它们不是两个 Git 仓库，也不创建 Workstream 关系或公共产品默认。
 - ADR-0034 已接受显式 Git-private worktree participation：operational role、primary Workstream 与 parent-bound

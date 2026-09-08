@@ -29,7 +29,9 @@
 - Git 只证明写入；Agent 回执只属于自述。没有 Harness／工具边界证据时，不得宣称已精确审计模型读取内容。
 - 大型原始实验根 `D:\coding warehouse\project-orrery-benchmark` 不自动进入 Git；可发布结论必须提炼到 `experiments/context-routing/results/`。
 - 修改发布契约、文档架构或跨模块安全边界时必须新增 ADR，不得只改 README。
+- ADR写作与正式化遵守[ADR-0042](docs/decisions/0042-focused-adr-authoring-and-formalization.md)：一篇聚焦一个独立决定；已接受且当前Agent有唯一整合授权、无相关并发竞争时，完成编号/引用检查后正常提交正式ADR，不长期停留PO。并发、未接受或无整合权限时仍使用PO；正式化不授予产品写入或发布权。
 - 创建 Workstream 任务或追加实质范围前，唯一协调者必须先提交对应 ADR／Approved Design／Plan（含 dated scope amendment）与 Pending Validation；任务消息只传 exact authority SHA、路径、执行配置与安全边界。Agent 在首次或恢复产品写入前必须读取并登记该 scope revision；Prompt／transcript 不得成为需求、批准或验证事实。
+- 分发粒度遵守[ADR-0044](docs/decisions/0044-outcome-scoped-dispatch-and-material-amendments.md)：按完整可验收结果授权；已批准边界内的实现/排错/测试和普通恢复不自动要求新作者修订，运行登记与产品授权分开。仅实质范围变化修订；现有精确白名单、并发/独占安全门与人工检查点不得绕过。
 - 并发 Workstream 必须各自使用独立分支和 linked worktree／clone；主 worktree 只用于集成。不得让两个 Agent 共享同一工作目录或把 Candidate／Worktree State 表述为 canonical。
 - 普通功能分支不持续改写根 `docs/PROGRESS.md` 与 `docs/HANDOFF.md`；受影响的 subsystem State、实现和验证在分支同行，由唯一整合者在干净 integration worktree 中同步全局入口。
 - 推广到 `main` 前，必须先把 exact Candidate SHA 推到非 main 分支，并取得 GitHub `smoke-test (windows-latest)` 与 `smoke-test (ubuntu-latest)` 双 PASS；main 保护规则必须拒绝未经这两个检查的 SHA。该规则不强制 PR，但禁止先推 main 再等待验证。
@@ -79,6 +81,12 @@
 **S1 host amendment**: [ADR-0032](docs/decisions/0032-codex-right-panel-primary-surface-for-orrery-conductor.md) | [Codex Right Panel Design](docs/design/orrery-conductor-codex-right-panel.md)。
 
 **internal coordination efficiency**: [ADR-0033](docs/decisions/0033-dual-plane-event-driven-orrery-coordination.md) | [ADR-0034](docs/decisions/0034-explicit-worktree-participation-and-auxiliary-session-lifecycle.md) | [Dual-plane Design](docs/design/dual-plane-event-driven-orrery-coordination.md) | [Participation Design](docs/design/worktree-participation-and-auxiliary-session-lifecycle.md) | [Planning Record](docs/implementation/plans/2026-09-02-internal-coordination-efficiency.md) | [Pending Validation](docs/validation/2026-09-02-internal-coordination-efficiency.md) | [Baseline Snapshot](docs/snapshots/2026-09-02-central-coordination-context-audit.md)。W8.1 is independently validated; W8.2 implementation is preserved but freeze-blocked pending W8.3 participation modeling. This line remains unrelated to the read-only S1 DAG plugin.
+
+**managed local coordination runtime**: [ADR-0035](docs/decisions/0035-console-managed-local-coordination-runtime.md) | [Approved Design](docs/design/console-managed-local-coordination-runtime.md) | [Implementation Plan](docs/implementation/plans/2026-09-03-managed-local-coordination-runtime.md) | [Pending Validation](docs/validation/2026-09-03-managed-local-coordination-runtime.md)。W8.8 is the single final delivery task for bounded Graph recovery, Console-managed Codex events and package/install parity; public release remains separate.
+
+**Codex Desktop event transport**: [ADR-0036](docs/decisions/0036-codex-hooks-for-desktop-coordination-events.md)。Desktop-owned tasks use trusted project/plugin Hooks rather than a competing App Server writer; hook prompt/transcript/message fields are never consumed by Orrery.
+
+**adaptive conversation routing — high priority, not implemented**: [Proposed ADR-0037](docs/decisions/0037-adaptive-conversation-routing-and-direct-worker-collaboration.md) | [Draft Design](docs/design/adaptive-conversation-routing-and-direct-worker-collaboration.md)。角色分离不等于强制拆会话；任务内直连 Worker、单会话正式化、Graph 身份与显式调度授权仍待维护者接受和后续 Plan。
 
 ## context-routing research
 

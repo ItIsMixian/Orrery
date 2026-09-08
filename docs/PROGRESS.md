@@ -1,13 +1,85 @@
 # 当前进度
 
-Updated: 2026-09-03
+Updated: 2026-09-07
 
 ## 当前阶段
 
-Internal Coordination Efficiency 的 W8.1、W8.2、W8.3 已完成本地 immutable validation 与 integration。
-W8.2 exact `c789d106...` 在 Candidate 30/30、integration 30/30，并通过 CI registry/diff/clean-tree；W8.4
-Execution-first event inbox/focus-safe lifecycle 是下一实现切片，control snapshot、reference-only/progressive
-inspection 与 role-aware context evaluation 仍是三个后续收尾工作。无 push/main/Promotion/release/cleanup。
+维护者要求默认工作界面完整对齐持续演化预览，旧UI入口归档但事实保留，特别保留聚焦；ADR-0046与整页替换范围已准备，原W7.4复用3af3ae0底层候选重做默认页面，不再只补旧面板。EXCL服务写入面独立，继续原任务。
+
+Q2/K3的8文件接口核对已返回：Q2现有入箱积木可复用但真实投递状态未齐，K3多范围反馈writer尚不存在。中央已明确分离两者状态、共享不可变引用和统一共享文件owner，继续准备契约/完整派发；目前未声称新产品任务已开工。
+
+Q2/K3已由中央安排按接口就绪并行，而非等待B整包：先一次有界核对现有事件/交付/验收入口，中央冻结共享契约和写入归属后完整派发。此时未启动Q2/K3产品写入，原Graph/EXCL继续各自交付。[安排](implementation/plans/2026-09-08-q2-k3-parallel-delivery.md)。
+
+EXCL正式schema资源e169e3e已由中央bootstrap并完成结构自检，原Worker可在移除所有schema草案/资源写入后续接完整非独占实现。不存在真实权限授予，隔离功能测试仍Pending；Graph继续原真实来源切片。
+
+重启后已获用户明确恢复：两工作树及W7.4六文件dirty均在，EXCL clean。按原完整授权接续，必要登记检查串行；不新建工作树、不重做设计，不把暂停前测试或PID当当前证据。
+
+用户明确暂停全部推进以重启释放内存；自动跟进PAUSED，两个Worker及协调台已收到停工通知，保留dirty不做强制clean/清理。只有用户明确恢复后才定向核对现场和接续，不因下方旧实施状态自动唤醒。
+
+独占授权后续已进入明确的隔离实现安排（ADR-0045）：原EXCL任务复用，JSON+本机确认+受控apply+恢复/负面测试一次交付，实际项目默认关闭。schema仍整合者bootstrap，Graph写入面独立；尚无新产品完成声明。
+
+当前主线：恢复条件候选d0363b2已交付，进入一次完整授权的真实来源→Graph联调切片；两组历史交付映射已准备，未知/提议强度保留。原Worker在外部locked恢复树继续，不再等待EXCL设计（该设计交付已收口）。
+
+最新：恢复登记与未知peer处理已完成，协调台报告Scope2允许并续接原W7.4，owner确认宿主任务正在运行；等待其最终测试和clean候选，随后继续真实source/Graph接线。EXCL设计文档交付已中央收口，不再作为待处理交接或Graph前置；未来安全机制未批准实施。
+
+EXCL-DESIGN设计交付已中央收口：三文件候选收录，当前选择既有bootstrap分工；未来独占授权平台仍Proposed，未开始产品实现。恢复任务Unknown已定位为该新设计树缺session，协调台获828078b授权如实登记三文件写集后复核，不忽略Unknown。
+
+恢复成果已落到外部locked工作树w7-4-20260908，snapshot四文件校验一致；待原任务受支持重绑定/登记与最终验证。当前18个有效linked登记中无integrated/closed session，closure目录/清理队列无可用条目，未删除工作树。旧预览服务已停止，自动跟进保持暂停。
+
+当前实施暂停：1192目录被宿主清理期间变空；已找到Codex startup-cleanup快照0bfb7bb4，原Worker新模块/测试可见，尚未验证完整或恢复。先保护恢复现场，不继续派发/创建工作树。见[事故证据](validation/2026-09-08-codex-worktree-cleanup-incident.md)。
+
+维护者授权新增独立设计任务：按[独占资源授权设计Plan](implementation/plans/2026-09-07-exclusive-resource-ownership-design.md)准备完整安全方案与Pending矩阵，与原Graph实现分离；仅文档，尚未改变Core授权。
+
+中央小改完成：ADR-0044及Dispatch Design/仓库和本机Skill已统一按完整交付授权、实质变化才修订。当前Worker不因此重开或扩大范围；Core独占检查原样，未来授权机制改造未实施。[验证](validation/2026-09-07-outcome-scoped-dispatch.md)。
+
+最新修订7：schema由唯一整合者bootstrap26e3b821完成自检，原Worker只读导入、移除独占schema写入后按四路径恢复。之前Scope35 L3未豁免，必须新目标门允许才写。契约fixture与真实源接线仍未完成。
+
+当前修订5：允许原43871一次必要运行更新，原W7.4顺序实施ADR-0043只读交付条件Core/schema/fixture；新契约不替换执行门。A已clean、B核对已收到；完成后owner续接真实来源适配与关系恢复，不在纯fixture处宣称体验完成。
+
+当前续接修订4：原W7.4修正已有关系字段显示与relation-only执行准入；协调台只读准备阶段交付契约，owner接续正式化。修订3已定位映射/投影缺口，尚无完整关系补全；不再单独邀请用户接受稀疏图。
+
+最新：维护者未接受43871首段执行图，原因是关系信息不足、不能理解推进，已授权[修订3](implementation/plans/2026-09-07-task-model-graph-and-coordination.md)补全。先由原协调台有界核对证据与断点，再由owner正式续接最小产品范围；不再以本轮标签修正视为阶段验收通过。
+
+最新首段停点：1192 clean Candidate `664eb43028f9b98631159e6324c470eeb2318bb7`已完成两项标签返工技术审阅，可供43871阶段体验；未合流、人工接受/UI suite仍Pending。全局计划、真实阶段AND/阻塞及完整演化仍是未完成项，最终以真实运行达到预览标准为准。[审阅依据](validation/2026-09-07-task-model-graph-and-coordination.md)。下方记录保留先前安排。
+
+2026-09-07首段产品安排：[启动修订2](implementation/plans/2026-09-07-task-model-graph-and-coordination.md)授权原W7.4的K1a只读数据整理与K2真实Graph接线，当前结果仍Pending。现有ADR-0038/0039/0022等只读边界沿用，团队权限/多线持久schema等待独立决定，不把全局手工图当调度权威。收到新候选并技术审阅后才到人工体验点。
+
+2026-09-07最新启动：备份完成后，维护者授权[任务模型/Graph计划K0有界准备](implementation/plans/2026-09-07-task-model-graph-and-coordination.md)。本段只读映射与首段范围建议，不是产品实现；优先复用原协调台/W7.4，禁止重扫与新增helper。需以实际派发回执区分发送和完成。
+
+2026-09-07最新方案写作：[任务模型、Graph与低打扰协调](implementation/plans/2026-09-07-task-model-graph-and-coordination.md)已形成Draft实施安排，包含团队身份/共享决定/冲突协商、复用清单和并行约束；[产品验证](validation/2026-09-07-task-model-graph-and-coordination.md)仍Pending。当前没有新派发、产品写入或Git提交，不能把下列早期运行证据当成本轮刚核验的现场。
+
+2026-09-07文档补充：维护者授权整理[任务模型、图形体验与低打扰协调共识](design/task-model-and-execution-experience.md)，并把[ER图及源资产](design/task-model-er.md)纳入仓库阅读索引。仅Draft设计输入和局部文档检查完成，未Git提交/派发，未改变产品实现或执行权限；下面夜间运行信息仍为原阶段证据，不是本次重新核验的现场。
+
+2026-09-07夜间可验收预览已准备：候选 `3a0a56f3e0d0920eae006f1eed280b69f6f3e8ea` 已完成有界技术审阅；最终fresh waiting-for-user经原120秒门正常发布为generation24，采集至发布约95.096秒。主owner独立HTTP/DOM确认两页同源50身份，Personal自动显示等待确认、Graph关联任务等待人工确认且两图layout-ready。普通CLI/guard与manifest不启用缓存，未丢来源或放宽超时。用户体验与更广产品/自动验证尚未接受或完成。
+
+夜间预览代码仍在原W7.4/1192候选分支，未合流root/main或发布。[Personal](http://127.0.0.1:43871/#personal-observatory)与[Graph](http://127.0.0.1:43871/#workstream-relation-graph)消费同源已发布快照；50观察身份含37已有历史，0新版v2真实登记，10工作包关联1个实际任务。暖态Personal约0.6秒；后台不是瞬时更新，期间显示上次快照。可见页面自动跟随、过期提示与详情失效已有受控观察。见[夜间技术审阅与剩余验收](validation/2026-09-05-durable-task-retention-and-resumption.md#夜间预览技术审阅2026-09-07)。
+
+当前停点是交付候选预览、等待维护者体验，不是整个持久任务计划已完成。主协调台仍为 `01a06ef1-b5dd-7280-b922-4790dd453b3e`，产品owner仍为本轮唯一整合者；仅按[修订8](implementation/plans/2026-09-05-durable-task-retention-and-resumption.md#2026-09-07-启动修订8可见页面跟随版本与本任务交付登记)收尾原W7.4运行登记，实际revision以本机记录为准。W7.5 dirty、原fe75fc候选继续保护。自动suite/坏源与冷态覆盖、真实历史恢复/迁移、E/Q4一般化登记收尾、通知闭环、集成与发布仍Pending；不默认继续扩大夜间范围。
+
+W8.8 final exact `c55cd23...` 已完成本地 validation、trusted current-host acceptance 与 integration：Graph
+generation 6 fresh/ready，W8.1-W8.8 primary 可见，四个 INT/G1/G2 auxiliary folded；Console-managed Hook
+helper、source/install/package parity、21 focused tests 与 final correction owner 1/1 均 PASS。维护者已授权
+exact hash-bound Hook trust，普通真实 turn 证明自动 Local-only binding 和有界 lifecycle inbox 可用。
+
+上述证据只关闭 W8.8 implementation，不关闭产品可用性。维护者在当前页面拒绝 Personal 的 stale/duplicate
+auxiliary task 状态、Relation Inbox 的机器化卡片文案和 Maintenance 长时间等待/空状态；Team 尚无用户验收。
+[2026-09-04 consumer usability audit](snapshots/2026-09-04-current-consumer-usability-audit.md) 将 1–5 固定为当前
+优先门，并把完整执行/并行 Graph lens 作为 HANDOFF 第 6 项后续。
+
+维护者已指令立即开始。Gate 1 复用既有 W7.5，不创建新任务家族：当前任务说明只授权一个 primary
+Workstream 完成 classification audit/proposal 与真实 Personal 预览；W7.4 `fe75fc2...` 尚待异步验证，因此
+preview 前不跑测试，preview 后也不得自动 apply、Phase B 或 integration。
+
+高优先级后续已记录为 Proposed ADR-0037／Draft Design：角色职责保持分离，但不强制用户拆分会话；同一
+Workstream 内的低风险高带宽反馈可直达 Worker；Graph 只记录独立可调度/验收的 Workstream，不按聊天数量
+建节点；单会话只能在用户明确确认后正式化当前需求、定位为中央或创建/调度其他任务。尚未分配实现任务。
+
+Internal Coordination Efficiency 的 W8.1–W8.7 已完成本地 immutable validation 与 integration。W8.2 exact
+`c789d106...` 为 Candidate/integration 30/30；W8.4 event/focus-safe lifecycle、W8.5 compact control snapshot 与
+W8.6 reference-only/progressive inspection 分别以 exact `bf88b34...`、`c3c7ec5...`、`a46892e...` 完成
+Candidate/integration 10/10。W8.7 final exact `8413f5f...` 已验证并整合；Pilot 010 因 cold-start P/R 质量均
+0/1 且审计 contaminated，按冻结门结束为 `not-adopted`，未运行后续 pair 或重试。无 push/main/Promotion/
+release/cleanup；W8.4 仍是 fixture-compatible，不冒充 live desktop deployment。
 
 Orrery v0.3.1 已于 2026-09-01 公开发布；protected `main`、annotated tag 与 Release source 均绑定 exact
 `1d9223cb07b94674b58471e0c19addf748b16221`。Promotion run `33465321477` 与 tag workflow
@@ -29,20 +101,21 @@ closure 与 worktree cleanup 保持独立。W7.4 已以 exact `fe75fc2...` 完�
  Pending。W3.1 已登记；首轮 L3 schema gate 由唯一整合者以 exact `c142f32...` 的严格两-schema bootstrap 解除，
  现可在原任务继续自动化实现。
 
-维护者已接受 ADR-0033 双平面与 ADR-0034 worktree participation：W8.1 exact `5dc7e54...` 已 candidate-frozen
-并取得独立 10/10 validation PASS；W8.2 已完成四文件 Graph 实现和 30/30 development checks，但 Freeze 被两个
-operational role worktree 与一个 retired auxiliary worktree 的 Unknown 阻塞，dirty 实现原地保留。W8.3 将先实现
-显式 operational/primary/auxiliary participation，再恢复 W8.2；W8.4 event inbox/focus-safe lifecycle 与后续
-control snapshot/context routing 仍未启动。该线路与只读 S1 DAG plugin 无关。
+维护者已接受 ADR-0033 双平面与 ADR-0034 worktree participation。W8.1-W8.6 已依次完成 binding、显式
+operational/primary/auxiliary participation、Graph currentness、event inbox/focus-safe lifecycle、compact snapshot
+和 reference-only/progressive inspection，并全部本地验证/整合。W8.7 已完成 Pilot 010 的有界评测与拒绝收口；
+该线路始终与只读 S1 DAG plugin 无关。
 
 | 线路 | 当前状态 | 下一安全动作 |
 |---|---|---|
 | Release／工具链 | v0.3.1 Latest Release 已验证并发布；Windows launcher 闪窗与健康 runtime 复用缺陷关闭，v0.3.0 历史资产未替换 | 仅完成本次 docs closeout；后续通用 release 简化必须另立 Plan |
 | Authority Meta Model | 模型 1、Core evaluator、内部 CLI claims、root-only opt-in projection 与本地 release-candidate gate 已进入 Canonical source；默认 production consumer、稳定公共 API 与公开模型 1 release 尚未发生 | 单独审阅 managed consumer switch／rollback，再由维护者选择真实 SemVer 与 candidate manifest |
 | 多 Workstream 协作 | W1–W7 Canonical 基线与 ADR-0017 不变；W7.3 relation capture、program/phase/series projection、pinned ELK 与显式 legacy 后手已进入本地中央 Candidate，Phase 0 exact page 已接受 | Final RC 只消费当前 child receipts；不手工重跑 feature suites |
-| 内部协调效率 | W8.1 independently validated；W8.2 implementation preserved/freeze-blocked；ADR-0034/W8.3 participation 是下一前置，W8.4 与 snapshot/context 仍 Pending | 建立 W8.1+G2 clean common baseline 和 one-file schema bootstrap，再分发单一 W8.3；不恢复 W8.2 Freeze 或新建 helper |
+| 内部协调效率 | W8.1-W8.8 implementation/component evidence 已本地 validated/integrated；当前 Personal/Relation/Maintenance/长期角色端到端体验未获维护者接受 | 先完成 consumer audit gates 1–5；不把 component PASS 外推为可用，也不继续增建 helper |
+| 自适应会话路由（高优先级） | Proposed ADR-0037 与 Draft Design 已登记；Solo/Adaptive/Coordinated、任务内直连 Worker 和 conversation-independent Graph 尚未实现 | 维护者审阅开放问题并接受/修订 ADR；之后再建立独立 Plan，不在 W8.8 追加范围 |
+| Consumer usability（阻塞可用性） | Personal 状态/辅助折叠、Relation Inbox 文案、Maintenance 刷新体验均未通过；Team 未验收；W7.5 Phase A 已获准 | 先由唯一 W7.5 生成 classification/Personal 预览并停下；其余 gate 1–5 顺序收口，执行/并行 lens 留在第 6 项 |
 | Unified Observatory | U2.5 Phase A clean `6596a9f...` 已完成 Shell/cache 基础设施；W7.4 accepted frozen `fe75fc2...` 可作为 Phase B 精确依赖 | 在原 U2.5 任务导入依赖并生成异步 Graph hydration self-host preview；接受前不跑自动测试 |
-| Context routing 研究 | C1 Oracle v0.2 静态 controls 已通过；H1／H2／B／S 均未采纳 | 由维护者决定是否注册 C2 设计；不得自动创建或运行 Pilot 010 |
+| Context routing 研究 | C1 Oracle v0.2 controls 保持通过；Pilot 010 仅运行 cold-start P/R 后以 `not-adopted` 结束 | 保留 raw/manifest/Oracle 证据；不得补跑 Pilot 010 的 resume/Integrator 或重试来改写结论 |
 | 平台与 Adapter | Codex 精确范围和 DeepSeek rc.8 精确范围已有 runtime evidence；Claude 仍在认证前失败关闭；全部 Adapter 均未独立发布 | Claude 只在认证可用且另行授权时继续；其余工作转向发行设计或新的精确 runtime matrix |
 | 文档治理 | D1 已冻结只读 finding contract、规则 registry 与 synthetic fixture；当前没有 `docs audit` 产品入口 | 维护者另行决定是否启动 D2 scanner／CLI；不自动改写 Markdown 或启用长度硬门 |
 
@@ -60,8 +133,9 @@ control snapshot/context routing 仍未启动。该线路与只读 S1 DAG plugin
 - `codex/u1-u2-integration-baseline` 曾在联合 feature merge `0eaad30` 吸收 W7.2.3 `30d44ff` 与 U2.2 `70e6ac9`；该历史节点组件为 Core 0.1.17、CLI 0.1.21、Observatory 0.1.16。联合 Fast 38/38 与真实 1440/390px 浏览器验收通过；44 项 Checkpoint 在既有 Maintenance fixture 上达到固定 90 秒预算，未冒充通过。它仍只作为后续中央 Candidate 的历史 child evidence。
 - ADR-0018 已接受 authority-first Workstream dispatch：U2.3 已按两次任务说明版本完成并本地集成，W7.3 也已确认其 scope revision；自动 receipt／first-write enforcement 尚未实现。
 - ADR-0033 已接受 Product/Decision 与 Execution Coordination 的职责、上下文和通知隔离；普通 dispatch 不持续
-  polling，task detail 按 summary→turn→command→full history 渐进展开。两个运行角色已完成 Local-only 切换，
-  但该方向仍没有 binding/event/snapshot 产品实现或 release 事实。
+  polling，task detail 按 summary→turn→command→full history 渐进展开。W8.1-W8.6 已提供 binding、participation、
+  event/focus-safe inbox、snapshot 与 reference-only/progressive inspection 的本地实现和验证；仍无 live desktop
+  deployment、非 Codex Adapter、public/default 或 release 事实。
 - ADR-0022 已接受 ELK.js 作为 Workstream Graph 唯一正常 layout/routing engine；它不改变现有 Orrery 前端或
   事实选择。GX2 provenance、W7.3 clean Candidate 与中央接线已完成，维护者接受的产品方向保持不变；
   公开 release/default 仍未发生。

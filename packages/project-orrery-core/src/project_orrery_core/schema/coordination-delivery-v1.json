@@ -1,0 +1,284 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:orrery:coordination-delivery:v1",
+  "title": "Versioned delivery history for existing coordination events",
+  "description": "Structure only. Core verifies inbox identity/hash, item chain CAS, immutable route, attempts and actual host results. Delivery/view is never acceptance or task closure.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "contract_type",
+    "record_id",
+    "item_key",
+    "revision",
+    "previous_record_sha256",
+    "source_event_id",
+    "source_event_revision",
+    "source_event_sha256",
+    "workstream_id",
+    "event_key",
+    "route_target",
+    "action",
+    "attempt_id",
+    "receipt_ref",
+    "failure_code",
+    "recorded_at",
+    "record_sha256"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "contract_type": {
+      "const": "coordination-delivery-event"
+    },
+    "record_id": {
+      "type": "string",
+      "pattern": "^delivery-record-[0-9a-f]{24}$"
+    },
+    "item_key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "previous_record_sha256": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "source_event_id": {
+      "type": "string",
+      "pattern": "^coord-event-[0-9a-f]{24}$"
+    },
+    "source_event_revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "source_event_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "workstream_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
+    },
+    "event_key": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
+    },
+    "route_target": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256,
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
+    },
+    "action": {
+      "enum": [
+        "queued",
+        "attempt-started",
+        "delivered",
+        "failed",
+        "delivery-unknown",
+        "viewed",
+        "superseded",
+        "cancelled"
+      ]
+    },
+    "attempt_id": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "receipt_ref": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "failure_code": {
+      "enum": [
+        null,
+        "host-unavailable",
+        "send-failed",
+        "outcome-unknown",
+        "capability-unsupported",
+        "cancelled"
+      ]
+    },
+    "recorded_at": {
+      "type": "string",
+      "maxLength": 40,
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "record_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "revision": {
+            "const": 1
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "previous_record_sha256": {
+            "type": "null"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "previous_record_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "action": {
+            "const": "queued"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "attempt_id": {
+            "type": "null"
+          },
+          "receipt_ref": {
+            "type": "null"
+          },
+          "failure_code": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "action": {
+            "enum": [
+              "attempt-started",
+              "delivered",
+              "failed",
+              "delivery-unknown"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "attempt_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "action": {
+            "enum": [
+              "delivered",
+              "viewed"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "receipt_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]*$"
+          },
+          "failure_code": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "action": {
+            "const": "failed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "failure_code": {
+            "enum": [
+              "host-unavailable",
+              "send-failed",
+              "capability-unsupported"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "action": {
+            "const": "delivery-unknown"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "failure_code": {
+            "const": "outcome-unknown"
+          }
+        }
+      }
+    }
+  ]
+}

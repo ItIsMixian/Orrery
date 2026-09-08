@@ -10,8 +10,31 @@ Required metadata:
 
 Use `0000-template.md` as the starting point.
 
+## Current local authoring standard
+
+The maintainer accepted single-decision authoring and authorized formal integration on 2026-09-06. [ADR-0042](0042-focused-adr-authoring-and-formalization.md) governs focus, review and timely formalization; the root template includes writing/review prompts. This local rule is not a released or mechanically enforced cross-host contract.
+
+For new drafts, ensure the current authoring guidance is available in context: read it on first use; reuse it when already read, still available in context, and unchanged. Do not reread the template for every edit or ADR. If the version changes, read the relevant changes with necessary context; after compaction or a session change, reacquire only missing guidance. State one decision question, describe alternatives/reasons/consequences, and move execution details to Design/Plan/Validation. Before handoff, review thematic focus separately from metadata/link checks. Do not rewrite Accepted history or create one ADR per small implementation detail.
+
 ## Project Orrery decisions
 
+- [ADR-0046: 新工作图与旧UI归档](0046-preview-aligned-workgraph-and-legacy-ui-archive.md) — Accepted；新执行/历史结构作为默认工作入口，保留聚焦与全部事实，旧UI退出默认界面。
+
+- [ADR-0045: 本机独占写入通路](0045-opt-in-local-exclusive-write-gateway.md) — Accepted for isolated implementation/testing; JSON、默认关闭、旧门保持，真实项目需另行本机确认。
+
+- [ADR-0044: 完整交付授权与实质修订](0044-outcome-scoped-dispatch-and-material-amendments.md) — Accepted; ordinary in-scope implementation does not require repeated author amendments; exclusive-resource gates remain unchanged.
+
+- [ADR-0043: 版本化交付条件与阶段就绪](0043-versioned-delivery-conditions-and-stage-readiness.md) — Accepted; read-only evidence-bound conditions, explicit same-stage AND, preserved legacy execution gates and confirmation authority; implementation pending.
+
+- [ADR-0042: ADR单主题写作与及时正式化](0042-focused-adr-authoring-and-formalization.md) — Accepted; one independent decision per record, explicit trade-offs, unchanged-context reuse and formalization by the authorized sole integrator without indefinite PO staging.
+- [ADR-0041: 按需更新相关项目上下文](0041-on-demand-current-context.md) — Accepted; deterministic version/evidence checks and bounded relevant reading, not full-history replay.
+- [ADR-0040: 安静通知与交付路由](0040-quiet-notification-and-delivery-routing.md) — Accepted; fixed user entry, durable pending items, capability-aware quiet delivery and separate acceptance.
+- [ADR-0039: 同源规划与增量执行复核](0039-unified-planning-and-incremental-execution-preflight.md) — Accepted; central planning and execution preflight share facts without duplicating planning.
+- [ADR-0038: 任务身份独立于执行环境持久保留](0038-durable-task-identity-and-resumption.md) — Accepted; durable task identity, bounded evidence retention and explicit resumption bindings.
+
+- [ADR-0037: Adaptive Conversation Routing and Direct Worker Collaboration](0037-adaptive-conversation-routing-and-direct-worker-collaboration.md) — Proposed, high priority; keeps role separation independent of chat count, defines a task-local direct-feedback envelope and requires explicit consent before formalization or session creation.
+- [ADR-0036: Codex Hooks for Desktop Coordination Events](0036-codex-hooks-for-desktop-coordination-events.md) — Accepted; uses trusted project/plugin Hooks instead of a competing App Server writer for existing Desktop tasks and forbids reading hook transcript/message fields.
+- [ADR-0035: Console-managed Local Coordination Runtime](0035-console-managed-local-coordination-runtime.md) — Accepted; makes the single Orrery launcher supervise bounded Graph refresh and a Local-only Codex event bridge, with installed/package parity and real host acceptance required before consumer-ready claims.
 - [ADR-0034: Explicit Worktree Participation and Auxiliary Session Lifecycle](0034-explicit-worktree-participation-and-auxiliary-session-lifecycle.md) — Accepted; separates operational/primary/auxiliary worktree participation from Workstream/DAG identity, preserves fail-closed conflict safety and folds consumed helpers under their parent without history deletion.
 - [ADR-0033: Dual-plane, Event-driven Orrery Coordination](0033-dual-plane-event-driven-orrery-coordination.md) — Accepted; separates Product/Decision discussion from Execution coordination, adds a quiet event inbox, provider-neutral task binding and bounded control snapshots, and records model choice as non-binding Local-only preference; implementation identity remains unallocated.
 - [ADR-0032: Codex Right Panel as the Primary Orrery Conductor Surface](0032-codex-right-panel-primary-surface-for-orrery-conductor.md) — Accepted; moves S1's primary DAG from an inline MCP component to Codex's existing right Browser Panel while keeping inline UI as fallback and forbidding Codex chrome patches.
@@ -52,7 +75,7 @@ An accepted ADR constrains later Approved Design and implementation work. It doe
 
 ## Pending integration proposals
 
-- No active proposal is awaiting maintainer review; ADR-0018–0034 are Accepted. ADR-0024 carries the maintainer's
+- No active proposal is awaiting maintainer review; ADR-0018–0036 are Accepted. ADR-0024 carries the maintainer's
   explicit request to proceed through the green v0.3.1 publication sequence without another pause.
 - `PO-DEC-AUTH-002` was integrated as ADR-0011.
 - `PO-DEC-REL-003` at REL3 exact `ec2b09b` was accepted and normalized into ADR-0021 plus the current Approved Design/blocked Final RC Plan.

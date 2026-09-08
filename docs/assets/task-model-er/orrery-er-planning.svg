@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1480" height="740" viewBox="0 0 1480 740" role="img" aria-label="02  工作线有目标，计划记录怎样安排">
+<style>text{font-family:"Microsoft YaHei","Segoe UI",sans-serif}.fk{font-style:italic}.pk{text-decoration:underline}</style>
+<rect width="1480" height="740" fill="#fff"/>
+<text x="40" y="45" font-size="25" fill="#111827" font-weight="600">02  工作线有目标，计划记录怎样安排</text>
+<text x="40" y="78" font-size="14" fill="#475569" >本区为修订建议：计划保留稳定身份；版本记录与工作包放在计划内部，不预设独立表或独立生命周期。</text>
+<path d="M360 270 L580 270" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M376.0 270.0 L360.0 263.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M376.0 270.0 L360.0 270.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M376.0 270.0 L360.0 277.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="387.0" cy="270.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<path d="M564.0 270.0 L580.0 277.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M564.0 270.0 L580.0 270.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M564.0 270.0 L580.0 263.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="553.0" cy="270.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<text x="403" y="258" font-size="13" fill="#475569" text-anchor="middle">0..N</text>
+<text x="537" y="258" font-size="13" fill="#475569" text-anchor="middle">0..N</text>
+<text x="470.0" y="258.0" font-size="13" fill="#475569" text-anchor="middle">安排目标范围</text>
+<path d="M900 315 L1120 315" fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="6 4"/>
+<path d="M916.0 315.0 L900.0 308.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M916.0 315.0 L900.0 315.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M916.0 315.0 L900.0 322.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="927.0" cy="315.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<path d="M1104.0 315.0 L1120.0 322.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M1104.0 315.0 L1120.0 315.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<path d="M1104.0 315.0 L1120.0 308.0" fill="none" stroke="#475569" stroke-width="1.7"/>
+<circle cx="1093.0" cy="315.0" r="4.5" fill="white" stroke="#475569" stroke-width="1.5"/>
+<text x="943" y="303" font-size="13" fill="#475569" text-anchor="middle">0..N</text>
+<text x="1077" y="303" font-size="13" fill="#475569" text-anchor="middle">0..N</text>
+<text x="1010.0" y="303.0" font-size="13" fill="#475569" text-anchor="middle">引用实际任务</text>
+<g id="line"><rect x="40" y="190" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M41 236H359V196Q359 191 354 191H46Q41 191 41 196Z" fill="#eff6ff"/>
+<text x="56" y="219" font-size="16" fill="#111827" font-weight="600">工作线〔同一实体引用〕</text>
+<line x1="40" y1="236" x2="360" y2="236" stroke="#94a3b8"/>
+<text x="56" y="262" font-size="14" fill="#334155" font-weight="400" class="pk">PK workline_id</text>
+<text x="56" y="287" font-size="14" fill="#334155" font-weight="400" class="">整体想做好什么</text>
+<text x="56" y="312" font-size="14" fill="#334155" font-weight="400" class="">不因计划修订更换身份</text>
+</g>
+<g id="plan"><rect x="580" y="145" width="320" height="258" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M581 191H899V151Q899 146 894 146H586Q581 146 581 151Z" fill="#eff6ff"/>
+<text x="596" y="174" font-size="16" fill="#111827" font-weight="600">计划 Plan</text>
+<line x1="580" y1="191" x2="900" y2="191" stroke="#94a3b8"/>
+<text x="596" y="217" font-size="14" fill="#334155" font-weight="400" class="pk">PK plan_id</text>
+<text x="596" y="242" font-size="14" fill="#334155" font-weight="400" class="">名称 / 权威文档引用</text>
+<text x="596" y="267" font-size="14" fill="#334155" font-weight="400" class="">适用修订 / 批准依据</text>
+<line x1="592" y1="274" x2="888" y2="274" stroke="#cbd5e1"/>
+<text x="596" y="292" font-size="14" fill="#155e75" font-weight="600" class="">版本记录〔内部结构〕</text>
+<text x="596" y="317" font-size="14" fill="#334155" font-weight="400" class="">修订号 / 安排变化 / 依据</text>
+<line x1="592" y1="324" x2="888" y2="324" stroke="#cbd5e1"/>
+<text x="596" y="342" font-size="14" fill="#155e75" font-weight="600" class="">工作包〔内部结构〕</text>
+<text x="596" y="367" font-size="14" fill="#334155" font-weight="400" class="">分块名称 / 范围 / 前置条件</text>
+<text x="596" y="392" font-size="14" fill="#334155" font-weight="400" class="">实际任务引用及覆盖范围</text>
+</g>
+<g id="task"><rect x="1120" y="190" width="320" height="164" rx="6" fill="white" stroke="#94a3b8" stroke-width="1.5"/>
+<path d="M1121 236H1439V196Q1439 191 1434 191H1126Q1121 191 1121 196Z" fill="#eff6ff"/>
+<text x="1136" y="219" font-size="16" fill="#111827" font-weight="600">任务〔同一实体引用〕</text>
+<line x1="1120" y1="236" x2="1440" y2="236" stroke="#94a3b8"/>
+<text x="1136" y="262" font-size="14" fill="#334155" font-weight="400" class="pk">PK task_id</text>
+<text x="1136" y="287" font-size="14" fill="#334155" font-weight="400" class="">实际执行、返工与交付</text>
+<text x="1136" y="312" font-size="14" fill="#334155" font-weight="400" class="">工作包不自动等于一个任务</text>
+</g>
+<text x="40" y="675" font-size="14" fill="#475569" >建议：一份计划可协调多条工作线；一个任务可被不同计划范围引用。关联记录与最小基数仍待确认。</text>
+<text x="40" y="700" font-size="14" fill="#475569" >版本变化不是新任务，也不等于预览轮次。未派发工作包可暂时没有任务引用；不要求用户另管一套工作包状态。</text>
+</svg>

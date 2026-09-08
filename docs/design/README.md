@@ -1,11 +1,20 @@
 # Design
 
+- [独占资源授权设计](exclusive-resource-ownership.md) — 设计交付已中央审阅；近期使用既有bootstrap，未来grant/claim/apply仍Draft/Proposed，不阻塞Graph任务。
+
 Design documents turn accepted direction into coherent specifications. Mark each design `Draft` or `Approved` and link the governing ADRs.
 
 Draft Design may explore options. Only Approved Design can constrain an Implementation Plan.
 
+## Current designs — accepted direction, staged execution
+
+- [安静协调与按需更新项目上下文](quiet-coordination-and-current-context.md) — Approved 2026-09-06; Q1 preparation authorized, product scopes still gated.
+
+- [持久任务记录与回收后接续](durable-task-retention-and-resumption.md) — Approved 2026-09-06; A/Q1 preparation authorized, product scopes still gated.
+
 ## Approved designs
 
+- [Console-managed Local Coordination Runtime](console-managed-local-coordination-runtime.md) — makes one Orrery launcher supervise isolated Graph and Codex-event components, requires package/install parity and defines real-host acceptance under ADR-0035.
 - [Dual-plane Event-driven Orrery Coordination](dual-plane-event-driven-orrery-coordination.md) — separates maintainer product discussion from execution events, defines provider-neutral bindings, a focus-safe inbox, bounded control snapshots and role-aware future context entry under ADR-0033.
 - [Orrery Conductor Codex Right Panel](orrery-conductor-codex-right-panel.md) — makes Codex's existing right Browser Panel the primary S1 surface and retains inline MCP UI only as fallback, under ADR-0032.
 - [Orrery Conductor Codex Plugin Surface](orrery-conductor-codex-plugin-surface.md) — independent read-only Codex plugin, local MCP server and MCP UI adapter over the existing Orrery DAG, under ADR-0031.
@@ -32,4 +41,7 @@ Draft Design may explore options. Only Approved Design can constrain an Implemen
 
 ## Draft designs
 
-- No active Draft Design is registered.
+- [任务概念、执行视图与低打扰协调](task-model-and-execution-experience.md) — 2026-09-07讨论收口；区分已确认行为与待定字段、迁移和存储选择，未授权实施。
+- [任务模型 ER 图索引](task-model-er.md) — 五个阅读区内嵌PNG，链接SVG、模型与生成源；不是当前数据库Schema。
+
+- [Adaptive Conversation Routing and Direct Worker Collaboration](adaptive-conversation-routing-and-direct-worker-collaboration.md) — high-priority Solo/Adaptive/Coordinated proposal, task-local direct feedback, conversation-independent Graph identity and explicit consent before central/task-creation authority, under Proposed ADR-0037.
