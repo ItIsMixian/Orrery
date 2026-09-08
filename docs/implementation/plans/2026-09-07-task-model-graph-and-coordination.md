@@ -6,6 +6,8 @@ Status: Full preview-aligned workgraph authorized; previous UI not accepted
 
 ### 用户在原Worker直接反馈：先视觉预览，暂不测试
 
+本轮准备/包级分组输入补充：中央先提交本授权，再维护registry revision3（K0/C0准备条目+原12包）、匹配的package-progress以及新`docs/implementation/plans/2026-09-08-package-input-groups.md`/`packages/project-orrery-core/src/project_orrery_core/schema/workstream-package-inputs-v1.json`。Worker仍22路径内只读解析/显示新输入，不写schema/native事实。以package独立可见并绑定原任务；原同pair显示聚合应按可见包端点和stage，不把多个包压回同Worker卡片。新增输入仅作者计划含义，Unknown不当实际阻塞。当前禁测保持：中央和Worker不跑资源测试、schema自检或测试脚本，结果标未测，先交可看页面。
+
 维护者再次拒绝ddb8131/中央接回版视觉，明确原Worker立即在现有Graph UI范围返工，不运行任何测试，先提交可看的页面让维护者验收。本轮以本机`Orrery-动态演示版.html`为明确视觉参考（visualizations/2026/09/04/01a06c88-8547-72d3-929a-1d729aa2176c），此用户明确选择更新此前静态预览优先的视觉基准；演示中的模拟事实不进入产品。
 
 首屏画布为主，12包索引和侧栏默认折叠但可召回；详情删除重复标题/重复免责，突出当前结果、剩余工作和具体等待。同一对任务仅画一条聚合显示线，不同原始条件、阶段、版本与证据均保留在线详情/展开中；混合状态明确为多项输入，不将一项就绪外推全部就绪，不改原关系或AND语义。聚合只是呈现，不写回native事件。

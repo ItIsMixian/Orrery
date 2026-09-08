@@ -63,6 +63,12 @@ Decision: [ADR-0046](../decisions/0046-preview-aligned-workgraph-and-legacy-ui-a
 
 #### 工作包进度的独立只读输入
 
+本轮用户直接要求对照全局快照，追加准备成果K0/C0为Plan来源工作条目（不是新Worker）；使用registry revision3和匹配进度观察，注明已完成准备，不混作当前正在执行。B/C/K3以独立package稳定键保持可见，关联同一个W7.4运行身份，不复制Worker或把同Worker变自依赖。
+
+新增独立`<!-- orrery:package-inputs:v1 -->`只读作者注解，strict资源workstream-package-inputs-v1.json，由中央维护。以plan_id/registry_revision绑定groups；每组消费者包、stage、explicit all输入集合及inputs（producer、具体交付名、observation unknown或recorded-available）。group只是作者列出的计划AND，不证明穷尽全部需求；不同stage不得合并。只对已核对K0/C0准备交付写recorded-available，其它输入Unknown，不能由包已整合/历史快照推到当前阶段就绪。
+
+UI可画独立准备条目、包级同阶段AND及输入说明；recorded-available标『准备依据已取得』，unknown标『输入待核对』，不接原条件evaluator/运行gate/批准writer。遇重复ID、缺端、registry版本不符、组消费者不一致或同阶段重复输入，保留原包并标映射缺口，不猜关系。已有历史真实conditions保留，各自版本/证据独立。
+
 沿ADR-0048包进度与任务运行分离及ADR-0039同源输入，新增strict `<!-- orrery:package-progress:v1 -->` JSON注解；旧Plan v1不变。源限配置的committed作者文档，以其提交/blob/内容摘要标明来源，不解析PROGRESS自由文本猜状态。新schema为workstream-package-progress-v1.json，由中央维护；Worker只读消费。
 
 注解顶层schema_version=1、contract_type=workstream-package-progress、observations有界列表；每项含plan_id、registry_revision、package_id、observation_revision、delivery_state、integration_state、acceptance_state、source_class、evidence_refs、candidate_oid、integration_oid、recorded_at、current_note、primary_subsystem_id、affected_subsystem_ids。枚举与界限以资源为准；null即未知/不适用，不从null推未开始。reader核对registry版本和包存在、重复/冲突观察、证据引用格式与OID形状，不把作者声明当独立工具验证。
