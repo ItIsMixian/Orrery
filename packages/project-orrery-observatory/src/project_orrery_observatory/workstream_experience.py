@@ -15,6 +15,27 @@ MODULES = {
     "test-coverage": ("VAL", "验证与测试"),
     "context-routing-research": ("CTX", "上下文研究"),
 }
+DELIVERY_LABELS = {"not-started": "尚未开始", "partial": "部分交付", "delivered": "已交付", "unknown": "交付待核对"}
+INTEGRATION_LABELS = {"not-integrated": "尚未整合", "partial": "部分本地整合", "integrated": "已本地整合", "not-applicable": "无需代码整合", "unknown": "整合待核对"}
+ACCEPTANCE_LABELS = {"not-requested": "尚未提请验收", "pending": "待验收", "rework-requested": "体验未通过 · 待返工", "accepted": "已有接受记录", "unknown": "验收待核对"}
+
+
+def _progress_display(progress: Mapping[str, Any]) -> dict[str, Any]:
+    row = progress.get("observation")
+    if progress.get("status") != "recorded" or not row:
+        return {"status": "进度来源待核对", "visual": "unknown", "current_note": "存在版本不符或冲突；已知观察保留在详情中。"}
+    delivery, acceptance = row["delivery_state"], row["acceptance_state"]
+    status = DELIVERY_LABELS[delivery]
+    visual = {"not-started": "planned", "partial": "partial-delivery", "delivered": "ready", "unknown": "unknown"}[delivery]
+    if acceptance == "rework-requested":
+        status += " · 待返工"  # Rejected scope is not a failed task or a withdrawn delivery.
+    elif delivery == "delivered" and acceptance == "pending":
+        status += " · 待验收"
+        visual = "review"
+    return {"status": status, "visual": visual, "current_note": row["current_note"],
+            "axes": {"delivery": DELIVERY_LABELS[delivery], "integration": INTEGRATION_LABELS[row["integration_state"]],
+                     "acceptance": ACCEPTANCE_LABELS[acceptance]},
+            "module": row["primary_subsystem_id"] or "unassigned", "additional": list(row["affected_subsystem_ids"])}
 
 
 def _condition_readiness(item: Mapping[str, Any]) -> str:
@@ -43,7 +64,7 @@ def build_experience_model(projection: Mapping[str, Any]) -> dict[str, Any]:
         status = "历史记录" if historical else "状态待核对"
         visual = "history" if historical else "unknown"
         if current:
-            status, visual = {"active": ("当前有执行观察", "running"), "paused": ("已暂停", "paused"),
+            status, visual = {"active": ("正在执行", "running"), "paused": ("已暂停", "paused"),
                               "waiting-for-user": ("等待反馈", "review"), "blocked-by-conflict": ("有待处理冲突", "waiting"),
                               "failed": ("执行异常", "waiting")}.get(runtime, ("状态待核对", "unknown"))
             if phase in {"created", "planning"}:
@@ -58,7 +79,13 @@ def build_experience_model(projection: Mapping[str, Any]) -> dict[str, Any]:
                            "module": raw.get("primary_subsystem_id") or "unknown",
                            "additional": raw.get("affected_subsystem_ids", []),
                            "status": status, "visual": visual, "current": current, "historical": historical,
-                           "auxiliary": False, "source": copy.deepcopy(raw), "observations": copy.deepcopy(observed)}
+                           "auxiliary": False, "source": copy.deepcopy(raw), "observations": copy.deepcopy(observed),
+                           "runtime_status": status, "current_note": "当前有执行观察；交付与验收见详情。" if current else "保留已有记录，暂无当前执行观察。",
+                           "deliveries": copy.deepcopy(observed.get("deliveries", []))}
+        if observed.get("deliveries"):
+            nodes[identity]["current_note"] = "已有任务交付记录；具体范围与结果见详情。"
+            if not current and not historical:
+                nodes[identity].update(status="有交付记录", visual="recorded")
     for raw in conditions.get("auxiliary_endpoints", []):
         identity = raw["auxiliary_workstream_id"]
         parent = nodes.get(raw.get("parent_workstream_id"))
@@ -137,10 +164,11 @@ def build_experience_model(projection: Mapping[str, Any]) -> dict[str, Any]:
                       "kind": "condition", "label": label, "stage": stage,
                       "readiness": readiness,
                       "status": ("✓ 已就绪" if readiness == "ready" else "○ 未就绪" if readiness == "waiting"
-                                 else "? 待核对 · 历史有交付" if item.get("historical_delivery_recorded") else "? 待核对 · 缺少当前依据"),
+                                 else "待核对 · 历史有交付" if item.get("historical_delivery_recorded") else "待核对 · 缺少当前依据"),
                       "group": group.get("group_id") if group else None,
                       "source": copy.deepcopy(item)})
     work_items = []
+    progress_by_package = {(p["plan_id"], p["package_id"]): p for p in context.get("planning", {}).get("package_progress", [])}
     for plan in context.get("planning", {}).get("plans", []):
         entries = {}
         for package in plan["packages"]:
@@ -154,11 +182,17 @@ def build_experience_model(projection: Mapping[str, Any]) -> dict[str, Any]:
                     "source": {"plan_id": plan["plan_id"], "revision": plan["revision"], "declaration": copy.deepcopy(plan.get("source")),
                                "package": copy.deepcopy(package)}}
             work_items.append(item); entries[package["package_id"]] = item
+            progress = progress_by_package.get((plan["plan_id"], package["package_id"]))
+            if progress:
+                item.update(_progress_display(progress))
+                item["progress"] = copy.deepcopy(progress)
             if not mapped:
                 nodes[key] = {"id": key, "code": package["package_id"], "title": package["label"],
                               "module": "unassigned", "additional": [], "status": item["status"],
                               "visual": "planned", "current": False, "historical": False,
                               "auxiliary": False, "planned_work": True, "source": item["source"], "observations": {}}
+                if progress:
+                    nodes[key].update(_progress_display(progress))
             for identity in item["display_ids"]:
                 nodes[identity].setdefault("work_items", []).append(key)
         for item in entries.values():
@@ -170,14 +204,34 @@ def build_experience_model(projection: Mapping[str, Any]) -> dict[str, Any]:
                             continue  # Package stages on one task are not self-dependencies.
                         edges.append({"id": "planned-edge:" + parent["id"] + ":" + item["id"] + ":" + producer + ":" + consumer,
                                       "from": producer, "to": consumer, "kind": "planned-condition",
-                                      "label": parent["package_id"] + " → " + item["package_id"] + " · 计划接口",
+                                      "label": parent["label"] + (" · 交付" if dependency["condition"] == "delivery" else " · 接口就绪"),
                                       "stage": "安排条件", "status": "非运行放行依据",
                                       "source": {"producer_package": parent["id"], "consumer_package": item["id"],
                                                  "condition": dependency["condition"], "scope_ref": item["scope_ref"]}})
+    for node in nodes.values():
+        packages = [w for w in work_items if w["id"] in node.get("work_items", [])]
+        known = [w for w in packages if w.get("progress")]
+        if not node.get("planned_work") and known:
+            # A shared native task keeps its own runtime, never copies one package to siblings.
+            node["current_note"] = "；".join(w["package_id"] + "：" + w["status"] for w in known)
+            if len(packages) == 1:
+                item = known[0]
+                node["title"] = item["label"]
+                node["display_basis"] = "single-bound-work-package"
+                if item.get("module"):
+                    node["module"], node["additional"] = item["module"], item["additional"]
+                node["package_axes"] = item.get("axes", {})
+                node["current_note"] = item["current_note"]
+                if not node["current"]:
+                    node.update(status=item["status"], visual=item["visual"])
+            elif not node["current"]:
+                node.update(status="各包进度见详情", visual="recorded")
+        if node.get("current") and node["visual"] == "running" and any(e["to"] == node["id"] and e.get("readiness") == "waiting" for e in edges):
+            node.update(status="部分受阻", visual="partial", current_note="独立工作仍在执行；黄色输入门所示阶段尚未就绪。")
     modules = [{"id": key, "code": MODULES.get(key, ("UNMAPPED", "未知模块"))[0],
                 "title": MODULES.get(key, ("UNMAPPED", "未映射模块"))[1],
                 "count": sum(n["module"] == key and not n["auxiliary"] and not n.get("planned_work") for n in nodes.values())}
-               for key in sorted({n["module"] for n in nodes.values() if not n.get("planned_work")})]
+               for key in sorted({n["module"] for n in nodes.values()} | {m for n in nodes.values() for m in n.get("additional", [])})]
     historical_incident = {identity for edge in projection.get("edges", [])
                            for identity in (edge.get("source_workstream_id"), edge.get("target_workstream_id")) if identity}
     historical_incident.update(identity for edge in edges if edge["kind"] != "planned-condition"
@@ -204,7 +258,7 @@ def render_workstream_experience(projection: Mapping[str, Any]) -> str:
 <div class="wx-summary"><strong data-wx-title>当前工作与交付</strong><p data-wx-summary></p></div>
 <div class="wx-canvas" data-wg-viewport tabindex="0" aria-label="可滚动工作图画布"><svg data-wx-svg role="group" aria-label="任务与交付关系"></svg></div>
 <div class="wx-error" data-wg-layout-failure hidden><b>ELK 布局未完成</b><p data-wx-error></p><button data-wx-retry>重试 ELK</button><span>同事实清单仍可阅读。</span></div>
-<div class="wx-legend"><span>实线：来源接续</span><span>虚线：交付条件／点线：未核实父引用</span><span>Ⅱ：阶段输入等待／圈勾：解除</span><span>✓ 已就绪／○ 未就绪／? 待核对</span><span>AND：已知输入汇合</span><span>虚框：历史或跨模块上下文</span></div>
+<div class="wx-legend"><span>● 蓝：执行／◐ 蓝＋黄门：部分受阻</span><span>Ⅱ 琥珀：等待输入</span><span>◇ 紫：待验收／✓ 绿：交付就绪</span><span>○ 灰虚框：未开始／◌ 灰：待核对</span><span>柔红虚线：具体交付未通过</span><span>AND：已知输入汇合</span><span>历史接续实线；未核实引用点线</span></div>
 <aside class="wx-inspector" data-wx-inspector hidden aria-label="选中项说明"><button class="wx-close" data-wx-close aria-label="关闭说明">×</button><div data-wx-detail></div></aside>
 <details class="wx-ledger" data-wx-ledger><summary>同事实可读清单</summary><div data-wx-list></div></details>
 </section>
@@ -250,6 +304,21 @@ WORKSTREAM_EXPERIENCE_CSS = _scope_workgraph_css(WORKSTREAM_EXPERIENCE_CSS) + r'
 .wx-page [data-wg-edge-id^="history:"]{stroke:#a5b6b9;stroke-dasharray:6 5;opacity:.65}
 .wx-page .wx-input-gate{cursor:pointer}.wx-page .wx-input-gate:focus{outline:2px solid var(--fg);outline-offset:3px}.wx-page .wx-input-gate rect{fill:#302719;stroke:#efbd70;stroke-width:1.5}.wx-page .wx-input-gate line{stroke:#efbd70;stroke-width:2}.wx-page .wx-open-gate{fill:#182c23;stroke:#a4ddc8;stroke-width:1.5}
 .wx-page{padding:20px!important;min-width:0}.wx-page .wx-work-index{border-bottom:1px solid var(--line);padding:8px 0 14px;margin-bottom:12px}.wx-page .wx-work-index>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.wx-page .wx-work-index button{font-size:12px;padding:6px 10px}.wx-page .wx-work-index p{font-size:12px;color:var(--mut);margin:8px 0 0}.wx-page .wx-work-index [aria-pressed=true]{border-color:var(--accent)}.wx-page .wx-package-detail{border-left:2px solid var(--accent);padding:8px 12px;margin:10px 0}.wg-hydration-offscreen{width:var(--orrery-graph-staging-width,900px)!important}@media(max-width:640px){.wx-page{padding:12px!important}}
+.wx-page{--running:#89bad9;--ready:#73b29a;--review:#c2addf;--waiting:#d7ae6d;--rejected:#cf8c86;--quiet:#74838a}
+.wx-page .wx-node.running>rect,.wx-page .wx-node.partial>rect{fill:#1c3441;stroke:var(--running);stroke-width:2}
+.wx-page .wx-node.review>rect{fill:#302c40;stroke:var(--review);stroke-width:2}
+.wx-page .wx-node.ready>rect{fill:#1a3029;stroke:var(--ready);stroke-width:2}
+.wx-page .wx-node.waiting>rect{fill:#30291f;stroke:var(--waiting)}
+.wx-page .wx-node.unknown>rect,.wx-page .wx-node.planned>rect{fill:#182124;fill-opacity:.35;stroke:var(--quiet);stroke-dasharray:5 5}
+.wx-page .wx-node.partial-delivery>rect,.wx-page .wx-node.recorded>rect{fill:#1c2b2b;stroke:#7aa79a}
+.wx-page .wx-node.rejected>rect{fill:#2e2527;stroke:var(--rejected);stroke-dasharray:5 5}
+.wx-page .wx-node .wx-status{font-size:12px;fill:#cad8d9}.wx-page .wx-node .wx-code{font-size:12px;font-weight:600}
+.wx-page .wx-node .wx-note{font-size:12px;fill:#b5c5c8}.wx-page .wx-module-chip rect{fill:#20363c;stroke:#53717a;rx:3}.wx-page .wx-node .wx-module-chip text{font-size:11px;fill:#d2e4df}
+.wx-page .wx-node.is-selected>rect{stroke:#fff;stroke-width:3}.wx-page .wx-dependency{margin:10px 0;padding:9px 0;border-bottom:1px solid var(--line)}
+.wx-page .wx-dependency button{font-size:13px;text-align:left;white-space:normal}.wx-page .wx-dependency p{margin:6px 0;font-size:13px}
+.wx-page .wx-package-detail.rework{border-left-color:var(--rejected);border-left-style:dashed}.wx-page .wx-source-caption{font-size:12px;color:var(--mut)}
+.wx-page .wx-inspector h3{margin-top:20px}.wx-page .wx-inspector p{overflow-wrap:anywhere}.wx-page .wx-edge.ready{stroke:var(--ready);stroke-dasharray:none}
+.wx-page .wx-edge.unknown{stroke:#829497;stroke-dasharray:3 7}.wx-page .wx-edge.rejected{stroke:var(--rejected);stroke-dasharray:5 5}
 '''
 
 
@@ -276,7 +345,7 @@ function experienceView(model,state){
 }
 function experienceLayoutInput(view){
  const wrap=(text,max)=>{const result=[];let line='',width=0;for(const c of String(text)){const w=c.charCodeAt(0)>255?2:1;if(width+w>max){result.push(line);line='';width=0}line+=c;width+=w}if(line)result.push(line);return result};
- const cards=view.nodes.map(n=>({...n,lines:[...wrap(n.title,view.overview?20:28),...(n.work_items?.length&&!n.planned_work?wrap('工作包 '+n.work_items.map(k=>k.split(':').at(-1)).join(' / '),28):[])]}));const children=cards.map(n=>({id:n.id,width:view.overview?200:260,height:Math.max(132,96+n.lines.length*22),ports:[],layoutOptions:{'elk.portConstraints':'FIXED_SIDE'}}));
+ const cards=view.nodes.map(n=>{const note=wrap(n.current_note||(n.overview?'点击展开任务与关系':'已有记录；当前进度见详情。'),38);return{...n,lines:wrap(n.title,view.overview?20:30),notes:note.length>2?[note[0],note[1].slice(0,-1)+'…']:note}});const children=cards.map(n=>({id:n.id,width:view.overview?220:280,height:96+n.lines.length*22+n.notes.length*18,ports:[],layoutOptions:{'elk.portConstraints':'FIXED_SIDE'}}));
  const operators=[],groups=new Map();for(const e of view.edges)if(e.group){if(!groups.has(e.group))groups.set(e.group,[]);groups.get(e.group).push(e)}
  for(const [key,edges]of groups){if(edges.length<2||edges.some(e=>e.to!==edges[0].to||e.stage!==edges[0].stage))continue;const id='__and__:'+key;operators.push({id,group:key,to:edges[0].to});children.push({id,width:8,height:Math.max(64,edges.length*28),ports:[],layoutOptions:{'elk.portConstraints':'FIXED_SIDE'}})}
  const lookup=new Map(children.map(n=>[n.id,n])),edges=[];
@@ -286,6 +355,7 @@ function experienceLayoutInput(view){
  return{cards,operators,graph:{id:'workgraph',layoutOptions:{'elk.algorithm':'layered','elk.direction':'RIGHT','elk.edgeRouting':'ORTHOGONAL','elk.padding':'[top=40,left=28,bottom=28,right=28]','elk.spacing.nodeNode':'40','elk.layered.spacing.nodeNodeBetweenLayers':'56','elk.layered.spacing.edgeEdgeBetweenLayers':'28','elk.separateConnectedComponents':view.overview?'false':'true'},children,edges}};
 }
 function experienceInputGates(view,result){return (result.edges||[]).flatMap(line=>{const e=view.edges.find(e=>e.id===line.relation),p=line.sections?.at(-1)?.endPoint;return e?.kind==='condition'&&['ready','waiting'].includes(e.readiness)&&p?[{id:e.id,state:e.readiness,x:p.x-13,y:p.y}]:[]})}
+function experienceEdgeClass(e){return !e?'':e.kind==='condition'?({ready:'ready',waiting:'pending',unknown:'unknown'}[e.readiness]||'unknown'):['depends_on','planned-condition'].includes(e.kind)?'unknown':''}
 '''
 
 
@@ -295,18 +365,19 @@ const model=JSON.parse(page.querySelector('[data-wx-source]').textContent),q=s=>
 const state={tab:'execution',sub:'lineage',module:null,query:'',language:'en',focus:null,selection:null,workSelection:null,showCheck:false,showIsolated:false,zoom:1},viewport=q('[data-wg-viewport]'),svg=q('[data-wx-svg]'),inspector=q('[data-wx-inspector]');let revision=0,layout=null,currentView=null,drag=null;
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e},se=(tag,attrs={},text)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const[k,v]of Object.entries(attrs))e.setAttribute(k,String(v));if(text!==undefined)e.textContent=text;return e};
 const activate=(e,fn)=>{e.addEventListener('click',fn);e.addEventListener('keydown',k=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();fn()}})};
-const moduleLabel=id=>{const m=model.modules.find(m=>m.id===id);return state.language==='zh'?m?.title||'未知模块':m?.code||'?'};
+const moduleLabel=id=>{const m=model.modules.find(m=>m.id===id);return !m||m.code==='UNMAPPED'?'模块尚未标注':state.language==='zh'?m.title:m.code};
 const moduleChips=n=>{const extra=(n.additional||[]).filter(id=>id!==n.module),limit=state.language==='zh'?0:2;return moduleLabel(n.module)+(extra.slice(0,limit).length?' · '+extra.slice(0,limit).map(moduleLabel).join(' / '):'')+(extra.length>limit?' +'+(extra.length-limit):'')};
 const workItems=new Map((model.work_items||[]).map(w=>[w.id,w]));
-function workDetails(host,item){for(const key of item.work_items||[]){const w=workItems.get(key);if(!w)continue;const section=el('section','wx-package-detail');section.dataset.wxPackage=key;section.append(el('h3',null,w.package_id+' · '+w.label),el('p',null,w.status),el('p',null,'计划来源：'+w.plan_id+' / '+w.package_id),el('p',null,w.depends_on.length?'计划接口：'+w.depends_on.map(d=>d.package_id).join('、')+'；不作为运行放行依据。':'未列计划接口；不据此推断可安全执行。'));sourceDetails(section,'work:'+key,w);host.append(section)}}
+function workDetails(host,item){for(const key of item.work_items||[]){const w=workItems.get(key);if(!w)continue;const section=el('section','wx-package-detail'+(w.progress?.observation?.acceptance_state==='rework-requested'?' rework':''));section.dataset.wxPackage=key;if((item.work_items||[]).length>1)section.append(el('h3',null,w.package_id+' · '+w.label));section.append(el('p',null,w.axes?Object.values(w.axes).join(' · '):w.status));if(w.current_note)section.append(el('p',null,w.current_note));if(w.progress){section.append(el('p','wx-source-caption','中央作者记录 · 非独立工具认证或执行许可'));if(w.progress.status!=='recorded')for(const r of w.progress.observations||[])section.append(el('p',null,'保留观察 v'+r.observation_revision+'：'+r.current_note))}sourceDetails(section,'work:'+key,w);host.append(section)}}
 function selectWork(id){const w=workItems.get(id);if(!w)return;state.tab='execution';state.query='';state.workSelection=id;const node=w.display_ids[0];state.focus={kind:'node',id:node};state.selection={kind:'node',id:node};void render().then(()=>{detail('node',node);anchorFocus();q('[data-wx-detail]').querySelector('[data-wx-package="'+CSS.escape(id)+'"]')?.scrollIntoView({block:'nearest'})})}
-function sourceDetails(parent,key,value){const details=el('details');details.dataset.wxDisclosure=key;details.append(el('summary',null,'来源、版本与原始依据'),el('pre',null,JSON.stringify(value,null,2)));parent.append(details)}
+function sourceDetails(parent,key,value){const details=el('details');details.dataset.wxDisclosure=key;details.append(el('summary',null,'依据与版本'),el('pre',null,JSON.stringify(value,null,2)));parent.append(details)}
+function dependencies(host,id,outgoing){const groups=new Map();for(const e of model.edges.filter(e=>outgoing?e.from===id:e.to===id)){const other=outgoing?e.to:e.from;if(!groups.has(other))groups.set(other,[]);groups.get(other).push(e)}if(!groups.size){host.append(el('p',null,outgoing?'当前来源未列出下游工作。':'当前来源未列出前置条件。'));return}for(const[other,items]of groups){const n=nodes.get(other),section=el('section','wx-dependency'),button=el('button',null,(n?.code||'任务')+' · '+(n?.title||other));button.onclick=()=>selectNode(other);section.append(button);const descriptions=new Set();for(const e of items){const w=e.kind==='planned-condition'?workItems.get(e.source.producer_package):null,consumer=e.kind==='planned-condition'?workItems.get(e.source.consumer_package):null;const description=e.kind==='planned-condition'?'需要「'+(w?.label||e.label)+'」'+(e.source.condition==='delivery'?'的交付':'的就绪接口')+'，用于「'+(consumer?.label||'后续工作')+'」；'+(w?.status||'进度待核对')+'。计划条件，尚无阶段放行结论。':e.label+' · '+e.stage+' · '+e.status;if(descriptions.has(description))continue;descriptions.add(description);const b=el('button','wx-list-button',description);b.onclick=()=>selectEdge(e.id);section.append(b)}host.append(section)}}
+function taskDeliveryDetails(host,item){for(const delivery of item.deliveries||[]){const d=delivery.payload||{},section=el('section','wx-package-detail'+(d.result==='failed'?' rework':'')),name={preview:'预览',validation:'验证',integration:'整合'}[d.kind]||'任务';section.append(el('p',null,name+'交付记录 · '+({available:'已提供',passed:'已通过',failed:'未通过',observed:'已有观察',unknown:'结果待核对'}[d.result]||'结果见依据')),el('p','wx-source-caption','任务级交付，不自动覆盖关联的所有工作包。'));sourceDetails(section,'delivery:'+delivery.event_id,delivery);host.append(section)}}
 function detail(kind,id){const item=kind==='node'?nodes.get(id):edges.get(id);if(!item)return false;state.selection={kind,id};const host=q('[data-wx-detail]');host.replaceChildren();host.append(el('small',null,kind==='node'?'任务 · 只读记录':'交付与关系 · 只读依据'));
- if(kind==='node'){host.append(el('h2',null,item.code+' · '+item.title),el('h3',null,'状态与呈现'),el('p',null,item.status),el('p',null,moduleLabel(item.module)+(item.auxiliary?' · 辅助身份，不新增主任务':'')),el('h3',null,'关联工作'));const related=model.edges.filter(e=>e.from===id||e.to===id);host.append(el('p',null,related.length?related.map(e=>(nodes.get(e.from)?.code||e.from)+' → '+(nodes.get(e.to)?.code||e.to)+'：'+e.label+' / '+e.stage).join('；'):'当前来源未返回关系，不等于已证明独立。'));host.append(el('h3',null,'同一身份的过程'),el('p',null,item.observations.history_observation?'历史观察保留；不据末次状态恢复执行。':'未提供完整阶段过程，不编造时间线。'));sourceDetails(host,'node:'+id,{identity:id,source:item.source,observations:item.observations})}
- else{host.append(el('h2',null,item.label),el('h3',null,'谁消费什么'),el('p',null,(nodes.get(item.from)?.code||item.from)+' → '+(nodes.get(item.to)?.code||item.to)),el('p',null,item.stage+' · '+item.status));if(item.kind==='condition'){const c=item.source,r=c.requirement;host.append(el('h3',null,'固定交付与当前边界'),el('p',null,r.required_delivery.head_oid),el('p',null,'当前条件：'+c.state+'；关系确认：'+c.confirmation.effective_status+'。不授予执行或验收权。'),el('p',null,r.source_authority.path+' · '+r.source_authority.clause));if(item.group)host.append(el('p',null,'AND 只汇合已知输入；尚未证明完整就绪。'))}sourceDetails(host,'edge:'+id,item.source)}
+ if(kind==='node'){host.append(el('h2',null,item.code+' · '+item.title),el('h3',null,'这项工作做什么'),el('p',null,item.title),el('p','wx-source-caption',moduleChips(item)+(item.planned_work?' · 工作包，无独立运行身份':'')),el('h3',null,'目前做到哪里'));if(!item.work_items?.length){host.append(el('p',null,item.status));if(item.current_note)host.append(el('p',null,item.current_note))}if(!item.planned_work)host.append(el('p','wx-source-caption','运行观察：'+(item.current?item.runtime_status:'暂无当前执行观察；已有交付仍保留。')));workDetails(host,item);taskDeliveryDetails(host,item);host.append(el('h3',null,'还在等什么'));dependencies(host,id,false);host.append(el('h3',null,'会影响哪些工作'));dependencies(host,id,true);sourceDetails(host,'node:'+id,{identity:id,source:item.source,observations:item.observations})}
+ else{const producer=nodes.get(item.from),consumer=nodes.get(item.to);host.append(el('h2',null,item.label),el('h3',null,'谁需要这份交付'),el('p',null,(consumer?.title||item.to)+' 需要 '+(producer?.title||item.from)+' 的输入。'),el('p',null,item.stage+' · '+item.status));if(item.kind==='condition'){if(item.group)host.append(el('p',null,'AND：这些已列出的输入需要共同满足；未知输入仍待核对。'))}sourceDetails(host,'edge:'+id,item.source)}
  if(kind==='edge'&&item.kind==='unresolved-reference'){host.querySelector('h3').textContent='原记录中的父级引用';host.querySelector('p').textContent=item.source.source_workstream_id+' 引用 '+item.source.target_workstream_id}
  if(kind==='edge'&&item.history?.length){host.append(el('h3',null,'持久历史：核实与当前适用分开'));for(const event of item.history){const confirmed=event.evidence_status==='confirmed'||event.evidence?.status==='confirmed';host.append(el('p',null,'版本 '+event.revision+' · '+event.recorded_at+' · '+(confirmed?'当时已核实':'当时未核实')+' · '+event.lifecycle+' · 来源 '+event.origin+' / '+event.actor_kind),el('p',null,'源版本 '+(event.evidence?.source_head_oid||'Unknown')+'；父版本 '+(event.evidence?.target_head_oid||'Unknown')),el('p',null,event.reason||''));sourceDetails(host,'history:'+event.event_id,event)}host.append(el('p',null,'历史核实不等于当前可执行；后续取消、失效或纠错不抹去旧记录，也不恢复其当前效力。'))}
- if(kind==='node'){if(item.planned_work)host.prepend(el('p',null,'待安排工作 · Plan来源身份，不是Workstream或Worker。'));workDetails(host,item)}
  inspector.hidden=false;focusPaint();return true;
 }
 function close(){state.selection=null;state.workSelection=null;inspector.hidden=true;q('[data-wx-detail]').replaceChildren();focusPaint()}
@@ -321,7 +392,7 @@ async function render(){const serial=++revision;page.dataset.wgLayoutReady='fals
  const referenceCount=currentView.edges.filter(e=>e.kind==='unresolved-reference').length;
  if(referenceCount)q('[data-wx-summary]').textContent=currentView.nodes.length+' 个图中条目 · '+(currentView.edges.length-referenceCount)+' 组关系 · '+referenceCount+' 条未核实父引用。引用不作为已验证关系或执行依据。';
  try{if(typeof ELK!=='function')throw Error('本地 ELK 未加载');const spec=experienceLayoutInput(currentView);const result=spec.graph.children.length?await new ELK().layout(spec.graph):{width:650,height:300,children:[],edges:[]};if(serial!==revision||!page.isConnected)return;layout=result;const fragment=document.createDocumentFragment(),defs=se('defs'),marker=se('marker',{id:'wx-arrow',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:6,markerHeight:6,orient:'auto'});marker.append(se('path',{d:'M0 0L10 5L0 10z',fill:'#86aa9d'}));defs.append(marker);fragment.append(defs);
- for(const line of result.edges||[]){const edge=currentView.edges.find(e=>e.id===line.relation);const g=se('g',{'data-wg-edge-group':edge?.id||line.id,class:'wx-edge-group'});for(const section of line.sections||[]){const points=[section.startPoint,...(section.bendPoints||[]),section.endPoint],d=points.map((p,i)=>(i?'L':'M')+p.x+','+p.y).join(' ');g.append(se('path',{d,class:'wx-edge '+(edge&&['condition','depends_on','planned-condition'].includes(edge.kind)?'pending':''),'data-wg-edge-id':edge?.id||line.id,'marker-end':'url(#wx-arrow)'}));if(edge){const hit=se('path',{d,class:'wx-edge-hit',role:'button',tabindex:0,'aria-label':edge.label+' '+(nodes.get(edge.from)?.code||edge.from)+' 到 '+(nodes.get(edge.to)?.code||edge.to)});activate(hit,()=>selectEdge(edge.id));g.append(hit)}}for(const l of line.labels||[]){const label=se('g',{role:'button',tabindex:0,'aria-label':edge?.label||'模块关系'});l.text.split('\n').forEach((text,i)=>label.append(se('text',{x:l.x+6,y:l.y+19+i*22,class:'wx-edge-label'+(i?' wx-condition':'')},text)));if(edge)activate(label,()=>{if(edge.kind==='module'){state.module=edge.to;void render()}else selectEdge(edge.id)});g.append(label)}fragment.append(g)}
+ for(const line of result.edges||[]){const edge=currentView.edges.find(e=>e.id===line.relation);const g=se('g',{'data-wg-edge-group':edge?.id||line.id,class:'wx-edge-group'});for(const section of line.sections||[]){const points=[section.startPoint,...(section.bendPoints||[]),section.endPoint],d=points.map((p,i)=>(i?'L':'M')+p.x+','+p.y).join(' ');g.append(se('path',{d,class:'wx-edge '+experienceEdgeClass(edge),'data-wg-edge-id':edge?.id||line.id,'marker-end':'url(#wx-arrow)'}));if(edge){const hit=se('path',{d,class:'wx-edge-hit',role:'button',tabindex:0,'aria-label':edge.label+' '+(nodes.get(edge.from)?.code||edge.from)+' 到 '+(nodes.get(edge.to)?.code||edge.to)});activate(hit,()=>selectEdge(edge.id));g.append(hit)}}for(const l of line.labels||[]){const label=se('g',{role:'button',tabindex:0,'aria-label':edge?.label||'模块关系'});l.text.split('\n').forEach((text,i)=>label.append(se('text',{x:l.x+6,y:l.y+19+i*22,class:'wx-edge-label'+(i?' wx-condition':'')},text)));if(edge)activate(label,()=>{if(edge.kind==='module'){state.module=edge.to;void render()}else selectEdge(edge.id)});g.append(label)}fragment.append(g)}
  for(const gate of experienceInputGates(currentView,result)){const g=se('g',{class:'wx-input-gate',role:'button',tabindex:0,'data-wx-input-gate':gate.id,'aria-label':gate.state==='ready'?'✓ 输入闸门已解除：查看阶段依据':'Ⅱ 该阶段输入未就绪：查看原因'}),x=gate.x,y=gate.y;if(gate.state==='ready'){g.append(se('circle',{cx:x,cy:y,r:9,class:'wx-open-gate'}),se('path',{d:'M'+(x-5)+' '+y+'l4 4l6 -8',fill:'none',stroke:'#a4ddc8','stroke-width':2}))}else{g.append(se('rect',{x:x-9,y:y-10,width:18,height:20,rx:3}),se('line',{x1:x-3,x2:x-3,y1:y-5,y2:y+5}),se('line',{x1:x+3,x2:x+3,y1:y-5,y2:y+5}))}g.append(se('title',{},'仅说明此输入阶段，不代表整项任务停止或授予执行权'));activate(g,()=>selectEdge(gate.id));fragment.append(g)}
  for(const box of result.children||[]){
   const operator=spec.operators.find(o=>o.id===box.id);
@@ -332,9 +403,11 @@ async function render(){const serial=++revision;page.dataset.wgLayoutReady='fals
    activate(g,()=>{const member=currentView.edges.find(e=>e.group===operator.group);if(member)selectEdge(member.id)});fragment.append(g);continue;
   }
   const n=spec.cards.find(c=>c.id===box.id),g=se('g',{class:'wx-node '+n.visual+(currentView.outside.includes(n.id)?' outside':''),role:'button',tabindex:0,'data-wg-node-id':n.id,'aria-label':n.code+' '+n.title+' '+n.status});
-  g.append(se('rect',{x:box.x,y:box.y,width:box.width,height:box.height}),se('text',{x:box.x+18,y:box.y+24,class:'wx-code'},n.overview?moduleLabel(n.id):n.code.length>30?n.code.slice(0,29)+'…':n.code));
+  const symbol={running:'●',partial:'◐',review:'◇',ready:'✓',waiting:'Ⅱ',planned:'○',rejected:'↺',history:'◷'}[n.visual]||'◌';
+  g.append(se('rect',{x:box.x,y:box.y,width:box.width,height:box.height}),se('text',{x:box.x+18,y:box.y+24,class:'wx-code'},n.overview?moduleLabel(n.id):n.code.length>16?n.code.slice(0,15)+'…':n.code),se('text',{x:box.x+box.width-18,y:box.y+24,class:'wx-status','text-anchor':'end'},symbol+' '+(n.status.length>11?n.status.slice(0,10)+'…':n.status)),se('title',{},n.code+' · '+n.status));
   n.lines.forEach((text,i)=>g.append(se('text',{x:box.x+18,y:box.y+49+i*22},text)));
-  g.append(se('text',{x:box.x+18,y:box.y+box.height-40,class:'wx-meta'},n.overview?'点击展开任务与关系':moduleChips(n)),se('line',{x1:box.x+18,x2:box.x+box.width-18,y1:box.y+box.height-31,y2:box.y+box.height-31,stroke:'#35474c'}),se('text',{x:box.x+18,y:box.y+box.height-12,class:'wx-status'},n.status));
+  let chipX=box.x+18;const chipY=box.y+40+n.lines.length*22;for(const module of [n.module,...(n.additional||[]).filter(id=>id!==n.module)]){const label=moduleLabel(module),width=[...label].reduce((sum,c)=>sum+(c.charCodeAt(0)>255?11:7),12);if(chipX+width>box.x+box.width-18){g.append(se('text',{x:chipX,y:chipY+14,class:'wx-meta'},'…'));break}const chip=se('g',{class:'wx-module-chip'});chip.append(se('rect',{x:chipX,y:chipY,width,height:20,rx:3}),se('text',{x:chipX+6,y:chipY+14},label),se('title',{},(model.modules.find(m=>m.id===module)?.title||'模块尚未标注')+(module===n.module?'（主模块）':'（涉及模块）')));g.append(chip);chipX+=width+6}
+  const dividerY=chipY+32;g.append(se('line',{x1:box.x+18,x2:box.x+box.width-18,y1:dividerY,y2:dividerY,stroke:'#35474c'}));n.notes.forEach((text,i)=>g.append(se('text',{x:box.x+18,y:dividerY+20+i*18,class:'wx-note'},text)));
   activate(g,()=>selectNode(n.id));fragment.append(g);
   for(const p of box.ports||[])fragment.append(se('circle',{cx:box.x+p.x+p.width/2,cy:box.y+p.y+p.height/2,r:3,class:'wx-port'}));
  }

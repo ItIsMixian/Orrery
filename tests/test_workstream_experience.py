@@ -46,6 +46,84 @@ def registry_source():
 
 
 class WorkstreamExperienceTests(unittest.TestCase):
+    def test_task_deliveries_survive_stale_runtime_without_package_inference(self):
+        original = source()
+        delivery = dict(event_id="d1", source_class="author-recorded", payload=dict(kind="preview", result="passed"))
+        original["planning_context"]["actual_tasks"] = [{"workstream_id": "W2-work", "deliveries": [delivery]}]
+        node = wx.build_experience_model(original)["nodes"][1]
+        self.assertFalse(node["current"])
+        self.assertEqual(node["deliveries"], [delivery])
+        self.assertEqual(node["status"], "有交付记录")
+        self.assertFalse(node.get("package_axes"))
+
+    def test_central_progress_maps_twelve_packages_and_keeps_shared_native_axes(self):
+        from project_orrery_core.planning_context import _parse_progress, _bind_progress
+        original = registry_source()
+        planning = original["planning_context"]["planning"]
+        raw = (ROOT / 'docs/implementation/plans/2026-09-08-package-progress-observations.md').read_text(encoding='utf-8')
+        document = dict(_parse_progress(raw), source={"path": "docs/progress.md", "commit": "a" * 40})
+        planning["package_progress"] = _bind_progress([document], planning["plans"])
+        for n in original["nodes"]:
+            n["session_state"] = "stale"
+        model = wx.build_experience_model(original)
+        items = {w["package_id"]: w for w in model["work_items"]}
+        self.assertEqual(len(items), 12)
+        for code in ("Q2", "EXCL", "DOC-DEMO"):
+            self.assertEqual(items[code]["status"], "已交付 · 待验收")
+        self.assertEqual(items["K3"]["status"], "尚未开始")
+        self.assertEqual(items["B"]["status"], "部分交付")
+        self.assertEqual(items["C"]["status"], "部分交付 · 待返工")
+        self.assertEqual(items["Q2"]["axes"]["integration"], "已本地整合")
+        demo = next(n for n in model["nodes"] if n["id"] == items["DOC-DEMO"]["id"])
+        self.assertEqual(demo["module"], "release-and-toolchain")
+        self.assertEqual(demo["additional"], ["documentation-system", "test-coverage"])
+        self.assertFalse(demo["current"])
+        self.assertEqual(len({items[k]["display_ids"][0] for k in ("B", "C", "K3")}), 1)
+        self.assertTrue(all(n["visual"] != "running" for n in model["nodes"]))
+
+    def test_preview_states_are_separate_from_stage_readiness(self):
+        for delivery, acceptance, visual in [("not-started", "not-requested", "planned"), ("partial", "pending", "partial-delivery"), ("delivered", "pending", "review"), ("delivered", "accepted", "ready"), ("unknown", "unknown", "unknown")]:
+            row = dict(delivery_state=delivery, integration_state="unknown", acceptance_state=acceptance,
+                       current_note="隔离状态样例", primary_subsystem_id=None, affected_subsystem_ids=[])
+            self.assertEqual(wx._progress_display({"status": "recorded", "observation": row})["visual"], visual)
+        model = wx.build_experience_model(source())
+        result = self.js("const s=experienceLayoutInput(experienceView(model,{tab:'execution'}));console.log(JSON.stringify({cards:s.cards,boxes:s.graph.children}));", model)
+        self.assertTrue(all('工作包 ' not in ''.join(n['lines']) for n in result['cards']))
+        for card, box in zip(result['cards'], result['boxes']):
+            self.assertGreaterEqual(box['height'], 96+len(card['lines'])*22+len(card['notes'])*18)
+        for label in ('这项工作做什么', '目前做到哪里', '还在等什么', '会影响哪些工作', '依据与版本'):
+            self.assertIn(label, wx.WORKSTREAM_EXPERIENCE_JS)
+        self.assertNotIn('同一身份的过程', wx.WORKSTREAM_EXPERIENCE_JS)
+        self.assertIn('--rejected:#cf8c86', wx.WORKSTREAM_EXPERIENCE_CSS)
+
+    def test_six_state_fixture_routes_without_overlap_and_no_false_gates(self):
+        model = wx.build_experience_model(source())
+        model['nodes'] = [dict(model['nodes'][0], id='fixture-'+state, code='FIX-'+str(i), visual=state,
+                               title='隔离视觉状态：'+state, current_note='只验证呈现，不代表真实任务状态。')
+                          for i, state in enumerate(['running','partial','waiting','review','ready','planned','rejected','unknown'])]
+        model['edges'] = [dict(id='fixture-edge-'+str(i), **{'from':model['nodes'][i]['id'],'to':model['nodes'][i+1]['id']},
+                              kind='condition', label='隔离阶段交付', stage='实现前', status=state, readiness=state)
+                          for i,state in enumerate(['ready','waiting','unknown','ready','waiting','unknown','ready'])]
+        vendor = ROOT / 'packages/project-orrery-observatory/src/project_orrery_observatory/vendor/elk.bundled.js'
+        result = self.js("const ELK=require("+json.dumps(str(vendor))+");const view=experienceView(model,{tab:'execution'}),s=experienceLayoutInput(view);new ELK().layout(s.graph).then(r=>console.log(JSON.stringify({count:r.children.length,overlap:r.children.some((a,i,ns)=>ns.some((b,j)=>i!==j&&a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y)),gates:experienceInputGates(view,r).map(g=>g.state),styles:view.edges.map(experienceEdgeClass)})));", model)
+        self.assertEqual(result['count'], 8)
+        self.assertFalse(result['overlap'])
+        self.assertEqual(result['gates'].count('ready'), 3)
+        self.assertEqual(result['gates'].count('waiting'), 2)
+        self.assertEqual(result['styles'].count('unknown'), 2)
+
+    def test_human_dependencies_group_native_identity_but_keep_each_package_condition(self):
+        helper = 'function dependencies(' + wx.WORKSTREAM_EXPERIENCE_JS.split('function dependencies(', 1)[1].split('function taskDeliveryDetails(', 1)[0]
+        model = wx.build_experience_model(registry_source())
+        consumer = next(w for w in model['work_items'] if w['package_id']=='E')['display_ids'][0]
+        harness = "const nodes=new Map(model.nodes.map(n=>[n.id,n])),workItems=new Map(model.work_items.map(w=>[w.id,w]));function selectNode(){}function selectEdge(){}function el(tag,cls,text){return{tag,cls,text,children:[],append(...v){this.children.push(...v)}}};const host=el('div');"
+        result = self.js(harness+helper+"dependencies(host,"+json.dumps(consumer)+",false);console.log(JSON.stringify(host));", model)
+        self.assertEqual(len(result['children']), 1)
+        descriptions = result['children'][0]['children']
+        self.assertEqual(len(descriptions), 3)  # One native task heading, B and C requirements.
+        self.assertIn('持久记录与更新', descriptions[1]['text'])
+        self.assertIn('全局工作图与共享读取', descriptions[2]['text'])
+        self.assertNotIn('W7.4→', json.dumps(result, ensure_ascii=False))
     def test_retired_lineage_node_is_history_even_if_last_session_was_active(self):
         original = source()
         original['nodes'][0]['origin'] = 'archived-session-lineage-projection'
@@ -156,7 +234,7 @@ class WorkstreamExperienceTests(unittest.TestCase):
         from project_orrery_core.planning_context import planning_input_paths, DEFAULT_PLANNING_INPUTS, _parse_annotation
         with mock.patch.dict(os.environ, {}, clear=True):
             self.assertEqual(planning_input_paths(), list(DEFAULT_PLANNING_INPUTS))
-        self.assertEqual(len(DEFAULT_PLANNING_INPUTS), 2)
+        self.assertEqual(len(DEFAULT_PLANNING_INPUTS), 3)
         plan = registry_source()['planning_context']['planning']['plans'][0]
         plan['packages'][0]['runtime_condition'] = 'active'
         with self.assertRaises(ValueError):

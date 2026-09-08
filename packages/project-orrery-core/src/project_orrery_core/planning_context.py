@@ -9,6 +9,7 @@ import hashlib
 import os
 import re
 import subprocess
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
@@ -21,7 +22,91 @@ MAX_DOCUMENT_BYTES = 256 * 1024
 DEFAULT_PLANNING_INPUTS = (
     "docs/implementation/plans/2026-09-08-global-execution-registry.md",
     "docs/implementation/plans/2026-09-08-recovered-delivery-conditions.md",
+    "docs/implementation/plans/2026-09-08-package-progress-observations.md",
 )
+PROGRESS_MARKER = "<!-- orrery:package-progress:v1 -->"
+
+
+def _parse_progress(raw: str) -> dict[str, Any] | None:
+    """Strict independent author input; does not extend Plan v1 or task events."""
+    if PROGRESS_MARKER not in raw:
+        return None
+    if raw.count(PROGRESS_MARKER) != 1:
+        raise ValueError("package-progress-duplicate-marker")
+    match = re.match(r"\s*```json\s*\n(.*?)\n```", raw.split(PROGRESS_MARKER, 1)[1], re.S)
+    if not match:
+        raise ValueError("package-progress-invalid-fence")
+    value = json.loads(match.group(1), object_pairs_hook=_object)
+    _fields(value, "schema_version contract_type observations")
+    if type(value["schema_version"]) is not int or value["schema_version"] != 1 or value["contract_type"] != "workstream-package-progress":
+        raise ValueError("package-progress-invalid-contract")
+    schema = json.loads((Path(__file__).parent / "schema/workstream-package-progress-v1.json").read_text(encoding="utf-8"))
+    rows = value["observations"]
+    if not isinstance(rows, list) or len(rows) > schema["properties"]["observations"]["maxItems"]:
+        raise ValueError("package-progress-observation-limit")
+    item_schema = schema["properties"]["observations"]["items"]
+    for row in rows:
+        _fields(row, " ".join(item_schema["required"]))
+        for key, spec in item_schema["properties"].items():
+            item = row[key]
+            if "enum" in spec:
+                valid = item in spec["enum"]
+            elif "anyOf" in spec:
+                valid = item is None or isinstance(item, str) and re.fullmatch(spec["anyOf"][0]["pattern"], item) is not None
+            elif spec["type"] == "integer":
+                valid = type(item) is int and item >= spec["minimum"]
+            elif spec["type"] == "array":
+                valid = (isinstance(item, list) and spec.get("minItems", 0) <= len(item) <= spec["maxItems"]
+                         and all(isinstance(v, str) for v in item) and len(set(item)) == len(item))
+                if valid:
+                    part = spec["items"]
+                    valid = all(re.fullmatch(part["pattern"], v) is not None if "pattern" in part
+                                else part["minLength"] <= len(v) <= part["maxLength"] for v in item)
+            else:
+                valid = (isinstance(item, str) and spec.get("minLength", 0) <= len(item) <= spec.get("maxLength", 128)
+                         and not any(ord(c) < 32 or 127 <= ord(c) <= 159 for c in item)
+                         and ("pattern" not in spec or re.fullmatch(spec["pattern"], item) is not None))
+            if not valid:
+                raise ValueError("package-progress-invalid-" + key.replace("_", "-"))
+        if row["source_class"] != "author-recorded":
+            raise ValueError("package-progress-fixture-source-rejected")
+        if not row["current_note"].strip():
+            raise ValueError("package-progress-empty-note")
+        try:
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})", row["recorded_at"]):
+                raise ValueError()
+            stamp = datetime.fromisoformat(row["recorded_at"].replace("Z", "+00:00"))
+            if stamp.tzinfo is None:
+                raise ValueError()
+            for ref in row["evidence_refs"]:
+                normalize_plan_path(ref)
+        except ValueError as error:
+            raise ValueError("package-progress-invalid-evidence-or-time") from error
+    return value
+
+
+def _bind_progress(documents: Sequence[Mapping[str, Any]], plans: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Keep every observation; never select a winner across conflicts/bindings."""
+    registry = {(p["plan_id"], item["package_id"]): p["revision"] for p in plans for item in p["packages"]}
+    grouped: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for document in documents:
+        for row in document["observations"]:
+            grouped.setdefault((row["plan_id"], row["package_id"]), []).append({**row, "source": document["source"]})
+    result = []
+    for key, rows in sorted(grouped.items()):
+        reasons = []
+        if key not in registry:
+            reasons.append("package-not-in-registry")
+        elif any(row["registry_revision"] != registry[key] for row in rows):
+            reasons.append("registry-revision-mismatch")
+        versions = [(r["registry_revision"], r["observation_revision"]) for r in rows]
+        if len(set(versions)) != len(versions):
+            reasons.append("duplicate-or-conflicting-observation")
+        bound = [r for r in rows if r["registry_revision"] == registry.get(key)]
+        result.append({"plan_id": key[0], "package_id": key[1], "status": "conflicting" if reasons else "recorded",
+                       "observation": max(bound, key=lambda r: r["observation_revision"]) if bound and not reasons else None,
+                       "observations": rows, "diagnostics": reasons, "execution_capability": False})
+    return result
 
 
 def _git(root: Path, *args: str) -> str:
@@ -178,6 +263,8 @@ def read_planning_inputs(project_root: Path, *, inputs: Sequence[str] | None = N
     paths: list[str] = []
     conditions: list[dict[str, Any]] = []
     condition_diagnostics: list[dict[str, str]] = []
+    progress_documents: list[dict[str, Any]] = []
+    progress_diagnostics: list[dict[str, str]] = []
     try:
         paths = planning_input_paths(inputs)
         if paths:
@@ -186,9 +273,15 @@ def read_planning_inputs(project_root: Path, *, inputs: Sequence[str] | None = N
                                   [(sha, path) for path in paths])
         for path in paths:
             source, raw = reader.document(sha, path)
-            if MARKER in raw and source["bytes"] > MAX_DOCUMENT_BYTES:
+            if (MARKER in raw or PROGRESS_MARKER in raw) and source["bytes"] > MAX_DOCUMENT_BYTES:
                 raise ValueError("planning-document-limit")
             sources.append(source)
+            try:
+                progress = _parse_progress(raw)
+                if progress is not None:
+                    progress_documents.append({**progress, "source": source})
+            except (ValueError, OSError, TypeError, UnicodeError, RecursionError) as error:
+                progress_diagnostics.append({"path": path, "reason": str(error)})
             try:
                 condition = parse_conditions(raw)
                 if condition is not None:
@@ -197,7 +290,7 @@ def read_planning_inputs(project_root: Path, *, inputs: Sequence[str] | None = N
                 condition_diagnostics.append({"path": path, "reason": str(error)})
             annotation = _parse_annotation(raw)
             if annotation is None:
-                if not any(item["source"]["path"] == path for item in conditions):
+                if PROGRESS_MARKER not in raw and not any(item["source"]["path"] == path for item in conditions):
                     diagnostics.append("planning-marker-absent")
             else:
                 plans.append({**annotation, "source": source,
@@ -217,14 +310,18 @@ def read_planning_inputs(project_root: Path, *, inputs: Sequence[str] | None = N
         plans = []  # Partial/invalid planning is not an executable empty DAG.
     degraded = any(code != "planning-marker-absent" for code in diagnostics)
     loaded_paths = {plan["source"]["path"] for plan in plans} | {item["source"]["path"] for item in conditions}
+    loaded_paths.update(item["source"]["path"] for item in progress_documents)
+    progress = _bind_progress(progress_documents, plans)
+    progress_degraded = bool(progress_diagnostics or any(item["diagnostics"] for item in progress))
     read_paths = {source["path"] for source in sources}
     source_coverage = [{"path": path, "status": "loaded" if path in loaded_paths else
-                       "rejected-or-unread" if degraded else
+                       "rejected-or-unread" if degraded or any(d["path"] == path for d in progress_diagnostics) else
                        "annotation-missing" if path in read_paths else "unread"}
                       for path in paths]
-    return {"status": "degraded" if degraded or condition_diagnostics else "ready" if (plans or conditions) and not diagnostics else "unavailable",
+    return {"status": "degraded" if degraded or condition_diagnostics or progress_degraded else "ready" if (plans or conditions) and not diagnostics else "unavailable",
             "authority_sha": sha, "sources": sources, "plans": plans,
             "delivery_conditions": conditions, "delivery_condition_diagnostics": condition_diagnostics,
+            "package_progress": progress, "package_progress_diagnostics": progress_diagnostics,
             "configured_input_count": len(paths), "diagnostics": diagnostics,
             "source_coverage": source_coverage, "discovery_scope": "explicit-config-only",
             "all_effective_plans_discovered": False,

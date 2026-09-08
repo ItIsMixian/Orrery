@@ -18,6 +18,62 @@ def plan(plan_id="one", package_id="A", task_ids=None):
 
 
 class PlanningContextReaderTests(unittest.TestCase):
+    def progress(self, **changes):
+        row = dict(plan_id="one", registry_revision=1, package_id="A", observation_revision=1,
+                   delivery_state="delivered", integration_state="integrated", acceptance_state="pending",
+                   source_class="author-recorded", evidence_refs=["docs/validation/result.md"],
+                   candidate_oid="b" * 40, integration_oid="c" * 40, recorded_at="2026-09-08T07:33:15Z",
+                   current_note="已本地整合，等待体验。", primary_subsystem_id="documentation-system", affected_subsystem_ids=[])
+        row.update(changes)
+        return {"schema_version": 1, "contract_type": "workstream-package-progress", "observations": [row]}
+
+    def progress_text(self, value):
+        return reader.PROGRESS_MARKER + "\n```json\n" + json.dumps(value, ensure_ascii=False) + "\n```"
+
+    def test_progress_is_independent_committed_source_and_not_approval(self):
+        value = self.read({"docs/plan.md": self.text(plan()), "docs/progress.md": self.progress_text(self.progress())})
+        self.assertEqual(value["status"], "ready")
+        progress = value["package_progress"][0]
+        self.assertEqual(progress["observation"]["acceptance_state"], "pending")
+        self.assertEqual(progress["observation"]["source"]["sha"], "a" * 40)
+        self.assertFalse(progress["execution_capability"])
+        self.assertNotIn("delivery_state", value["plans"][0]["packages"][0])
+
+    def test_progress_conflicting_revision_keeps_both_without_winner(self):
+        for change in ({"registry_revision": 2}, {"delivery_state": "not-started"}):
+            original = self.progress()
+            original["observations"].append(self.progress(**change)["observations"][0])
+            value = self.read({"docs/plan.md": self.text(plan()), "docs/progress.md": self.progress_text(original)})
+            progress = value["package_progress"][0]
+            self.assertEqual(value["status"], "degraded")
+            self.assertIsNone(progress["observation"])
+            self.assertEqual(len(progress["observations"]), 2)
+            self.assertEqual(progress["observations"][0]["delivery_state"], "delivered")
+
+    def test_progress_revision_is_ordered_only_within_exact_binding(self):
+        value = self.progress()
+        value["observations"].insert(0, self.progress(observation_revision=2, acceptance_state="accepted")["observations"][0])
+        result = self.read({"docs/plan.md": self.text(plan()), "docs/progress.md": self.progress_text(value)})
+        self.assertEqual(result["package_progress"][0]["observation"]["observation_revision"], 2)
+        self.assertEqual(len(result["package_progress"][0]["observations"]), 2)
+
+    def test_progress_rejects_fixture_injection_unsafe_refs_unknown_fields_and_bad_axes(self):
+        for changes in ({"source_class": "fixture"}, {"execution_allowed": True}, {"candidate_oid": "abc"},
+                        {"evidence_refs": ["docs/../secret.md"]}, {"acceptance_state": "approved"},
+                        {"recorded_at": "yesterday"}, {"registry_revision": True}):
+            with self.subTest(changes=changes):
+                value = self.read({"docs/plan.md": self.text(plan()), "docs/progress.md": self.progress_text(self.progress(**changes))})
+                self.assertEqual(value["status"], "degraded")
+                self.assertEqual(value["package_progress"], [])
+                self.assertEqual(len(value["plans"]), 1)
+                self.assertTrue(value["package_progress_diagnostics"])
+
+    def test_progress_missing_package_and_future_registry_not_promoted(self):
+        for changes in ({"package_id": "missing"}, {"registry_revision": 8}):
+            value = self.read({"docs/plan.md": self.text(plan()), "docs/progress.md": self.progress_text(self.progress(**changes))})
+            self.assertIsNone(value["package_progress"][0]["observation"])
+            self.assertEqual(value["status"], "degraded")
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)

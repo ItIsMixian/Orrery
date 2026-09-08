@@ -1,5 +1,34 @@
 # W7.4 C/E只读Graph与规划预览
 
+## 2026-09-08 整合后返工：包进度、预览卡片与可读详情
+
+本节是本轮候选证据，不是人工接受、中央集成或发布结论。以中央整合基线 `ab108f7`、返工授权 `e0de51c` 为起点；正常导入 `b5e5199ead12bfdde1ea0f48f7664f2e1bc9a95a` 与独立包进度资源/输入 `4bd73f92e06e2a4638ecc89458a9a6ea8dfeaf20`，祖先保留后的实现起点 `df523fb391d03bc82676f07fe0ea532ad039f6f5`。旧段的两输入、Plan-only 一律待安排与独立外壳结论不再代表本轮。
+
+### 实现与边界
+
+- 只改 Graph22 范围内 `planning_context.py`、`workstream_experience.py`、两份对应测试与本 Validation。新 schema/作者输入只读；旧 Plan v1 strict 不放宽、无 schema.py 注册、无真实历史/关系/批准/分类/生命周期写入。保全、Q2、EXCL writers、HTTP 安全路由、缓存机制、provider 预算与 root/template 服务源码未改。
+- 独立 package-progress reader 仅读显式 committed 文档，默认保留 registry/conditions 并追加 progress 输入。验证字段、枚举、限额、时间、OID、文档引用路径与精确 registry/package 绑定；生产拒绝 fixture。相同绑定内不同观察 revision 可排序；重复/冲突或 registry 漂移不选 winner，原观察继续可读。来源 SHA/blob/内容摘要保留；作者记录不升格工具认证、验收或阶段执行许可。
+- 12 包各自保留交付、整合、验收三轴。实际来源：Q2/EXCL 已交付且本地整合、待验收；DOC-DEMO 已交付、无需代码整合、待验收，明确 REL/DOC/VAL 作者映射；B/D 等部分交付不冒充整包完成，C 保留体验未通过/返工，K3 明确尚未开始。B/C/K3 共用一个 W7.4 任务身份，不复制 Worker 状态。单包任务卡可用正式包标题和明确模块作显示映射，原生 source 与编号未改。
+- actual_tasks.deliveries 独立呈现为任务级交付，并保留 result/source/version；无包绑定时不扩散为全部包已完成。实时运行需真实 current 观察，过期会话不假装运行，也不抹去已有交付事实。
+- 按已认可预览的既定视觉系统实现：编号/状态在顶行，标题次之，紧凑模块标签第三层，分隔线下为一句进度。正在执行/部分受阻蓝，阶段等待琥珀，待验收紫，交付就绪绿，未开始灰虚框；Unknown 不是红色。具体失败交付或返工范围用柔红虚线，不把整项任务涂成失败。真实四条件仍未知，不伪造黄色/绿色输入门；AND 保留。
+- 详情按“这项工作做什么／目前做到哪里／还在等什么／会影响哪些工作”组织；按对方原生身份去重标题，但保留 B/C 等不同交付条件。无空过程区，未知模块明确标注，技术字段折叠到“依据与版本”；进度句不重复。
+
+### 验证
+
+- Python `unittest discover -s tests -p test_planning_context.py`：15 PASS（最终 0.044s）；`test_workstream_experience.py`：29 PASS（最终 4.962s）；`test_workstream_delivery_condition_sources.py`：19 PASS（0.022s）；`test_workstream_delivery_conditions.py`：20 PASS（0.039s）。共 83 个定向用例，不是全 suite，不重跑保全9组或完整 provider 压力。
+- 新增覆盖生产 fixture 拒绝、未知字段/坏轴/坏时间/OID/越界引用、重复/冲突/未来 registry、已知观察保留、12包事实和同任务不同包、stale runtime 保留 delivery、人话依赖按身份去重但保留条件。8种隔离视觉变体使用真实 ELK 验证排版无节点重叠，ready/waiting/unknown 路由与门保持区分；正向门属于隔离 fixture，不是生产事实。已有刷新/晚到清除/选择恢复测试继续 PASS。
+- 完整 JS `node --check` 与 `git diff --check` 通过。两份源码之外 root/template 构建与服务文件未修改，既有 parity 定向测试 PASS。
+- Browser 实际访问独立 `http://127.0.0.1:43872/#workstream-relation-graph`：最终桌面执行视图 14 条目/21组关系，ELK ready/geometry=true；Q2 显示 W8.4 正式标题及已交付/本地整合/待验收，DOC-DEMO 与 B/C/K3 详情分轴正确。原生模块/任务编号仍稳定，来源备注为作者记录。
+- 历史默认 30 条目、24组关系、1条单列未核实父引用；折叠的24条无已知关系身份展开后54条目，关系数不丢。模块总览8模块/10组跨模块关系。执行14和展开历史54卡片的可见 text bounding rectangles 均未超出卡片边界。
+- 390×844：页面 scrollWidth=380、viewport=390，无页面横向溢出；详情四组可滚动、Escape 键关闭成功。返回桌面后恢复默认 viewport。检查了卡片层级、状态颜色/符号、模块标签、文字边界、页头/导航连续性、详情滚动、历史连线和键盘操作；reduced-motion CSS 保留并经源检查，未声称操作系统媒体偏好切换已实测。
+- 保存真实页面截图：`C:/Users/1/.codex/visualizations/2026/09/01/01a05d61-c0fb-7de1-b9ab-867a38ec3b58/w7-4-progress-desktop.png` 与 `w7-4-progress-mobile.png`。原认可预览的本地 file URL 被 Browser 安全策略拒绝；未改用服务转发或其他绕过方式，视觉依据来自已读取的认可参考源码、既定 Design 和真实候选截图，不声称本轮做了两个浏览器页面逐像素比对。
+
+### 运行、范围与剩余验收
+
+- 独立恢复树 `D:/coding warehouse/project-orrery-recovery/w7-4-20260908`，branch `codex/w7-4-recovery-20260908`。导入后目标机械维护 Scope19/session current/gate clear；本轮未改既有 ack、peer、真实关系或生命周期。中央43871未操作。
+- 最终自有隐藏预览 PID557932，43872；只停止并重启经本树 runtime marker、PID 和命令匹配确认的自有中间 PID504964/526488。`ORRERY_GRAPH_CACHE_KEY=w7-4-progress-preview` 隔离缓存，`ORRERY_PLANNING_AUTHORITY_SHA=4bd73f9...` 固定本次证据源，`ORRERY_TEST_NO_EXTERNAL_NETWORK=1`。默认产品仍跟随 committed integration ref，不强制固定该版本。
+- 冷来源采集期间页面曾等待后台，后续成功激活；本次未修缓存或采集性能，也没有把健康/缓存就绪当作视觉通过。需要中央正常接回候选、更新作者进度后再次人工体验；未进行真实宿主上线、批准、删除/回收、公共发布或关闭 W7.4/整体目标。
+
 ## 2026-09-08 ADR-0048/0049：统一外壳、历史保真与父引用恢复候选
 
 本节取代下方 ADR-0046 的独立整页外壳及旧输入覆盖结论；旧段仅保留审计历史，不是当前验收结论。产品主体提交 `d5ae404`，随后正常导入 registry revision 2（`d6ab02a239ae35002c61138a96e5cf79103d1ce2`）。本候选未被人工接受、集成或发布。
