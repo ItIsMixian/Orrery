@@ -59,7 +59,8 @@ Authority/source revision: `ab54e71139b2a6625d55d051f5e0b26afb071a21`。
 
 ## 3. 纸面场景矩阵
 
-以下全部为 **Pending 产品测试**。期望结果经过设计静态推演，没有运行并发、崩溃或性能测试。
+以下 E01–E30 全部为交付 B 的 **Pending 产品测试**，不作为近期 A bootstrap 的前置。
+期望结果经过设计静态推演，没有运行并发、崩溃或性能测试。
 后续批准实现时固定测试 ID/owner/environment；矩阵不是现有测试清单。
 
 | ID | 输入/交错场景 | 期望结果与需要留下的证据 |
@@ -83,7 +84,7 @@ Authority/source revision: `ab54e71139b2a6625d55d051f5e0b26afb071a21`。
 | E17 | 已冻结 committed-only provenance，另有真实 active L3 | 精确旧规则处理历史；active L3 仍阻断；不广泛丢弃 committed 数据 |
 | E18 | 同 op ID 重放；同 ID 改 patch；旧 epoch/旧 store generation | 已完成只返回既有结果；异内容和旧 epoch 拒绝，零二次写入 |
 | E19 | prepared 前/后、replace 后/receipt 前强制崩溃 | 无静默恢复空闲；对照 old/new/other，分别核清或 quarantine；不重复 apply |
-| E20 | fsync/磁盘满/SQLite busy/锁进程挂起/库截断或回滚 | 有界等待或 indeterminate；保留 patch/现场；禁止删除锁/库强行抢占 |
+| E20 | fsync/磁盘满/JSON 发布失败或 SQLite busy/锁进程挂起/记录截断或回滚 | 有界等待或 indeterminate；保留 patch/现场；禁止删除锁/记录强行抢占 |
 | E21 | 正常 release/新 owner transfer；旧 claim 尚有 in-flight | 前者需保全并原子切 epoch；后者阻断；释放不证明 integrated/closed |
 | E22 | 进程重启/时钟回退/租期临界点 | 旧 monotonic lease 不跨 boot 使用；deadline 前再检查，恢复不自动授予另一 owner |
 | E23 | Team 离线或分区、两 clone 各取本地 claim、中央发执行/撤销请求 | 初版远端执行 unsupported；显示 Unknown/待本机确认；无全局排他或远端撤销完成声明 |
@@ -91,7 +92,9 @@ Authority/source revision: `ab54e71139b2a6625d55d051f5e0b26afb071a21`。
 | E25 | 多资源请求只一部分可取；多文件/rename/delete request | 前者全有或全无；后者首版 unsupported；禁止“已原子应用全部”虚报 |
 | E26 | 合法 grant 与独立 Authority/Semantic L2/validation/release 门并存 | 仍要求原确认/验收，grant 不放宽其它门 |
 | E27 | 同 OS 用户直接 shell 写文件或篡改私有库 | 不能承诺强阻止；适配器边界测试不得冒充 OS 隔离验收，发现漂移就停止受控通路 |
-| E28 | 满预算 peer inventory/1MiB 文件/大量历史/重复拒绝 | 超预算拒绝而非截断放行；记录各阶段 p50/p95/max；无无限重试或重复通知 |
+| E28 | 待选负载下 peer inventory/文件大小/历史增长/重复拒绝 | 先记录基线 p50/p95/max；批准预算后才验证超限结果；不完整观察不放行，无无限重试/重复通知 |
+| E29 | JSON envelope 在临时写入/发布/索引更新间崩溃；日志缺段/分叉 | 只消费连续已发布完整事务，多资源全有或全无；索引可重建，缺段不得当空闲 |
+| E30 | JSON 与 SQLite 同数据量/并发/恢复矩阵对照 | 记录读写量、峰值内存、延迟、恢复复杂度和迁移成本；不从标准库可用推断方案胜出 |
 
 ## 4. 本轮静态核对与证据上限
 
@@ -112,11 +115,31 @@ State/DEVLOG/PROGRESS/HANDOFF；全局收口归中央整合者。
 
 ## 5. 审阅结论与下一责任
 
-本设计建议采用“保留 bootstrap + opt-in grant/claim/受控 apply”。仅写入前 preflight 不足以防止
+本设计交付分两档：近期 A 预先安排现有 bootstrap，可独立完成，无新 gateway、确认 adapter 或存储；
+后续 B 仅在确需 Worker 独占写入时另行选择完整 grant/claim/受控 apply。仅写入前 preflight 不足以防止
 TOCTOU；必须把实际 apply 纳入同一事务边界。租期不等于释放，角色不等于批准，本机 claim 不等于
 Team 全局锁。源码依据支持这些设计问题的定位，不能证明提议实现已经安全。
 
 待中央审阅的真实取舍：受控工具而非强 OS 隔离是否满足首版目标；可信本机确认 adapter 的具体 owner/
-入口；保守类别级互斥是否可接受。建议保留这些默认限制，批准后一次派发完整本机 schema 最小链，
-而非多次机械许可。后续实际实现 owner/file 面与效能指标见 Design 第 9 节，测试 E01–E28 全 Pending。
+入口；保守类别级互斥是否可接受，以及 JSON/SQLite 基线与维护成本。建议先交付 A，确需 B 时再
+批准完整本机 schema 最小链。后续 B 实现 owner/file 面与待选参数见 Design 第 9 节，测试 E01–E30
+全 Pending；没有已确定的存储默认、50ms/200ms/2s 产品指标或 10 分钟租期。
 不自动接受提案、分配 ADR、迁移旧 claims 或继续产品实现。现有 Graph 无依赖且不必等待。
+
+## 6. 同范围审阅返工
+
+从 clean `a19e0e58906f6571fcbde84149955fc9d48d8182` 在原 6a37 目录返工，继续原 exact authority
+`ab54e71139b2a6625d55d051f5e0b26afb071a21`。本节记录原 Plan 已允许的方案比较/完善，不将审阅消息
+作为新产品权限或批准事实。只修改原三文件，不新增 worktree，不操作宿主清理或原 1192 恢复事件。
+
+审阅项映射：JSON/SQLite 的协议、复用与实际差异见 Design 第 5 节；可独立完成的近期 A 与条件式 B
+见第 1、9 节及 proposal；所有性能/负载/租期数值均降为待基线/待选参数，未实测也未形成阻断门。
+既有 TOCTOU、真实 peer L3、撤销/恢复、旧门兼容与非共享 Team unsupported 边界保留。
+
+A 的纸面自检：分发前列资源/owner→先准备 exact bootstrap→首次分发带齐只读资源与非独占写集→
+Worker 合法 refresh 后完整实施；范围内 schema 返工集中交原整合者，只有实质变化/超白名单才修订。
+这只是设计稿交付，不宣称已经为具体产品任务执行 bootstrap。B 新增 E29/E30，全部产品测试仍 Pending。
+
+返工 quick 检查实际结果：三份 Status 标记存在，9 个相对链接全部解析成功；`git diff --name-only`
+精确为原三文件，`git diff --check` 返回 0、无输出。关键词复核确认数值仅作待选讨论样例、SQLite
+未选定、A/B 边界明确。设计稿已交付，Proposed/Draft 保持；未运行产品测试或性能基线。
