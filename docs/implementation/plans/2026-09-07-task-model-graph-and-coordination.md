@@ -14,6 +14,8 @@ Validation: [分段待验证清单](../../validation/2026-09-07-task-model-graph
 
 ### 后续整页替换授权（本节优先于下方旧“只改Graph面板”限制）
 
+中央加载壳收口：真实冷启动观察发现旧`_bootstrap_shell_page`短暂露出多导航。此默认界面同样受ADR-0046约束。中央唯一整合者可修改root/template `scripts/docsite/serve_orrery.py`中的该纯HTML加载壳，使页头/双tab/加载状态与新工作图一致；保留健康检查/重试、服务安全和EXCL路由，不改cache/provider或任何批准动作。Graph Worker仍只读server，候选到达后只导入该exact中央补丁，不重写EXCL修改。允许纯函数提取/HTML结构与JS语法、字节parity轻量检查，真实冷启动体验留共同候选验证，不重复全套测试。
+
 维护者明确要求执行动作，并归档旧视图/关系/模块入口，完全按预览重建默认工作图；随后明确保留聚焦效果。当前3af3ae0的真实接线/阅读恢复成果可复用，但旧整页体验未接受。依据[ADR-0046](../../decisions/0046-preview-aligned-workgraph-and-legacy-ui-archive.md)及[新Approved Design](../../design/preview-aligned-workgraph.md)，原W7.4承担一次完整整页替换交付，不再仅补旧卡片。
 
 视觉只读基准目录：`C:/Users/1/.codex/visualizations/2026/09/04/01a06c88-8547-72d3-929a-1d729aa2176c`中的orrery-evolving-map.html与其实际引用的orrery-*样式/模型/交互脚本。首读只取相关页面和实际生效覆盖层，不扫描全部资产。保留预览的页面结构、主tab/子视图、卡片、AND、模块展开、聚焦和详情；不复制SIM数据、模拟时间/反馈按钮进真实产品。若浏览器拒绝文件访问，读取文件/用户已有截图，不绕过限制。
