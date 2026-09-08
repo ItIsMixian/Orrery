@@ -67,6 +67,8 @@ Decision: [ADR-0046](../decisions/0046-preview-aligned-workgraph-and-legacy-ui-a
 
 #### 工作包进度的独立只读输入
 
+2026-09-08维护者要求先更新当前图：包输入观察补充recorded-unavailable（已知所需交付尚未具备）及recorded-rejected（明确对应交付/验收未通过），与unknown严格分开；中央维护现有未发布package-inputs资源和作者数据，Worker只读消费。available用圈勾与“已有可用记录”，unavailable用黄Ⅱ/“等待交付”，rejected用柔红虚线/×，unknown灰?仅表示缺证据。以上均作者观察而非native执行gate。部分/混合组不外推全组状态，历史来源接续不消费当前输入门。
+
 本轮用户直接要求对照全局快照，追加准备成果K0/C0为Plan来源工作条目（不是新Worker）；使用registry revision3和匹配进度观察，注明已完成准备，不混作当前正在执行。B/C/K3以独立package稳定键保持可见，关联同一个W7.4运行身份，不复制Worker或把同Worker变自依赖。
 
 新增独立`<!-- orrery:package-inputs:v1 -->`只读作者注解，strict资源workstream-package-inputs-v1.json，由中央维护。以plan_id/registry_revision绑定groups；每组消费者包、stage、explicit all输入集合及inputs（producer、具体交付名、observation unknown或recorded-available）。group只是作者列出的计划AND，不证明穷尽全部需求；不同stage不得合并。只对已核对K0/C0准备交付写recorded-available，其它输入Unknown，不能由包已整合/历史快照推到当前阶段就绪。
