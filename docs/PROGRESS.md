@@ -4,6 +4,8 @@ Updated: 2026-09-08
 
 ## 正在实施
 
+- **自动记录链本机接入**：隔离后端516a3a7已回且撤销包写权缺陷已修；真实prepare/跨进程adapter尚未实现，中央已固定[本机适配12路径](implementation/plans/2026-09-08-local-operation-adapter.md)，待版本资源冻结后原6178续接。不能把隔离候选当整链上线。
+
 - **自动记录链**：已有完整Design/精确Plan与中央operation/context资源c6f2e28，已交协调台安排原6178后端准入；尚未确认产品开工。包含包级收尾与历史保留，不只现有底层任务保全。[实施](implementation/plans/2026-09-08-task-operation-recording.md)。
 
 | 工作 | 当前状态 | 有效安排 |

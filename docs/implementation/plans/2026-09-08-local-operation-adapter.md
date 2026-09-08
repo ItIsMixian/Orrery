@@ -1,0 +1,43 @@
+# 自动记录链：受控本机适配与跨进程接续
+
+Status: Approved for isolated real-adapter implementation after resource import and scope admission
+
+Date: 2026-09-08
+
+Parent: [自动记录链完整Plan](2026-09-08-task-operation-recording.md)
+
+Policy: [ADR-0051](../../decisions/0051-agent-transcribed-user-acceptance.md)
+
+## 为什么还需要本段
+
+516a3a7隔离后端只有IsolatedOperationHost可prepare，真实CLI仍unsupported，不能据此称自动记录链完成。该段实现同一正式操作在受控本机项目的适配、持久来源和跨进程恢复，不另造调度器/真人确认UI，Graph后续取得只读context而非fixture。当前源码候选保留。
+
+## 原执行者与精确范围
+
+复用原6178/W8.4执行者、原分支模型及stash；中央冻结资源后交exact版本，正常准入才写，不创建managed树。原Graph当前dirty和文档reader不并写。
+
+Core前缀packages/project-orrery-core/src/project_orrery_core/：新local_operation_adapter.py、operation_source_evidence.py；改operation_context.py、task_operations.py、feedback_coverage.py，仅受控适配/持久来源/读写权限分离，不放宽旧fixture规则或真实批准边界。
+
+CLI前缀packages/project-orrery-cli/src/project_orrery_cli/：改operations.py。测试：新tests/test_local_operation_adapter.py、tests/test_operation_source_evidence.py；改tests/test_operation_context.py、tests/test_task_operations.py；新tests/fixtures/task-operations/local-adapter.json；原docs/validation/2026-09-08-task-operation-recording.md。共12路径；Graph、旧schema、总CLI、AGENTS、真实作者授权文件不属Worker写集。
+
+## 中央必须先完成的资源
+
+当前字段/签发规则以[本机适配Design](../../design/local-operation-adapter.md)为准；中央按本Plan新增三资源及operation-authorizations作者格式，Worker只读导入。本项目初始policy禁用，不进行真实激活，跨CLI实际adapter行为在临时项目验证。本段保留两进程能力与普通Git0硬指标，不以真实CLI仍unsupported作为完整交付。
+
+独立task-operation-authorization-v1、task-operation-context-v2、task-operation-source-v1严格资源及对应政策格式，保留原context-v1/feedback/history/events兼容。context-v2区分read/write、adapter/issuer、grant revision/hash、相关失效集合与签发完整性。用途只引用Plan，不复制用途正文。真实项目grant本轮不自动启用；临时项目中的受控fixture授权用于调用真实Local adapter，不能用IsolatedOperationHost替代验证。已有ADR政策不等于任意actor/包的机器授权。
+
+本机签发只证明受控模块生成及未意外篡改，不宣称能隔离同OS用户的任意恶意进程或宿主认证。若采用本机私有签发密钥，仅在临时项目验收，禁止日志/文档/发布输出密钥；用户项目签发/授权需后续明确启用范围。完整签发及资源字段由中央单独文档固化，缺资源前不让Worker私写新schema或另起同义草案绕门。
+
+## 必须隐藏在完整操作里的步骤
+
+prepare一次定向核对policy/grant、真实session/Scope/participation、显式包/Plan绑定、已定位安全存储；不把local-owner默认值或task_ids当认证。跨进程resume从已核实签发记录恢复并检查撤销/相关版本/目录身份，不能仅靠TTL、mtime或调用者JSON。普通record/query/resume不隐式Git；证据变化/不支持Git布局返回needs-revalidation，显式prepare单列成本。
+
+正式来源resolver绑定exact交付/技术审阅证据；用户反馈按项目授权Agent准确代录责任形成独立source receipt，标agent-transcribed而非host-authenticated，无需再点一次确认。无授权/歧义反馈不升有效；不扫描聊天认证、不采集完整正文。
+
+只读context不能写，包/工作树退出后仍能读历史；写模式必须核当前grant/包/scope/requirements，不能用旧issuance恢复写权。继续保留pending幂等补齐与收尾/重开/历史版本，允许完整回执只读回读，不重复owner步骤。Graph消费冻结query/cursor增量，不触发全Git provider。
+
+## 验收与下一步
+
+两个独立CLI进程，在模块临时项目中调用真实Local adapter：prepare→bind→delivery→必要review→授权代录→close/reopen→新进程只读query，包/权限撤销与断点恢复负例；拦截普通路径Git入口证明0调用，prepare单列。不得真实操作当前项目反馈/close/remove，不新增平台任务/真实通知/外网/压测。Graph仍按用户禁测先视觉，后端沿原批准有界验证。
+
+中央资源冻结后实际续接本12路径；接口候选到后才交原Graph消费，中央承担全链合流，不能再次只交“接口可构造但实际入口unsupported”。新发现权限或字段差异以最小反例回中央，不重复整项准备。
