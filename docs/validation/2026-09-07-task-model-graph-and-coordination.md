@@ -4,6 +4,10 @@ Status: 首段体验未通过 — 关系信息不足；修订3证据核对已授
 
 ## 修订3待验证：真实关系补全
 
+最新体验结论：维护者认为3af3ae0仍沿用旧整页/术语结构，未达到预览标准，明确要求归档旧UI并按新工作图重做，保留聚焦。新增验收：默认页头/双tab/历史两子视角/模块图展开/短标签卡片/AND/画布详情逐项与预览对照；旧lens/系列/四项菜单不残留默认入口；原事实全部保留，待核对与当前执行分层；聚焦、淡化、返回全局、跨刷新恢复在桌面和窄屏有效。旧底层PASS保留但不替代本次整页接受。
+
+最新阅读状态返工候选`3af3ae0ef0aa4aa4ebecebd6e4cd4fdc9c6ccbf2`已由owner独立确认clean及五文件范围；源差异包含conditionFocus稳定ID、列表/来源展开保存、新快照重新定位和最多三次晚到操作重取，不再保留旧item。Worker报告3局部JS用例、模板parity及真实63→64代G2链阅读状态保持，旧失败62→63保留；owner未重跑或冒充独立浏览器验证。Owner一次实际API读得ready/generation65/52主节点，不能外推未来fresh。当前可交本段人工体验，原全局覆盖/完整UI/其它跨代场景仍Pending，不自动闭合或推广。
+
 2026-09-08真实source切片Pending：恢复候选d0363b2已clean，20新owner tests来自Worker回执；owner未重复运行。新增author映射4requirement/1不完整AND组，3个作者历史观察仍unresolved/unknown，纯函数结构检查4项均Unknown且execution=false；源blob SHA256已算、3个交付commit存在，不是重验历史交付。后续必须证明来源解析/五态保持/同pair分阶段/实际页面同源，不得把raw作者assertion或已解析blob当当前确认。无native record写入。
 
 修订6 bootstrap已由owner完成：schema-only `26e3b821ded7c923ebedafef38854a832d202d81`；使用本机Python json.loads与jsonschema.Draft202012Validator.check_schema，一次PASS，diff检查通过。没有运行产品测试/真实记录/服务。修订7将schema移出Worker写集，仅允许四路径，fresh gate和条件测试仍Pending。作者实现不等于schema已合流Worker或发布。

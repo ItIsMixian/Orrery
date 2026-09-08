@@ -18,6 +18,8 @@ For new drafts, ensure the current authoring guidance is available in context: r
 
 ## Project Orrery decisions
 
+- [ADR-0046: 新工作图与旧UI归档](0046-preview-aligned-workgraph-and-legacy-ui-archive.md) — Accepted；新执行/历史结构作为默认工作入口，保留聚焦与全部事实，旧UI退出默认界面。
+
 - [ADR-0045: 本机独占写入通路](0045-opt-in-local-exclusive-write-gateway.md) — Accepted for isolated implementation/testing; JSON、默认关闭、旧门保持，真实项目需另行本机确认。
 
 - [ADR-0044: 完整交付授权与实质修订](0044-outcome-scoped-dispatch-and-material-amendments.md) — Accepted; ordinary in-scope implementation does not require repeated author amendments; exclusive-resource gates remain unchanged.

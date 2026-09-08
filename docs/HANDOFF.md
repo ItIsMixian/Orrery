@@ -4,6 +4,10 @@ Updated: 2026-09-07
 
 ## 当前停止点
 
+- 当前Graph新指令：按ADR-0046/preview-aligned-workgraph Design完整替换默认工作页，旧入口退出默认并归档，保留聚焦和原始数据。原W7.4等新exact导入/允许后写；不得继续仅按旧面板范围补几条线。EXCL的serve_orrery/独占模块不可碰，原任务不取消。
+
+- Graph最新候选3af3ae0已技术审阅，可交用户体验真实链路/刷新阅读状态；服务43871，owner API观察ready generation65，非永久fresh承诺。Graph在人工反馈前不扩新阶段。EXCL仍继续原12c782fb完整隔离实现，不因Graph体验门整体暂停。
+
 - EXCL当前资源前置已就绪：e169e3e schema-only bootstrap，12分支自检通过；Worker只读消费并从预期写集移除草案/正式资源，fresh允许后完整实现。schema.py注册仍由Worker，__main__.py末端接线仍归中央。不得把资源已好当真实授权或测试完成。
 
 - 用户已重启并明确恢复。Owner定向确认两目录/.git存在：W7.4 HEAD仍ebf47ff6，六文件dirty与暂停回执列表一致；EXCL HEAD383de3da且clean。保留现场，原authority Graph=e5ce3c4、EXCL=4c3475d0，不新建树/改名/重做已完成检查。协调台串行处理必要的当前观察维护和握手后续接，避免同时启动大扫描；此前暂停不再是当前指令。新服务按实际后续验证需要启动，不自动恢复旧PID。
