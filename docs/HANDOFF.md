@@ -4,6 +4,8 @@ Updated: 2026-09-07
 
 ## 当前停止点
 
+- 最新实施队列：Graph整页替换继续；Q2原W8.4/6178已接替EXCL空闲槽，authority2de3efcf/bootstrap d09c883、协调台报告Scope6允许。EXCL f0c8f84已本地收录及中央CLI/optional dependency接线，不再占实施槽，仍仅隔离能力，真实启用/发布未批准。K3反馈契约中央负责。
+
 - 用户本轮重启后已明确恢复，不再受下方暂停指令约束。已只读确认协调台/W7.4/EXCL都非活动后向协调台发实际恢复：Graph现在正式按55a0e66整页替换；EXCL保留56b7f731后的dirty排错按12c782fb继续。Git限必要定向检查，串行不重复。Q2完整实现已安排复用原W8.4、等待空闲实施槽与中央schema；K3契约中央负责，不重复调查。
 
 - 本次EXCL暂停回执：原6a37最后已知HEAD56b7f731，已落盘dirty实现/两组测试/Validation未提交。既有测试session81456已结束exit1，最新4例在submit_request报grant-invalid: incomplete or unsupported resource set，未最终通过；无已知自有运行进程。不要重启后覆盖这些改动或重建。Graph与协调台宿主已idle；新55a0e66仍未分发，自动跟进暂停。

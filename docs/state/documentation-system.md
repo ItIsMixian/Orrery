@@ -8,6 +8,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- EXCL本机隔离实现已收录本地integration，中央补齐CLI入口和可选jsonschema依赖声明；实际项目仍unsupported/default-off，非授权工具已上线或发布。候选30测试为隔离证据，中央只做入口/元数据轻量检查；Graph/Q2继续各自独立范围。
+
 - ADR-0044澄清完整交付授权与实质修订：分发Design和仓库/本机Dispatch Skill已更新，范围内实施与普通恢复不自动新增作者版本。结构/条款对照通过，Core gate未变、独立运行行为未测；见[验证](../validation/2026-09-07-outcome-scoped-dispatch.md)。
 
 - 根integration现有独立交付条件schema资源26e3b821，仅JSON/schema自检通过；未注册/evaluator未实现/真实来源未接。因Worker独占schema门L3，已按既有整合者bootstrap分工移出Worker写集，不改变安全检查。
