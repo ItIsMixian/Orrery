@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from .subprocess_policy import no_window_options
+from .projection_git_cache import run_projection_git
 
 
 RELATION_SCHEMA_VERSION = 1
@@ -105,8 +106,8 @@ def _digest(value: Any) -> str:
 def _run_git(repository: Path, *arguments: str, check: bool = True) -> subprocess.CompletedProcess[str]:
     environment = os.environ.copy()
     environment["GIT_OPTIONAL_LOCKS"] = "0"
-    result = subprocess.run(
-        ["git", "-C", str(repository), *arguments],
+    result = run_projection_git(
+        repository, *arguments,
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -1002,6 +1003,7 @@ def load_archived_lineage_projection(project_root: Path) -> dict[str, Any]:
         unique[workstream_id] = min(entries, key=lambda item: item["evidence_id"])
 
     preliminary: list[dict[str, Any]] = []
+    unresolved: list[dict[str, Any]] = []
     for workstream_id, entry in sorted(unique.items()):
         session = entry["session"]
         lineage = session.get("lineage")
@@ -1020,8 +1022,8 @@ def load_archived_lineage_projection(project_root: Path) -> dict[str, Any]:
             reject(workstream_id, "invalid-lineage-fields")
             continue
         target = unique.get(target_id)
-        if target is None:
-            reject(workstream_id, "target-archive-missing-or-ambiguous")
+        if target is None and target_id in candidates:
+            reject(workstream_id, "target-archive-ambiguous")
             continue
         if workstream_id == target_id:
             reject(workstream_id, "self-lineage")
@@ -1032,10 +1034,19 @@ def load_archived_lineage_projection(project_root: Path) -> dict[str, Any]:
             or not _exact_commit(repository, validated_head)
             or not _exact_commit(repository, task_base)
             or not _is_ancestor(repository, task_base, validated_head)
-            or not _is_ancestor(repository, task_base, target["retirement_head_oid"])
+            or (target is not None and not _is_ancestor(repository, task_base, target["retirement_head_oid"]))
         ):
             reject(workstream_id, "git-lineage-unconfirmed")
             continue
+        if target is None:
+            # A rejected archive may be the missing parent. Never interpret an
+            # incomplete/invalid inventory as evidence of absence (ADR-0049).
+            if rejection_counts.get("invalid-archive-envelope"):
+                reject(workstream_id, "target-archive-inventory-invalid")
+                continue
+            if validated_head != entry["retirement_head_oid"] or validated_head != session.get("head"):
+                reject(workstream_id, "missing-target-source-version-drift")
+                continue
         preliminary.append({
             "source": workstream_id,
             "target": target_id,
@@ -1070,6 +1081,20 @@ def load_archived_lineage_projection(project_root: Path) -> dict[str, Any]:
     for item in accepted:
         source_entry = item["source_entry"]
         target_entry = item["target_entry"]
+        if target_entry is None:
+            reference = {
+                "source_workstream_id": item["source"],
+                "target_workstream_id": item["target"],
+                "task_base_oid": item["task_base"],
+                "validated_head": item["validated_head"],
+                "source_evidence_id": source_entry["evidence_id"],
+                "status": "unknown",
+                "reason": "target-archive-missing",
+            }
+            reference["reference_id"] = "archive-reference-" + _digest(reference)[:24]
+            unresolved.append(reference)
+            node_entries[item["source"]] = source_entry
+            continue  # Not a relation record, execution input or confirmed identity.
         source_current = item["validated_head"] == source_entry["retirement_head_oid"]
         target_current = item["task_base"] == target_entry["retirement_head_oid"]
         target_count = _revision_count(repository, item["task_base"], target_entry["retirement_head_oid"])
@@ -1127,12 +1152,14 @@ def load_archived_lineage_projection(project_root: Path) -> dict[str, Any]:
         "schema_version": RELATION_SCHEMA_VERSION,
         "contract_type": "workstream-archived-lineage-projection",
         "records": sorted(records, key=_record_sort_key),
+        "unresolved_parent_references": sorted(unresolved, key=lambda item: item["reference_id"]),
         "nodes": nodes,
         "diagnostics": {
             "archive_record_count": len(archive_files),
             "unique_workstream_count": len(unique),
             "lineage_status_counts": dict(sorted(status_counts.items())),
             "recovered_edge_count": len(records),
+            "unresolved_parent_reference_count": len(unresolved),
             "rejection_counts": dict(sorted(rejection_counts.items())),
             "rejections": sorted(rejections, key=lambda item: (item["code"], item["workstream_id"])),
         },
@@ -1498,6 +1525,7 @@ def _normalize_node(node: Mapping[str, Any]) -> dict[str, Any]:
         "native", "legacy-session-projection", "archived-session-lineage-projection",
         "relation-only", "discovery",
         "workstream-history-index",
+        "workstream-identity-catalog",
     }:
         raise ValueError("unsupported node origin")
     normalized = {
@@ -1745,6 +1773,60 @@ def build_relation_graph(
     return body
 
 
+def _preservation_projection(project_root: Path, existing_events: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """View-only historical evidence, deliberately outside v1 relation records."""
+    from .workstream_history import inspect_preservations
+    snapshots = inspect_preservations(project_root)["records"]
+    nodes: dict[str, dict[str, Any]] = {}
+    events = []
+    def key(record: Mapping[str, Any]) -> tuple[Any, ...]:
+        evidence = record["evidence"]
+        return (record["source_workstream_id"], record["target_workstream_id"],
+                evidence.get("task_base_oid"), evidence.get("source_head_oid"), evidence.get("target_head_oid"))
+    represented = {key(e) for e in existing_events if e["relation_type"] == "derived_from" and e["evidence"]["status"] == "confirmed"}
+    mechanical = {}
+    for envelope in snapshots:
+        snapshot = envelope["snapshot"]
+        identifier = envelope["workstream_id"]
+        source_ref = "git-private:workstream-preservation-v1:" + envelope["event_sha256"]
+        nodes[identifier] = {
+            "workstream_id": identifier, "session_state": "stale", "lifecycle_phase": snapshot["lifecycle_phase"],
+            "runtime_condition": snapshot["runtime_condition"], "evidence_freshness": "stale", "scope_status": "stale",
+            "head_oid": envelope["binding"]["head_oid"], "closure_reason": snapshot["closure_reason"],
+            "primary_subsystem_id": snapshot["primary_subsystem_id"] or "unknown", "affected_subsystem_ids": [],
+            "visibility": "git-private-local-only", "observability": "workstream-preservation-v1",
+            "source_links": [{"kind": "other", "ref": source_ref}], "origin": "workstream-history-index",
+            "history_closed_at": envelope["recorded_at"], "history_relation_count": len(snapshot["native_relation_refs"]),
+            "history_record_kind": "closed-workstream" if snapshot["lifecycle_phase"] == "closed" else "retired-session",
+            "history_observed_lifecycle_phase": snapshot["lifecycle_phase"],
+            "history_observed_runtime_condition": snapshot["runtime_condition"],
+        }
+        for edge in snapshot["mechanical_lineage"]:
+            identity = (edge["source_workstream_id"], edge["target_workstream_id"], edge["task_base_oid"],
+                        edge["source_head_oid"], edge["target_head_oid"])
+            old = mechanical.get(identity)
+            if old is None or (old[0]["status"] != "verified" and edge["status"] == "verified"):
+                mechanical[identity] = (edge, envelope, source_ref)
+    for identity, (edge, envelope, source_ref) in mechanical.items():
+        if identity in represented:
+            continue
+        represented.add(identity)
+        identifier = "preserved-lineage-" + _digest(identity)[:24]
+        # Do not validate or publish as a native relation event. This existing
+        # read-only history view carries explicit preservation provenance.
+        events.append({"relation_id": identifier, "event_id": identifier, "revision": 1,
+            "relation_type": "derived_from", "source_workstream_id": edge["source_workstream_id"],
+            "target_workstream_id": edge["target_workstream_id"], "lifecycle": "stale",
+            "recorded_at": envelope["recorded_at"], "actor": {"kind": "tool", "actor_id": None},
+            "origin": "workstream-preservation-v1", "reason": "preserved mechanical verification; not human approval or current execution authority",
+            "evidence": default_relation_evidence(status="confirmed" if edge["status"] == "verified" else "unknown",
+                source_head_oid=edge["source_head_oid"], target_head_oid=edge["target_head_oid"], task_base_oid=edge["task_base_oid"],
+                source_head_status="stale", target_head_status="stale", scope_status="stale",
+                ancestry_status="confirmed" if edge["status"] == "verified" else "unknown"),
+            "source_links": [{"kind": "other", "ref": source_ref}], "writes_performed": False})
+    return {"nodes": list(nodes.values()), "events": events}
+
+
 def load_relation_graph(
     project_root: Path,
     *,
@@ -1760,6 +1842,7 @@ def load_relation_graph(
             assert_no_incomplete_transactions(Path(project_root))
     native = load_relation_history(project_root)
     records = list(native["current_records"])
+    native_events = [event for history in native["histories"] for event in history["events"]]
     nodes: list[dict[str, Any]] = []
     auxiliary_sessions: list[dict[str, Any]] = []
     archived_lineage: dict[str, Any] | None = None
@@ -1802,7 +1885,7 @@ def load_relation_graph(
             ) not in existing_evidence
         )
         nodes.extend(archived_lineage["nodes"])
-    from .workstream_history import history_nodes, inspect_workstream_history
+    from .workstream_history import history_nodes, inspect_workstream_history, inspect_workstream_catalog
 
     history = inspect_workstream_history(project_root)
     auxiliary_ids = {
@@ -1823,9 +1906,39 @@ def load_relation_graph(
         existing = existing_nodes.get(workstream_id)
         if existing is None or existing.get("origin") == "relation-only":
             existing_nodes[workstream_id] = item
+    catalog = inspect_workstream_catalog(project_root)
+    for identity in catalog["items"]:
+        identifier = identity["workstream_id"]
+        if identifier in existing_nodes or identifier in auxiliary_ids or not identity.get("v2"):
+            continue
+        # Identity existence is not live status, a verified closure or an edge.
+        existing_nodes[identifier] = {
+            "workstream_id": identifier, "origin": "workstream-identity-catalog",
+            "session_state": "unknown", "lifecycle_phase": "unknown",
+            "runtime_condition": "unknown", "evidence_freshness": "unknown",
+            "scope_status": "unknown", "head_oid": None, "closure_reason": None,
+            "primary_subsystem_id": "unknown", "affected_subsystem_ids": [],
+            "visibility": "worktree-local", "observability": "local",
+            "source_links": [{"kind": "other", "ref": f"git-private:identity:{identifier}"}],
+        }
+    preserved = _preservation_projection(project_root, [*native_events, *records])
+    for node in preserved["nodes"]:
+        if node["workstream_id"] not in auxiliary_ids and (
+                node["workstream_id"] not in existing_nodes or existing_nodes[node["workstream_id"]].get("origin") == "relation-only"):
+            existing_nodes[node["workstream_id"]] = node
     nodes = list(existing_nodes.values())
     graph = build_relation_graph(records, nodes=nodes)
     graph["auxiliary_sessions"] = auxiliary_sessions if include_legacy else []
+    # Preserve exact persisted revisions independently of current applicability.
+    # Never feed older confirmed versions back into succession/approval logic.
+    graph["historical_relation_events"] = [
+        dict(event) for event in [*native_events, *preserved["events"]]
+        if event["source_workstream_id"] not in auxiliary_ids and event["target_workstream_id"] not in auxiliary_ids
+    ]
+    graph["unresolved_parent_references"] = [
+        item for item in (archived_lineage or {}).get("unresolved_parent_references", [])
+        if item["source_workstream_id"] not in auxiliary_ids and item["target_workstream_id"] not in auxiliary_ids
+    ]
     graph["graph_hash"] = _digest({key: value for key, value in graph.items() if key != "graph_hash"})
     graph["storage"] = native["storage"]
     graph["storage_ref"] = native["storage_ref"]
@@ -1847,6 +1960,11 @@ def load_relation_graph(
         "storage_ref": history["storage_ref"],
         "read_only": True,
         "writes_performed": False,
+    }
+    graph["identity_catalog"] = {
+        "status": catalog["status"], "identity_count": len(catalog["items"]),
+        "registered_v2_count": sum(item["registered_v2"] for item in catalog["items"]),
+        "diagnostics": catalog["diagnostics"], "read_only": True,
     }
     graph["graph_hash"] = _digest({key: value for key, value in graph.items() if key != "graph_hash"})
     return graph

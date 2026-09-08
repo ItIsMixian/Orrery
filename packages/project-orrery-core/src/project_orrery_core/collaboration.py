@@ -16,6 +16,7 @@ from typing import Any, Mapping, Sequence
 
 from .schema import COLLABORATION_SCHEMA
 from .subprocess_policy import no_window_options
+from .projection_git_cache import run_projection_git
 
 
 COLLABORATION_SCHEMA_VERSION = 1
@@ -330,8 +331,8 @@ def load_collaboration_config(project_root: Path) -> CollaborationConfig:
 
 
 def _run_git(repository: Path, *arguments: str, binary: bool = False) -> str | bytes:
-    completed = subprocess.run(
-        ["git", "-C", str(repository), *arguments],
+    completed = run_projection_git(
+        repository, *arguments,
         stdin=subprocess.DEVNULL,
         capture_output=True,
         text=not binary,
@@ -366,8 +367,8 @@ def _run_git_mutation(repository: Path, *arguments: str) -> None:
 
 
 def _git_succeeds(repository: Path, *arguments: str) -> bool:
-    completed = subprocess.run(
-        ["git", "-C", str(repository), *arguments],
+    completed = run_projection_git(
+        repository, *arguments,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
@@ -1186,6 +1187,27 @@ def transition_workstream_session(
         new_freshness != "current" or new_runtime != "active"
     ):
         new_phase = "validating"
+    preservation = None
+    original_session = dict(session)
+    if new_phase == "closed":
+        from .workstream_history import _digest, find_preservation, prepare_preservation, preservation_result
+
+        replay = (old_phase == "closed" and session.get("closure_reason") == closure_reason
+                  and session.get("runtime_condition") == new_runtime
+                  and session.get("evidence_freshness") == new_freshness
+                  and session.get("last_transition", {}).get("reason") == reason.strip())
+        operation_id = "closed-" + _digest({"workstream_id": session["workstream_id"],
+            "previous_lifecycle_revision": int(session.get("lifecycle_revision", 1)) - int(replay),
+            "reason": reason.strip(), "runtime": new_runtime, "freshness": new_freshness,
+            "closure_reason": closure_reason})[:40]
+        preservation = find_preservation(root, str(session["workstream_id"]), "closed-transition", operation_id)
+        if preservation:
+            if occurred_at is not None and occurred_at != preservation["recorded_at"]:
+                raise ValueError("closed preservation idempotency conflict")
+            occurred_at = preservation["recorded_at"]
+            if replay:
+                receipt = preservation_result(root, preservation)
+                return {"session": session, "writes_performed": receipt["writes_performed"], "preservation": receipt}
     if new_phase == "closed":
         if closure_reason not in CLOSURE_REASONS:
             raise ValueError("closing a Workstream requires an explicit closure reason")
@@ -1211,7 +1233,21 @@ def transition_workstream_session(
             },
         }
     )
-    result = _write_private_session(root, session)
+    if new_phase == "closed":
+        preservation = prepare_preservation(root, before=original_session, after=session,
+            trigger="closed-transition", operation_id=operation_id,
+            operation_evidence={"operation_id": operation_id, "last_transition": session["last_transition"]},
+            recorded_at=timestamp)
+    try:
+        result = _write_private_session(root, session)
+    except (OSError, ValueError) as error:
+        if preservation is None:
+            raise
+        return {"writes_performed": True, "preservation": {"status": "partial",
+                "history_snapshot_ready": False, "reason": "history-not-ready",
+                "error_type": type(error).__name__, "operation_key": preservation["operation_key"]}}
+    if preservation is not None:
+        result["preservation"] = preservation_result(root, preservation)
     if new_phase == "closed":
         try:
             from .maintenance import record_maintenance_event
