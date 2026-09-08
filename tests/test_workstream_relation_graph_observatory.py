@@ -90,6 +90,37 @@ class WorkstreamRelationGraphObservatoryTests(unittest.TestCase):
         cls.provider = cls.builder.synthetic_browser_provider()
         cls.projection = graph_ui.build_relation_graph_projection(cls.provider)
 
+    def test_versioned_condition_context_survives_projection_without_native_writes(self) -> None:
+        from test_workstream_delivery_conditions import canonical_fixture
+        from project_orrery_core.workstream_delivery_conditions import evaluate_delivery_conditions
+        value = canonical_fixture()
+        second = copy.deepcopy(value["requirements"][0])
+        second.update(requirement_id="R2", required_for="integration", checkpoint="phase-b")
+        value["requirements"].append(second)
+        context = {"contract_type": "workstream-planning-context", "read_only": True,
+                   "writes_performed": False, "network_performed": False, "execution_capability": False,
+                   "delivery_conditions": evaluate_delivery_conditions(value)}
+        provider = copy.deepcopy(self.provider)
+        provider["planning_context"] = context
+        original = copy.deepcopy(provider)
+        projection = graph_ui.build_relation_graph_projection(provider)
+        self.assertEqual(provider, original)
+        self.assertEqual(projection["planning_context"], context)
+        self.assertEqual(projection["edges"], self.projection["edges"])
+        panel = graph_ui.render_workstream_relation_graph_panel(projection)
+        self.assertIn('phase-a', panel)
+        self.assertIn('phase-b', panel)
+        self.assertEqual(len(projection["nodes"]), len(self.projection["nodes"]))
+
+    def test_condition_ports_use_generic_requirement_and_group_identity(self) -> None:
+        script = graph_ui.WORKSTREAM_GRAPH_JS
+        for token in ("portKey(edge,'out')", "portKey(edge,'in')", "deliveryGroups", "FIXED_POS",
+                      "已知输入汇合，未证明完整就绪", "condition.historical_delivery_recorded",
+                      "missing_endpoint_ids", "版本化消费条件 · 确认待核对"):
+            self.assertIn(token, script)
+        for hardcoded in ("hist-w74-w75", "W8.2-G2-scope-confirmation-cas", "fe75fc2"):
+            self.assertNotIn(hardcoded, script)
+
     def test_plain_chinese_status_taxonomy_has_no_generic_pending_fallback(self) -> None:
         cases = (
             ({"runtime_condition": "active"}, ("正在进行", "in-progress")),

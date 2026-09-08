@@ -12,6 +12,8 @@ import subprocess
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+from .workstream_delivery_condition_sources import CommittedSources, parse_annotation as parse_conditions, resolve_conditions
+
 MARKER = "<!-- orrery:plan-packages:v1 -->"
 SAFE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}\Z")
 OID = re.compile(r"[0-9a-f]{40}\Z")
@@ -25,7 +27,8 @@ def _git(root: Path, *args: str) -> str:
     )
     if result.returncode:
         raise ValueError("planning-source-unavailable")
-    return result.stdout.decode("utf-8", errors="strict").strip()
+    text = result.stdout.decode("utf-8", errors="strict")
+    return text if args[:2] == ("cat-file", "blob") else text.strip()
 
 
 def _object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -169,22 +172,29 @@ def read_planning_inputs(project_root: Path, *, inputs: Sequence[str] | None = N
     diagnostics: list[str] = []
     sha = None
     paths: list[str] = []
+    conditions: list[dict[str, Any]] = []
+    condition_diagnostics: list[dict[str, str]] = []
     try:
         paths = planning_input_paths(inputs)
         if paths:
             sha = _authority(Path(project_root), authority_sha)
+        reader = CommittedSources(lambda *args: _git(project_root, *args), normalize_plan_path,
+                                  [(sha, path) for path in paths])
         for path in paths:
-            blob = _git(project_root, "rev-parse", "--verify", f"{sha}:{path}")
-            if not OID.fullmatch(blob) or _git(project_root, "cat-file", "-t", blob) != "blob":
-                raise ValueError("planning-invalid-blob")
-            size = int(_git(project_root, "cat-file", "-s", blob))
-            if size > MAX_DOCUMENT_BYTES:
+            source, raw = reader.document(sha, path)
+            if MARKER in raw and source["bytes"] > MAX_DOCUMENT_BYTES:
                 raise ValueError("planning-document-limit")
-            source = {"sha": sha, "path": path, "blob": blob, "bytes": size}
             sources.append(source)
-            annotation = _parse_annotation(_git(project_root, "cat-file", "blob", blob))
+            try:
+                condition = parse_conditions(raw)
+                if condition is not None:
+                    conditions.append(resolve_conditions(condition, source, reader))
+            except (ValueError, OSError, UnicodeError, subprocess.SubprocessError) as error:
+                condition_diagnostics.append({"path": path, "reason": str(error)})
+            annotation = _parse_annotation(raw)
             if annotation is None:
-                diagnostics.append("planning-marker-absent")
+                if not any(item["source"]["path"] == path for item in conditions):
+                    diagnostics.append("planning-marker-absent")
             else:
                 plans.append({**annotation, "source": source})
         if len({p["plan_id"] for p in plans}) != len(plans):
@@ -201,14 +211,15 @@ def read_planning_inputs(project_root: Path, *, inputs: Sequence[str] | None = N
         diagnostics.append(code if re.fullmatch(r"planning-[a-z-]+", code) else "planning-source-unavailable")
         plans = []  # Partial/invalid planning is not an executable empty DAG.
     degraded = any(code != "planning-marker-absent" for code in diagnostics)
-    loaded_paths = {plan["source"]["path"] for plan in plans}
+    loaded_paths = {plan["source"]["path"] for plan in plans} | {item["source"]["path"] for item in conditions}
     read_paths = {source["path"] for source in sources}
     source_coverage = [{"path": path, "status": "loaded" if path in loaded_paths else
                        "rejected-or-unread" if degraded else
                        "annotation-missing" if path in read_paths else "unread"}
                       for path in paths]
-    return {"status": "degraded" if degraded else "ready" if plans and not diagnostics else "unavailable",
+    return {"status": "degraded" if degraded or condition_diagnostics else "ready" if (plans or conditions) and not diagnostics else "unavailable",
             "authority_sha": sha, "sources": sources, "plans": plans,
+            "delivery_conditions": conditions, "delivery_condition_diagnostics": condition_diagnostics,
             "configured_input_count": len(paths), "diagnostics": diagnostics,
             "source_coverage": source_coverage, "discovery_scope": "explicit-config-only",
             "all_effective_plans_discovered": False,
@@ -286,7 +297,9 @@ def collect_planning_context(project_root: Path, *, graph: Mapping[str, Any],
                        "participation_declarations": declarations,
                        "source_conflicts": sorted(set(conflicts)), "diagnostics": v2.get("diagnostics", []),
                        "evidence_status": "unknown", "execution_capability": False})
+    condition_context = delivery_condition_context(planning, actual, auxiliary_sessions=graph.get("auxiliary_sessions", []))
     return {"schema_version": 1, "contract_type": "workstream-planning-context",
+            "delivery_conditions": condition_context,
             "planning": planning, "actual_tasks": actual,
             "coverage": {"actual_identity_count": sum(t["record_present"] for t in actual),
                          "v1_saved_history_count": sum(bool(item.get("v1")) for item in identities.values()),
@@ -309,6 +322,57 @@ def collect_planning_context(project_root: Path, *, graph: Mapping[str, Any],
             "conflicts": list(graph.get("pair_constraints", [])),
             "read_only": True, "writes_performed": False, "network_performed": False,
             "execution_capability": False}
+
+
+def delivery_condition_context(planning: Mapping[str, Any], actual: Sequence[Mapping[str, Any]], *,
+                               auxiliary_sessions: Sequence[Mapping[str, Any]] = ()) -> dict[str, Any]:
+    """Join only existing identities; catalog delivery schema lacks requirement binding."""
+    identities = {task["workstream_id"] for task in actual if task["record_present"]}
+    # Folded auxiliary identities are real endpoints, not new primary task records.
+    auxiliary: dict[str, Mapping[str, Any]] = {}
+    auxiliary_conflicts: set[str] = set()
+    for observation in auxiliary_sessions:
+        identifier = observation.get("auxiliary_workstream_id")
+        if (not isinstance(identifier, str) or not SAFE_ID.fullmatch(identifier)
+                or observation.get("parent_workstream_id") not in identities
+                or observation.get("participation_state") not in {"active", "consumed", "retired"}
+                or observation.get("claim_state") not in {"active", "released"}):
+            continue
+        if identifier in auxiliary and observation != auxiliary[identifier]:
+            auxiliary_conflicts.add(identifier)
+        auxiliary[identifier] = observation
+    auxiliary = {key: value for key, value in auxiliary.items() if key not in auxiliary_conflicts and key not in identities}
+    endpoint_ids = identities | auxiliary.keys()
+    requirements, groups, seen, duplicate = [], [], set(), set()
+    for document in planning.get("delivery_conditions", []):
+        for item in document["evaluation"]["requirements"]:
+            key = item["requirement_id"]
+            if key in seen:
+                duplicate.add(key)
+            seen.add(key)
+            requirement = item["requirement"]
+            missing = [requirement[key] for key in ("producer_workstream_id", "consumer_workstream_id")
+                       if requirement[key] not in endpoint_ids]
+            requirements.append({**item, "missing_endpoint_ids": missing})
+        groups.extend(document["evaluation"]["groups"])
+    # Ambiguous cross-document IDs are retained in raw inputs, not rendered as a selected winner.
+    requirements = [item for item in requirements if item["requirement_id"] not in duplicate]
+    group_ids = [group["group_id"] for group in groups]
+    duplicate_groups = {key for key in group_ids if group_ids.count(key) > 1}
+    groups = [group for group in groups if not set(group["members"]) & duplicate and group["group_id"] not in duplicate_groups]
+    referenced = {item["requirement"][key] for item in requirements
+                  for key in ("producer_workstream_id", "consumer_workstream_id")}
+    return {"requirements": requirements, "groups": groups,
+            "auxiliary_endpoints": [dict(auxiliary[key]) for key in sorted(referenced & auxiliary.keys())],
+            "diagnostics": list(planning.get("delivery_condition_diagnostics", [])) +
+                           [{"reason": "conflicting-auxiliary-endpoint", "workstream_id": key} for key in sorted(auxiliary_conflicts)] +
+                           [{"reason": "duplicate-cross-document-requirement", "requirement_id": key} for key in sorted(duplicate)] +
+                           [{"reason": "duplicate-cross-document-group", "group_id": key} for key in sorted(duplicate_groups)],
+            "catalog_delivery_gaps": [{"workstream_id": task["workstream_id"],
+                                       "reason": "catalog-delivery-lacks-consumer-requirement-revision-binding",
+                                       "delivery_count": len(task.get("deliveries", []))}
+                                      for task in actual if task.get("deliveries")],
+            "all_requirements_discovered": False, "read_only": True, "execution_capability": False}
 
 
 def collect_project_planning_context(project_root: Path, *, include_sources: bool = False) -> dict[str, Any]:

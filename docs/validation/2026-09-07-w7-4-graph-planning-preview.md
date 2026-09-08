@@ -1,8 +1,47 @@
 # W7.4 C/E只读Graph与规划预览
 
+## 2026-09-08 恢复后收尾：真实双输入与分阶段关系已验证
+
+- 本节替代下节暂停前的 G2 阻塞判断；下节保留为诊断历史。G2 并非身份丢失：实际已验证 `auxiliary_sessions` 保留 `W8.2-G2-scope-confirmation-cas`，parent 为 `W8.2-graph-currentness-primary-visibility`，participation retired / claim released，交付 HEAD `8cce2e2723d44aef2cc21c62d7297e4c7f39c92b`。此前只连接主任务集合，漏接折叠辅助来源。
+- 共享 planning_context 现在仅将被显式条件引用、具有真实父任务且无身份冲突的辅助记录列为 auxiliary_endpoints；不新增主任务、不改原生 relation/history/approval。Graph 按真实 ID 展示“辅助交付来源 / 已退役 · 非主任务”，保留 parent、参与记录来源和固定交付版本。未引用的辅助记录继续折叠；冲突或无真实父任务仍拒绝接线。
+- 原 authority `e5ce3c4b9ea19ecd9582152827eb81cc5f033e45`、14 路径、原任务绑定不变。恢复握手 session current/stale[]、Scope5、participation3 current；唯一 W8.2 共享测试语义 finding 经 owner 定向授权确认，allowed=true/hard_block=false，无 Unknown 豁免。后续按协调请求仅维护自身实际 session/Scope observation、保留既有 findings/ack；participation 独立检查仍 current/revision3，无重复 CAS。EXCL 一次 fresh 期间六文件保持稳定，收到协调者释放后才写本节。
+- 恢复后只新增并执行 3 个辅助端点 focused 用例：真实端点不新增主任务、真实父任务/冲突校验、未引用仍折叠，3/3 PASS（0.004 秒）。复用暂停前 18 个未变增量用例，本切片共 21 个 focused 用例通过；不重跑旧 20 个纯 evaluator、完整 UI 或全项目 suite。Python 编译、呈现 JS node --check、git diff --check 通过。
+- 重启后仅启动自身恢复目录的隐藏服务 PID `48256`，端口 `43871`；原四 Plan、源码 PYTHONPATH、`w7-4-night-preview`、no-external-network 保持，未设置 fixed authority 环境。未触碰旧 43741 或其他服务、未手写 cache/生成站点、未跳过正常刷新门。
+- 实际 HTTP 首次正常发布 generation `54`，ready/atomic-refresh-complete、provider_runs_since_start=1，refreshed_at `2026-09-08T02:08:21.716682Z`。Graph 与 Personal 的 planning_context 同 source_version `72b8d86151a8ef57b2d3607ca9739cfd06b996e7deb87eee7a711a53d1b1d061`；当次 Plan authority 从实际 integration 解析为 `71b2076f1c52be5237fefa88cecad5cf89c9204e`。52 主任务、20 原生边不变，增加 1 个辅助上下文；4 条条件 missing_endpoint_ids 全空，当前状态仍全 unknown/unconfirmed。09-05 加载10计划项、09-06/09-07 annotation-missing、09-08 加载4条件/1 AND；不宣称全计划覆盖。
+- 桌面真实 ELK DOM：聚焦 W8.1/G2/W8.3 恰为 3 个唯一节点、原依赖 1 条和版本条件 2 条。W8.1 条件路径 `M373,186.5 L873,186.5`；G2 条件路径 `M373,402.5 L783,402.5 L783,186.5 L873,186.5`，共同落在显式 AND 端口；原依赖独立位于 y154.5。三个节点互不重叠，所有节点文字 bounding rect 均在节点边界内。100% 桌面截图分别核对两个来源和水平滚动后的 W8.3 汇合目标；“已知输入汇合，未证明完整就绪”保持。W7.4/W7.5 两阶段端口 y142/y174、固定 fe75fc2 与缺验证证据的语义仍在本次实际 DOM 中保持。
+- 390×844 移动检查：聚焦按钮换行，页面 clientWidth/scrollWidth 均380；通过原生 accessibility Expand 和键盘 Enter 打开 G2 事实边详情，面板 x8..372，截图核对完整 `8cce2e2…`、cd009192/原文路径/第730行、unknown/unconfirmed、AND 覆盖不完整。临时 viewport 已 reset。浏览器与前端技能用于真实 DOM、几何、键盘和响应式核验，不作为来源真实性替代。
+- 明确保留体验限制：共享来源持续变化时页面会显示上次快照/正常刷新，片段更新会重置聚焦与事实列表展开状态，期间发生 locator 超时/节点 detached；以新 accessibility 状态和原生 Expand 完成检查，未注入 DOM 或修改服务刷新机制。generation54 是已核验发布快照，不冒称最终提交后永远新鲜；后续详情观察已解析到 integration `12c782fbd172f78ce1e955a423916f5f95bbe46d`。
+- 候选交回范围：真实来源→共享上下文→两组真实关系链的只读切片完成；全图关系补全、当前就绪/原生确认、自动刷新保留交互状态、人工体验接受、完整 UI suite、根集成/Promotion/发布和 W7.4 关闭仍 Pending。预览 <http://127.0.0.1:43871/#workstream-relation-graph>；不自动推进后续契约。
+
+## 2026-09-08 暂停前历史：部分验证，曾判断 G2 身份端点阻塞（已由上节纠正）
+
+- 消费authority `e5ce3c4b9ea19ecd9582152827eb81cc5f033e45`，导入HEAD `ebf47ff64beddfcfd779280e872145f190a44e48`；恢复目录 `D:/coding warehouse/project-orrery-recovery/w7-4-20260908`，原任务绑定不变。首写前独立检查clean、session current/stale空、Scope4及14路径一致、participation2 current、allowed=true/L0/scope-unchanged/hard_block=false。未新增任务、修改旧1192或扩展写入面。
+- 设计简报：沿用现有中文控制台与ELK；单一真实任务身份，固定版本输出连到消费阶段端口；显式AND只解释已知输入汇合，来源缺口和当前Unknown就地显示。保留100%可读字号、键盘详情和移动端事实清单，不以新卡片网格替代关系。
+- 已实现bounded source adapter及共享planning_context、真实Graph条件端口/来源详情；不从作者观察推导当前就绪或批准。严格旧package parser不变；原始观察独立保留，确认/freshness不由定位字节自动认证。最多8个显式Plan/16个额外唯一引用、单blob1MiB/总8MiB；成功及失败Git读取均在单次集合内去重，不做扫描或网络。catalog交付缺consumer requirement revision绑定时只列gap。
+- 本段仅改6个授权路径：Core planning_context、新source owner、Graph presentation、两个focused测试文件、本Validation。纯evaluator/schema、CLI/server/cache、真实relation/history/approval、W7.5及四个root/template接线文件均未修改；原接线已经传递完整context。root/template两组diff --no-index均exit0。
+
+### 本段验证证据（非整体完成）
+
+- 新source owner先运行14个focused用例全部PASS（0.013秒），随后仅新增失败引用去重、跨文档重复group端口两个用例各PASS；Graph新增两个局部投影/通用端口检查PASS（0.059秒）。本段共18个新增focused用例通过；未重跑未变20个纯condition测试、完整UI suite或全项目suite。
+- Python编译、呈现JS node --check、git diff --check通过。serve正常构建44 ADR / 6 State / 5 snapshot / 271 classified docs；AI Provider未启用，未调用AI。生成站点未手写/提交。
+- 实际固定作者输入 `e5ce3c4b9ea19ecd9582152827eb81cc5f033e45` 四Plan全部保持配置：09-05 Plan加载10个package；09-06及09-07 Plan缺版本化marker，逐项保留annotation-missing；09-08映射加载4个requirement/1个显式AND组/3条作者观察。不宣称发现全部有效计划。
+- 两个实际source blob原始字节SHA256与作者记录匹配：internal coordination `6bee60510925dc4e9b4c99693706c1a1df0cd1cf281e3c35f09774b234d996dd`，scope revision15 heading位于730行；W7.5 Plan `5681aa7091c2af2c7c5ff21f0e0cadc1d3b0021e2dcea122a70d23eb46bd52e2`，amendment1 heading位于106行；均固定cd009192。5dc7e54/8cce2e2/fe75fc2三个delivery commit定位成功。前三个条件仅标原文记录已交付；四项当前state均unknown/confirmation unconfirmed，W7.4 validation没有观察而非failed。
+- 真实HTTP首次发布generation52、ready，Graph/Personal共享source_version `76453fd890427705085ad74ce2221e833ce46d511808447fefc200defed5a04d`，52实际身份、20条原关系、4条附加只读条件。Personal `/api/v1/personal/tasks`中projection.planning_context同版本、同四Plan覆盖；没有新增实际任务身份/原关系写入。
+- 最终HTML桌面DOM：ELK layout-ready=true；W7.4/W7.5各一节点、Phase A preview与Phase B validation两条独立边，均标fe75fc2固定版本；输出/输入端口y分别142/174、实际两条路径y154.5/186.5，不重合。两节点文本bounding rect均在自身矩形内；图宽1246保持100%，较窄桌面使用画布水平滚动而非缩小字体。
+- 真实键盘Enter打开Phase A详情：标题“版本化消费条件 · 确认待核对”；显示完整delivery SHA、cd009192/path/精确条款第106行及unknown/unconfirmed/无执行权。Phase B详情保留无匹配满足证据。没有把当前任务HEAD改成旧交付SHA。
+- 390×844移动视口检查：页面clientWidth/scrollWidth均380（滚动条占10px），无整页横向溢出；聚焦按钮换行；同事实清单可打开Phase B及来源详情，面板在x8..372范围；视口override已reset。桌面截图核对独立端口/三行边标签，移动截图核对覆盖与缺口文案。前端技能影响仅此可读性与响应式检查。
+
+### 阻塞、运行状态与交回边界
+
+- **不能宣称两条链全部恢复**：`hist-g2-w83-baseline`引用的producer `W8.2-G2-scope-confirmation-cas`不在本次真实Graph/catalog identity集合。当前只有 `W8.2-graph-currentness-primary-visibility`、W8.3等不同ID，不能猜测二者相同或复制任务。W8.3组保留AND两项已知输入/complete_coverage=false与“已知输入汇合，未证明完整就绪”，真实画布只显示W8.1/W8.3与缺失G2诊断；原W8.1→W8.3依赖观察也保留，不覆盖成新条件。
+- 需要owner核实committed映射的G2身份绑定，或通过单独授权的真实身份保全入口恢复已存在端点；本14路径范围不允许真实身份/关系补录，本段未实施。G2缺口不同于ELK失败，重试布局不能修复来源身份。
+- 预览URL仍为 <http://127.0.0.1:43871/#workstream-relation-graph>，仅本恢复目录隐藏服务；最终PID603836。中间PID26636/618156均核对命令/cwd及监听后仅停止自身，为本段呈现修改重新正常构建。未操作旧43741、8765/8766、默认cache或其他服务。
+- 四Plan环境、`ORRERY_GRAPH_CACHE_KEY=w7-4-night-preview`、no-external-network及恢复源码PYTHONPATH保持，fixed authority环境未设置。首次generation52为本段实际来源发布；随后源码修订触发正常manifest漂移。最后检查服务报告refreshing/cached-stale、provider_runs_since_start=3、source-fingerprint-changed，仍返回已验证generation52；该缓存不冒充最终源码新鲜采集。未手写cache、waive120秒门、失败重复压测或为文档提交再重启。
+- 交回clean候选供owner审阅与G2来源修正；全图所有关系、G2完整双输入可视链、当前就绪证据、人工体验接受、完整UI suite、根集成/Promotion/发布、W7.4关闭均未完成。后续State/DEVLOG事实建议由唯一整合者同步，本分支未改根入口。
+
 Date: 2026-09-07
 
-Status: Amendment7 recovered Core condition candidate focused-validated; real source adapter, complete Graph experience and UI suite Pending
+Status: Real-source adapter, folded auxiliary endpoint and two real Graph chains validated; human acceptance, refresh interaction retention and overall delivery Pending
 
 当前阶段：K1a/K2首段改为真实身份执行/演化/模块关系，共用单画布；未映射计划留在图外覆盖清单。实际就绪、阶段和修复对象不足明确保留，不复刻模拟闸门。本段不恢复夜间Goal，不自动进入K3–K6；人工接受、UI suite、真实迁移及整体交付仍未完成。
 
