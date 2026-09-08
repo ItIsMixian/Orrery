@@ -4,6 +4,10 @@ Updated: 2026-09-07
 
 ## 当前阶段
 
+恢复成果已落到外部locked工作树w7-4-20260908，snapshot四文件校验一致；待原任务受支持重绑定/登记与最终验证。当前18个有效linked登记中无integrated/closed session，closure目录/清理队列无可用条目，未删除工作树。旧预览服务已停止，自动跟进保持暂停。
+
+当前实施暂停：1192目录被宿主清理期间变空；已找到Codex startup-cleanup快照0bfb7bb4，原Worker新模块/测试可见，尚未验证完整或恢复。先保护恢复现场，不继续派发/创建工作树。见[事故证据](validation/2026-09-08-codex-worktree-cleanup-incident.md)。
+
 维护者授权新增独立设计任务：按[独占资源授权设计Plan](implementation/plans/2026-09-07-exclusive-resource-ownership-design.md)准备完整安全方案与Pending矩阵，与原Graph实现分离；仅文档，尚未改变Core授权。
 
 中央小改完成：ADR-0044及Dispatch Design/仓库和本机Skill已统一按完整交付授权、实质变化才修订。当前Worker不因此重开或扩大范围；Core独占检查原样，未来授权机制改造未实施。[验证](validation/2026-09-07-outcome-scoped-dispatch.md)。

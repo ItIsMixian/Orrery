@@ -4,6 +4,10 @@ Updated: 2026-09-07
 
 ## 当前停止点
 
+- 更新：用户授权后，1192成果已从snapshot0bfb7bb4恢复到非managed且Git locked的`D:/coding warehouse/project-orrery-recovery/w7-4-20260908`，四文件一致/恢复树clean。原Worker重绑定和最终验证尚未做，旧失效43871进程已停止。清理核对无已闭合且可删除目标，本次零删除；勿自动闭合或覆盖原现场。
+
+- 最高优先级：1192宿主工作树清理事故，Worker停写/自动跟进暂停。已找到startup-cleanup快照0bfb7bb4（parent581b4dcf）含新模块/测试，完整性未确认且未恢复。勿重建覆盖1192、gc/prune或继续Scope刷新。见[事故证据](validation/2026-09-08-codex-worktree-cleanup-incident.md)。
+
 - 独占资源授权设计获准新任务并行，写三份独立proposal/Draft/Validation，不改产品、不分配正式ADR号、不操作原1192；原Graph工作不等待此方案。任务创建/实际进度以宿主回执为准。
 
 - 分发粒度规则已按ADR-0044在Design/源Skill/本机Skill修正。范围内普通实现无需新修订，但现有任务精确限制不追溯放宽；当前Worker继续原29b03e321 authority。Core独占授权不是小改，本轮未修改安全门，schema仍用既有bootstrap。
