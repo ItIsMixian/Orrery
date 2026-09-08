@@ -4,6 +4,8 @@ Status: 首段体验未通过 — 关系信息不足；修订3证据核对已授
 
 ## 修订3待验证：真实关系补全
 
+2026-09-08预览细节Pending：按Design“闸门、就绪符号和修复任务”逐项截取真实UI或明确标注的隔离fixture：黄色Ⅱ输入闸门/原因详情、绿色解除圈勾、线旁✓已就绪与○未就绪、Unknown不混用、局部受阻、已登记修复任务及REC/VAL式模块短标签。符号不授予状态写入，AND继续保留；完整对照前不能宣称已达到预览标准。这是既有UI范围验收细化，不新增Worker/写集/真实反馈writer。
+
 ### 2026-09-08 ADR-0049 Pending：缺失父归档引用
 
 追加Pending：正常回收不改变已有历史核实结论。现有test_storage_is_append_only_author_tree_clean_and_survives_worktree_removal只断言proposed记录仍存在，不能证明confirmed→回收→历史呈现保真。新增隔离端到端回归覆盖已核实版本保留/当前执行失效分离、proposed不升级、单侧缺证据、后续取消与纠错、损坏拒绝；核实来源和exact版本在新Graph可追溯。正常闭合自动保存路径未验证前不得宣称完整归档闭环已修复。当前未运行这些新测试。
