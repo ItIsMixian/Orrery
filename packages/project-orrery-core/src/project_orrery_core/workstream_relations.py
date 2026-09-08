@@ -1003,6 +1003,7 @@ def load_archived_lineage_projection(project_root: Path) -> dict[str, Any]:
         unique[workstream_id] = min(entries, key=lambda item: item["evidence_id"])
 
     preliminary: list[dict[str, Any]] = []
+    unresolved: list[dict[str, Any]] = []
     for workstream_id, entry in sorted(unique.items()):
         session = entry["session"]
         lineage = session.get("lineage")
@@ -1021,8 +1022,8 @@ def load_archived_lineage_projection(project_root: Path) -> dict[str, Any]:
             reject(workstream_id, "invalid-lineage-fields")
             continue
         target = unique.get(target_id)
-        if target is None:
-            reject(workstream_id, "target-archive-missing-or-ambiguous")
+        if target is None and target_id in candidates:
+            reject(workstream_id, "target-archive-ambiguous")
             continue
         if workstream_id == target_id:
             reject(workstream_id, "self-lineage")
@@ -1033,10 +1034,19 @@ def load_archived_lineage_projection(project_root: Path) -> dict[str, Any]:
             or not _exact_commit(repository, validated_head)
             or not _exact_commit(repository, task_base)
             or not _is_ancestor(repository, task_base, validated_head)
-            or not _is_ancestor(repository, task_base, target["retirement_head_oid"])
+            or (target is not None and not _is_ancestor(repository, task_base, target["retirement_head_oid"]))
         ):
             reject(workstream_id, "git-lineage-unconfirmed")
             continue
+        if target is None:
+            # A rejected archive may be the missing parent. Never interpret an
+            # incomplete/invalid inventory as evidence of absence (ADR-0049).
+            if rejection_counts.get("invalid-archive-envelope"):
+                reject(workstream_id, "target-archive-inventory-invalid")
+                continue
+            if validated_head != entry["retirement_head_oid"] or validated_head != session.get("head"):
+                reject(workstream_id, "missing-target-source-version-drift")
+                continue
         preliminary.append({
             "source": workstream_id,
             "target": target_id,
@@ -1071,6 +1081,20 @@ def load_archived_lineage_projection(project_root: Path) -> dict[str, Any]:
     for item in accepted:
         source_entry = item["source_entry"]
         target_entry = item["target_entry"]
+        if target_entry is None:
+            reference = {
+                "source_workstream_id": item["source"],
+                "target_workstream_id": item["target"],
+                "task_base_oid": item["task_base"],
+                "validated_head": item["validated_head"],
+                "source_evidence_id": source_entry["evidence_id"],
+                "status": "unknown",
+                "reason": "target-archive-missing",
+            }
+            reference["reference_id"] = "archive-reference-" + _digest(reference)[:24]
+            unresolved.append(reference)
+            node_entries[item["source"]] = source_entry
+            continue  # Not a relation record, execution input or confirmed identity.
         source_current = item["validated_head"] == source_entry["retirement_head_oid"]
         target_current = item["task_base"] == target_entry["retirement_head_oid"]
         target_count = _revision_count(repository, item["task_base"], target_entry["retirement_head_oid"])
@@ -1128,12 +1152,14 @@ def load_archived_lineage_projection(project_root: Path) -> dict[str, Any]:
         "schema_version": RELATION_SCHEMA_VERSION,
         "contract_type": "workstream-archived-lineage-projection",
         "records": sorted(records, key=_record_sort_key),
+        "unresolved_parent_references": sorted(unresolved, key=lambda item: item["reference_id"]),
         "nodes": nodes,
         "diagnostics": {
             "archive_record_count": len(archive_files),
             "unique_workstream_count": len(unique),
             "lineage_status_counts": dict(sorted(status_counts.items())),
             "recovered_edge_count": len(records),
+            "unresolved_parent_reference_count": len(unresolved),
             "rejection_counts": dict(sorted(rejection_counts.items())),
             "rejections": sorted(rejections, key=lambda item: (item["code"], item["workstream_id"])),
         },
@@ -1843,6 +1869,16 @@ def load_relation_graph(
     nodes = list(existing_nodes.values())
     graph = build_relation_graph(records, nodes=nodes)
     graph["auxiliary_sessions"] = auxiliary_sessions if include_legacy else []
+    # Preserve exact persisted revisions independently of current applicability.
+    # Never feed older confirmed versions back into succession/approval logic.
+    graph["historical_relation_events"] = [
+        dict(event) for history in native["histories"] for event in history["events"]
+        if event["source_workstream_id"] not in auxiliary_ids and event["target_workstream_id"] not in auxiliary_ids
+    ]
+    graph["unresolved_parent_references"] = [
+        item for item in (archived_lineage or {}).get("unresolved_parent_references", [])
+        if item["source_workstream_id"] not in auxiliary_ids and item["target_workstream_id"] not in auxiliary_ids
+    ]
     graph["graph_hash"] = _digest({key: value for key, value in graph.items() if key != "graph_hash"})
     graph["storage"] = native["storage"]
     graph["storage_ref"] = native["storage_ref"]

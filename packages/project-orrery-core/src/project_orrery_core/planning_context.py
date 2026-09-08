@@ -18,6 +18,10 @@ MARKER = "<!-- orrery:plan-packages:v1 -->"
 SAFE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}\Z")
 OID = re.compile(r"[0-9a-f]{40}\Z")
 MAX_DOCUMENT_BYTES = 256 * 1024
+DEFAULT_PLANNING_INPUTS = (
+    "docs/implementation/plans/2026-09-08-global-execution-registry.md",
+    "docs/implementation/plans/2026-09-08-recovered-delivery-conditions.md",
+)
 
 
 def _git(root: Path, *args: str) -> str:
@@ -69,7 +73,7 @@ def normalize_plan_path(value: Any) -> str:
 
 def planning_input_paths(inputs: Sequence[str] | None = None) -> list[str]:
     if inputs is None:
-        raw = os.environ.get("ORRERY_PLANNING_INPUTS", "")
+        raw = os.environ.get("ORRERY_PLANNING_INPUTS", ";".join(DEFAULT_PLANNING_INPUTS))
         if len(raw) > 3208:
             raise ValueError("planning-input-limit")
         inputs = raw.split(";") if raw else []
@@ -196,7 +200,8 @@ def read_planning_inputs(project_root: Path, *, inputs: Sequence[str] | None = N
                 if not any(item["source"]["path"] == path for item in conditions):
                     diagnostics.append("planning-marker-absent")
             else:
-                plans.append({**annotation, "source": source})
+                plans.append({**annotation, "source": source,
+                              "source_context": raw.split(MARKER, 1)[0].strip()[:8000]})
         if len({p["plan_id"] for p in plans}) != len(plans):
             raise ValueError("planning-duplicate-plan")
         if sum(len(p["packages"]) for p in plans) > 64:

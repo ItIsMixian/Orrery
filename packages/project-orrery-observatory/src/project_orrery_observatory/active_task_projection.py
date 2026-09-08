@@ -19,6 +19,7 @@ from typing import Any
 
 from project_orrery_core.candidate_freeze import inspect_candidate_lifecycle
 from project_orrery_core.subprocess_policy import no_window_options
+from project_orrery_core.planning_context import planning_input_paths
 
 
 PROJECTION_CONTRACT = "orrery-active-task-projection-v1"
@@ -258,7 +259,7 @@ def build_active_task_projection(
     root = Path(project_root).resolve()
     shared_context = None
     shared_participation = None
-    if planning_loader is not None or os.environ.get("ORRERY_PLANNING_INPUTS"):
+    if planning_loader is not None or planning_input_paths():
         if planning_loader is None:
             from project_orrery_core.planning_context import collect_project_planning_context
 
@@ -643,7 +644,7 @@ def render_task_fragment(projection: Mapping[str, Any]) -> str:
 
 def render_active_task_panel(projection: Mapping[str, Any], *, dynamic: bool) -> str:
     counts = projection.get("counts", {})
-    shared = isinstance(projection.get("planning_context"), Mapping) or bool(os.environ.get("ORRERY_PLANNING_INPUTS"))
+    shared = isinstance(projection.get("planning_context"), Mapping) or bool(planning_input_paths())
     statistics = (
         (("projected_workstreams", "任务记录（去重）"), ("planning_mapped", "本轮关联"),
          ("refresh_needed", "记录待核对"), ("local_environment_tasks", "有可用本机位置"))

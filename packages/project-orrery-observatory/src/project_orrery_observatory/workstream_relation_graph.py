@@ -334,6 +334,55 @@ def _sanitize_node(value: Any, active_tip_ids: set[str]) -> dict[str, Any]:
     return node
 
 
+def _sanitize_relation_history(values: Any) -> list[dict[str, Any]]:
+    if not isinstance(values, list) or len(values) > 10000:
+        raise RelationGraphUnavailable("invalid-provider", "Relation history must be bounded.")
+    result, seen = [], set()
+    for raw in values:
+        if not isinstance(raw, Mapping):
+            raise RelationGraphUnavailable("invalid-provider", "Relation history event is invalid.")
+        event_id = _bounded_identifier(raw.get("event_id"), "event_id")
+        revision = raw.get("revision")
+        if event_id in seen or type(revision) is not int or revision < 1:
+            raise RelationGraphUnavailable("invalid-provider", "Relation history revision is invalid.")
+        seen.add(event_id)
+        edge = _sanitize_edge({**raw, "effective_active_succession": False,
+                               "evidence_reason_codes": ["historical-event-not-execution-input"]},
+                              {raw.get("source_workstream_id"), raw.get("target_workstream_id")})
+        edge.update(event_id=event_id, revision=revision,
+                    recorded_at=str(raw.get("recorded_at", ""))[:64],
+                    actor_kind=str(raw.get("actor", {}).get("kind", "unknown"))[:32],
+                    reason=str(raw.get("reason", ""))[:2000])
+        result.append(edge)
+    return sorted(result, key=lambda item: (item["relation_id"], item["revision"]))
+
+
+def _sanitize_parent_references(values: Any, node_ids: set[str]) -> list[dict[str, Any]]:
+    """Separate historical assertions from relation and execution contracts."""
+    if not isinstance(values, list) or len(values) > 512:
+        raise RelationGraphUnavailable("invalid-provider", "Archived parent references are invalid.")
+    result = []
+    seen = set()
+    fields = {"reference_id", "source_workstream_id", "target_workstream_id", "task_base_oid",
+              "validated_head", "source_evidence_id", "status", "reason"}
+    for raw in values:
+        if not isinstance(raw, Mapping) or set(raw) != fields:
+            raise RelationGraphUnavailable("invalid-provider", "Archived reference fields are invalid.")
+        item = dict(raw)
+        for key in ("reference_id", "source_workstream_id", "target_workstream_id"):
+            item[key] = _bounded_identifier(item[key], key)
+        if (item["reference_id"] in seen or item["source_workstream_id"] not in node_ids
+                or item["source_workstream_id"] == item["target_workstream_id"]
+                or item["status"] != "unknown" or item["reason"] != "target-archive-missing"
+                or any(not isinstance(item[k], str) or not OID.fullmatch(item[k]) for k in ("task_base_oid", "validated_head"))
+                or not isinstance(item["source_evidence_id"], str)
+                or not re.fullmatch(r"retired-session-archive:sha256:[0-9a-f]{64}", item["source_evidence_id"])):
+            raise RelationGraphUnavailable("invalid-provider", "Archived reference evidence is invalid.")
+        seen.add(item["reference_id"])
+        result.append(item)
+    return sorted(result, key=lambda item: item["reference_id"])
+
+
 def _sanitize_edge(value: Any, node_ids: set[str]) -> dict[str, Any]:
     if not isinstance(value, Mapping):
         raise RelationGraphUnavailable("invalid-core-payload", "Core edge is invalid.")
@@ -789,6 +838,8 @@ def build_relation_graph_projection(provider_payload: Mapping[str, Any]) -> dict
             "read_only": True,
         },
         "edges": sorted(edges, key=lambda item: (item["relation_type"], item["source_workstream_id"], item["target_workstream_id"], item["relation_id"])),
+        "unresolved_parent_references": _sanitize_parent_references(graph.get("unresolved_parent_references", []), node_ids),
+        "historical_relation_events": _sanitize_relation_history(graph.get("historical_relation_events", [])),
         "conflicts": sorted(conflicts, key=lambda item: item["id"]),
         "comparison_suggestions": sorted(comparison_suggestions, key=lambda item: item["id"]),
         "suppressed_pairs": sorted(suppressed_pairs, key=lambda item: item["id"]),
@@ -812,6 +863,7 @@ def build_relation_graph_projection(provider_payload: Mapping[str, Any]) -> dict
             "unique_workstream_count": int(archived_lineage.get("unique_workstream_count", 0)),
             "lineage_status_counts": dict(archived_lineage.get("lineage_status_counts", {})),
             "recovered_edge_count": int(archived_lineage.get("recovered_edge_count", 0)),
+            "unresolved_parent_reference_count": int(archived_lineage.get("unresolved_parent_reference_count", 0)),
             "rejection_counts": dict(archived_lineage.get("rejection_counts", {})),
         },
         "blocking_dependencies": list(plan.get("blocking_dependencies", [])),

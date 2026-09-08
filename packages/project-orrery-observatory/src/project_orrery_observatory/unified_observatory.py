@@ -464,6 +464,15 @@ def inject_unified_shell(
     return result.replace("</body>", "<script>" + shell_script + "</script></body>", 1)
 
 
+def render_unified_loading_shell() -> str:
+    """Same Observatory ownership/navigation while its document index warms."""
+    return '''<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orrery · 项目观测台</title><style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0f1115;color:#eef1f6;font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}header{height:64px;padding:14px 22px;border-bottom:1px solid #2b303b;display:flex;gap:18px;align-items:center}header strong{font-size:19px}header span{font-size:13px;color:#aab2c0}.shell{display:grid;grid-template-columns:280px minmax(0,1fr);min-height:calc(100vh - 64px)}aside{padding:24px 18px;border-right:1px solid #2b303b}nav{display:grid;gap:10px}a{color:#aab2c0;text-decoration:none;padding:8px}a[href="#workstream-relation-graph"]{background:#1e232d;color:#a4ddc8;border-radius:6px}main{padding:26px;min-width:0}h1{font-size:25px;font-weight:550}.tabs{display:flex;gap:10px}button{font:inherit;padding:10px 18px;border:1px solid #35474c;background:#172125;color:#a4ddc8}.loading{background:#172125;border:1px solid #35474c;border-radius:8px;min-height:350px;display:grid;place-items:center;padding:24px;margin-top:18px}p{color:#aab2c0}.source{font-size:12px;color:#aab2c0;margin-top:28px}@media(max-width:700px){header{height:auto;flex-wrap:wrap;gap:4px}.shell{display:block}aside{padding:12px;border-bottom:1px solid #2b303b}nav{display:flex;flex-wrap:wrap;gap:2px}nav a{font-size:12px;padding:5px}main{padding:14px}.loading{min-height:300px}}
+</style></head><body data-orrery-runtime-state="starting"><header><strong>Orrery · 项目观测台</strong><span>文档观测台 · 源自 Markdown</span></header><div class="shell"><aside><nav aria-label="项目导航"><a href="#overview">项目总览</a><a href="#dashboard">文档与搜索</a><a href="#personal-observatory">个人工作台</a><a href="#team-observatory">团队协作</a><a href="#workstream-relation-graph">任务关系</a><a href="#workspace-maintenance">工作区维护</a><a href="#trends">路线与趋势</a></nav><p class="source">项目文档索引正在准备；任务、文档和工具仍属于同一观测台。</p></aside><main><h1>工作图</h1><div class="tabs" aria-label="工作图视图"><button disabled>执行视图</button><button disabled>历史脉络</button></div><section class="loading" role="status" aria-busy="true"><div><b>正在载入全局工作安排</b><p>读取项目文档与任务来源，完成后在同一入口显示。</p></div></section></main></div><script>
+let delay=250;async function poll(){try{const response=await fetch('/api/v1/health',{cache:'no-store'});const health=await response.json();if(health.status==='ready'){location.replace('/'+location.hash);return;}if(health.status==='failed'){location.reload();return;}}catch(_error){}delay=Math.min(1500,delay+150);window.setTimeout(poll,delay)}window.setTimeout(poll,delay);
+</script></body></html>'''
+
+
 __all__ = [
     "SHELL_CONTRACT", "REGISTRATION_CONTRACT", "SHELL_API_VERSION",
     "ConsumerRegistration", "RegistrationError", "validate_registrations",

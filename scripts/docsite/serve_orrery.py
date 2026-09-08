@@ -254,6 +254,11 @@ document.getElementById('stop').addEventListener('click',async()=>{{await fetch(
 
 
 def _bootstrap_shell_page() -> str:
+    from project_orrery_observatory.unified_observatory import render_unified_loading_shell
+    return render_unified_loading_shell()
+
+
+def _archived_standalone_bootstrap_shell_page() -> str:
     """Show the new workgraph frame without reviving archived navigation."""
     return """<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1320,6 +1325,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--console", action="store_true")
     parser.add_argument("--legacy", action="store_true", help="whole-shell rollback to current serve.py")
     arguments = parser.parse_args(argv)
+    from project_orrery_core.planning_context import DEFAULT_PLANNING_INPUTS
+    os.environ.setdefault("ORRERY_PLANNING_INPUTS", ";".join(DEFAULT_PLANNING_INPUTS))
     if arguments.legacy:
         return _legacy(arguments.console, arguments.no_browser)
 

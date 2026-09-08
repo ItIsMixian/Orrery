@@ -318,6 +318,7 @@ async function activate(envelope){
   const template=document.createElement('template');template.innerHTML=delivery.panel_html.trim();const article=template.content.firstElementChild;
   if(!article||article.tagName!=='ARTICLE'){current.id=priorId;throw new Error('Graph delivery panel is invalid')}
   article.classList.add('wg-hydration-offscreen');article.dataset.wgDeliveryGeneration=String(generation);article.dataset.wgDeliveryStatus=envelope.status;current.after(article);runtimeReceipt.delivery_attempts+=1;runtimeReceipt.offscreen_layouts+=1;sampleVisual();const visualMonitor=setInterval(sampleVisual,16);
+  article.style.setProperty('--orrery-graph-staging-width',Math.max(280,current.getBoundingClientRect().width)+'px');
   try{
     installStyle(delivery.style_text);
     if(typeof ELK!=='function')run(delivery.vendor_script,'elk');
@@ -402,7 +403,18 @@ def render_unified_site(
     ai_available: bool | None = None,
     base_site: tuple[str, dict[str, Any], dict[str, Any] | None] | None = None,
 ) -> tuple:
-    """ADR-0046: the default workgraph replaces archived console navigation only."""
+    """ADR-0048: keep the Observatory, replace only its inner workgraph."""
+    return _render_integrated_unified_site(
+        project_root, mode=mode, title=title, ai_available=ai_available, base_site=base_site,
+    )
+
+
+def _render_archived_standalone_site(
+    project_root: Path, *, mode: str, title: str = "Orrery · 工作图",
+    ai_available: bool | None = None,
+    base_site: tuple[str, dict[str, Any], dict[str, Any] | None] | None = None,
+) -> tuple:
+    """Retained source only; not the default Observatory entry."""
     if Path(project_root).resolve() != ROOT.resolve() or mode not in {"static", "dynamic"}:
         raise ValueError("invalid root workgraph build")
     from project_orrery_observatory.workstream_experience import render_workgraph_shell, render_workstream_experience, WORKSTREAM_EXPERIENCE_JS
@@ -425,7 +437,7 @@ def render_unified_site(
     return render_workgraph_shell(panel, scripts), (base_site[1] if base_site else {}), registrations, None, provider, facts
 
 
-def _render_archived_unified_site(
+def _render_integrated_unified_site(
     project_root: Path,
     *,
     mode: str,
