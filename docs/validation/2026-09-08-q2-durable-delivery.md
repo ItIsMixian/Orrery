@@ -1,5 +1,9 @@
 # Q2持久投递状态验证
 
+## 2026-09-08 中央本地收录与CLI接线
+
+中央读取59c13e1完整Core及薄CLI并指出发送异常、必填类型、无界rglob三处问题。修正版25046bd已逐项源码复审，协调台独立确认clean；本地整合为86a6ff6＋3b20ea5。中央新增总入口coordination-delivery路由，顶层/子命令/append help与mocked委派参数检查PASS，无真实记录写入，未重跑Worker隔离组。mock首试因PYTHONPATH缺Observatory依赖未进入测试，补齐路径后PASS。现为本地source接线，不是Q3真实宿主通知、K3验收、main或发布。
+
 Status: Review corrections verified in Worktree — replacement Candidate review/integration pending
 
 Plan: [完整Q2安排](../implementation/plans/2026-09-08-q2-durable-delivery.md)
