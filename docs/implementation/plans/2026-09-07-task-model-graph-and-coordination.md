@@ -4,6 +4,14 @@ Status: Full preview-aligned workgraph authorized; previous UI not accepted
 
 ## 2026-09-08 整合后返工：视觉与可读详情，状态接线核查
 
+### 用户在原Worker直接反馈：先视觉预览，暂不测试
+
+维护者再次拒绝ddb8131/中央接回版视觉，明确原Worker立即在现有Graph UI范围返工，不运行任何测试，先提交可看的页面让维护者验收。本轮以本机`Orrery-动态演示版.html`为明确视觉参考（visualizations/2026/09/04/01a06c88-8547-72d3-929a-1d729aa2176c），此用户明确选择更新此前静态预览优先的视觉基准；演示中的模拟事实不进入产品。
+
+首屏画布为主，12包索引和侧栏默认折叠但可召回；详情删除重复标题/重复免责，突出当前结果、剩余工作和具体等待。同一对任务仅画一条聚合显示线，不同原始条件、阶段、版本与证据均保留在线详情/展开中；混合状态明确为多项输入，不将一项就绪外推全部就绪，不改原关系或AND语义。聚合只是呈现，不写回native事件。
+
+原模型/任务/恢复树/写集保持，Worker只更新自有43872候选，不能停止或覆盖中央43871。不测试包括自动suite/局部回归/几何脚本等，不用改名“检查”绕过本轮指示；必要读文件、编辑、正常构建以提供预览仍可进行。准确报告本轮未测试，先请用户看视觉，不声称安全/功能验证通过；后续验证须按用户新的指示安排。普通范围内改法不再次逐步问中央。
+
 中央确认strict旧Plan与identity delivery缺包版本绑定，按Design独立package-progress输入补齐。中央唯一可写新资源`packages/project-orrery-core/src/project_orrery_core/schema/workstream-package-progress-v1.json`及专用作者输入`docs/implementation/plans/2026-09-08-package-progress-observations.md`；先提交本段作者权限，再bootstrap资源/输入并给exact版本。无schema.py/旧schema变更。原W7.4继续22路径中的planning_context、active_task_projection/experience及相关测试/原Graph Validation接线；新资源只读，不扩大原生writer/批准。默认显式输入加入此文档但旧registry/conditions保留，仅配置接线不改cache机制。中央资源到达前可继续已有delivery呈现与UI修复。
 
 用户已查看中央整合版，明确视觉与预览不符、实际进度大面积待安排/待核对、详情不可读。依据Approved Design新增整合后体验条款，复用原W7.4，但以中央最新整合代码（已含Q2和保全）为起点，不回退旧UI或丢产品修复。保全写集此阶段只读，不与Graph并写；原Graph22路径中仅本段需要的reader/呈现/测试/原Graph Validation可写，禁止schema/真实记录/批准/清理或私改根进度文件。

@@ -59,6 +59,8 @@ Decision: [ADR-0046](../decisions/0046-preview-aligned-workgraph-and-legacy-ui-a
 
 ### 2026-09-08 整合后体验未通过：卡片、状态事实与详情
 
+后续维护者在原Worker明确指定现有动态演示HTML为本轮视觉参考：画布首屏优先，侧栏/12包导航默认收起可召回，详情去重复，同任务对线条以聚合呈现保留全部原条件详情。不改原生语义或移植模拟事实；这项明确选择优先于本节此前“动态demo尚非基准”的表述。本轮用户要求不测试先看预览，具体边界见Plan。
+
 #### 工作包进度的独立只读输入
 
 沿ADR-0048包进度与任务运行分离及ADR-0039同源输入，新增strict `<!-- orrery:package-progress:v1 -->` JSON注解；旧Plan v1不变。源限配置的committed作者文档，以其提交/blob/内容摘要标明来源，不解析PROGRESS自由文本猜状态。新schema为workstream-package-progress-v1.json，由中央维护；Worker只读消费。
