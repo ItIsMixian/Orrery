@@ -12,6 +12,10 @@ Design: [统一规划接入及机器可读契约](../design/durable-task-retenti
 
 ## K1a/K2启动修订2：真实身份执行图（当前候选）
 
+### 启动修订7：一次运行更新与独立只读交付条件（实施中）
+
+- 已读取并登记authority `29b03e3210d7654752b9e920522ff5d664328367`的启动修订7/恢复修订5运行更新许可、ADR-0043、Approved Design及Pending。schema bootstrap `26e3b821ded7c923ebedafef38854a832d202d81`只读，未重复资源自检。首次写入前clean HEAD `581b4dcf59ec64c18154c7cfcdc6cd82f9611926`，独立inspect session current/stale[]、Scope37/integration匹配/四路径/原绑定、participation20 current/findings[]。不改资源或原A产品/旧执行门。
+
 ### 启动修订4 A：已有证据投影修正（代码候选；真实页面验证受限）
 
 - 已读取并登记exact任务说明`757195b0ec34c43ff126c22a80e693a3458f45b9`的Plan启动修订4 A及对应Pending；B仅由协调台准备，不属于本Worker写入权。首写前HEAD为clean `961321e0a8d1b1accad0e08f2afb83a45edeeff2`，独立inspect session current/stale[]、Scope34/integration_oid匹配、原任务绑定及六路径一致；participation18 current/findings[]。保留原候选，不写其余产品面，不补录真实关系或触发provider全量重采集。
