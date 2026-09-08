@@ -1,5 +1,7 @@
 # 发布与工具链 State
 
+2026-09-08：本机开发Skill与仓库发布源已定向补充“已采用Orrery项目的讨论续接”描述/入口，复用上下文、缺失才补读，保留其余差异。两份结构检查通过，行为验证Pending，尚未打包或公开发布。见[指令审计](../validation/2026-09-08-skill-guidance-audit.md)。
+
 Updated: 2026-09-07
 
 2026-09-07本地Dispatch指令补丁：仓库及当前本机Skill采用ADR-0044完整交付授权/实质修订边界，quick_validate通过。保留各自既有能力差异，未整体升级安装、未修改Core独占门或公开发布。[证据](../validation/2026-09-07-outcome-scoped-dispatch.md)。
