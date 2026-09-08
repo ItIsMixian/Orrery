@@ -1,6 +1,6 @@
 # DOC-DEMO · 工作图动态演示
 
-Status: Approved asset task; delivery pending
+Status: Asset candidate delivered; maintainer experience pending
 
 Date: 2026-09-08
 

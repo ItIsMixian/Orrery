@@ -6,8 +6,8 @@ Updated: 2026-09-08
 
 | 工作 | 当前状态 | 有效安排 |
 | --- | --- | --- |
-| DOC-DEMO / 工作图动态演示 | 已委派临时Worker，补齐持久计划身份；待交付，不是产品能力或实时运行登记 | [演示任务](implementation/plans/2026-09-08-workgraph-showcase-demo.md) |
-| Graph / 原W7.4 | 用户未接受独立外层/全局缺项；正在安排统一观测台集成与11项全局执行登记返工 | [Graph完整范围](implementation/plans/2026-09-07-task-model-graph-and-coordination.md) |
+| DOC-DEMO / 工作图动态演示 | 离线HTML候选已交；12项基础DOM检查回执PASS，实际浏览器/人工体验待验 | [演示任务](implementation/plans/2026-09-08-workgraph-showcase-demo.md) |
+| Graph / 原W7.4 | 63b1450候选保留待体验；正常收尾保全按ADR-0050/已备schema安排原Worker接续，尚未修复完成 | [保全实施](implementation/plans/2026-09-08-workstream-preservation.md) / [Graph范围](implementation/plans/2026-09-07-task-model-graph-and-coordination.md) |
 | Q2 / 原W8.4 | 隔离候选59c13e1已回，11项新测试回执通过；待中央末端审阅/CLI接线 | [Q2完整范围](implementation/plans/2026-09-08-q2-durable-delivery.md) |
 
 ## 已就绪 / 排队
