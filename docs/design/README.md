@@ -1,5 +1,7 @@
 # Design
 
+- [独占资源授权设计](exclusive-resource-ownership.md) — 设计交付已中央审阅；近期使用既有bootstrap，未来grant/claim/apply仍Draft/Proposed，不阻塞Graph任务。
+
 Design documents turn accepted direction into coherent specifications. Mark each design `Draft` or `Approved` and link the governing ADRs.
 
 Draft Design may explore options. Only Approved Design can constrain an Implementation Plan.

@@ -4,6 +4,18 @@ Updated: 2026-09-07
 
 ## 当前停止点
 
+- 最新：原W7.4 clean d0363b2及20tests回执已收到，owner批准2026-09-08真实来源/Graph完整切片；原恢复目录/分支/lock和原任务不变，按新exact范围一次登记续接，正常相关验证与自有服务更新已包含。不得升级作者历史观察为当前确认或改native writer。
+
+- 最新恢复门回执已处理：6a37设计树按标准流程登记，原Unknown finding已resolved；协调台报告W7.4 Scope2 allowed=true、findings空，已续接原Worker，owner宿主状态核对为active。产品仍29b03e321四路径和外部locked恢复目录；最终focused/clean回执尚待返回，不重复Scope。独占设计交付已收录，未来机制仍Proposed，不等待正式ADR号、不阻塞Graph。
+
+- 更新：用户授权后，1192成果已从snapshot0bfb7bb4恢复到非managed且Git locked的`D:/coding warehouse/project-orrery-recovery/w7-4-20260908`，四文件一致/恢复树clean。原Worker重绑定和最终验证尚未做，旧失效43871进程已停止。清理核对无已闭合且可删除目标，本次零删除；勿自动闭合或覆盖原现场。
+
+- 最高优先级：1192宿主工作树清理事故，Worker停写/自动跟进暂停。已找到startup-cleanup快照0bfb7bb4（parent581b4dcf）含新模块/测试，完整性未确认且未恢复。勿重建覆盖1192、gc/prune或继续Scope刷新。见[事故证据](validation/2026-09-08-codex-worktree-cleanup-incident.md)。
+
+- 独占资源授权设计获准新任务并行，写三份独立proposal/Draft/Validation，不改产品、不分配正式ADR号、不操作原1192；原Graph工作不等待此方案。任务创建/实际进度以宿主回执为准。
+
+- 分发粒度规则已按ADR-0044在Design/源Skill/本机Skill修正。范围内普通实现无需新修订，但现有任务精确限制不追溯放宽；当前Worker继续原29b03e321 authority。Core独占授权不是小改，本轮未修改安全门，schema仍用既有bootstrap。
+
 - 最新修订7接续：原Worker不写schema，消费整合者26e3b821资源，四路径实现并重新取得允许的目标scope。旧L3无具体peer不等于可绕过；按既有bootstrap流程处理。资源自检已做，无需重复。正常43871更新沿用修订5许可，真实源适配/关系恢复后续继续。
 
 - 最新按修订5执行：原Worker唯一负责五路径只读条件契约；允许43871一次正常更新及必要有界provider，纠正先前过窄的零采集限制。不改service/cache安全门；新schema独立于capture v2。clean回执后owner继续真实source接线，不再请用户验收尚未补全的稀疏图。

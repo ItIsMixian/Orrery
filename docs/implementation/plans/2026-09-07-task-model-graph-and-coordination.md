@@ -1,6 +1,6 @@
 # 实施安排草案：任务模型、Graph与低打扰协调
 
-Status: Amendment 7 authorized — consume integrator schema read-only and resume four-path implementation
+Status: Real-source Graph slice authorized — restored condition candidate ready; implementation ongoing
 
 Date: 2026-09-07
 
@@ -9,6 +9,38 @@ Design: [概念、执行体验与团队规则](../../design/task-model-and-execu
 Figures: [拟议ER图索引](../../design/task-model-er.md)
 
 Validation: [分段待验证清单](../../validation/2026-09-07-task-model-graph-and-coordination.md)
+
+## 2026-09-08 完整切片：真实来源、条件解释与Graph联调
+
+维护者要求继续两任务直至交付。EXCL设计三文档已由中央审阅收录，未来安全机制保持Proposed，不作为本段前置。原W7.4恢复候选d0363b2 /受测3c6239fa已clean；Worker报告新owner20tests通过，Owner定向确认版本/clean，未重跑其suite。本段一次授权真实来源adapter到页面可读性的完整切片，不再分成每个字段/测试/启动步骤。
+
+### 结果与执行者
+
+在[Approved Design](../../design/versioned-delivery-conditions.md)规定的证据强度内，将committed历史需求映射和既有交付引用接入同源planning_context与Graph，实际展示两条可解释的跨任务链、按消费阶段区别的输入与明确Unknown/确认边界。保持其他已配置计划的覆盖清单。不要求把不完备历史涂成当前已就绪，也不把本段宣传为全局全部功能完成。
+
+继续原W7.4任务01a05d61-c0fb-7de1-b9ab-867a38ec3b58，工作位置固定`D:/coding warehouse/project-orrery-recovery/w7-4-20260908`、分支codex/w7-4-recovery-20260908、Git lock保留，所有命令显式workdir和绝对编辑路径。原宿主cwd仍旧1192，不迁回managed、不创建新任务。沿用原模型/推理配置。导入本exact作者版本时保留恢复成果、只消费独占schema；必要定向更新session/Scope/participation后独立确认允许，无Unknown/Direct/L3方写。
+
+### 完整写入范围
+
+Core语义/来源：`packages/project-orrery-core/src/project_orrery_core/planning_context.py`、新`workstream_delivery_condition_sources.py`（同src目录）、`workstream_delivery_conditions.py`（仅本段必要兼容/负例修正，不改无IO纯函数边界）。
+
+观览台：`packages/project-orrery-observatory/src/project_orrery_observatory/workstream_relation_graph.py`、`workstream_graph_presentation.py`。
+
+接线与模板：`scripts/docsite/build_workstream_relation_graph.py`、`scripts/docsite/build_unified_observatory.py`及各自`skills/project-orrery/assets/project-template/scripts/docsite/`同名副本，只改本Graph/共享来源接线，不能重构整壳或Personal分类。
+
+验证：`tests/test_planning_context.py`、`tests/test_workstream_delivery_conditions.py`、新`tests/test_workstream_delivery_condition_sources.py`、`tests/test_workstream_relation_graph_observatory.py`及原`docs/validation/2026-09-07-w7-4-graph-planning-preview.md`。
+
+上述路径允许为完整结果自主实施、排错、调布局和相关测试，不每次内部方法/文件间调整另立修订。未列出的schema、capture/history/approval/Scope writer、CLI、server/cache产品源码、W7.5文件与根作者文档只读。若确需改公共契约/扩大写入面，给最小证据，由owner处理，不复制到另一路径绕界。
+
+### 数据、运行与验证已一并授权
+
+真实输入[历史交付需求映射](2026-09-08-recovered-delivery-conditions.md)由owner提交，以第四个显式ORRERY_PLANNING_INPUTS路径加入原三Plan；不要覆盖旧路径、扫描全项目或手写缓存。fixture和实际作者观察分开，source resolver验证引用但不认证人类；字段/颜色不得夸大独立证据。全局来源未覆盖保持清单，旧package v1严格边界不变。
+
+允许新sources owner的隔离focused测试和受影响reader/condition新增用例、Python/JS语法、两组模板parity、正常构建、有界HTTP/DOM和视觉检查。已有未变测试不重跑；完整UI suite仍等待可读性体验通过，但本段所需局部负面用例/布局几何可以检查。来源坏hash/缺blob/版本漂移/无确认/同pair多阶段/组覆盖/旧输入缺标记应失败明确且不丢原任务。
+
+可在核对监听与PID/cwd后启动/更新唯一自有43871服务，工作目录必须为恢复树，隐藏窗口、原隔离cache/no-network与四Plan配置一致。为本段源码变化和验证所需的正常受管更新允许进行，provider沿用现有120秒界限，不压测、不无变化重复失败、不修改cache安全门。服务不可用先诊断保存一次结果，不每次合理运行更新回来要许可。
+
+一次交回clean exact候选、测试/构建结果、当前真实页面URL、同源版本/覆盖、两条链实际显示证据及未实现列表；原任务停在可讨论的体验边界，不自动关闭。Owner先技术审阅，符合本段结果才交用户体验；不把20tests纯函数结果或稀疏图重当完成。不push/main/release、迁移清理、真实关系批准/补录、宿主设置变化或新网络能力。
 
 ## 2026-09-07 启动修订7：移除Worker schema写入，续接正常实现
 

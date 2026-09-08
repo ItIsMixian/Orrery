@@ -4,6 +4,20 @@ Updated: 2026-09-07
 
 ## 当前阶段
 
+当前主线：恢复条件候选d0363b2已交付，进入一次完整授权的真实来源→Graph联调切片；两组历史交付映射已准备，未知/提议强度保留。原Worker在外部locked恢复树继续，不再等待EXCL设计（该设计交付已收口）。
+
+最新：恢复登记与未知peer处理已完成，协调台报告Scope2允许并续接原W7.4，owner确认宿主任务正在运行；等待其最终测试和clean候选，随后继续真实source/Graph接线。EXCL设计文档交付已中央收口，不再作为待处理交接或Graph前置；未来安全机制未批准实施。
+
+EXCL-DESIGN设计交付已中央收口：三文件候选收录，当前选择既有bootstrap分工；未来独占授权平台仍Proposed，未开始产品实现。恢复任务Unknown已定位为该新设计树缺session，协调台获828078b授权如实登记三文件写集后复核，不忽略Unknown。
+
+恢复成果已落到外部locked工作树w7-4-20260908，snapshot四文件校验一致；待原任务受支持重绑定/登记与最终验证。当前18个有效linked登记中无integrated/closed session，closure目录/清理队列无可用条目，未删除工作树。旧预览服务已停止，自动跟进保持暂停。
+
+当前实施暂停：1192目录被宿主清理期间变空；已找到Codex startup-cleanup快照0bfb7bb4，原Worker新模块/测试可见，尚未验证完整或恢复。先保护恢复现场，不继续派发/创建工作树。见[事故证据](validation/2026-09-08-codex-worktree-cleanup-incident.md)。
+
+维护者授权新增独立设计任务：按[独占资源授权设计Plan](implementation/plans/2026-09-07-exclusive-resource-ownership-design.md)准备完整安全方案与Pending矩阵，与原Graph实现分离；仅文档，尚未改变Core授权。
+
+中央小改完成：ADR-0044及Dispatch Design/仓库和本机Skill已统一按完整交付授权、实质变化才修订。当前Worker不因此重开或扩大范围；Core独占检查原样，未来授权机制改造未实施。[验证](validation/2026-09-07-outcome-scoped-dispatch.md)。
+
 最新修订7：schema由唯一整合者bootstrap26e3b821完成自检，原Worker只读导入、移除独占schema写入后按四路径恢复。之前Scope35 L3未豁免，必须新目标门允许才写。契约fixture与真实源接线仍未完成。
 
 当前修订5：允许原43871一次必要运行更新，原W7.4顺序实施ADR-0043只读交付条件Core/schema/fixture；新契约不替换执行门。A已clean、B核对已收到；完成后owner续接真实来源适配与关系恢复，不在纯fixture处宣称体验完成。

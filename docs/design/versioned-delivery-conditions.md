@@ -22,6 +22,20 @@ Decision: [ADR-0043](../decisions/0043-versioned-delivery-conditions-and-stage-r
 
 ## 实施分层
 
+### 2026-09-08 真实来源适配与完整页面切片
+
+纯函数候选已交付，下一段从committed Plan里的独立`<!-- orrery:delivery-conditions:v1 -->`标记读取已有v1条件结构，旧Plan package标记及strict字段原样保留。来源集合继续显式配置，默认复用ORRERY_PLANNING_INPUTS的同一次blob读取；无标记是未覆盖，不清空可读身份。重复专用标记/损坏输入明确拒绝；不兼容字段返回覆盖诊断，不能静默把未识别记录当无依赖。
+
+首个实际映射为[历史需求输入](../implementation/plans/2026-09-08-recovered-delivery-conditions.md)，两条真实链、四条件；这是owner解释既有作者条款，非native confirmation。input.source_authority和observation git引用必须解析到限定repo相对docs路径及exact commit blob，校验SHA256、条款定位和delivery commit存在；限定8个Plan、16个额外唯一引用、每blob1MiB，总8MiB，同次读取去重，不执行历史全扫描、网络或任意路径。预算不足保留Unknown/覆盖不足。
+
+源解析只证明引用字节/版本定位成功，不证明作者声称的历史测试重新通过。保留raw authored observation及独立resolution元数据，缺少独立现行工具证据时不得把source_class/确认/当前freshness升级。Graph可以显示“原文记录已交付（固定版本）”，但当前条件结果仍Unknown；不要为了做出绿色AND强填resolved/current。pure evaluator的caller-supplied声明保持，adapter另列真实source resolution范围，不修改纯函数证明强度。
+
+对已存在catalog v2 delivery/validation引用，只在同一生产身份、交付版本、范围和消费者requirement版本确有精确匹配且来源有效性可证时构造resolved观察；现有结构缺scope绑定/证据资格则明确缺口，不猜匹配。native confirmation继续从原capture来源解释，不由Plan或新marker自动accept。旧观察与新证据矛盾保留，不按到达顺序覆盖。
+
+页面继续单一身份、统一执行/历史上下文：执行中源任务可引用旧固定版本交付，卡片/端口不得把当前HEAD冒充旧accepted fe75fc2；同一对任务的不同消费阶段应有分别可读的端口/标签。显式同stage组可画AND，但提议/覆盖不完整必须标“已知输入汇合，未证明完整就绪”；不生成实际执行许可。原source/series关系留历史，不混成阻塞。可将历史输入作为一跳上下文显示，不复制任务ID；无映射真实端点保持诊断，不造节点。
+
+W8.1/G2→W8.3与W7.4→W7.5是首段必须实际可读的例子，renderer不得硬编码这些ID。来源详情能到准确条款/版本、缺口可解释，未知也必须比孤立卡片提供更多信息。全局覆盖保留其它已配置Plan/未映射工作包，不以两条链宣称全项目已补全。真实native关系补录、默认关系批准、全局Plan注册与旧执行门替换仍需自己的安全闭环，不能借本marker写入真实记录。
+
 第一段仅strict schema与纯只读validator/evaluator、legacy兼容表示、隔离fixture。输出必须标明caller-supplied/未独立解析来源、read_only以及无执行权；不允许把这层测试输入当实项目当前状态。
 
 第二段由原planning_context/关系reader适配器解析committed作者引用和现有交付事件，绑定来源版本与freshness；将计划要求、历史依赖、当前有效条件、未映射工作分别输出。要求与观察仍存在原来源，不重复建可编辑状态文件。真实补录通过受支持原入口，先目标增量保全与预演，批准规则不变。此段exact来源/文件和可恢复链条需单独Plan修订，不能靠第一段API完成声明跳过。
