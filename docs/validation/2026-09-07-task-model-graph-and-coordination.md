@@ -6,6 +6,8 @@ Status: 首段体验未通过 — 关系信息不足；修订3证据核对已授
 
 ### 2026-09-08 ADR-0049 Pending：缺失父归档引用
 
+追加Pending：正常回收不改变已有历史核实结论。现有test_storage_is_append_only_author_tree_clean_and_survives_worktree_removal只断言proposed记录仍存在，不能证明confirmed→回收→历史呈现保真。新增隔离端到端回归覆盖已核实版本保留/当前执行失效分离、proposed不升级、单侧缺证据、后续取消与纠错、损坏拒绝；核实来源和exact版本在新Graph可追溯。正常闭合自动保存路径未验证前不得宣称完整归档闭环已修复。当前未运行这些新测试。
+
 - 正例：严格有效源/current谱系、明确父ID与可验证base/validated HEAD、目标确实缺失；输出未核实引用/Unknown端点，不增active/confirmed/执行门。
 - 负例：重复歧义/损坏或不可用目标、无效源、未知谱系、字段/OID/祖先检查失败、版本漂移、自环/环，均不能走缺失例外。无有效来源不按编号/名字猜线。
 - 原双端点可验证恢复行为不退化；目标后来补全重新严格验证、去重，歧义或证据失效重新拒绝；输入前后无archive/relation/history写入。

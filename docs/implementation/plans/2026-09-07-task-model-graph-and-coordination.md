@@ -4,6 +4,16 @@ Status: Full preview-aligned workgraph authorized; previous UI not accepted
 
 ## 2026-09-08 实质修订：未核实历史父引用（追加，不替代完整Graph交付）
 
+### 2026-09-08 追加验收：正常回收不抹去历史核实
+
+维护者要求立即修复正常回收与旧证据缺失混淆。依据Design新增“正常归档与证据缺失必须分开”，仍由原W7.4在同一22路径完成，不另建并行同文件任务、不恢复K3写入。原有持久记录保留规则不变，无新ADR或真实批准授权。
+
+读取严格持久历史的已核实版本，与当前执行effective/current判定分开向Graph投影；保留核实来源、版本及后续取消/失效/纠错。页面不能把所有来源笼统写为同一“历史依据”。不得把proposed升级、把机械谱系核实说成人类接受、把历史已核实接入当前执行门。工作树消失本身不抹去已有核实记录。
+
+在原允许tests/test_workstream_relations.py、test_workstream_experience.py及必要Graph/planning局部测试中新增：临时linked树中保留已核实证据→正常移除临时树→从共享存储读取→历史仍显示当时核实、当前执行不放行；同时覆盖单侧未知、原proposed、证据损坏及后续取消/纠错。只使用隔离fixture，不删除真实工作树，不把现有仅proposed存活测试当作确认保真验证。
+
+持久证据不足的实际旧样本不伪造结论。若完整正常闭合需要超出22路径的writer/schema/清理修改，先返回精确缺口，中央负责补齐授权；其余可做部分继续，不交只读分析作为完成。交付必须区分reader/UI修复已验证与归档自动保存是否验证，完整Graph/11项覆盖要求仍保留。
+
 依据[ADR-0049](../../decisions/0049-unresolved-archived-parent-references.md)及[Approved Design](../../design/preview-aligned-workgraph.md)，由原W7.4继续完成底层缺失父归档引用、同源接线和历史呈现。原20条精确路径不变，新增且仅新增：
 
 - `packages/project-orrery-core/src/project_orrery_core/workstream_relations.py`：仅load_archived_lineage_projection及必要只读组合辅助逻辑；不得改真实关系writer、确认、执行门或持久schema。
