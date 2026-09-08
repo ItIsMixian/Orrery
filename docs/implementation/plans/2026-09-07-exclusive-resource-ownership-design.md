@@ -2,6 +2,14 @@
 
 Status: Design-only authorized — implementation and gate changes not authorized
 
+## 2026-09-08 设计交付后的身份登记与中央收口
+
+原设计任务三文档候选5044a4f已返回，中央按用户“处理好两个任务”的授权审阅并收录设计成果，未来授权机制仍Proposed/Draft、不进入产品实施。近期bootstrap分工按已Accepted ADR-0044执行，无需再建授权平台。
+
+恢复W7.4的fresh检查发现本设计树6a37未登记session，peer hash为local-47278da1cbfd0362。原三文档写入已经实际发生，不能冒充无写入的operational会话以排除检查。本补充仅允许原协调台在6a37对当前原设计任务、原分支、exact候选定向核对，并通过标准session write/attach及participation declare登记同一设计Workstream；原任务ID01a07e62-62d0-75e3-919c-b68ead2138f1，Workstream EXCL-DESIGN-exclusive-resource-ownership，写集明确仍为下述三文档，primary documentation-system，关联project-structure/test-coverage。状态按事实为review-ready/paused（文档候选已交付，未授权继续产品）；新登记链保留真实当前时间，不伪造早期执行记录或closed。
+
+不传未确认base/series，不写语义关系或独占claim，不改源码/配置/角色，不复制其它任务登记。若登记本身遭遇真正安全阻塞回最小证据，不waive。合法登记可供恢复任务重新评估此peer的真实路径，不意味着该peer没有写集或自动清除finding。此授权完成后原设计任务保持停止，原W7.4只在自身新的fresh检查允许后恢复。
+
 Date: 2026-09-07
 
 Task reference: EXCL-DESIGN（本设计任务引用，不推断模块编号或已有Workstream）

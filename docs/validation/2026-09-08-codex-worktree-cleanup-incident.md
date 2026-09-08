@@ -6,6 +6,8 @@ Date: 2026-09-08 UTC（本机纽约2026-09-07晚）
 
 ## 用户授权后的恢复与清理核对
 
+- 用户随后授权继续两任务。协调台只读核对标准session write/attach/participation declare可在新环境登记同一Workstream，adapter声明attach=true/rebind=false；owner允许在恢复树新建不存在的codex/w7-4-recovery-20260908分支并走这些标准登记和fresh门，产品仍原29b03e321四路径。此为运行恢复而非新产品范围，不复制旧revision、不推断lineage、不冒称改变Codex宿主cwd；原任务所有执行显式新workdir/绝对文件路径。恢复门及实际续接结果仍待回执。
+
 - 用户明确授权先恢复成果、再清理已确定闭合工作树。新目标`D:/coding warehouse/project-orrery-recovery/w7-4-20260908`不存在，使用Git标准worktree add --detach --lock从snapshot0bfb7bb4建立；位于Codex managed worktrees目录之外，Git锁理由为保留待验证恢复成果。没有覆盖1192、改原分支或复制旧私有登记。
 - 新工作树status clean，四个改动文件与snapshot目标diff为零；快照包含Core条件模块262行、测试232行、schema注册1行及Validation4行。只能保证恢复了该快照，不保证清理时最后每一笔内存/未落盘修改。最终focused suite未跑，原task与新环境的受支持重绑定/登记仍待完成。
 - 再次核对旧43871监听PID433020及serve_orrery命令后，仅停止这个指向消失目录的失效预览进程；未启动新服务、Worker或采集。自动跟进仍暂停。
