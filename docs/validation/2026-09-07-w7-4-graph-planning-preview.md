@@ -1,5 +1,42 @@
 # W7.4 C/E只读Graph与规划预览
 
+## 2026-09-08 ADR-0046：新默认整页工作图（技术审阅候选，非人工接受）
+
+### 授权与实施边界
+
+- exact authority `55a0e66fd0a529b6d8a37937ceb1cb339768cf60`，Approved Design `docs/design/preview-aligned-workgraph.md`；实施起点 `16a4dc24af3c9dc92939d8369a7202c95c073c76`。原 worker/task 绑定不变，仅 `D:/coding warehouse/project-orrery-recovery/w7-4-20260908` / `codex/w7-4-recovery-20260908`；旧1192不再承载实施。
+- Scope7声明17路径；本段实际改动新 `workstream_experience.py`、原Graph呈现接线、root/template unified builder、新owner测试和本Validation，共6路径。不改Core契约、server/cache、EXCL入口、Personal动作、作者Plan、全局State/DEVLOG、真实关系或历史writer。
+- Q2 fresh期间遵守协调台稳定窗口，收到释放后续做。定向机械维护仅自身实际HEAD/dirty/integration，核对17路径的path/subsystem/authority/exclusive面完全相等，保留既有 `finding-6b4a6003403c75f54b94` / ack1/1。该次独立 session current、participation9 current、L0 allowed=true/hard_block=false；无peer登记写入或新豁免。
+
+### 预览基准 → 真实界面映射
+
+已完整阅读认可目录中的 `orrery-evolving-map.html` 及11份实际加载覆盖脚本，包括最终 labels-review / module-boundary；未移植模拟事件、REC/VIS编号、时间或审批控件。Browser直接打开参考file URL被安全策略拒绝，未改协议、起替代服务或绕过；视觉基准使用已读源码和原认可图。Frontend skill据此约束颜色、字号、留白、节点比例与交互，不重新发明营销式页面。
+
+| 认可结构 | 新真实实现与本次画面证据 |
+| --- | --- |
+| 简洁Orrery页头、双主tab | 新默认shell只有执行视图/历史脉络；旧侧栏/文档树/lens不进入默认HTML。原源码保留，低频帮助注明3af3ae0归档；只隐藏server附加旧问答入口，不改其API。桌面截图：本任务“执行页真实交付关系截图”。 |
+| 当前工作与后续交付 | 真实当前观察与已知交付上下文同图；旧active/paused无当前依据归“待核对”，不假装运行。保留4份显式Plan及未映射工作包清单。 |
+| 历史任务演化、模块结构 | 53个身份/24条关系可读；模块概览8组/10条聚合关系，含明确未映射模块，不猜分类。桌面截图：“模块概览真实连线截图”。 |
+| 模块→真实任务及一跳外部上下文 | DOC当次16身份/4关系/3外部身份，外部节点虚框；不递归扩大为整个连通分量。 |
+| 具体阶段线、竖AND | W7.4→W7.5第一阶段预览、第二阶段验证分线；W8.1与G2→W8.3使用8px竖汇合条。固定版本仅详情可见；未确认/完整就绪缺口保留。 |
+| 聚焦、默认关闭详情 | 节点/边/链路稳定ID定位；W7.4/W7.5聚焦使其他51节点淡化，返回全局可清除。画布内说明默认关闭，原文/版本另折叠。 |
+| 窄屏、键盘 | 390×844测试（滚动条内clientWidth375、scrollWidth375）；清单包含5身份/5关系，Enter打开阶段边，Escape关闭。截图：“窄屏详情截图、Escape关闭与恢复正常视口”；已恢复默认视口。 |
+
+截图均为本任务 Browser 工具实际内联捕获（2026-09-08约03:31–03:39 UTC），不是导出的独立图片文件；不虚构本地截图路径。最终小修后的正常重建与跨generation证据在后续补记。
+
+### 有界检查与来源
+
+- 新owner `tests/test_workstream_experience.py` 13项PASS（约1.13秒）：输入无修改/历史与当前分层/冲突、阶段与辅助身份、模块一跳/聚合、执行上下文、真实ELK竖AND及正交、异stage负例、新shell与template parity、新阅读状态fresh ID/删除/关闭、异步晚到切换与三次有界延后、ELK失败清除旧几何并保留同事实清单。
+- 首轮10例中1例因ELK坐标浮点尾差约5e-14被严格相等误判；检查改为1e-7几何容差后通过，未把斜线改成直线来掩盖产品缺陷。原Core及旧UI21例未重跑，其旧导航/面板断言不冒充新整页验证。
+- 读取现有隔离cache generation67，使用本地vendor ELK对4个真实视图定向布局：执行5身份/5关系/1汇合，历史53/24/1，模块8/10/0，DOC16/4/0；全部缺线0、非正交0、线路穿节点正文0。全历史53卡片实际浏览器字体边界检查溢出0。
+- 实际关系来源仍为20条原生/历史关系与4条committed交付条件；辅助G2保留原身份，不新增主任务。3条历史正例不自动满足当前条件；Phase B尚缺满足依据，不等于failed。没有声称全部历史关系恢复。
+- 正常隐藏serve沿用43871、自有cache key `w7-4-night-preview`、4显式Plan、无fixed authority和no-external-network环境；首启PID124716，核对本机进程与端口身份后仅停止自身进程加载后续修改，第二次PID185424。正常构建完成；未动43741/8765/8766、默认cache或其他任务服务。
+- 当前backend未提供完整滚动阶段/验收/修复时间线；节点仅显示真实短观察和来源，不编造过程。无映射工作包不补Task ID。来源覆盖非全量、旧末态当前性未知、历史正例非当前ready等限制保留。
+
+### 交付状态
+
+新结构已实施并取得上述局部证据；待最终源码重建/阅读恢复补记与exact clean候选回执。必须先交Owner技术审阅，再由协调台安排体验验收；本记录不批准集成、发布或关闭W7.4。
+
 ## 2026-09-08 Owner 返工：刷新保留阅读状态（局部验证）
 
 - 在 clean `5bcc864f4a7afe72f95d5e7ca13ea646c842ecdc` 上继续原 e5ce3c4/14路径契约；首写前按既有机械授权定向核对 scope 的 path/subsystem/authority/exclusive 面完全不变，更新自身实际 HEAD/dirty/integration，保留已有 finding/ack。独立 session current/stale[]、Scope5、participation4 current/findings[]、L0/allowed=true/hard_block=false，integration12c782fb。未扫描/修改活跃 EXCL 登记。

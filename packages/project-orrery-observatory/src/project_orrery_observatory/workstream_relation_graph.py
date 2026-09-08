@@ -2053,11 +2053,19 @@ from .workstream_graph_presentation import (  # noqa: E402
     WORKSTREAM_GRAPH_JS as _PROGRESSIVE_WORKSTREAM_GRAPH_JS,
 )
 
-WORKSTREAM_GRAPH_CSS = _PROGRESSIVE_WORKSTREAM_GRAPH_CSS
-WORKSTREAM_GRAPH_JS = _PROGRESSIVE_WORKSTREAM_GRAPH_JS
+from .workstream_experience import (
+    WORKSTREAM_EXPERIENCE_CSS, WORKSTREAM_EXPERIENCE_JS, render_workstream_experience,
+)
+
+WORKSTREAM_GRAPH_CSS = WORKSTREAM_EXPERIENCE_CSS
+WORKSTREAM_GRAPH_JS = WORKSTREAM_EXPERIENCE_JS
 
 
 def render_workstream_relation_graph_panel(projection: Mapping[str, Any]) -> str:
+    return render_workstream_experience(projection)
+
+
+def _render_archived_workstream_relation_graph_panel(projection: Mapping[str, Any]) -> str:
     status = str(projection.get("status", "unavailable"))
     authority = str(projection.get("authority", "derived-read-only"))
     error = projection.get("error") if isinstance(projection.get("error"), Mapping) else None

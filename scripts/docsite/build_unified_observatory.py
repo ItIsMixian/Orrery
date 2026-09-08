@@ -276,6 +276,7 @@ function note(message){const article=slot();if(!article)return;let node=article.
 function visible(element){if(!element)return false;const rect=element.getBoundingClientRect(),style=getComputedStyle(element);return rect.width>0&&rect.height>0&&style.display!=='none'&&style.visibility!=='hidden'&&style.opacity!=='0'}
 function sampleVisual(){const visiblePages=[...document.querySelectorAll('article.page')].filter(visible),shellVisible=visible(document.querySelector('header.top'))||visible(document.querySelector('.sidebar'));runtimeReceipt.visual_samples+=1;if(!shellVisible&&!visiblePages.length)runtimeReceipt.page_blank_samples+=1;if(!visiblePages.length)runtimeReceipt.content_blank_samples+=1}
 function remember(graph=window.__orreryWorkstreamGraph,article=slot()){
+  if(graph?.remember)return graph.remember();
   const state=graph?.state,viewport=article?.querySelector('[data-wg-viewport]');
   if(!state)return null;
   const item=state.selection?.item||null;
@@ -286,6 +287,7 @@ function run(text,label){const script=document.createElement('script');script.da
 function waitFor(test,timeout=45000){return new Promise((resolve,reject)=>{const started=performance.now();function check(){if(test())return resolve();if(performance.now()-started>timeout)return reject(new Error('Graph delivery layout timed out'));requestAnimationFrame(check)}check()})}
 async function restore(article,saved){
   if(!saved)return;
+  if(article.__orreryGraphRuntime?.restore){await article.__orreryGraphRuntime.restore(saved);return}
   const current=article.__orreryGraphRuntime?.state;if(!current)return;
   current.restoring=true;
   article.dispatchEvent(new CustomEvent('wg-restore-reading-context',{detail:{conditionFocus:saved.conditionFocus}}));
@@ -396,6 +398,34 @@ def _inject_dynamic_graph_slot(page: str) -> tuple[str, dict[str, Any]]:
 
 
 def render_unified_site(
+    project_root: Path, *, mode: str, title: str = "Orrery · 工作图",
+    ai_available: bool | None = None,
+    base_site: tuple[str, dict[str, Any], dict[str, Any] | None] | None = None,
+) -> tuple:
+    """ADR-0046: the default workgraph replaces archived console navigation only."""
+    if Path(project_root).resolve() != ROOT.resolve() or mode not in {"static", "dynamic"}:
+        raise ValueError("invalid root workgraph build")
+    from project_orrery_observatory.workstream_experience import render_workgraph_shell, render_workstream_experience, WORKSTREAM_EXPERIENCE_JS
+    from project_orrery_observatory.workstream_relation_graph import build_relation_graph_projection
+    registrations = default_registrations(mode=mode, ai_available=ai_available)
+    facts = build_fact_rules_projection(
+        project_principles=project_project_principles(ROOT / "docs/core/principles.md"),
+        operating_rules_capability=inspect_operating_rules(),
+    )
+    provider = None
+    if mode == "dynamic":
+        panel = '<article class="page wide on" id="workstream-relation-graph"><div class="wx-loading wg-activation-card" role="status">正在读取本机工作图…</div></article>'
+        scripts = '<script>' + _SHARED_GRAPH_HEALTH_JS + '</script><script>' + _DYNAMIC_GRAPH_HYDRATION_JS + '</script>'
+    else:
+        provider = graph_provider_payload(ROOT)
+        panel = render_workstream_experience(build_relation_graph_projection(provider))
+        from project_orrery_observatory import workstream_relation_graph
+        vendor = Path(workstream_relation_graph.__file__).with_name('vendor') / 'elk.bundled.js'
+        scripts = '<script>' + vendor.read_text(encoding='utf-8') + '</script><script>' + WORKSTREAM_EXPERIENCE_JS + '</script>'
+    return render_workgraph_shell(panel, scripts), (base_site[1] if base_site else {}), registrations, None, provider, facts
+
+
+def _render_archived_unified_site(
     project_root: Path,
     *,
     mode: str,

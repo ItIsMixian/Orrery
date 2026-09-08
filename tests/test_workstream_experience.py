@@ -1,0 +1,211 @@
+"""Bounded tests for the ADR-0046 display owner, not a Core regression rerun."""
+from __future__ import annotations
+
+import copy
+import json
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[1]
+for component in ('project-orrery-core', 'project-orrery-observatory', 'project-orrery-cli'):
+    sys.path.insert(0, str(ROOT / 'packages' / component / 'src'))
+sys.path.insert(0, str(ROOT / 'scripts' / 'docsite'))
+from project_orrery_observatory import workstream_experience as wx
+
+
+def source():
+    return {'nodes': [
+        {'workstream_id': 'W1-work', 'display_name': '工作一', 'primary_subsystem_id': 'documentation-system',
+         'session_state': 'current', 'runtime_condition': 'active'},
+        {'workstream_id': 'W2-work', 'display_name': '工作二', 'primary_subsystem_id': 'documentation-system',
+         'session_state': 'stale', 'runtime_condition': 'active'},
+        {'workstream_id': 'W3-work', 'display_name': '工作三', 'primary_subsystem_id': 'test-coverage',
+         'session_state': 'current', 'runtime_condition': 'active', 'origin': 'workstream-history-index'},
+        {'workstream_id': 'W4-work', 'display_name': '工作四', 'primary_subsystem_id': 'release-and-toolchain',
+         'session_state': 'current', 'runtime_condition': 'paused'},
+    ], 'edges': [
+        {'relation_id': 'r12', 'source_workstream_id': 'W1-work', 'target_workstream_id': 'W2-work', 'relation_type': 'depends_on'},
+        {'relation_id': 'r23', 'source_workstream_id': 'W2-work', 'target_workstream_id': 'W3-work', 'relation_type': 'derived_from'},
+        {'relation_id': 'r34', 'source_workstream_id': 'W3-work', 'target_workstream_id': 'W4-work', 'relation_type': 'derived_from'},
+    ], 'planning_context': {}}
+
+
+class WorkstreamExperienceTests(unittest.TestCase):
+    def js(self, code, model=None):
+        program = wx.WORKSTREAM_EXPERIENCE_MODEL_JS + '\nconst model=' + json.dumps(model or wx.build_experience_model(source())) + ';\n' + code
+        result = subprocess.run(['node', '-'], input=program, text=True, capture_output=True, cwd=ROOT, timeout=30)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout)
+
+    def test_source_preserved_and_currentness_not_inferred(self):
+        original = source(); before = copy.deepcopy(original)
+        model = wx.build_experience_model(original)
+        self.assertEqual(original, before)
+        self.assertEqual(len(model['nodes']), 4)
+        self.assertEqual(len(model['edges']), 3)
+        self.assertEqual([n['current'] for n in model['nodes']], [True, False, False, True])
+        self.assertEqual(model['nodes'][1]['status'], '状态待核对')
+        self.assertEqual(model['nodes'][2]['status'], '历史记录')
+        self.assertEqual(model['edges'][0]['from'], 'W2-work')
+        self.assertEqual(model['edges'][0]['source'], original['edges'][0])
+        model['nodes'][0]['source']['display_name'] = 'changed'
+        self.assertEqual(original, before)
+
+    def test_conflicted_observation_not_running(self):
+        p = source(); p['planning_context']['actual_tasks'] = [{'workstream_id': 'W1-work', 'source_conflicts': ['conflict']}]
+        self.assertFalse(wx.build_experience_model(p)['nodes'][0]['current'])
+
+    def test_two_stages_and_auxiliary_identity_preserved(self):
+        p = source()
+        requirements = []
+        for stage in ('phase-a', 'phase-b'):
+            requirements.append({'requirement_id': stage, 'requirement': {'producer_workstream_id': 'W1-work',
+                'consumer_workstream_id': 'W2-work', 'required_delivery': {'kind': 'preview'},
+                'required_for': 'validation', 'checkpoint': stage}, 'historical_delivery_recorded': stage == 'phase-a'})
+        p['planning_context']['delivery_conditions'] = {'requirements': requirements, 'auxiliary_endpoints': [
+            {'auxiliary_workstream_id': 'W1-G2-help', 'parent_workstream_id': 'W1-work'},
+            {'auxiliary_workstream_id': 'W9-G2-missing', 'parent_workstream_id': 'W9-missing'}]}
+        m = wx.build_experience_model(p)
+        self.assertEqual(len(m['nodes']), 5)
+        self.assertTrue(m['nodes'][-1]['auxiliary'])
+        self.assertEqual(sum(v['count'] for v in m['modules']), 4)
+        edges = [e for e in m['edges'] if e['kind'] == 'condition']
+        self.assertEqual(len(edges), 2)
+        self.assertNotEqual(edges[0]['stage'], edges[1]['stage'])
+        self.assertNotEqual(edges[0]['status'], edges[1]['status'])
+
+    def test_module_one_hop_not_transitive(self):
+        result = self.js("const v=experienceView(model,{tab:'history',sub:'module',module:'documentation-system'});console.log(JSON.stringify({ids:v.nodes.map(n=>n.id),outside:v.outside,edges:v.edges.map(e=>e.id)}));")
+        self.assertEqual(result['ids'], ['W1-work', 'W2-work', 'W3-work'])
+        self.assertEqual(result['outside'], ['W3-work'])
+        self.assertEqual(result['edges'], ['r12', 'r23'])
+
+    def test_module_overview_uses_evidence(self):
+        result = self.js("const v=experienceView(model,{tab:'history',sub:'module'});console.log(JSON.stringify(v));")
+        self.assertEqual(len(result['nodes']), 3)
+        self.assertEqual(sorted(e['members'][0] for e in result['edges']), ['r23', 'r34'])
+
+    def test_execution_preserves_inputs_without_all_old_active(self):
+        result = self.js("const v=experienceView(model,{tab:'execution'});console.log(JSON.stringify({ids:v.nodes.map(n=>n.id),edges:v.edges.map(e=>e.id)}));")
+        self.assertEqual(result['ids'], ['W1-work', 'W2-work', 'W4-work'])
+        self.assertEqual(result['edges'], ['r12'])
+
+    def test_layout_real_elk_routes_and_vertical_and(self):
+        model = wx.build_experience_model(source())
+        model['edges'] = [dict(id='a', **{'from': 'W1-work', 'to': 'W3-work'}, kind='condition', label='预览交付', stage='验证前', status='历史已交付 · 当前待核对', group='and'),
+                          dict(id='b', **{'from': 'W2-work', 'to': 'W3-work'}, kind='condition', label='验证结果', stage='验证前', status='尚缺满足依据', group='and')]
+        vendor = ROOT / 'packages/project-orrery-observatory/src/project_orrery_observatory/vendor/elk.bundled.js'
+        result = self.js("const ELK=require(" + json.dumps(str(vendor)) + ");const spec=experienceLayoutInput(experienceView(model,{tab:'history'}));new ELK().layout(spec.graph).then(result=>console.log(JSON.stringify({result,operators:spec.operators})));", model)
+        self.assertEqual(len(result['operators']), 1)
+        graph = result['result']; boxes = graph['children']
+        op = next(n for n in boxes if n['id'] == '__and__:and')
+        self.assertEqual(op['width'], 8)
+        self.assertGreaterEqual(op['height'], 64)
+        self.assertEqual(len(graph['edges']), 3)
+        for i, a in enumerate(boxes):
+            for b in boxes[i+1:]:
+                self.assertTrue(a['x'] + a['width'] <= b['x'] or b['x'] + b['width'] <= a['x'] or a['y'] + a['height'] <= b['y'] or b['y'] + b['height'] <= a['y'])
+        for edge in graph['edges']:
+            self.assertTrue(edge['sections'])
+            for section in edge['sections']:
+                points = [section['startPoint'], *section.get('bendPoints', []), section['endPoint']]
+                for a, b in zip(points, points[1:]):
+                    self.assertTrue(abs(a['x'] - b['x']) < 1e-7 or abs(a['y'] - b['y']) < 1e-7)
+            for label in edge['labels']:
+                self.assertGreaterEqual(label['height'], len(label['text'].splitlines()) * 22)
+
+    def test_different_stages_not_and_merged(self):
+        result = self.js("const v=experienceView(model,{tab:'history'});v.edges=v.edges.slice(0,2).map((e,i)=>({...e,group:'bad',stage:String(i)}));console.log(JSON.stringify(experienceLayoutInput(v).operators));")
+        self.assertEqual(result, [])
+
+    def test_shell_is_new_default_and_escapes_source(self):
+        p = source(); p['nodes'][0]['display_name'] = '</script><script>bad()</script>'
+        page = wx.render_workgraph_shell(wx.render_workstream_experience(p))
+        self.assertNotIn('<script>bad()', page)
+        self.assertIn('执行视图', page); self.assertIn('历史脉络', page)
+        self.assertNotIn('class="sidebar"', page)
+        self.assertNotIn('data-wg-lens', page)
+        self.assertIn('data-wx-inspector hidden', page)
+        self.assertIn('data-wx-check', page)
+
+    def test_builder_dynamic_and_template_parity(self):
+        import build_unified_observatory as builder
+        with mock.patch.object(builder, 'graph_provider_payload', side_effect=AssertionError('eager graph')):
+            page, *_ = builder.render_unified_site(ROOT, mode='dynamic')
+        self.assertIn('wx-header', page)
+        self.assertNotIn('class="sidebar"', page)
+        self.assertIn('article.__orreryGraphRuntime?.restore', page)
+        self.assertEqual((ROOT / 'scripts/docsite/build_unified_observatory.py').read_bytes(),
+                         (ROOT / 'skills/project-orrery/assets/project-template/scripts/docsite/build_unified_observatory.py').read_bytes())
+
+    def test_new_reading_state_restores_fresh_ids_and_missing_exit(self):
+        remember = 'function remember(' + wx.WORKSTREAM_EXPERIENCE_JS.split('function remember(', 1)[1].split('async function restore(', 1)[0]
+        restore = 'async function restore(' + wx.WORKSTREAM_EXPERIENCE_JS.split('async function restore(', 1)[1].split("all('[data-wx-tab]')", 1)[0]
+        harness = r'''
+const assert=require('node:assert/strict');
+const state={tab:'history',sub:'module',module:'documentation-system',query:'W1',language:'zh',zoom:.8,showCheck:false,focus:{kind:'edge',id:'r12'},selection:{kind:'edge',id:'r12'}};
+const nodes=new Map(model.nodes.map(n=>[n.id,n])),edges=new Map(model.edges.map(e=>[e.id,{...e,source:{version:2}}]));
+const viewport={scrollLeft:37,scrollTop:85},raw={open:true,dataset:{wxDisclosure:'edge:r12'}};
+const controls=new Map(['[data-wx-ledger]','[data-wx-check]','[data-wx-coverage]','[data-wx-reading-status]','[data-wx-chain]'].map(k=>[k,{open:true,value:'',textContent:''}]));
+const q=s=>controls.get(s),all=s=>s.endsWith('[open]')?(raw.open?[raw]:[]):[raw];
+let selectedObject=null;function close(){state.selection=null;selectedObject=null}
+async function render(){}function detail(kind,id){selectedObject=(kind==='node'?nodes:edges).get(id);state.selection={kind,id};return true}
+'''
+        checks = r'''
+(async()=>{
+const saved=remember();assert.equal(saved.selection.item,undefined);assert.equal(saved.tab,'history');assert.equal(saved.module,'documentation-system');
+raw.open=false;await restore(saved);assert.equal(selectedObject,edges.get('r12'));assert.equal(selectedObject.source.version,2);assert.ok(raw.open);assert.equal(state.language,'zh');assert.equal(viewport.scrollTop,85);
+close();state.focus=null;raw.open=false;const cleared=remember();await restore(cleared);assert.equal(selectedObject,null);assert.equal(state.focus,null);assert.equal(raw.open,false);
+edges.delete('r12');await restore(saved);assert.equal(state.selection,null);assert.equal(state.focus,null);assert.match(q('[data-wx-reading-status]').textContent,/已退出/);
+console.log(JSON.stringify({fresh:true,clear:true,missing:true}));
+})().catch(e=>{console.error(e);process.exitCode=1});
+'''
+        self.assertEqual(self.js(harness + remember + restore + checks), {'fresh': True, 'clear': True, 'missing': True})
+
+    def test_atomic_refresh_honors_late_clear_and_tab_change(self):
+        import build_unified_observatory as builder
+        activate = 'async function activate(' + builder._DYNAMIC_GRAPH_HYDRATION_JS.split('async function activate(', 1)[1].split('function fail', 1)[0]
+        harness = r'''
+const assert=require('node:assert/strict');let appliedGeneration=-1,appliedHash='',stopped=false,continuous=false,restores=[];
+const runtimeReceipt={delivery_attempts:0,offscreen_layouts:0,atomic_swaps:0,activation_failures:0,generations:[]};
+const oldState={tab:'history',sub:'module',module:'documentation-system',focus:{kind:'edge',id:'r12'},selection:{kind:'edge',id:'r12'},disclosures:['edge:r12']};
+const current={id:'workstream-relation-graph',__orreryGraphRuntime:{state:oldState},classList:{contains:()=>true},after(){},replaceWith(){this.swapped=true}};
+const article={tagName:'ARTICLE',dataset:{wgLayoutReady:'true',wgGeometryPassed:'true'},classList:{add(){},remove(){}},querySelectorAll:()=>[],remove(){this.removed=true},__orreryGraphRuntime:{state:{}}};
+const window={__orreryWorkstreamGraph:current.__orreryGraphRuntime},document={hidden:false,createElement:()=>({content:{firstElementChild:article}})};
+const slot=()=>current,remember=graph=>JSON.parse(JSON.stringify(graph.state)),sampleVisual=()=>{},installStyle=()=>{},publishReceipt=()=>{};
+const run=()=>{window.__orreryWorkstreamGraph=article.__orreryGraphRuntime};class ELK{}
+const waitFor=async test=>assert.ok(test());
+async function restore(target,saved){restores.push(saved);if(continuous)oldState.tab=oldState.tab==='history'?'execution':'history';else if(restores.length===1){oldState.tab='execution';oldState.module=null;oldState.focus=null;oldState.selection=null;oldState.disclosures=[]}target.__orreryGraphRuntime.state=saved}
+const envelope={generation:1,status:'ready',browser_delivery:{contract_type:'workstream-graph-browser-delivery-v1',panel_html:'<article></article>',projection_hash:'new'}};
+'''
+        checks = r'''
+(async()=>{assert.equal(await activate(envelope),true);assert.equal(restores.length,2);assert.equal(window.__orreryWorkstreamGraph.state.selection,null);assert.equal(window.__orreryWorkstreamGraph.state.tab,'execution');assert.deepEqual(window.__orreryWorkstreamGraph.state.disclosures,[]);
+continuous=true;restores=[];current.id='workstream-relation-graph';current.swapped=false;article.removed=false;assert.equal(await activate({...envelope,generation:2}),false);assert.equal(restores.length,3);assert.ok(article.removed&&!current.swapped);console.log(JSON.stringify({lateClear:true,bounded:true}));})().catch(e=>{console.error(e);process.exitCode=1});
+'''
+        self.assertEqual(self.js(harness + activate + checks), {'lateClear': True, 'bounded': True})
+
+    def test_elk_failure_removes_old_geometry_but_keeps_same_facts(self):
+        render = 'async function render(' + wx.WORKSTREAM_EXPERIENCE_JS.split('async function render(', 1)[1].split('function remember(', 1)[0]
+        harness = r'''
+const state={tab:'execution'},page={dataset:{}},viewport={hidden:false},controls=new Map();
+const q=s=>{if(!controls.has(s))controls.set(s,{});return controls.get(s)},all=()=>[];
+let revision=0,currentView=null,layout={old:true},cleared=false,facts=null;
+const svg={replaceChildren(){cleared=true}},refreshChains=()=>{},list=v=>{facts=v};
+'''
+        checks = r'''
+render().then(()=>console.log(JSON.stringify({cleared,layout,hidden:viewport.hidden,ready:page.dataset.wgLayoutReady,geometry:page.dataset.wgGeometryPassed,error:q('[data-wx-error]').textContent,ledger:q('[data-wx-ledger]').open,nodes:facts.nodes.length,edges:facts.edges.length})));
+'''
+        result = self.js(harness + render + checks)
+        self.assertTrue(result['cleared'] and result['hidden'] and result['ledger'])
+        self.assertIsNone(result['layout'])
+        self.assertEqual(result['ready'], 'false')
+        self.assertEqual(result['geometry'], 'false')
+        self.assertIn('ELK', result['error'])
+        self.assertEqual((result['nodes'], result['edges']), (3, 1))
+
+
+if __name__ == '__main__':
+    unittest.main()
