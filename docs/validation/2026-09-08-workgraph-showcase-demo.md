@@ -1,6 +1,6 @@
 # DOC-DEMO · 动态演示验收
 
-Status: Pending
+Status: Asset candidate delivered; browser and maintainer acceptance pending
 
 Date: 2026-09-08
 
@@ -8,7 +8,9 @@ Plan: [DOC-DEMO](../implementation/plans/2026-09-08-workgraph-showcase-demo.md)
 
 Stable identity: `global-execution-registry/DOC-DEMO`
 
-当前只有正式作者登记和临时Worker关联；资产制作中，无完成/人工接受/发布结论。
+Worker已交`Orrery-动态演示版.html`（约1.91MB）及orrery-showcase-*可编辑/检查资产，位于Plan约定的visualizations目录。约40秒自动故事、手动章节/速度/暂停/重播、依赖详情、低动效及原图/ER内嵌探索已制作。尚无人工接受或发布结论。
+
+Worker回执：打包语法、原两页往返一致、外部依赖检查及12项最小DOM契约检查PASS；测试不是浏览器布局验证。中央读取验证JSON并查看修复状态静态PNG，卡片、AND、闸门、副标签与线路清晰；未重跑12项。浏览器file导航被安全策略拒绝，未换传输绕过；实际桌面/窄屏与iframe互动仍待本机体验。
 
 - 单HTML离线打开；无外链依赖或敏感数据，无真实项目状态混淆。
 - 自动故事完整、暂停/重播/章节切换/输入原因探索有效；原工作图/ER入口可用。

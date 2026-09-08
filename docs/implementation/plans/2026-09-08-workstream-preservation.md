@@ -1,6 +1,6 @@
 # B/D补全：正常收尾与删除前历史保全
 
-Status: Approved; central schema bootstrap required before Worker writes
+Status: Approved for isolated implementation; central schema bootstrap complete
 
 Date: 2026-09-08
 
@@ -9,6 +9,8 @@ Authority: [ADR-0050](../../decisions/0050-recoverable-history-preservation-befo
 Validation: [Pending](../../validation/2026-09-08-workstream-preservation.md)
 
 ## 一个完整可验收结果
+
+中央schema-only bootstrap已提交`355f6c76c7fcc66eab28ddfdb7501402e0a5ddbe`，JSON/Draft2020-12结构检查通过，无产品测试。Worker只读消费该资源，不需schema.py注册或重测资源。若实际旧输入需要契约更改，返回字段/反例由中央处理，禁止私改资源或放宽验证。原生记录已完成全部阶段也不能凭调用者声明生成verified；沿Design核实实际证据。新任务说明即含本段补充的exact提交。
 
 复用原W7.4任务、外部locked恢复树与codex/w7-4-recovery-20260908、原模型；从已交63b1450候选继续，不覆盖或删除该成果。用户要求正常回收后保留任务与当时核实依据，本切片归原B/D工作范围，不另建任务系列/会话/工作树。K3暂保资源队列，无Graph→K3功能依赖。
 

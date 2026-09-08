@@ -4,6 +4,14 @@ Status: 首段体验未通过 — 关系信息不足；修订3证据核对已授
 
 ## 修订3待验证：真实关系补全
 
+### 2026-09-08 中央定向审阅：63b1450 候选
+
+协调台独立确认exact `63b1450e5f48c3b3dfcda78f4bec5a89accdc5a5`与clean，最终服务health ready。中央读取当前Validation、主体d5ae404及收尾提交范围，并定向审阅Core历史/缺父引用到Observatory的投影与状态文案：旧native histories独立输出，不放回执行门；缺父引用不进入records，歧义/源版本漂移仍拒绝；历史版本区分当时核实和当前适用。该定向源码审阅没有发现与上述边界矛盾，不是全量审计或人工视觉接受。
+
+Worker报告12包正常刷新（generation89）、24组历史关系+1未核实引用、11项定向测试和390px浏览器检查。中央未重跑这些检查，也未把health当完整最终版视觉复验。实际4条件均Unknown；真实ready/repair正例仍未验收，不能宣称预览标准全通过。
+
+中央另以定向源码搜索确认build_verified_closure_snapshot仅有定义、没有packages/scripts/tests中的调用；normal closure自动保存链路仍是未解决项。不得据已有落盘confirmed存活测试宣称自动归档完成。原候选保留待后续整合/体验，未推广main或关闭任务。
+
 2026-09-08预览细节Pending：按Design“闸门、就绪符号和修复任务”逐项截取真实UI或明确标注的隔离fixture：黄色Ⅱ输入闸门/原因详情、绿色解除圈勾、线旁✓已就绪与○未就绪、Unknown不混用、局部受阻、已登记修复任务及REC/VAL式模块短标签。符号不授予状态写入，AND继续保留；完整对照前不能宣称已达到预览标准。这是既有UI范围验收细化，不新增Worker/写集/真实反馈writer。
 
 ### 2026-09-08 ADR-0049 Pending：缺失父归档引用

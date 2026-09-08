@@ -8,6 +8,8 @@ Plan: [B/D保全切片](../implementation/plans/2026-09-08-workstream-preservati
 
 已定位：maintenance备份目录与reader来源不同，builder无正常调用者；这是源码核对，不是已修复。
 
+中央bootstrap `355f6c76c7fcc66eab28ddfdb7501402e0a5ddbe`只有一个独立schema资源，JSON解码、Draft2020-12 check_schema及diff检查PASS；未执行正常writer/删除、真实数据或产品测试。资源shape不验证权限/真实性/CAS，实施必须补语义校验。
+
 - 隔离linked树走合法integration/closed→自动prepare/commit→实际maintenance remove→主树reader；真实lifecycle不伪造closed，身份/当时机械及native核实保留，当前effective=false。
 - 源与父先后回收；新保全与native历史去重；后续取消/纠错保留，proposed/Unknown不升级。
 - prepare前/后、原动作前/后、commit前/后故障；已改变原记录而保存失败返回partial，重放不重复批准/状态事件。

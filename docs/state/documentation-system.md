@@ -8,6 +8,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- 正常收尾保全仍有缺口：原builder未接正常调用，维护备份不等于Graph历史输入。ADR-0050与Approved Design/精确实施Plan已正式化；独立preservation schema已由中央bootstrap且结构检查通过，writer/幂等/删除前门及隔离闭环测试尚未实现。63b1450读取历史保真候选不等于此闭环完成。
+
 - ADR-0049已正式化缺失父归档的只读未核实引用例外；原reader仍将missing/ambiguous一并拒绝，新行为尚未实现或验证。原W7.4追加两条精确文件，未改变真实writer/批准/执行门；见[Pending](../validation/2026-09-07-task-model-graph-and-coordination.md)。
 
 - EXCL本机隔离实现已收录本地integration，中央补齐CLI入口和可选jsonschema依赖声明；实际项目仍unsupported/default-off，非授权工具已上线或发布。候选30测试为隔离证据，中央只做入口/元数据轻量检查；Graph/Q2继续各自独立范围。
