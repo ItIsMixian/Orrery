@@ -8,6 +8,7 @@
 - 新增阅读层3个 focused 测试通过：真实 remember/restore JS 的新对象查找、辅助身份、展开/清除/删除；root/template字节一致与晚到操作保护；真实 activate JS 的布局中清除及持续变化时有界延后。首轮第3例失败来自测试替身成功替换后仍返回旧 article ID，修正替身后仅重跑该例 PASS（0.134秒）；前两例 PASS（0.163秒）。未变 Core/之前21例未重跑。Python编译、两段JS node --check、diff --check通过。
 - 仅核对并停止自身旧 PID48256，按原环境正常启动恢复目录隐藏服务 PID274696 / 43871；四Plan、w7-4-night-preview、no-external-network、源码PYTHONPATH不变，无fixed authority。正常缓存 generation62 / validated-cache-hit / provider_runs_since_start=0；初始 browser receipt atomic_swaps1/activation_failures0，ELK ready。实际打开 G2 双输入聚焦、事实列表、关系详情和作者原始来源展开；当前尚待下一次正常替换验证，不能以静止状态冒充刷新通过。
 - 此返工先交协调台/Owner技术审阅，暂不发起用户体验。真实删除端点/交付版本变化和刷新中连续点击仅在局部模拟验证，不改真实来源制造条件；全UI suite与整体交付仍 Pending。
+- 首次真实替换62→63，receipt atomic_swaps2/activation_failures0，聚焦3节点与列表展开保留，但详情丢失，故首次真实恢复验证失败。定位为旧恢复逻辑向仅展示用 SVG path 派发 click，而操作绑定在同组 `.wg-edge-hit`。已改为按当前稳定边 ID 找到当前组的命中区域再激活；测试替身也改为点击展示路径即抛错，仅重跑受影响用例 PASS（0.210秒）。未以首次部分保留宣布完成。
 
 ## 2026-09-08 恢复后收尾：真实双输入与分阶段关系已验证
 
