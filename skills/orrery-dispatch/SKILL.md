@@ -9,6 +9,15 @@ Create a task reference, not a second copy of its requirements.
 
 ## Reuse the Plan purpose
 
+For direct user feedback, first distinguish the current package's promised outcome from upstream inputs and
+downstream work. Reuse already-read current scope; inspect the exact relevant Plan section when context is missing
+or changed before calling an existing requirement a new suggestion. Include a compact adjacent-scope reference in
+the handoff: own outcome/exclusions/completion boundary, required upstream deliveries and known gaps, and immediate
+downstream consumers. Link their governing sections instead of copying entire plans or traversing the whole graph.
+Explain whether feedback concerns an in-scope omission, an upstream defect, or later work. Adjacent context grants
+no write permission; taking over another package requires the project's normal scope authorization. Do not label
+the current package incomplete solely because unrelated downstream work is unfinished.
+
 When the project Plan provides a stable work-package ID, purpose and section anchor, use that single authored purpose.
 Register/reference the Plan path, package ID, anchor and actual committed authority revision; do not rewrite a separate
 card summary in the task message. A package ID, execution-task ID and module label are distinct identities. Keep progress
