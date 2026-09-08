@@ -59,6 +59,16 @@ Decision: [ADR-0046](../decisions/0046-preview-aligned-workgraph-and-legacy-ui-a
 
 ### 2026-09-08 整合后体验未通过：卡片、状态事实与详情
 
+#### 工作包进度的独立只读输入
+
+沿ADR-0048包进度与任务运行分离及ADR-0039同源输入，新增strict `<!-- orrery:package-progress:v1 -->` JSON注解；旧Plan v1不变。源限配置的committed作者文档，以其提交/blob/内容摘要标明来源，不解析PROGRESS自由文本猜状态。新schema为workstream-package-progress-v1.json，由中央维护；Worker只读消费。
+
+注解顶层schema_version=1、contract_type=workstream-package-progress、observations有界列表；每项含plan_id、registry_revision、package_id、observation_revision、delivery_state、integration_state、acceptance_state、source_class、evidence_refs、candidate_oid、integration_oid、recorded_at、current_note、primary_subsystem_id、affected_subsystem_ids。枚举与界限以资源为准；null即未知/不适用，不从null推未开始。reader核对registry版本和包存在、重复/冲突观察、证据引用格式与OID形状，不把作者声明当独立工具验证。
+
+source_class=author-recorded表示中央基于回执/整合记录整理，不是native批准；fixture只供隔离验证，生产来源拒绝fixture。candidate/integration OID只是精确引用，必须标来源，不自动证明所有包全部完成或当前HEAD。observation_revision只在同plan/package有效绑定内有序；冲突/未来registry不静默覆盖，展示待核对但保留原已知事实。
+
+UI优先展示该包明确交付/整合/验收轴和一句进度说明，实时运行另列，仅有真实current观察才说正在执行。partial维持“部分交付”，delivered+pending可显示“已交付·待验收”，integrated不得擅自变accepted。模块取明确作者映射而非名称推断，任务编号不改。现有actual_tasks.deliveries也必须被消费；无包绑定则只在任务交付详情，不复制成B/C/K3全部完成。不接条件evaluator/执行门/原生分类或验收writer。
+
 维护者用原认可预览和真实整合图对比后明确拒绝当前呈现；此前本地整合测试/可打开不构成人工接受。以已定静态预览为规范，未定稿demo不反向成为产品权威。
 
 卡片固定顺序：顶部任务编号＋状态符号/短状态，第二层任务标题，第三层紧凑主/副模块标签，底部分隔线＋一句当前工作说明。不要在卡片底部重复标题状态，也不要把主模块完整名或内部工作包表达堆进标题。进行中蓝、局部受阻蓝框+黄输入门、等待前置琥珀、待验收紫、未开始接近透明底+灰虚框、交付就绪绿。只有明确拒绝/失效的具体交付用柔和红色虚线（建议#cf8c86），普通未完成/Unknown不涂红；线旁仍保留文字/符号，不只靠颜色。
