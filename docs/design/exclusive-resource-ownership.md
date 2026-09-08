@@ -17,7 +17,9 @@ Reference revision: `ab54e71139b2a6625d55d051f5e0b26afb071a21`。
 
 目标是允许被批准的唯一 Worker 在完整交付范围内多次修改指定独占文件，且在真实竞争、未知状态、
 授权失效、路径漂移或旧操作未结束时停止受控写入。默认继续现有 L3 和 schema bootstrap。
-初版只覆盖一台机器、同一 Git-common 协调域、显式启用、严格 schema 文件编辑；每次 apply 一个文件。
+近期交付 A 不增加授权平台，只预先安排现有整合者 bootstrap；后续交付 B 才讨论 Worker 独占写入。
+下文第 2–8 节的新 grant/claim/apply 契约均属于 B，不是 A 的前置。B 的拟议初版
+只覆盖一台机器、同一 Git-common 协调域、显式启用、严格 schema 文件编辑；每次 apply 一个文件。
 不运行数据库迁移，不处理 keyring/发布，不提供通用 shell 执行或全团队 RBAC。
 
 安全不变量：
@@ -110,21 +112,50 @@ HEAD 写死在永久 grant 中：每次操作绑定当前 HEAD，普通本任务
 
 ## 5. 原子协调与写入流程
 
-建议采用单机 SQLite 事务库（标准库即可）保存 grants、claims、operations、单调 epoch 与事件，
-禁止网络文件系统；另用稳定锁文件上的 OS kernel lock 串行化独占操作。锁文件不按 TTL 删除，
+### 存储候选：JSON 优先评估，SQLite 未选定
+
+本项目已有 Markdown 权威文档及 Git-private JSON 运行记录，优先评估延续 JSON 的最小改造。
+参考源码 `worktree_participation.py::_append` 已有按链 O_EXCL 锁、revision/previous hash CAS、
+JSON 追加及 fsync；`workstream_relation_execution.py` 已有原子 JSON confirmation 记录。
+这些是复用依据，但未证明多资源原子性、跨进程崩溃恢复或把实际文件写入包含在事务内。
+不能直接把多个现有 JSON writer 串起来称作一个事务。
+
+| 维度 | JSON＋既有原子记录模式＋平台锁 | SQLite＋平台锁 |
+| --- | --- | --- |
+| 与现有项目契合 | 延续可读 JSON、strict schema 和哈希/CAS；作者权威仍为 Markdown | 新增二进制私有存储与 schema migration/诊断工具；不替代 Markdown 权威 |
+| 多资源原子转换 | 同一锁内把全部资源变化写入一个不可变事务 envelope；不能逐资源发布独立文件 | 一个数据库事务写入多 claim，唯一约束辅助排他；数据库外文件仍非原子 |
+| 发布/崩溃 | 临时文件完整写入、fsync 后原子发布一个 envelope；序号/previous hash 为 CAS，残缺/分叉拒绝；平台目录持久性须验证 | 事务日志承担库内恢复；须选定并验证 journal/durability 配置、busy/损坏/回滚处理 |
+| current 索引 | 从已提交 envelope 重建；可用带末端 hash 的派生 checkpoint，不可把 stale 索引作为执行权；历史增长有读放大 | 查询/索引与唯一约束更直接；仍须核验 generation 和实时输入，不能缓存 permit |
+| 复用与新增成本 | 能复用编码/校验/安全路径思路；仍需共同平台锁、跨资源事务 envelope、恢复和 checkpoint 测试 | Python 标准库入口可用不等于零成本；需库版本兼容、维护、导出和恢复策略 |
+| 文件 apply/撤销 | 共同锁＋prepared/applied 记录关闭合作 writers 的窗口；JSON 本身不提供 fencing | 同样需要共同锁＋prepared/applied；SQLite 本身也不关闭文件系统 TOCTOU |
+
+JSON 的具体候选协议：锁内读取已验证的最后事务 revision/hash，将一次获取/转移的全部 resource
+keys 和 epoch 变化放进一个有界 envelope，校验后以 create-only/原子发布方式写入唯一下一序号。
+读者只折叠连续、完整、哈希相接的已发布 envelope；临时文件不是已提交事实。派生索引丢失可从
+记录重建，日志缺段/损坏不能当空闲。prepared 与 applied 分别是持久化事件，目标文件仍按下述恢复协议处理。
+现有 per-participation 锁需提升为同一独占协调域的平台锁；不是删除旧锁即可获得新能力。
+
+SQLite 只作为比较候选：如果后续有界基线表明 JSON 的历史读取/重建成本或跨资源恢复复杂度不可接受，
+再用相同场景比较 SQLite 的收益与迁移成本，由中央选择。当前无两方案的性能/故障实测，不宣称
+SQLite 更快、更安全或已确定为默认，也不在本轮构建原型。两个候选均限定单机本地文件系统。
+
+### 与存储选择无关的串行与恢复契约
+
+拟议共同边界使用稳定锁文件上的 OS kernel lock 串行化独占操作。锁文件不按 TTL 删除，
 进程退出由 OS 释放锁；PID 不是 fencing。这个短时锁只围绕独占控制事务和 apply，不锁普通仓库开发。
 库与锁位置由 Core 解析，拒绝外部传入任意路径。平台锁/durability 适配必须单独验证。
 
-所有 grant 撤销、claim 获取/续期/转移及 gateway 写入都经过相同串行边界；多资源请求在一个
-`BEGIN IMMEDIATE` 事务内整体 CAS，无部分获取。unique current-domain 约束与全局 store generation
-防止两个进程同时认为获准；检测库损坏/历史截断/不支持版本即失败关闭，不重建“空闲”库。
-SQLite 不能使文件系统写入成为数据库事务，因此需要以下 write-ahead operation 和恢复协议。
+所有 grant 撤销、claim 获取/续期/转移及 gateway 写入都经过相同串行边界；多资源请求整体 CAS，
+无部分获取。JSON 由单 envelope 发布并在锁内验证 current-domain 唯一性；SQLite 候选由一个
+`BEGIN IMMEDIATE` 事务及唯一约束实现对应检查。两者均核对全局 store generation；检测存储损坏/
+历史截断/不支持版本即失败关闭，不重建“空闲”存储。两者均不能使目标文件与运行记录天然原子，
+因此需要以下 write-ahead operation 和恢复协议。
 
 ```mermaid
 sequenceDiagram
     participant H as 可信本机确认入口
     participant C as Core gateway
-    participant S as 私有事务库
+    participant S as 私有事务记录
     participant F as 指定工作树文件
     H->>C: 确认完整 grant 与 exact authority
     C->>S: 串行写入有效 grant
@@ -151,7 +182,7 @@ sequenceDiagram
 4. 在锁内重新解析并以安全文件句柄核对目标/父目录身份和旧字节，构造新内容；create 要求目标仍不存在。
    持久化 prepared（包括 old/new hashes 和保留的有界 patch/结果路径），fsync 后才尝试替换。
 5. 紧邻替换再次检查期限和身份。原子单文件 replace 后核对 new hash，写 applied receipt 并更新
-   claim 观察，持久化再返回。数据库回执失败则返回 indeterminate，保留成果并停止下一次写入。
+   claim 观察，持久化再返回。运行记录回执失败则返回 indeterminate，保留成果并停止下一次写入。
    不能声称多文件原子；一个 operation 一个文件是首版明确限制。
 6. grant 撤销和 apply 的线性化顺序由相同锁决定。撤销成功返回之后无新 apply 可以生效；若 apply
    先持锁并已进入不可分的替换边界，它可先完成，随后撤销生效。撤销请求不是已撤销回执。
@@ -180,7 +211,9 @@ check→write 窗口。初版启用前必须确认 host gateway 覆盖；仅 CLI
 缺少可靠旧字节/目录身份、库回滚或未知 epoch，一律要求显式本地恢复，不能因为空库自动重新授权。
 启动时 store generation/boot identity 改变使旧 lease 不可用；时钟回退、跨重启使用单调时钟值均拒绝。
 
-建议初始 claim 租期 10 分钟，剩余 1/3 时可按需续期；闲置不轮询续命。租期参数由 grant 上限约束，
+claim 租期长度与续期时点均待基线/待选择：10 分钟、剩余 1/3 是未实测的讨论样例，不是默认值或
+既定产品门。后续须结合正常操作/暂停时长、恢复成本与撤销语义选择并批准；近期 A 不引入租期。
+闲置不轮询续命。选定后的租期参数由 grant 上限约束，
 用于防止旧实例继续使用，不用来自动抢占。过期但 owner 未变的恢复可机械核对后产生新 epoch，前提是
 无 unresolved 写入且同一 grant 有效；过期不能把资源转给另一个 owner。
 
@@ -204,11 +237,12 @@ UI 可解释“普通 Scope 受独占限制；可经指定 gateway 提交”，�
 exclusive finding 仍为 L3；最小版本只在现有过滤后没有 peer L3 时启用通路，不顺带重写历史模型。
 schema bootstrap 资源仍 read-only，旧 Plan 的 exact 白名单不追溯扩张。
 
-兼容步骤：先中央批准决定和完整实现范围；由现行唯一整合者 bootstrap 新 strict schema；开发全套
+以下兼容步骤只在选择交付 B 后适用，交付 A 无需等待：先中央批准决定、存储选择和完整实现范围；
+由现行唯一整合者 bootstrap 新 strict schema；开发全套
 gateway/确认入口/存储及 focused fixtures；先 shadow inspect（仍拒绝写），再经明确 opt-in 验证本机
 schema 一文件通路。未识别新执行契约的旧 Core 只能拒绝/显示 unsupported；旧配置无新字段时保持
 原行为，不能部署旧 writer 与新 grant 并行。关闭新功能先停止/核清 active operations，保留历史并
-使 grant 失效，回到 bootstrap；不删除数据库来“降级”。
+使 grant 失效，回到 bootstrap；不删除 JSON 事务记录或数据库来“降级”。
 
 ## 8. Team 与跨机器边界
 
@@ -224,18 +258,47 @@ Personal 为 zero-network。显式 Team 可以展示 opaque 资源 ID、owner、
 
 ## 9. 效率、反馈与最小实施面
 
-正常开发只确认一次完整 grant；commit/短续期/安全重观察由执行侧处理。CAS 竞争可抖动后最多重试
+### 交付 A：近期预先安排 bootstrap，无新 gateway 或确认 adapter
+
+采用现有 owner 分工即可减少过碎派发，不必先建设 grant/claim/apply：
+
+1. 分发前在同一完整交付安排中列明可预见的 schema 资源、唯一整合者写入责任、Worker 只读消费
+   边界、允许的非独占写集及验收面；先核对现有 schema/peer ownership，不等 Worker 碰到 L3 才调查。
+2. 整合者按已批准范围集中准备严格 bootstrap，完成现有允许的结构检查并保存 exact commit。
+   首次 Worker 分发就携带该 SHA、只读资源和完整非独占写集，避免可预见的一文件多次往返。
+3. Worker 精确导入 bootstrap，按现行流程更新运行 scope，门允许后推进完整非独占交付。
+   不改变 `evaluate_scope_expansion`；integrator 角色也不是通过该函数的特殊豁免。
+4. 范围内 schema 返工由原 owner/执行协调收集为一次有界差异交给原整合者处理，再返回 exact
+   资源版本；Worker 等待时继续已获准的独立部分。普通实现/机械交接不自动要求新产品批准。
+   若既有 Plan 白名单不含修订资源，或公开契约、安全、验收、peer 归属改变，仍先走实质 amendment。
+5. 整合者保留 schema 检查证据，Worker 保留 exact parity/消费与其功能验证回执。阶段节点按原 Plan，
+   不为每次 commit 新建任务，也不把“bootstrap 已好”冒充完整功能通过。
+
+A 的交付结果是明确责任和 exact bootstrap 输入的一次完整安排，不是授予 Worker schema 写权。
+现行流程可承担时停在 A；schema 往返次数、等待时长、重复 scope 拒绝可作为后续成本基线，先观察
+自然交付，不在本轮运行采集或设置硬阈值。A 不依赖 B、SQLite、额外服务或新 adapter。
+
+### 交付 B：确需 Worker 独占写入时，再批准完整链
+
+只有 A 不能满足已明确的 Worker 独占写入需求、且中央接受受控工具保证和维护成本时才选择 B。
+触发依据可以是持续 schema 迭代的已记录交接成本或完整结果必须由 Worker 写资源的明确需求，不能
+仅为减少任务说明修订便默认启动 B。B 的存储方案与可信确认入口须先确定；当前只是候选设计。
+
+B 中正常开发只确认一次完整 grant；commit/短续期/安全重观察由执行侧处理。CAS 竞争可抖动后最多重试
 一次，随后返回 owner/资源/原因/恢复入口的摘要；同一冲突只通知一次。真实 owner 冲突、旧成果处置、
 扩大范围和可信入口缺失才交人；等待新证据，不对 unchanged refusal 循环 refresh。
 
-待测指标（目标，非已测结果）：100 个本地参与者、1,000 条当前 claim、单文件不超过 1 MiB 的
-fixture 下，分别报告 fresh preflight、锁等待、DB 事务、apply、恢复的 p50/p95/max 及 bytes/峰值内存。
-目标是纯授权/claim 校验 p95 ≤ 50ms，单文件 gateway 额外开销 p95 ≤ 200ms（不含既有 Git 扫描），
-fresh preflight 总预算 2s；超预算明确 blocked/unknown，不截断放行。控制记录 ≤ 64KiB，单次读取
-≤ 4MiB，历史通过索引渐进读取；这些上限需要实现 Plan 冻结并测量，本轮不压测。已有扫描成本独立
+参数全部待基线/待选择，当前没有性能门或超时默认。可比较的样例负载为 100 个本地参与者、
+1,000 条当前 claim、1 MiB 文件；分别记录 fresh preflight、锁等待、记录事务、apply、恢复的
+p50/p95/max 及 bytes/峰值内存。50ms（纯授权校验）、200ms（gateway 额外开销，不含 Git）、
+2s（fresh preflight）仅为原稿提出的未实测讨论数值，不作为验收承诺或拒绝产品操作的依据。
+64KiB 记录、4MiB 单次读取及负载规模也都是待选参数。先取得 JSON/SQLite 相同场景基线，再按风险/
+用户等待成本批准预算。选定预算后才定义对应超限结果；无论数值为何，观察不完整不能截断后放行。
+历史可通过核验索引渐进读取，本轮不压测。已有扫描成本独立
 列出，不能藏到“授权很快”中；安全检查输入即便有缓存也须实时验证 generation，执行结论不缓存。
 
-后续实现的唯一语义 owner 建议为 Project Orrery Core，同一独立实现任务持有整条最小链；不能将
+以下文件面仅适用于 B，不是 A 的依赖。B 后续实现的唯一语义 owner 建议为 Project Orrery Core，
+同一独立实现任务持有整条最小链；不能将
 grant、claim、gateway 分给竞争 writer。确认 UI/宿主入口需中央先选择具体适配者，没选定不能启用。
 
 | 最小文件面（拟议，须后续批准） | 所有权/用途 |
@@ -248,5 +311,6 @@ grant、claim、gateway 分给竞争 writer。确认 UI/宿主入口需中央先
 | `tests/test_exclusive_resource_ownership.py`、对应有界 fixture、新边界在 `tests/test_collaboration_contract.py` | 唯一 focused owner 验证；平台 lock/path/crash 负例 |
 | 受影响 State/Validation/DEVLOG 与中央入口 | 实现任务按后续 Plan 同步；本次三文档之外无写权 |
 
-实现须一次交付该最小链及负面矩阵，不能只交“owner=true 放行”作为第一阶段成果。真实 Team、
+B 若获批，实现须一次交付该最小链及负面矩阵，不能只交“owner=true 放行”作为第一阶段成果。
+A 可独立交付并结束，无需承诺随后建设 B。真实 Team、
 release/credential 域、多文件事务、强 OS 隔离、全面 RBAC、scheduler、Graph 改造均另行决定。
