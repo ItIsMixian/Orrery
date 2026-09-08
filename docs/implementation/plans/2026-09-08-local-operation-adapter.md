@@ -38,6 +38,12 @@ prepare一次定向核对policy/grant、真实session/Scope/participation、显�
 
 ## 验收与下一步
 
+### 2026-09-08 独立作者来源补齐
+
+维护者要求补齐原生review版本循环；[ADR-0052](../../decisions/0052-independent-operation-authority-source.md)与[Design独立来源修正](../../design/local-operation-adapter.md)是本次exact增量。中央新增task-operation-authority-anchor-v1及context-v3两个资源，保留旧v2；Worker仅只读导入，原12路径、owner、工作树和隔离权限不变。不修改review.py、collaboration配置schema、Graph或真实项目锚/ref/grant/key。prepare可接expected author_sha而不可用其自选权威。
+
+本段在原local_operation_adapter/operation_context/CLI及原测试中实现固定本机锚解析、独立ref读取、签名context-v3、高水位/撤销/普通Git0。不得靠跳过required-review正例完成冻结；其余已通过测试复用，仅追加Design列明的有界正负例及必要回归。支持布局与失败边界写入原Worker Validation。中央Pending见[来源验证](../../validation/2026-09-08-operation-authority-source.md)；中央不并写Worker Validation。原10dirty、stash保留，安全导入并正常Scope准入后接续；无需新任务或再准备一轮总方案。
+
 ### 2026-09-08 审阅策略resolver补充
 
 消费[Design审阅策略补充](../../design/local-operation-adapter.md)与中央新增task-operation-review-policy-v1资源。保持本段原12条Worker写集不变，新增资源由中央提交、Worker只读导入；不写review.py、不新增原生审批能力。not-required明确免独立审阅，required缺证据只允许继续非审阅完成操作；原生整树审阅不得自行提升为包级覆盖。增加原有测试文件中的策略缺失/漂移、显式免审、required空证据、exact映射/错误head/越界coverage/撤销决定负例；跨进程相关来源失效与Git0保持。中央独立Pending见[审阅策略](../../validation/2026-09-08-operation-review-policy.md)，不并写Worker当前Validation。

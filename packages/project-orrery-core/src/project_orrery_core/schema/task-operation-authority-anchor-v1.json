@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:orrery:task-operation-authority-anchor:v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "contract_type",
+    "anchor_id",
+    "revision",
+    "status",
+    "project_ref",
+    "author_ref",
+    "minimum_authority_sha",
+    "authorization_path",
+    "review_policy_paths"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "contract_type": {
+      "const": "task-operation-authority-anchor"
+    },
+    "anchor_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,159}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "status": {
+      "enum": [
+        "active",
+        "revoked"
+      ]
+    },
+    "project_ref": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "author_ref": {
+      "$ref": "#/$defs/ref"
+    },
+    "minimum_authority_sha": {
+      "type": "string",
+      "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "authorization_path": {
+      "$ref": "#/$defs/doc"
+    },
+    "review_policy_paths": {
+      "type": "array",
+      "maxItems": 64,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/doc"
+      }
+    }
+  },
+  "$defs": {
+    "ref": {
+      "type": "string",
+      "pattern": "^refs/heads/[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$"
+    },
+    "doc": {
+      "type": "string",
+      "pattern": "^docs/[A-Za-z0-9_./-]+\\.md$",
+      "maxLength": 512
+    }
+  }
+}
