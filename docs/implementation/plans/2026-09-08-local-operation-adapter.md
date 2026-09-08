@@ -1,6 +1,6 @@
 # 自动记录链：受控本机适配与跨进程接续
 
-Status: Implementation scope prepared; central versioned resources required before dispatch
+Status: Approved for isolated real-adapter implementation after resource import and scope admission
 
 Date: 2026-09-08
 
@@ -21,6 +21,8 @@ Core前缀packages/project-orrery-core/src/project_orrery_core/：新local_opera
 CLI前缀packages/project-orrery-cli/src/project_orrery_cli/：改operations.py。测试：新tests/test_local_operation_adapter.py、tests/test_operation_source_evidence.py；改tests/test_operation_context.py、tests/test_task_operations.py；新tests/fixtures/task-operations/local-adapter.json；原docs/validation/2026-09-08-task-operation-recording.md。共12路径；Graph、旧schema、总CLI、AGENTS、真实作者授权文件不属Worker写集。
 
 ## 中央必须先完成的资源
+
+当前字段/签发规则以[本机适配Design](../../design/local-operation-adapter.md)为准；中央按本Plan新增三资源及operation-authorizations作者格式，Worker只读导入。本项目初始policy禁用，不进行真实激活，跨CLI实际adapter行为在临时项目验证。本段保留两进程能力与普通Git0硬指标，不以真实CLI仍unsupported作为完整交付。
 
 独立task-operation-authorization-v1、task-operation-context-v2、task-operation-source-v1严格资源及对应政策格式，保留原context-v1/feedback/history/events兼容。context-v2区分read/write、adapter/issuer、grant revision/hash、相关失效集合与签发完整性。用途只引用Plan，不复制用途正文。真实项目grant本轮不自动启用；临时项目中的受控fixture授权用于调用真实Local adapter，不能用IsolatedOperationHost替代验证。已有ADR政策不等于任意actor/包的机器授权。
 
