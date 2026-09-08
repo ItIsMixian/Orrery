@@ -18,6 +18,8 @@ For new drafts, ensure the current authoring guidance is available in context: r
 
 ## Project Orrery decisions
 
+- [ADR-0045: 本机独占写入通路](0045-opt-in-local-exclusive-write-gateway.md) — Accepted for isolated implementation/testing; JSON、默认关闭、旧门保持，真实项目需另行本机确认。
+
 - [ADR-0044: 完整交付授权与实质修订](0044-outcome-scoped-dispatch-and-material-amendments.md) — Accepted; ordinary in-scope implementation does not require repeated author amendments; exclusive-resource gates remain unchanged.
 
 - [ADR-0043: 版本化交付条件与阶段就绪](0043-versioned-delivery-conditions-and-stage-readiness.md) — Accepted; read-only evidence-bound conditions, explicit same-stage AND, preserved legacy execution gates and confirmation authority; implementation pending.

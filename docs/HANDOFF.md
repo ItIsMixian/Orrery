@@ -4,6 +4,8 @@ Updated: 2026-09-07
 
 ## 当前停止点
 
+- 用户要求独占设计继续落地，已形成ADR-0045及2026-09-08完整实施Plan，原EXCL复用、独立写集、仅隔离测试，实际grant/Team/default启用仍未授权。schema草案回owner按同一Planbootstrap，不让Worker碰独占资源。
+
 - 最新：原W7.4 clean d0363b2及20tests回执已收到，owner批准2026-09-08真实来源/Graph完整切片；原恢复目录/分支/lock和原任务不变，按新exact范围一次登记续接，正常相关验证与自有服务更新已包含。不得升级作者历史观察为当前确认或改native writer。
 
 - 最新恢复门回执已处理：6a37设计树按标准流程登记，原Unknown finding已resolved；协调台报告W7.4 Scope2 allowed=true、findings空，已续接原Worker，owner宿主状态核对为active。产品仍29b03e321四路径和外部locked恢复目录；最终focused/clean回执尚待返回，不重复Scope。独占设计交付已收录，未来机制仍Proposed，不等待正式ADR号、不阻塞Graph。
