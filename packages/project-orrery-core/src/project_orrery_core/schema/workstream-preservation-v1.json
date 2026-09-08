@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:orrery:workstream-preservation:v1",
+  "title": "Recoverable Workstream preservation event",
+  "description": "Shape only: Core must verify caller authority, exact bindings, evidence, CAS, hashes and phase transitions. Historical preservation never grants cleanup or execution permission.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "contract_type", "workstream_id", "operation_key", "revision", "previous_event_sha256", "event_sha256", "phase", "recorded_at", "binding", "snapshot"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "contract_type": {"const": "workstream-preservation-event"},
+    "workstream_id": {"$ref": "#/$defs/id"},
+    "operation_key": {"$ref": "#/$defs/hash"},
+    "revision": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+    "previous_event_sha256": {"anyOf": [{"$ref": "#/$defs/hash"}, {"type": "null"}]},
+    "event_sha256": {"$ref": "#/$defs/hash"},
+    "phase": {"enum": ["prepared", "committed", "failed"]},
+    "recorded_at": {"type": "string", "minLength": 20, "maxLength": 64, "format": "date-time"},
+    "binding": {
+      "type": "object", "additionalProperties": false,
+      "required": ["trigger", "operation_id", "operation_evidence_sha256", "session_sha256", "head_oid"],
+      "properties": {
+        "trigger": {"enum": ["integration", "closed-transition", "pre-remove"]},
+        "operation_id": {"$ref": "#/$defs/id"},
+        "operation_evidence_sha256": {"$ref": "#/$defs/hash"},
+        "session_sha256": {"$ref": "#/$defs/hash"},
+        "head_oid": {"$ref": "#/$defs/oid"}
+      }
+    },
+    "snapshot": {
+      "type": "object", "additionalProperties": false,
+      "required": ["lifecycle_phase", "runtime_condition", "closure_reason", "task_code", "label", "primary_subsystem_id", "branch_ref", "validation_refs", "mechanical_lineage", "native_relation_refs"],
+      "properties": {
+        "lifecycle_phase": {"enum": ["integrated", "closed"]},
+        "runtime_condition": {"enum": ["active", "waiting-for-user", "paused", "blocked-by-conflict", "failed", "offline", "stale-unknown"]},
+        "closure_reason": {"anyOf": [{"type": "string", "minLength": 1, "maxLength": 128}, {"type": "null"}]},
+        "task_code": {"anyOf": [{"$ref": "#/$defs/id"}, {"type": "null"}]},
+        "label": {"type": "string", "minLength": 1, "maxLength": 256},
+        "primary_subsystem_id": {"anyOf": [{"$ref": "#/$defs/id"}, {"type": "null"}]},
+        "branch_ref": {"type": "string", "minLength": 1, "maxLength": 256},
+        "validation_refs": {"type": "array", "maxItems": 128, "uniqueItems": true, "items": {"$ref": "#/$defs/ref"}},
+        "mechanical_lineage": {"type": "array", "maxItems": 64, "items": {"$ref": "#/$defs/lineage"}},
+        "native_relation_refs": {"type": "array", "maxItems": 256, "items": {"$ref": "#/$defs/relation"}}
+      }
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}$"},
+    "hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "oid": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
+    "optional_oid": {"anyOf": [{"$ref": "#/$defs/oid"}, {"type": "null"}]},
+    "ref": {"type": "string", "minLength": 1, "maxLength": 512},
+    "lineage": {
+      "type": "object", "additionalProperties": false,
+      "required": ["source_workstream_id", "target_workstream_id", "task_base_oid", "source_head_oid", "target_head_oid", "status", "evidence_sha256", "source_refs"],
+      "properties": {
+        "source_workstream_id": {"$ref": "#/$defs/id"},
+        "target_workstream_id": {"$ref": "#/$defs/id"},
+        "task_base_oid": {"$ref": "#/$defs/optional_oid"},
+        "source_head_oid": {"$ref": "#/$defs/optional_oid"},
+        "target_head_oid": {"$ref": "#/$defs/optional_oid"},
+        "status": {"enum": ["verified", "unknown"]},
+        "evidence_sha256": {"$ref": "#/$defs/hash"},
+        "source_refs": {"type": "array", "minItems": 1, "maxItems": 32, "uniqueItems": true, "items": {"$ref": "#/$defs/ref"}}
+      }
+    },
+    "relation": {
+      "type": "object", "additionalProperties": false,
+      "required": ["relation_id", "revision", "event_sha256"],
+      "properties": {
+        "relation_id": {"$ref": "#/$defs/id"},
+        "revision": {"type": "integer", "minimum": 1, "maximum": 2147483647},
+        "event_sha256": {"$ref": "#/$defs/hash"}
+      }
+    }
+  }
+}

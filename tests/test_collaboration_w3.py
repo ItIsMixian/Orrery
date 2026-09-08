@@ -59,6 +59,41 @@ def _same_path(left: str | os.PathLike[str], right: str | os.PathLike[str]) -> b
 
 
 class CollaborationW3Tests(unittest.TestCase):
+    def test_preservation_integration_partial_replay_keeps_original_action_identity(self):
+        from project_orrery_core import review as review_core, workstream_history as history
+        from project_orrery_core.collaboration import inspect_worktree_status
+        with CollaborationGitFixture() as fixture:
+            package = self._ready_package(fixture)["review_package"]
+            record_review_decision(fixture.worktree_b, package=package["package_id"], action="approve",
+                actor_id="local-owner", reason="isolated preservation review", evidence_refs=["git:" + package["binding"]["candidate_head"]])
+            fixture.git(fixture.repository, "merge", "--no-ff", "--no-edit", "codex/fixture-b")
+            request = dict(package=package["package_id"], final_oid=fixture.git(fixture.repository, "rev-parse", "main").stdout.strip(),
+                           actor_id="local-owner")
+            original = inspect_worktree_status(fixture.worktree_b)["session"]["record"]
+            with mock.patch.object(history, "prepare_preservation", side_effect=OSError("prepare failure")):
+                with self.assertRaises(OSError):
+                    write_closure_record(fixture.worktree_b, **request)
+            self.assertEqual(original, inspect_worktree_status(fixture.worktree_b)["session"]["record"])
+            with mock.patch.object(review_core, "_write_private_session", side_effect=OSError("session failure")):
+                first = write_closure_record(fixture.worktree_b, **request)
+            self.assertEqual(first["preservation"]["status"], "partial")
+            self.assertEqual(history.inspect_preservations(fixture.repository)["records"], [])
+            with mock.patch.object(history, "commit_preservation", side_effect=OSError("commit failure")):
+                second = write_closure_record(fixture.worktree_b, **request)
+            self.assertEqual(second["preservation"]["status"], "partial")
+            self.assertEqual(first["closure_record"], second["closure_record"])
+            applied = inspect_worktree_status(fixture.worktree_b)["session"]["record"]
+            self.assertEqual(applied["lifecycle_phase"], "integrated")
+            self.assertEqual(applied["lifecycle_revision"], original["lifecycle_revision"] + 1)
+            third = write_closure_record(fixture.worktree_b, **request)
+            self.assertTrue(third["preservation"]["history_snapshot_ready"])
+            fourth = write_closure_record(fixture.worktree_b, **request)
+            self.assertEqual(third["closure_record"], fourth["closure_record"])
+            self.assertEqual(applied, inspect_worktree_status(fixture.worktree_b)["session"]["record"])
+            self.assertEqual(len(history.inspect_preservations(fixture.repository)["records"]), 1)
+            with self.assertRaisesRegex(ValueError, "Integrator"):
+                write_closure_record(fixture.worktree_b, **{**request, "actor_id": "unprivileged"})
+
     def _prepare_session(
         self,
         fixture: CollaborationGitFixture,

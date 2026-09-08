@@ -8,6 +8,14 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- 中央本地整合ab108f7已包含Graph/历史保全与Q2/EXCL接线；共同38项检查及正常收尾隔离重放通过，真实统一观测台在43871检查12包、历史/模块、搜索详情与窄屏。非所有预览场景通过，未知就绪/native分类和真实清理启用保持独立边界。详见[整合证据](../validation/2026-09-08-local-graph-preservation-integration.md)；以下旧“尚未整合”段为此前阶段记录。
+
+- 正常收尾保全仍有缺口：原builder未接正常调用，维护备份不等于Graph历史输入。ADR-0050与Approved Design/精确实施Plan已正式化；独立preservation schema已由中央bootstrap且结构检查通过，writer/幂等/删除前门及隔离闭环测试尚未实现。63b1450读取历史保真候选不等于此闭环完成。
+
+- ADR-0049已正式化缺失父归档的只读未核实引用例外；原reader仍将missing/ambiguous一并拒绝，新行为尚未实现或验证。原W7.4追加两条精确文件，未改变真实writer/批准/执行门；见[Pending](../validation/2026-09-07-task-model-graph-and-coordination.md)。
+
+- EXCL本机隔离实现已收录本地integration，中央补齐CLI入口和可选jsonschema依赖声明；实际项目仍unsupported/default-off，非授权工具已上线或发布。候选30测试为隔离证据，中央只做入口/元数据轻量检查；Graph/Q2继续各自独立范围。
+
 - ADR-0044澄清完整交付授权与实质修订：分发Design和仓库/本机Dispatch Skill已更新，范围内实施与普通恢复不自动新增作者版本。结构/条款对照通过，Core gate未变、独立运行行为未测；见[验证](../validation/2026-09-07-outcome-scoped-dispatch.md)。
 
 - 根integration现有独立交付条件schema资源26e3b821，仅JSON/schema自检通过；未注册/evaluator未实现/真实来源未接。因Worker独占schema门L3，已按既有整合者bootstrap分工移出Worker写集，不改变安全检查。

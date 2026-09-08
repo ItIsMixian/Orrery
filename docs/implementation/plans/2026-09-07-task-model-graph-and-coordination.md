@@ -2,6 +2,69 @@
 
 Status: Full preview-aligned workgraph authorized; previous UI not accepted
 
+2026-09-08已确认自动记录链补充见[现有E/Q4/Q5与K3协同Plan](2026-09-06-quiet-coordination-and-current-context.md)：图自动刷新必须由正常派发/交付/反馈/整合的持久记录驱动，不以人工package-progress观察作为最终闭环。此补充仅规划后续接线，不扩当前用户直连UI返工或解除禁测。
+
+## 2026-09-08 整合后返工：视觉与可读详情，状态接线核查
+
+### 用户在原Worker直接反馈：先视觉预览，暂不测试
+
+当前图先更新作者输入：中央获准维护workstream-package-inputs-v1.json新增recorded-unavailable/recorded-rejected，并按已核对证据更新package-input-groups；不扩原生writer或真实批准。原Graph22范围接入黄门/红虚线及输入文案，保留11项已可用记录和真实Unknown；历史接续线移除当前输入问号并保留当时依据。不得直接把所有unknown改黄色。依旧禁测，先正常构建43872供人工查看。
+
+本轮准备/包级分组输入补充：中央先提交本授权，再维护registry revision3（K0/C0准备条目+原12包）、匹配的package-progress以及新`docs/implementation/plans/2026-09-08-package-input-groups.md`/`packages/project-orrery-core/src/project_orrery_core/schema/workstream-package-inputs-v1.json`。Worker仍22路径内只读解析/显示新输入，不写schema/native事实。以package独立可见并绑定原任务；原同pair显示聚合应按可见包端点和stage，不把多个包压回同Worker卡片。新增输入仅作者计划含义，Unknown不当实际阻塞。当前禁测保持：中央和Worker不跑资源测试、schema自检或测试脚本，结果标未测，先交可看页面。
+
+维护者再次拒绝ddb8131/中央接回版视觉，明确原Worker立即在现有Graph UI范围返工，不运行任何测试，先提交可看的页面让维护者验收。本轮以本机`Orrery-动态演示版.html`为明确视觉参考（visualizations/2026/09/04/01a06c88-8547-72d3-929a-1d729aa2176c），此用户明确选择更新此前静态预览优先的视觉基准；演示中的模拟事实不进入产品。
+
+首屏画布为主，12包索引和侧栏默认折叠但可召回；详情删除重复标题/重复免责，突出当前结果、剩余工作和具体等待。同一对任务仅画一条聚合显示线，不同原始条件、阶段、版本与证据均保留在线详情/展开中；混合状态明确为多项输入，不将一项就绪外推全部就绪，不改原关系或AND语义。聚合只是呈现，不写回native事件。
+
+原模型/任务/恢复树/写集保持，Worker只更新自有43872候选，不能停止或覆盖中央43871。不测试包括自动suite/局部回归/几何脚本等，不用改名“检查”绕过本轮指示；必要读文件、编辑、正常构建以提供预览仍可进行。准确报告本轮未测试，先请用户看视觉，不声称安全/功能验证通过；后续验证须按用户新的指示安排。普通范围内改法不再次逐步问中央。
+
+中央确认strict旧Plan与identity delivery缺包版本绑定，按Design独立package-progress输入补齐。中央唯一可写新资源`packages/project-orrery-core/src/project_orrery_core/schema/workstream-package-progress-v1.json`及专用作者输入`docs/implementation/plans/2026-09-08-package-progress-observations.md`；先提交本段作者权限，再bootstrap资源/输入并给exact版本。无schema.py/旧schema变更。原W7.4继续22路径中的planning_context、active_task_projection/experience及相关测试/原Graph Validation接线；新资源只读，不扩大原生writer/批准。默认显式输入加入此文档但旧registry/conditions保留，仅配置接线不改cache机制。中央资源到达前可继续已有delivery呈现与UI修复。
+
+用户已查看中央整合版，明确视觉与预览不符、实际进度大面积待安排/待核对、详情不可读。依据Approved Design新增整合后体验条款，复用原W7.4，但以中央最新整合代码（已含Q2和保全）为起点，不回退旧UI或丢产品修复。保全写集此阶段只读，不与Graph并写；原Graph22路径中仅本段需要的reader/呈现/测试/原Graph Validation可写，禁止schema/真实记录/批准/清理或私改根进度文件。
+
+先一次定向核查状态来源到包/任务显示的精确缺口；UI层与详情/样式修复可在既定规则内完整推进。若已有strict输入不足表达包级交付/整合事实，先给中央最小字段/现有来源/具体读写路径建议，未经新契约批准不放宽strict或解析任意叙述当执行事实。不能借此再只交核查报告结束整轮；可做UI部分继续，确切契约阻塞交中央解决后一起收口。
+
+最终结果为原预览逐项对照、易读详情、来源准确的实际进度映射；参见新Design的fixture/真实双层验收。仅相关有界测试/Browser/正常受管更新，不全库采集/重跑旧保全组。作者说明提交后按正常supported登记，保全dirty/候选/锁，原模型/恢复目录不变，完成到整合候选再交中央。
+
+## 2026-09-08 实质修订：未核实历史父引用（追加，不替代完整Graph交付）
+
+### 2026-09-08 追加验收：正常回收不抹去历史核实
+
+维护者要求立即修复正常回收与旧证据缺失混淆。依据Design新增“正常归档与证据缺失必须分开”，仍由原W7.4在同一22路径完成，不另建并行同文件任务、不恢复K3写入。原有持久记录保留规则不变，无新ADR或真实批准授权。
+
+读取严格持久历史的已核实版本，与当前执行effective/current判定分开向Graph投影；保留核实来源、版本及后续取消/失效/纠错。页面不能把所有来源笼统写为同一“历史依据”。不得把proposed升级、把机械谱系核实说成人类接受、把历史已核实接入当前执行门。工作树消失本身不抹去已有核实记录。
+
+在原允许tests/test_workstream_relations.py、test_workstream_experience.py及必要Graph/planning局部测试中新增：临时linked树中保留已核实证据→正常移除临时树→从共享存储读取→历史仍显示当时核实、当前执行不放行；同时覆盖单侧未知、原proposed、证据损坏及后续取消/纠错。只使用隔离fixture，不删除真实工作树，不把现有仅proposed存活测试当作确认保真验证。
+
+持久证据不足的实际旧样本不伪造结论。若完整正常闭合需要超出22路径的writer/schema/清理修改，先返回精确缺口，中央负责补齐授权；其余可做部分继续，不交只读分析作为完成。交付必须区分reader/UI修复已验证与归档自动保存是否验证，完整Graph/11项覆盖要求仍保留。
+
+依据[ADR-0049](../../decisions/0049-unresolved-archived-parent-references.md)及[Approved Design](../../design/preview-aligned-workgraph.md)，由原W7.4继续完成底层缺失父归档引用、同源接线和历史呈现。原20条精确路径不变，新增且仅新增：
+
+- `packages/project-orrery-core/src/project_orrery_core/workstream_relations.py`：仅load_archived_lineage_projection及必要只读组合辅助逻辑；不得改真实关系writer、确认、执行门或持久schema。
+- `tests/test_workstream_relations.py`：本段恢复及拒绝回归。
+
+保持原任务、模型、branch和外部locked恢复目录，保全已有dirty，所有命令显式正确workdir。新增范围先读取本提交exact SHA并按支持流程登记22路径，必要定向门禁允许后再写；不覆盖、强制提交或清理已有成果，不用本修订豁免Unknown/Direct/L3。协调台只登记/交接，产品由原Worker唯一写入。
+
+以三条报告线索W5E→CI1、W7.2.3→W7.2.2、CI6→W6.1做有界核对，箭头表示源声明所指父引用而非执行顺序。它们不是预先确认的验收事实，真实ID与方向须取原字段；不扫描所有Git历史、猜线、改写档案或写缓存。正常局部测试与既定服务验证权限继续有效。
+
+一次完整实施至原统一壳＋11项全局工作结果，并附本修订正负例与真实来源分类证据；不会仅交“发现三条线索”的说明就结束。真实依赖/确认/运行状态不受Unknown引用影响；遇到具体安全或公共契约阻塞返回最小证据，其余范围内排错/测试自主完成。K3仍为后续资源队列。
+
+## 2026-09-08 统一观测台＋完整全局执行登记纠偏（当前优先范围）
+
+维护者未接受独立外层页面和只显示历史链的候选，明确要求立即安排本段。以[ADR-0048](../../decisions/0048-integrated-observatory-and-complete-planned-work.md)及[更新Design](../../design/preview-aligned-workgraph.md)为准：新Graph内层按预览，外层在统一观测台保留项目/文档/工具导航；只归档被替代的旧Graph控制，不能替换整个观测台。
+
+原W7.4复用外部locked恢复树/原分支/模型，K3刚发出后已要求安全暂停并保全，实际回执为b7e4b1e clean、零K3产品写入；仍须执行前核对，不把此观察当永久fresh。先完成本Graph返工，K3保留已备契约/登记，不制造产品依赖或删除其准备。
+
+既有Graph17路径继续允许，并新增`packages/project-orrery-observatory/src/project_orrery_observatory/active_task_projection.py`仅共享计划条目到同源上下文接线，以及root/template `scripts/docsite/serve_orrery.py`仅统一外层/冷启动壳与来源配置接线。EXCL已交候选、当前无服务文件Worker写入；相关EXCL路由/安全/默认off必须逐字保留，不能因UI归档移除。cache算法/过期门/provider预算/批准及history writer、CLI总入口仍只读。内部布局/解析/字段展示和相关局部测试在此完整范围自主处理，超出语义/写集才回中央。
+
+默认显式输入改为`docs/implementation/plans/2026-09-08-global-execution-registry.md`与`docs/implementation/plans/2026-09-08-recovered-delivery-conditions.md`。前者唯一枚举11项具体未完/交付待后续工作及真实task_ids，原Plan继续作为scope_ref；不要同时加载旧聚合包生成重复项。复用原v1严格解析，不放宽重复/未知字段检查。支持无task_ids的planned-work显示身份（plan_id/package_id来源键，不是新Workstream），有映射复用实际身份，不把运行状态套到所有包。
+
+验收逐项列出11项B/C/D/E/Q2/Q3/Q4/Q5/K3/K6/EXCL的画布/任务展开定位、实际映射或待安排、状态来源，缺一个不能宣称全局接齐。A/Q1/C0已准备、K5未放行及其余汇总清单保留明确覆盖说明，不造Worker。计划内同一任务不同阶段不得自环，所需条件和是否放行分开；新增/调整登记索引要经原正常源刷新自动反映，不依赖Agent手改HTML。
+
+正常构建、允许路径的局部测试/语法/模板parity、统一入口→新Graph→文档/工具→返回的桌面与窄屏Browser检查、同源刷新/聚焦保持、必要唯一43871服务更新均授权。不运行全项目/重复未变Core测试或压力provider，不写缓存/真实任务和确认记录伪造进度。Graph卡片/聚焦/历史子视图保留新设计，冷/热启动都不能呈现独立孤岛或混回旧Graph控制。
+
+交回clean完整候选和11项覆盖对照、统一壳导航与新图截图/证据后中央审阅；不再用仅两条历史链或页面标题变化宣布通过。Q2候选由中央另审，EXCL不扩真实启用，K3之后继续原独立后端范围。无需再重命名/分系列或新建managed任务树。
+
 Date: 2026-09-07
 
 Design: [概念、执行体验与团队规则](../../design/task-model-and-execution-experience.md)
@@ -13,6 +76,8 @@ Validation: [分段待验证清单](../../validation/2026-09-07-task-model-graph
 ## 2026-09-08 完整切片：真实来源、条件解释与Graph联调
 
 ### 后续整页替换授权（本节优先于下方旧“只改Graph面板”限制）
+
+中央加载壳收口：真实冷启动观察发现旧`_bootstrap_shell_page`短暂露出多导航。此默认界面同样受ADR-0046约束。中央唯一整合者可修改root/template `scripts/docsite/serve_orrery.py`中的该纯HTML加载壳，使页头/双tab/加载状态与新工作图一致；保留健康检查/重试、服务安全和EXCL路由，不改cache/provider或任何批准动作。Graph Worker仍只读server，候选到达后只导入该exact中央补丁，不重写EXCL修改。允许纯函数提取/HTML结构与JS语法、字节parity轻量检查，真实冷启动体验留共同候选验证，不重复全套测试。
 
 维护者明确要求执行动作，并归档旧视图/关系/模块入口，完全按预览重建默认工作图；随后明确保留聚焦效果。当前3af3ae0的真实接线/阅读恢复成果可复用，但旧整页体验未接受。依据[ADR-0046](../../decisions/0046-preview-aligned-workgraph-and-legacy-ui-archive.md)及[新Approved Design](../../design/preview-aligned-workgraph.md)，原W7.4承担一次完整整页替换交付，不再仅补旧卡片。
 

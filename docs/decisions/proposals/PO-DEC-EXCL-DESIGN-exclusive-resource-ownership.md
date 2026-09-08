@@ -2,6 +2,11 @@
 
 Status: Proposed
 
+Implementation provenance (2026-09-08): 后续隔离实现由独立的
+[ADR-0045](../0045-opt-in-local-exclusive-write-gateway.md) 与[实施 Plan](../../implementation/plans/2026-09-08-exclusive-resource-gateway.md)
+授权，当前结果见[实施验证](../../validation/2026-09-08-exclusive-resource-gateway.md)。本提案保留原
+Proposed 状态和讨论范围；后续 fixture 实现不代表本提案全部采纳或真实项目取得独占授权。
+
 Date: 2026-09-07
 
 Scope: EXCL-DESIGN 文档候选；未接受、未实现、未改变运行权限。

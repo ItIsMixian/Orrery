@@ -1256,7 +1256,18 @@ def write_closure_record(
     validations = review["evidence"]["validations"]
     if not validations or any(item.get("result") != "passed" for item in validations):
         raise ValueError("closure requires passed validation evidence")
-    timestamp = _utc_timestamp(closed_at)
+    from .workstream_history import _digest, find_preservation, prepare_preservation, preservation_result
+
+    operation_id = "integration-" + _digest({"package_id": review["package_id"],
+        "package_hash": review["content_hash"], "final_oid": final_oid, "actor_id": actor_id})[:40]
+    preservation = find_preservation(root, str(review["workstream_id"]), "integration", operation_id)
+    existing_closure, existing_path = _load_closure_for_package(root, review)
+    if existing_closure and (existing_closure["final_oid"] != final_oid or existing_closure["actor_id"] != actor_id):
+        raise ValueError("integration closure idempotency conflict")
+    original_time = preservation["recorded_at"] if preservation else existing_closure["closed_at"] if existing_closure else None
+    if original_time is not None and closed_at is not None and original_time != closed_at:
+        raise ValueError("integration closure timestamp conflict")
+    timestamp = original_time or _utc_timestamp(closed_at)
     material = {
         "workstream_id": review["workstream_id"],
         "original_workspace_path": str(root),
@@ -1304,7 +1315,15 @@ def write_closure_record(
     closure["actual_cleanup_actions"] = []
     validate_collaboration_contract(closure)
     path = _private_area(root, "closures", create=True) / f"{closure['closure_id']}.json"
-    _atomic_json(path, closure)
+    if existing_closure and existing_closure != closure:
+        raise ValueError("integration closure payload conflict")
+    if preservation and preservation["binding"]["session_sha256"] == _digest(session):
+        if existing_closure != closure:
+            raise ValueError("preservation original closure missing")
+        receipt = preservation_result(root, preservation)
+        return {"closure_record": closure, "closure_path": str(path), "writes_performed": receipt["writes_performed"],
+                "integration_ref_updated": False, "network_performed": False,
+                "preservation": receipt}
     updated_session = dict(session)
     old_phase = str(updated_session["lifecycle_phase"])
     updated_session.update(
@@ -1323,7 +1342,19 @@ def write_closure_record(
             },
         }
     )
-    _write_private_session(root, updated_session)
+    preservation = prepare_preservation(root, before=session, after=updated_session,
+        trigger="integration", operation_id=operation_id, operation_evidence=closure,
+        recorded_at=timestamp, validation_refs=closure["validation_refs"])
+    if existing_closure is None:
+        _atomic_json(path, closure)
+    try:
+        _write_private_session(root, updated_session)
+    except (OSError, ValueError) as error:
+        return {"closure_record": closure, "closure_path": str(path), "writes_performed": True,
+                "integration_ref_updated": False, "network_performed": False,
+                "preservation": {"status": "partial", "history_snapshot_ready": False,
+                                 "reason": "history-not-ready", "error_type": type(error).__name__}}
+    preservation_receipt = preservation_result(root, preservation)
     try:
         from .maintenance import record_maintenance_event
 
@@ -1345,6 +1376,7 @@ def write_closure_record(
         "writes_performed": True,
         "network_performed": False,
         "maintenance_event": maintenance_event,
+        "preservation": preservation_receipt,
     }
 
 

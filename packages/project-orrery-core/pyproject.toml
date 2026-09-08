@@ -8,6 +8,9 @@ version = "0.1.20"
 description = "Platform-neutral schemas, manifests, compatibility rules, and authority templates for Orrery"
 requires-python = ">=3.10"
 
+[project.optional-dependencies]
+exclusive-fixture = ["jsonschema>=4,<5"]
+
 [tool.setuptools.package-data]
 project_orrery_core = [
   "data/*.json",

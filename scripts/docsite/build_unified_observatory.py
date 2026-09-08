@@ -233,67 +233,126 @@ def graph_provider_payload(root: Path) -> dict[str, Any]:
     return module.core_relation_provider(root)
 
 
+
+_SHARED_GRAPH_HEALTH_JS = r"""
+(()=>{'use strict';
+window.__orrerySharedGraphHealth=true;
+let timer=null,busy=false,controller=null,stopped=false,failures=0,warming=0;
+const relevant=()=>!document.hidden&&!!document.querySelector('#personal-observatory.on,#workstream-relation-graph.on');
+function schedule(delay){clearTimeout(timer);if(!stopped&&relevant())timer=setTimeout(check,delay)}
+async function check(){
+ if(stopped||!relevant()||busy)return;busy=true;controller=new AbortController();const timeout=setTimeout(()=>controller?.abort(),8000);let delay=20000;
+ try{
+  const response=await fetch('/api/v1/health',{cache:'no-store',signal:controller.signal,headers:{Accept:'application/json'}});
+  if(!response.ok)throw new Error('health unavailable');const value=await response.json(),meta=value.consumers?.['workstream-graph'];
+  if(!meta||!Number.isInteger(meta.generation))throw new Error('graph metadata unavailable');
+  failures=0;
+  const key=JSON.stringify([meta.generation,meta.cache_state,meta.status,meta.source_fingerprint||null,meta.reason_codes||[]]);
+  if(relevant()&&!stopped)dispatchEvent(new CustomEvent('orrery-graph-health',{detail:{ok:true,key,meta}}));
+  if(['empty','refreshing'].includes(meta.status)&&warming<3)delay=[2000,4000,8000][warming++];else warming=3;
+ }catch(error){
+  if(relevant()&&!stopped){failures+=1;delay=Math.min(120000,20000*2**Math.min(failures,3));dispatchEvent(new CustomEvent('orrery-graph-health',{detail:{ok:false}}))}
+ }finally{clearTimeout(timeout);controller=null;busy=false;schedule(delay)}
+}
+function resume(){if(!relevant()){clearTimeout(timer);controller?.abort();return}schedule(0)}
+document.addEventListener('visibilitychange',resume);
+addEventListener('hashchange',resume);
+document.addEventListener('click',event=>{if(event.target.closest?.('[data-target]'))setTimeout(resume,0)});
+addEventListener('pagehide',()=>{stopped=true;clearTimeout(timer);controller?.abort()});
+addEventListener('pageshow',()=>{stopped=false;resume()});
+schedule(0);
+})();
+"""
+
 _DYNAMIC_GRAPH_HYDRATION_JS = r"""
 (()=>{'use strict';
 const endpoint='/api/v1/workstreams/graph',styleId='orrery-workstream-graph-delivery-style';
-let appliedGeneration=-1,appliedHash='',pollCount=0,timer=null,stopped=false;
-const maxPolls=120;
+let appliedGeneration=-1,appliedHash='',appliedKey='',busy=false,stopped=false,nextAttempt=0,failures=0;
 const runtimeReceipt=window.__orreryGraphDeliveryReceipt={schema_version:1,contract_type:'workstream-graph-browser-runtime-receipt-v1',delivery_attempts:0,offscreen_layouts:0,atomic_swaps:0,visual_samples:0,page_blank_samples:0,content_blank_samples:0,activation_failures:0,generations:[]};
 const receiptNode=document.createElement('script');receiptNode.type='application/json';receiptNode.dataset.wgRuntimeReceipt='';document.body.append(receiptNode);function publishReceipt(){receiptNode.textContent=JSON.stringify(runtimeReceipt)}publishReceipt();
 function slot(){return document.querySelector('#workstream-relation-graph')}
-function schedule(delay){if(stopped||pollCount>=maxPolls)return;clearTimeout(timer);timer=setTimeout(poll,delay)}
+function active(){return !document.hidden&&slot()?.classList.contains('on')}
+function note(message){const article=slot();if(!article)return;let node=article.querySelector('[data-wg-live-status]');if(!node){node=document.createElement('p');node.dataset.wgLiveStatus='';node.setAttribute('role','status');article.prepend(node)}node.textContent=message}
 function visible(element){if(!element)return false;const rect=element.getBoundingClientRect(),style=getComputedStyle(element);return rect.width>0&&rect.height>0&&style.display!=='none'&&style.visibility!=='hidden'&&style.opacity!=='0'}
 function sampleVisual(){const visiblePages=[...document.querySelectorAll('article.page')].filter(visible),shellVisible=visible(document.querySelector('header.top'))||visible(document.querySelector('.sidebar'));runtimeReceipt.visual_samples+=1;if(!shellVisible&&!visiblePages.length)runtimeReceipt.page_blank_samples+=1;if(!visiblePages.length)runtimeReceipt.content_blank_samples+=1}
-function remember(){
-  const graph=window.__orreryWorkstreamGraph,state=graph?.state,article=slot(),viewport=article?.querySelector('[data-wg-viewport]');
+function remember(graph=window.__orreryWorkstreamGraph,article=slot()){
+  if(graph?.remember)return graph.remember();
+  const state=graph?.state,viewport=article?.querySelector('[data-wg-viewport]');
   if(!state)return null;
   const item=state.selection?.item||null;
-  return{lens:state.lens,graphMode:state.graphMode,expandedChains:[...(state.expandedChains||[])],expandedFolds:[...(state.expandedFolds||[])],scope:state.scope,subsystem:state.subsystem,runtime:state.runtime,zoom:state.zoom,comparisons:state.comparisons,externalContext:state.externalContext,affectedContext:state.affectedContext,selection:state.selection?{kind:state.selection.kind,id:item?.workstream_id||item?.displayEdgeId||item?.relation_id||item?.id||null,item}:null,scrollX:viewport&&viewport.scrollWidth>viewport.clientWidth?viewport.scrollLeft/(viewport.scrollWidth-viewport.clientWidth):0,scrollY:viewport&&viewport.scrollHeight>viewport.clientHeight?viewport.scrollTop/(viewport.scrollHeight-viewport.clientHeight):0};
+  return{surface:state.surface,conditionFocus:state.conditionFocus?[...state.conditionFocus].sort():null,ledgerOpen:Boolean(article.querySelector('.wg-mobile-ledger')?.open),readingDisclosures:[...article.querySelectorAll('[data-wg-reading-disclosure][open]')].map(item=>item.dataset.wgReadingDisclosure),planSelection:state.planSelection,planDisclosures:[...article.querySelectorAll('[data-wg-plan-disclosure][open]')].map(item=>item.dataset.wgPlanDisclosure),actualControlsOpen:Boolean(article.querySelector('[data-wg-actual-controls]')?.open),lens:state.lens,graphMode:state.graphMode,expandedChains:[...(state.expandedChains||[])],expandedFolds:[...(state.expandedFolds||[])],scope:state.scope,subsystem:state.subsystem,runtime:state.runtime,zoom:state.zoom,comparisons:state.comparisons,externalContext:state.externalContext,affectedContext:state.affectedContext,selection:state.selection?{kind:state.selection.kind,id:item?.workstream_id||item?.displayEdgeId||item?.relation_id||item?.id||null}:null,scrollX:viewport&&viewport.scrollWidth>viewport.clientWidth?viewport.scrollLeft/(viewport.scrollWidth-viewport.clientWidth):0,scrollY:viewport&&viewport.scrollHeight>viewport.clientHeight?viewport.scrollTop/(viewport.scrollHeight-viewport.clientHeight):0};
 }
 function installStyle(text){let style=document.getElementById(styleId);if(!style){style=document.createElement('style');style.id=styleId;document.head.append(style)}if(style.textContent!==text)style.textContent=text}
 function run(text,label){const script=document.createElement('script');script.dataset.wgDeliveryAsset=label;script.textContent=text;document.body.append(script);script.remove()}
 function waitFor(test,timeout=45000){return new Promise((resolve,reject)=>{const started=performance.now();function check(){if(test())return resolve();if(performance.now()-started>timeout)return reject(new Error('Graph delivery layout timed out'));requestAnimationFrame(check)}check()})}
-function restore(article,saved){
+async function restore(article,saved){
   if(!saved)return;
-  const current=window.__orreryWorkstreamGraph?.state;if(!current)return;
+  if(article.__orreryGraphRuntime?.restore){await article.__orreryGraphRuntime.restore(saved);return}
+  const current=article.__orreryGraphRuntime?.state;if(!current)return;
+  current.restoring=true;
+  article.dispatchEvent(new CustomEvent('wg-restore-reading-context',{detail:{conditionFocus:saved.conditionFocus}}));
   current.expandedChains=new Set(saved.expandedChains||[]);current.expandedFolds=new Set(saved.expandedFolds||[]);current.zoom=Number.isFinite(saved.zoom)?saved.zoom:1;current.comparisons=Boolean(saved.comparisons);current.externalContext=Boolean(saved.externalContext);current.affectedContext=Boolean(saved.affectedContext);current.viewportAnchor={x:saved.scrollX,y:saved.scrollY};
-  const mode=article.querySelector(`[data-wg-mode="${saved.graphMode||'full'}"]`);if(mode)mode.click();
+  const mode=article.querySelector(`[data-wg-mode="${saved.graphMode||'compact'}"]`);if(mode)mode.click();
   for(const [selector,value] of [['[data-wg-scope]',saved.scope],['[data-wg-subsystem]',saved.subsystem],['[data-wg-runtime]',saved.runtime]]){const control=article.querySelector(selector);if(control&&[...control.options].some(option=>option.value===value)){control.value=value;control.dispatchEvent(new Event('change'))}}
   for(const [selector,value] of [['[data-wg-semantic-context]',saved.externalContext],['[data-wg-affected-context]',saved.affectedContext]]){const control=article.querySelector(selector);if(control){control.checked=Boolean(value);control.dispatchEvent(new Event('change'))}}
   const lens=article.querySelector(`[data-wg-lens="${saved.lens||'succession'}"]`);if(lens)lens.click();
-  if(saved.selection?.id){const node=article.querySelector(`[data-wg-node-id="${CSS.escape(saved.selection.id)}"]`),edge=article.querySelector(`[data-wg-edge-id="${CSS.escape(saved.selection.id)}"]`);(node||edge)?.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
+  current.planSelection=saved.planSelection||null;
+  for(const disclosure of article.querySelectorAll('[data-wg-plan-disclosure]'))disclosure.open=(saved.planDisclosures||[]).includes(disclosure.dataset.wgPlanDisclosure);
+  article.querySelector('[data-wg-actual-controls]').open=Boolean(saved.actualControlsOpen);
+  current.restoring=false;
+  if(saved.selection?.kind==='node')article.dispatchEvent(new CustomEvent('wg-restore-node-selection',{detail:{id:saved.selection.id}}));
+  const content=article.querySelector('[data-wg-content]');if(content){if([...content.options].some(option=>option.value===saved.surface&&!option.disabled))content.value=saved.surface;content.dispatchEvent(new Event('change'))}
+  await waitFor(()=>article.dataset.wgLayoutReady==='true'||!article.querySelector('[data-wg-layout-failure]')?.hidden);
+  let missingSelection=false;
+  if(saved.selection?.id){const id=CSS.escape(saved.selection.id),selector=saved.selection.kind==='node'?`[data-wg-node-id="${id}"]`:saved.selection.kind==='planning'?`[data-wg-plan-node="${id}"]`:`[data-wg-edge-id="${id}"]`,target=article.querySelector(selector),action=saved.selection.kind==='edge'?target?.closest('[data-wg-edge-group]')?.querySelector('.wg-edge-hit'):target;if(action)action.dispatchEvent(new MouseEvent('click',{bubbles:true}));else{current.selection=null;const shell=article.querySelector('[data-wg-inspector-shell]');if(shell){shell.hidden=true;shell.setAttribute('aria-hidden','true')}missingSelection=true}}
+  const ledger=article.querySelector('.wg-mobile-ledger');if(ledger)ledger.open=Boolean(saved.ledgerOpen);
+  for(const disclosure of article.querySelectorAll('[data-wg-reading-disclosure]'))disclosure.open=(saved.readingDisclosures||[]).includes(disclosure.dataset.wgReadingDisclosure);
+  article.querySelector('[data-wg-reading-status]')?.remove();
+  if(missingSelection||article.dataset.wgFocusRestore==='missing'){const message=document.createElement('p');message.dataset.wgReadingStatus='';message.setAttribute('role','status');message.textContent='原聚焦身份或所选关系已不在当前视图，已退出对应阅读状态；未保留旧快照详情。';article.prepend(message)}
 }
 async function activate(envelope){
   const delivery=envelope.browser_delivery;if(!delivery||delivery.contract_type!=='workstream-graph-browser-delivery-v1')return false;
   const generation=Number(envelope.generation);if(!Number.isInteger(generation)||generation<appliedGeneration)return false;
   if(generation===appliedGeneration&&delivery.projection_hash===appliedHash)return true;
-  const current=slot();if(!current)return false;const saved=remember(),priorId=current.id,wasActive=current.classList.contains('on');current.id='workstream-relation-graph-previous';
+  const current=slot();if(!current)return false;const priorId=current.id,priorRuntime=window.__orreryWorkstreamGraph;current.id='workstream-relation-graph-previous';
   const template=document.createElement('template');template.innerHTML=delivery.panel_html.trim();const article=template.content.firstElementChild;
   if(!article||article.tagName!=='ARTICLE'){current.id=priorId;throw new Error('Graph delivery panel is invalid')}
   article.classList.add('wg-hydration-offscreen');article.dataset.wgDeliveryGeneration=String(generation);article.dataset.wgDeliveryStatus=envelope.status;current.after(article);runtimeReceipt.delivery_attempts+=1;runtimeReceipt.offscreen_layouts+=1;sampleVisual();const visualMonitor=setInterval(sampleVisual,16);
+  article.style.setProperty('--orrery-graph-staging-width',Math.max(280,current.getBoundingClientRect().width)+'px');
   try{
     installStyle(delivery.style_text);
     if(typeof ELK!=='function')run(delivery.vendor_script,'elk');
     run(delivery.presentation_script,'presentation');
     await waitFor(()=>article.dataset.wgLayoutReady==='true'||!article.querySelector('[data-wg-layout-failure]')?.hidden);
-    restore(article,saved);
-    await waitFor(()=>article.dataset.wgLayoutReady==='true'||!article.querySelector('[data-wg-layout-failure]')?.hidden);
-    article.classList.remove('wg-hydration-offscreen');if(wasActive)article.classList.add('on');current.replaceWith(article);sampleVisual();clearInterval(visualMonitor);appliedGeneration=generation;appliedHash=delivery.projection_hash;runtimeReceipt.atomic_swaps+=1;runtimeReceipt.generations.push({generation,projection_hash:delivery.projection_hash,layout_ready:article.dataset.wgLayoutReady==='true',geometry_passed:article.dataset.wgGeometryPassed==='true',node_count:article.querySelectorAll('[data-wg-node-id]').length,edge_count:article.querySelectorAll('[data-wg-edge-id]').length});publishReceipt();return true;
-  }catch(error){clearInterval(visualMonitor);runtimeReceipt.activation_failures+=1;article.remove();current.id=priorId;sampleVisual();publishReceipt();throw error}
+    let stable=false;
+    for(let attempt=0;attempt<3&&!stable;attempt++){
+      const saved=remember(current.__orreryGraphRuntime||priorRuntime,current);
+      await restore(article,saved);
+      await waitFor(()=>article.dataset.wgLayoutReady==='true'||!article.querySelector('[data-wg-layout-failure]')?.hidden);
+      stable=JSON.stringify(saved)===JSON.stringify(remember(current.__orreryGraphRuntime||priorRuntime,current));
+    }
+    if(!stable){article.remove();current.id=priorId;window.__orreryWorkstreamGraph=current.__orreryGraphRuntime||priorRuntime;clearInterval(visualMonitor);return false}
+    if(stopped||document.hidden){article.remove();current.id=priorId;window.__orreryWorkstreamGraph=current.__orreryGraphRuntime||priorRuntime;clearInterval(visualMonitor);return false}
+    window.__orreryWorkstreamGraph=article.__orreryGraphRuntime;
+    article.classList.remove('wg-hydration-offscreen');if(current.classList.contains('on'))article.classList.add('on');current.replaceWith(article);sampleVisual();clearInterval(visualMonitor);appliedGeneration=generation;appliedHash=delivery.projection_hash;runtimeReceipt.atomic_swaps+=1;runtimeReceipt.generations.push({generation,projection_hash:delivery.projection_hash,layout_ready:article.dataset.wgLayoutReady==='true',geometry_passed:article.dataset.wgGeometryPassed==='true',node_count:article.querySelectorAll('[data-wg-node-id]').length,edge_count:article.querySelectorAll('[data-wg-edge-id]').length});publishReceipt();return true;
+  }catch(error){clearInterval(visualMonitor);runtimeReceipt.activation_failures+=1;article.remove();current.id=priorId;window.__orreryWorkstreamGraph=current.__orreryGraphRuntime||priorRuntime;sampleVisual();publishReceipt();throw error}
 }
 function fail(message){const current=slot();if(!current)return;current.dataset.wgDeliveryState='failed';const card=current.querySelector('.wg-activation-card');if(card)card.innerHTML=`<div><b>任务关系暂不可用</b><span>${message}</span></div>`}
-async function poll(){
-  if(stopped)return;pollCount+=1;
+async function poll(key){
+  if(stopped||!active()||busy||Date.now()<nextAttempt)return;busy=true;
   try{
-    const response=await fetch(endpoint,{cache:'no-store',headers:{Accept:'application/json'}});if(!response.ok)throw new Error('Graph delivery request failed');const envelope=await response.json();
+    const response=await fetch(endpoint,{cache:'no-store',signal:AbortSignal.timeout(10000),headers:{Accept:'application/json'}});if(!response.ok)throw new Error('Graph delivery request failed');const envelope=await response.json();
+    if(!active()||stopped)return;
     const generation=Number(envelope.generation);if(Number.isInteger(generation)&&generation<appliedGeneration)return;
-    if(envelope.browser_delivery)await activate(envelope);
+    if(envelope.browser_delivery&&!await activate(envelope))return;
     const current=slot();if(current){current.dataset.wgDeliveryState=envelope.status;current.dataset.wgCacheState=envelope.cache_state||'empty'}
-    if(envelope.status==='empty'||envelope.status==='refreshing'){schedule(Math.min(1500,250+pollCount*75));return}
+    appliedKey=key;failures=0;nextAttempt=0;
+    note((['ready','cached-current'].includes(envelope.cache_state)?'当前已发布快照':'上次快照，尚未核实更新')+(envelope.captured_at?' · '+String(envelope.captured_at).slice(11,16)+' UTC':'；后台尚未就绪'));
     if(envelope.status==='failed'&&!envelope.browser_delivery)fail('本机 Graph provider 未能生成完整投影；其他页面仍可使用。');
-  }catch(_error){if(pollCount<maxPolls)schedule(Math.min(1500,300+pollCount*100));else fail('本机 Graph delivery 超时；其他页面仍可使用。')}
+  }catch(_error){appliedKey='';nextAttempt=Date.now()+Math.min(120000,20000*2**Math.min(++failures,3));note('暂未核对更新；保留上次关系图。')}finally{busy=false}
 }
-addEventListener('pagehide',()=>{stopped=true;clearTimeout(timer)},{once:true});poll();
+addEventListener('orrery-graph-health',event=>{if(!active())return;if(!event.detail.ok){appliedKey='';note('暂未核对更新；保留上次关系图。');return}if(event.detail.key!==appliedKey)poll(event.detail.key)});
+addEventListener('pagehide',()=>{stopped=true});addEventListener('pageshow',()=>{stopped=false});
 })();
 """
 
@@ -324,7 +383,7 @@ def _inject_dynamic_graph_slot(page: str) -> tuple[str, dict[str, Any]]:
     result = page.replace("</style>", css + "</style>", 1)
     result = result.replace(marker, marker + nav, 1)
     result = result.replace(content_marker, panel + content_marker, 1)
-    result = result.replace("</body>", "<script>" + _DYNAMIC_GRAPH_HYDRATION_JS + "</script></body>", 1)
+    result = result.replace("</body>", "<script>" + _SHARED_GRAPH_HEALTH_JS + _DYNAMIC_GRAPH_HYDRATION_JS + "</script></body>", 1)
     projection = {
         "projection_schema_version": 2,
         "contract_type": "workstream-relation-graph-observatory",
@@ -340,6 +399,45 @@ def _inject_dynamic_graph_slot(page: str) -> tuple[str, dict[str, Any]]:
 
 
 def render_unified_site(
+    project_root: Path, *, mode: str, title: str = "Orrery · 工作图",
+    ai_available: bool | None = None,
+    base_site: tuple[str, dict[str, Any], dict[str, Any] | None] | None = None,
+) -> tuple:
+    """ADR-0048: keep the Observatory, replace only its inner workgraph."""
+    return _render_integrated_unified_site(
+        project_root, mode=mode, title=title, ai_available=ai_available, base_site=base_site,
+    )
+
+
+def _render_archived_standalone_site(
+    project_root: Path, *, mode: str, title: str = "Orrery · 工作图",
+    ai_available: bool | None = None,
+    base_site: tuple[str, dict[str, Any], dict[str, Any] | None] | None = None,
+) -> tuple:
+    """Retained source only; not the default Observatory entry."""
+    if Path(project_root).resolve() != ROOT.resolve() or mode not in {"static", "dynamic"}:
+        raise ValueError("invalid root workgraph build")
+    from project_orrery_observatory.workstream_experience import render_workgraph_shell, render_workstream_experience, WORKSTREAM_EXPERIENCE_JS
+    from project_orrery_observatory.workstream_relation_graph import build_relation_graph_projection
+    registrations = default_registrations(mode=mode, ai_available=ai_available)
+    facts = build_fact_rules_projection(
+        project_principles=project_project_principles(ROOT / "docs/core/principles.md"),
+        operating_rules_capability=inspect_operating_rules(),
+    )
+    provider = None
+    if mode == "dynamic":
+        panel = '<article class="page wide on" id="workstream-relation-graph"><div class="wx-loading wg-activation-card" role="status">正在读取本机工作图…</div></article>'
+        scripts = '<script>' + _SHARED_GRAPH_HEALTH_JS + '</script><script>' + _DYNAMIC_GRAPH_HYDRATION_JS + '</script>'
+    else:
+        provider = graph_provider_payload(ROOT)
+        panel = render_workstream_experience(build_relation_graph_projection(provider))
+        from project_orrery_observatory import workstream_relation_graph
+        vendor = Path(workstream_relation_graph.__file__).with_name('vendor') / 'elk.bundled.js'
+        scripts = '<script>' + vendor.read_text(encoding='utf-8') + '</script><script>' + WORKSTREAM_EXPERIENCE_JS + '</script>'
+    return render_workgraph_shell(panel, scripts), (base_site[1] if base_site else {}), registrations, None, provider, facts
+
+
+def _render_integrated_unified_site(
     project_root: Path,
     *,
     mode: str,
