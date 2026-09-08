@@ -9,6 +9,20 @@ Codex discovery metadata and invocation guidance only. It does not bundle the
 Orrery Core, CLI, canonical templates, Observatory, or compatibility
 rules.
 
+The coordination runtime translates the stable App Server
+`thread/status/changed`, `turn/started`, and `turn/completed` notifications and
+explicit Orrery lifecycle receipts into provider-neutral
+`coordination-event-v1` envelopes. Initialization opts out of agent-message
+deltas, turn diffs, and command/file output streams. The runtime performs no
+task action, model polling, full-history read, or `turn/steer`; opaque Codex IDs
+remain Local-only. `scripts/coordination_client.py` is the managed App Server
+client and hook handler used by the single Orrery Console supervisor; users do
+not launch it manually. Existing Codex Desktop tasks deliver lifecycle identity
+through trusted project/plugin Hooks because Desktop already owns their writer.
+The handler ignores Prompt, transcript paths, assistant messages, tool output and
+diff bodies. App Server subscription remains available only for a session that
+Orrery owns. Public Adapter release still requires separate publication authority.
+
 ## Prerequisite
 
 Install a compatible `project-orrery-cli` distribution first. The compatible

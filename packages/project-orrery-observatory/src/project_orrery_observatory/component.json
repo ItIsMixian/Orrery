@@ -13,12 +13,15 @@
     }
   },
   "managed_tools": [
+    ".codex/hooks.json",
     "scripts/docsite/_llm.py",
     "scripts/docsite/build_authority_projection.py",
     "scripts/docsite/build_docsite.py",
     "scripts/docsite/build_personal_observatory.py",
     "scripts/docsite/build_unified_observatory.py",
     "scripts/docsite/build_workstream_relation_graph.py",
+    "scripts/docsite/codex_coordination_bridge.py",
+    "scripts/docsite/coordination_runtime.py",
     "scripts/docsite/docsite_insights.py",
     "scripts/docsite/docsite_qa.py",
     "scripts/docsite/llm_broker.py",

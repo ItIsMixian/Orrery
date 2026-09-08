@@ -430,6 +430,15 @@ def build_relation_graph_projection(provider_payload: Mapping[str, Any]) -> dict
     plan = provider_payload.get("succession_plan")
     if not isinstance(graph, Mapping) or not isinstance(plan, Mapping):
         raise RelationGraphUnavailable("invalid-provider", "Core graph or succession plan is unavailable.")
+    participation_store = provider_payload.get("worktree_participation")
+    if participation_store is not None and (
+        not isinstance(participation_store, Mapping)
+        or participation_store.get("contract_type") != "worktree-participation-store-inspection"
+        or participation_store.get("read_only") is not True
+        or participation_store.get("writes_performed") is not False
+        or participation_store.get("network_performed") is not False
+    ):
+        raise RelationGraphUnavailable("invalid-provider", "Worktree participation projection is unsafe.")
     if graph.get("schema_version") != 1 or graph.get("contract_type") != GRAPH_CONTRACT:
         raise RelationGraphUnavailable("unsupported-graph-schema", "Core relation graph schema is unsupported.")
     if plan.get("schema_version") != 1 or plan.get("contract_type") != PLAN_CONTRACT:
@@ -465,6 +474,37 @@ def build_relation_graph_projection(provider_payload: Mapping[str, Any]) -> dict
     node_ids = {item["workstream_id"] for item in nodes}
     if len(node_ids) != len(nodes) or not active_tip_ids.issubset(node_ids):
         raise RelationGraphUnavailable("dangling-node", "Core node identity is duplicate or missing.")
+    raw_auxiliary = graph.get("auxiliary_sessions", [])
+    if not isinstance(raw_auxiliary, list):
+        raise RelationGraphUnavailable("invalid-core-payload", "Core auxiliary session projection is malformed.")
+    auxiliary_sessions: list[dict[str, Any]] = []
+    seen_auxiliary: set[str] = set()
+    for value in raw_auxiliary:
+        if not isinstance(value, Mapping):
+            raise RelationGraphUnavailable("invalid-core-payload", "Core auxiliary session item is malformed.")
+        required_auxiliary = {
+            "participation_id", "auxiliary_workstream_id", "parent_workstream_id",
+            "participation_state", "claim_state", "worktree_id", "head_oid", "source_links",
+        }
+        if set(value) != required_auxiliary:
+            raise RelationGraphUnavailable("invalid-core-payload", "Core auxiliary session fields are incomplete.")
+        auxiliary_id = _bounded_identifier(value["auxiliary_workstream_id"], "auxiliary Workstream")
+        parent_id = _bounded_identifier(value["parent_workstream_id"], "auxiliary parent")
+        if auxiliary_id in seen_auxiliary or auxiliary_id in node_ids or parent_id not in node_ids:
+            raise RelationGraphUnavailable("dangling-node", "Auxiliary session parentage is missing or duplicated.")
+        if value["participation_state"] not in {"active", "consumed", "retired"} or value["claim_state"] not in {"active", "released"}:
+            raise RelationGraphUnavailable("invalid-core-payload", "Auxiliary session lifecycle is invalid.")
+        auxiliary_sessions.append({
+            "participation_id": _bounded_identifier(value["participation_id"], "participation_id"),
+            "auxiliary_workstream_id": auxiliary_id,
+            "parent_workstream_id": parent_id,
+            "participation_state": str(value["participation_state"]),
+            "claim_state": str(value["claim_state"]),
+            "worktree_id": _bounded_identifier(value["worktree_id"], "auxiliary worktree_id"),
+            "head_oid": str(value["head_oid"]),
+            "source_links": _safe_links(value["source_links"]),
+        })
+        seen_auxiliary.add(auxiliary_id)
     candidate_payload = provider_payload.get("candidate_lifecycle", {})
     if not isinstance(candidate_payload, Mapping):
         raise RelationGraphUnavailable("invalid-provider", "Candidate lifecycle projection is malformed.")
@@ -714,6 +754,15 @@ def build_relation_graph_projection(provider_payload: Mapping[str, Any]) -> dict
         "native_relation_root_present": relation_root_present,
         "evidence_origins": evidence_origins,
         "nodes": sorted(nodes, key=lambda item: item["workstream_id"]),
+        "auxiliary_sessions": sorted(
+            auxiliary_sessions,
+            key=lambda item: (item["parent_workstream_id"], item["auxiliary_workstream_id"]),
+        ),
+        "participation_diagnostics": {
+            "chain_count": int(participation_store.get("chain_count", 0)) if isinstance(participation_store, Mapping) else 0,
+            "event_count": int(participation_store.get("event_count", 0)) if isinstance(participation_store, Mapping) else 0,
+            "read_only": True,
+        },
         "edges": sorted(edges, key=lambda item: (item["relation_type"], item["source_workstream_id"], item["target_workstream_id"], item["relation_id"])),
         "conflicts": sorted(conflicts, key=lambda item: item["id"]),
         "comparison_suggestions": sorted(comparison_suggestions, key=lambda item: item["id"]),
@@ -768,7 +817,7 @@ def unavailable_relation_graph_projection(error: Exception) -> dict[str, Any]:
         "provider_id": PROVIDER_ID,
         "provider_schema_version": PROVIDER_SCHEMA_VERSION,
         "error": {"code": code, "message": messages.get(code, "当前无法读取完整的任务关系，未生成不完整关系图。")},
-        "nodes": [], "edges": [], "conflicts": [], "comparison_suggestions": [], "suppressed_pairs": [], "task_series": [], "program_groups": [], "active_tip_workstream_ids": [],
+        "nodes": [], "auxiliary_sessions": [], "participation_diagnostics": {"chain_count": 0, "event_count": 0, "read_only": True}, "edges": [], "conflicts": [], "comparison_suggestions": [], "suppressed_pairs": [], "task_series": [], "program_groups": [], "active_tip_workstream_ids": [],
         "unknown_workstream_ids": [], "history_candidate_ids": [], "blocking_dependencies": [],
         "history_index": {"status": "unavailable", "record_count": 0, "storage": "git-common-private-append-only", "read_only": True},
         "archived_lineage": {"archive_record_count": 0, "unique_workstream_count": 0, "lineage_status_counts": {}, "recovered_edge_count": 0, "rejection_counts": {}},

@@ -220,6 +220,7 @@ class PersonalObservatoryTests(unittest.TestCase):
                 Path(record["session_path"]).write_text(json.dumps({
                     "schema_version": 1, "contract_type": "workstream-session",
                     "workstream_id": workstream_id, "branch": record["branch"],
+                    "worktree_id": record["worktree_id"],
                     "head": record["HEAD"], "lifecycle_phase": phase,
                     "runtime_condition": "active", "evidence_freshness": "current",
                     "lifecycle_revision": revision, "scope_revision": revision,
@@ -239,6 +240,7 @@ class PersonalObservatoryTests(unittest.TestCase):
                     "worktree": str(worktree),
                     "branch": f"refs/heads/codex/fixture-{index:02d}",
                     "HEAD": f"{index + 1:040x}", "is_primary": index == 0,
+                    "worktree_id": f"local-fixture-{index:02d}",
                     "worktree_exists": index != 7, "session_path": str(session_path),
                 }
                 records.append(record)
@@ -254,6 +256,14 @@ class PersonalObservatoryTests(unittest.TestCase):
                     write_session(record, f"HIST-finished-{index}", phase="closed", revision=4)
 
             registry = lambda _root: {"common_dir": common, "records": records, "registry_calls": 2}
+            participation = lambda _root: {"current_events": [{
+                "worktree_id": records[1]["worktree_id"],
+                "participant_kind": "workstream",
+                "workstream_id": active[1],
+                "workstream_role": "primary",
+                "participation_state": "active",
+                "claim_state": "active",
+            }]}
             maintenance = lambda _root: {"status": "ready", "cache": {
                 "summary_state": "stale", "summary": {"entries": [{
                     "registered_path": record["worktree"],
@@ -283,9 +293,14 @@ class PersonalObservatoryTests(unittest.TestCase):
             ):
                 first = build_active_task_projection(
                     root, registry_provider=registry, maintenance_loader=maintenance,
+                    participation_loader=participation,
                     captured_at="2026-08-30T13:00:00Z",
                 )
             self.assertEqual(first["counts"]["registry_worktrees"], 20)
+            self.assertEqual(first["counts"]["participation_declarations"], 1)
+            declared = next(item for item in first["tasks"] if item["workstream_id"] == active[1])
+            self.assertEqual(declared["participation_declaration"]["workstream_role"], "primary")
+            self.assertFalse(first["participation"]["folding_performed"])
             current_ids = {item["workstream_id"] for item in first["tasks"] if item["category"] == "current"}
             self.assertTrue(set(active.values()).issubset(current_ids))
             self.assertTrue(all(item["evidence_freshness"] == "refresh-needed" for item in first["tasks"]))

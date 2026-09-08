@@ -1,6 +1,6 @@
 # 上下文路由研究 State
 
-Updated: 2026-08-30
+Updated: 2026-09-03
 Authority: research state; no routing candidate is accepted product policy
 
 ## 当前事实
@@ -54,8 +54,14 @@ Authority: research state; no routing candidate is accepted product policy
 - 静态包对每项自然语言事实覆盖三种 positive paraphrase 和两种 contradiction，并用公共 API、SQLite
   终态及 Git 范围检查阻断 guard 删除、索引列交换、未来版本检查后移、helper bypass、State omission 与
   越界写；索引改名保持 pass，未知措辞进入 `manual_review_required`。
-- Oracle 层已具备申请 Pilot 010 设计的静态条件，但 Pilot 010 尚未创建、未运行；任务级 Prompt 等长、
-  嵌套隔离、完整事件链、Scope pipeline 和目标 runtime 握手仍须在任何模型样本前单独冻结验证。
+- Pilot 010 角色化入口评测只运行一次 Worker cold-start P/R。R/P 写前 input 为 `0.4109`，但 P/R 质量均为
+  0/1 且 access audit 均 contaminated；两侧都写入无效的 `feedback.auto_expiry_policy`，P 另有 3 条、R 有
+  6 条未批准命令。冻结的 3/3 + 全装置通过门已不可能满足，因此 R 明确 `not-adopted`，禁止 retry、resume
+  和 Integrator。
+- 唯一 raw root 保持仓库外：`D:\coding warehouse\project-orrery-benchmark\pilot-010-role-aware-20260903`。
+  冻结 control／cold-start summary／P manifest／R manifest SHA-256 分别为 `d5a15a16...1783`、
+  `3124f3ec...5d1f`、`189ec9fa...f65`、`ed056140...d5d`；只读 seal verify 为 P 76/76、R 73/73，零失败，
+  且无 resume/Integrator artifact。
 - 已完成 `Ariestar/sivtr` 固定提交 `4fae091` 的外部源码观察：其类型化 WorkRecord／WorkRef、WorkSet
   anchors、渐进检索与只读 MCP 适合作为“情境证据层”参考，但不具备 Orrery 的权威事实职责。研究没有
   采纳依赖、Adapter、路由策略或新 Pilot；隐私生命周期、公开检索快照缺失和文档漂移仍是明确边界。
@@ -74,6 +80,9 @@ Authority: research state; no routing candidate is accepted product policy
   S 不进入发布 Skill 或模板，也不新增产品 ADR。
 - Oracle v0.2 的公开 State schema 只属于研究 fixture，不是发布版 Skill／模板或通用 Authority Model 的
   新契约；静态 readiness 不构成模型运行授权或 treatment 采纳。
+- Pilot 010 的角色化 R 仍只是已拒绝的研究 treatment，不进入发布 Skill、模板或默认路由。root/Core/Skill
+  template 三份 `AGENTS.md` 在 closeout 前后保持 byte-identical；其 SHA-256 分别为 `e1382891...9e15`、
+  `4946f37a...04d6`、`4946f37a...04d6`。
 
 ## 证据
 
@@ -111,6 +120,8 @@ Authority: research state; no routing candidate is accepted product policy
 - [真实开发任务与 Oracle v0.2](../../experiments/context-routing/designs/real-development-task-oracle-v0.2.zh-CN.md)
 - [C1 Oracle v0.2 静态结果](../../experiments/context-routing/results/2026-08-22-c1-oracle-v0.2-static-controls.md)
 - [C1 Oracle v0.2 静态验证](../validation/2026-08-22-c1-context-routing-oracle-v0.2-static-controls.md)
+- [Pilot 010 静态结果](../../experiments/context-routing/results/2026-09-03-pilot-010-role-aware-context.md)
+- [Pilot 010 Validation](../validation/2026-09-03-w8-7-role-aware-context-pilot-010.md)
 - [sivtr 统一工作记忆层观察](../library/2026-08-19-sivtr-work-memory-source-notes.zh-CN.md)
 
 ## 已知边界
@@ -130,3 +141,5 @@ Authority: research state; no routing candidate is accepted product policy
   Pilot 前由 paraphrase controls 阻断。
 - Oracle v0.2 controls 只验证合成 feedback／SQLite／State 模式；未来 Pilot 的每个新任务仍必须拥有自己的
   positive／negative／mutation／paraphrase controls，不能把这 20 个通用 case 当作任务级 Oracle 已冻结。
+- Pilot 010 仅有一个模型、一个 cold-start pair；`0.4109` 的写前 input 比例不能覆盖双方质量/审计失败，
+  也不证明跨任务、跨 runtime 泛化。该 Pilot 已终止，不得通过补跑后续 pair 或重试改写结论。

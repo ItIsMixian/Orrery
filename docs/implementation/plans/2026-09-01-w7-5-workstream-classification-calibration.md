@@ -1,6 +1,6 @@
 # Implementation Plan: W7.5 Workstream Classification Calibration
 
-Status: Approved for implementation after accepted clean W7.4 Candidate
+Status: Phase A authorized from current consumer-readiness baseline; maintainer preview required before Phase B
 
 Date: 2026-09-01
 
@@ -102,3 +102,54 @@ outside W7.5 expected writes.
 - classification changes do not change lifecycle or relation facts and W7.4 remains zero-overlap;
 - focused post-acceptance checks pass and the task branch is clean;
 - no integration, public installation or release is claimed.
+
+## 2026-09-04 scope amendment 1 — begin consumer-readiness Gate 1 without a new task family
+
+The maintainer has rejected the current Observatory as consumer-ready, accepted priority gates 1–5 in the
+[current consumer usability audit](../../snapshots/2026-09-04-current-consumer-usability-audit.md), explicitly deferred
+the broader execution/parallel Graph lens to HANDOFF item 6, and directed implementation to begin. Reuse this existing
+W7.5 owner; do not allocate a new Gate-1, INT, helper or validator identity.
+
+Current product/control baseline is exact `913defe7ba96a523ac334a73701aab2112cc9c29`. The accepted clean W7.4
+dependency remains exact `fe75fc238ebf876d8565cabda0c8e0f8cfb4cfdd`; its asynchronous validation is still pending,
+so the original dependency gate permits Phase A preview work but continues to prohibit classification apply,
+integration or Phase B completion.
+
+The current self-host facts explain the urgency without changing the approved classification semantics:
+
+- W8.4-W8.8 are registered primary Workstreams but their sessions omit series ID, task code and order;
+- W8.4-W8.8 and several earlier tasks retain stale lifecycle/runtime observations after local integration;
+- current CLI series fields are optional and source `orrery-dispatch` does not transport the ADR-0029 classification
+  envelope or explicit absence reasons;
+- Personal exposes auxiliary W8.1-INT beside W8.1 primary, while Graph folds the same auxiliary participation;
+- Graph/cache readiness therefore does not prove classification, lifecycle or Personal consumer correctness.
+
+Create exactly one W7.5 primary task/worktree from the task-description commit containing this amendment. Register:
+
+- Workstream ID `W7.5-workstream-classification-calibration`;
+- program path `workstream-w / workstream-w7`;
+- task series `w7-integration`, task code `W7.5`, order `3`;
+- explicit series predecessor `W7.4-workstream-history-relation-decision-ux`, organization-only and not a dependency;
+- primary subsystem `multi-worktree-collaboration`; affected subsystems `documentation-system`,
+  `release-and-toolchain`, `test-coverage` and `project-structure`.
+
+Phase A may write only:
+
+- new `packages/project-orrery-core/src/project_orrery_core/workstream_classification.py`;
+- new `packages/project-orrery-cli/src/project_orrery_cli/workstream_classification.py` and the minimal command
+  registration in `packages/project-orrery-cli/src/project_orrery_cli/__main__.py`;
+- `packages/project-orrery-observatory/src/project_orrery_observatory/personal_observatory.py` for the read-only
+  classification-review preview only;
+- existing focused owners `tests/test_workstream_program_hierarchy.py` and `tests/test_personal_observatory.py`, which
+  may be edited for later gates but must not run before maintainer preview;
+- this Plan, W7.5 Pending Validation, affected subsystem State Docs and `docs/DEVLOG.md`.
+
+Phase A consumes existing program hierarchy, task-series, relation, session and strict-history stores read-only. It
+must add no schema file, classification/program/series/relation/session event, task creation action, lifecycle repair,
+Dispatch Skill change or registration enforcement. It must render one real self-host Personal preview and stop for
+the maintainer before any unittest, Fast, Checkpoint, Candidate, integration or apply action.
+
+The preview must make every proposal source and effect understandable without expanding technical details, fold
+auxiliary participation consistently, and keep no-evidence items non-actionable. Relation Inbox copy, Maintenance,
+role-routed `AGENTS.md`, long-lived role refresh, Team, the single-Worker canary and the execution/parallel Graph lens
+remain later gates and are not absorbed here.

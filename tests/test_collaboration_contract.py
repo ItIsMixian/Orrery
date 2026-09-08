@@ -27,6 +27,7 @@ from project_orrery_core.collaboration import (  # noqa: E402
     RESERVED_SUBSYSTEM_IDS,
     CollaborationConfig,
     attach_platform_session,
+    acknowledge_workstream_finding,
     acknowledge_overlap_finding,
     collect_scope_observation,
     compute_overlap_findings,
@@ -1286,6 +1287,7 @@ class CollaborationContractTests(unittest.TestCase):
             )
 
             topology = inspect_worktree_overlap(fixture.worktree_b)
+            self.assertEqual(topology["participation_diagnostics"], [])
             self.assertTrue(
                 any(
                     set(finding["workstream_ids"]) == {"W2-peer-a", "W2-peer-c"}
@@ -1349,6 +1351,143 @@ class CollaborationContractTests(unittest.TestCase):
                 {tuple(item["sources"]) for item in shared_finding["path_provenance"]},
                 {("expected",)},
             )
+
+    def test_released_committed_divergence_is_provenance_not_direct_l3(self) -> None:
+        with CollaborationGitFixture() as fixture:
+            authority_path = "docs/state/project-structure.md"
+            left_path = fixture.worktree_a / authority_path
+            right_path = fixture.worktree_b / authority_path
+            left_path.write_text("# Candidate A\n", encoding="utf-8")
+            fixture.git(fixture.worktree_a, "add", authority_path)
+            fixture.git(fixture.worktree_a, "commit", "-m", "candidate A authority")
+            right_path.write_text("# Candidate B\n", encoding="utf-8")
+            fixture.git(fixture.worktree_b, "add", authority_path)
+            fixture.git(fixture.worktree_b, "commit", "-m", "candidate B authority")
+
+            for root, workstream in (
+                (fixture.worktree_a, "W2-released-a"),
+                (fixture.worktree_b, "W2-released-b"),
+            ):
+                write_workstream_session(
+                    root,
+                    workstream_id=workstream,
+                    primary_subsystem_id="project-structure",
+                    expected_writes=[],
+                )
+
+            topology = inspect_worktree_overlap(fixture.worktree_b)
+            scopes = {
+                item["workstream_id"]: item for item in topology["scopes"]
+            }
+            provenance_oids = {
+                next(
+                    entry["committed_last_oid"]
+                    for entry in scopes[workstream]["path_entries"]
+                    if entry["path"] == authority_path
+                )
+                for workstream in ("W2-released-a", "W2-released-b")
+            }
+            self.assertEqual(len(provenance_oids), 2)
+            self.assertFalse(
+                any(
+                    finding["kind"] == "direct"
+                    and authority_path in finding["path_evidence"]
+                    for finding in topology["findings"]
+                )
+            )
+            authority = next(
+                finding
+                for finding in topology["findings"]
+                if finding["kind"] == "authority"
+                and authority_path in finding["path_evidence"]
+            )
+            self.assertEqual(authority["severity"], "l2")
+            self.assertTrue(authority["review_ready_blocked"])
+
+            blocked = refresh_workstream_scope(fixture.worktree_b)
+            self.assertEqual(blocked["expansion"]["level"], "l2")
+            self.assertFalse(blocked["local_work_allowed"])
+            self.assertTrue(blocked["review_ready_blocked"])
+            self.assertEqual(blocked["findings"][0]["acknowledgements"], [])
+
+    def test_active_writer_is_not_blocked_by_released_committed_peer(self) -> None:
+        with CollaborationGitFixture() as fixture:
+            shared_path = "packages/shared.py"
+            for root, value, message in (
+                (fixture.worktree_a, "value = 'a'\n", "candidate A product"),
+                (fixture.worktree_b, "value = 'b'\n", "candidate B product"),
+            ):
+                path = root / shared_path
+                path.parent.mkdir(exist_ok=True)
+                path.write_text(value, encoding="utf-8")
+                fixture.git(root, "add", shared_path)
+                fixture.git(root, "commit", "-m", message)
+
+            write_workstream_session(
+                fixture.worktree_a,
+                workstream_id="W2-released-peer",
+                primary_subsystem_id="release-and-toolchain",
+                expected_writes=[],
+            )
+            write_workstream_session(
+                fixture.worktree_b,
+                workstream_id="W2-active-writer",
+                primary_subsystem_id="release-and-toolchain",
+                expected_writes=[shared_path],
+            )
+
+            topology = inspect_worktree_overlap(fixture.worktree_b)
+            peer_scope = next(
+                item
+                for item in topology["scopes"]
+                if item["workstream_id"] == "W2-released-peer"
+            )
+            peer_entry = next(
+                entry for entry in peer_scope["path_entries"] if entry["path"] == shared_path
+            )
+            self.assertEqual(peer_entry["sources"], ["committed"])
+            self.assertIsNotNone(peer_entry["committed_last_oid"])
+            self.assertFalse(
+                any(
+                    finding["kind"] == "direct"
+                    and shared_path in finding["path_evidence"]
+                    for finding in topology["findings"]
+                )
+            )
+            refreshed = refresh_workstream_scope(fixture.worktree_b)
+            self.assertTrue(refreshed["local_work_allowed"])
+
+    def test_dirty_and_expected_sources_still_create_direct_l3(self) -> None:
+        with CollaborationGitFixture() as fixture:
+            shared_path = "README.md"
+            (fixture.worktree_a / shared_path).write_text(
+                "# fixture\nactive dirty writer\n", encoding="utf-8"
+            )
+            write_workstream_session(
+                fixture.worktree_a,
+                workstream_id="W2-dirty-writer",
+                primary_subsystem_id="project-structure",
+                expected_writes=[],
+            )
+            write_workstream_session(
+                fixture.worktree_b,
+                workstream_id="W2-expected-writer",
+                primary_subsystem_id="project-structure",
+                expected_writes=[shared_path],
+            )
+
+            blocked = refresh_workstream_scope(fixture.worktree_b)
+            self.assertEqual(blocked["expansion"]["level"], "l3")
+            self.assertFalse(blocked["local_work_allowed"])
+            finding = next(
+                item
+                for item in blocked["findings"]
+                if item["kind"] == "direct" and shared_path in item["path_evidence"]
+            )
+            sources = {
+                tuple(item["sources"]) for item in finding["path_provenance"]
+            }
+            self.assertEqual(sources, {("unstaged",), ("expected",)})
 
     def test_exact_clean_frozen_ancestor_does_not_block_descendant_scope_refresh(self) -> None:
         with CollaborationGitFixture() as fixture:
@@ -1447,6 +1586,7 @@ class CollaborationContractTests(unittest.TestCase):
             one = acknowledge_overlap_finding(
                 semantic,
                 member_id="member-a",
+                acknowledging_workstream_id="W2-member-a",
                 reason="member A accepts local coordination risk",
                 scope_revision=1,
                 acknowledged_at="2026-08-22T04:01:00Z",
@@ -1457,6 +1597,7 @@ class CollaborationContractTests(unittest.TestCase):
             both = acknowledge_overlap_finding(
                 one,
                 member_id="member-b",
+                acknowledging_workstream_id="W2-member-b",
                 reason="member B accepts local coordination risk",
                 scope_revision=1,
                 acknowledged_at="2026-08-22T04:02:00Z",
@@ -1477,6 +1618,224 @@ class CollaborationContractTests(unittest.TestCase):
             resolved = reconcile_overlap_findings([], reconciled["active"])
             self.assertEqual(resolved["retired"][0]["disposition"], "resolved")
             self.assertFalse(resolved["retired"][0]["blocking"])
+
+    def test_w8_2_g2_acknowledgement_requires_exact_local_workstream_binding(self) -> None:
+        with CollaborationGitFixture() as fixture:
+            for root, workstream, member, revision in (
+                (fixture.worktree_a, "W8.2-local", "member-local", 2),
+                (fixture.worktree_b, "W8.2-peer", "member-peer", 7),
+            ):
+                write_workstream_session(
+                    root,
+                    workstream_id=workstream,
+                    primary_subsystem_id="release-and-toolchain",
+                    expected_writes=["docs/state/project-structure.md"],
+                    validation_surfaces=["scope-confirmation-cas"],
+                    member_id=member,
+                    scope_revision=revision,
+                )
+            local = collect_scope_observation(fixture.worktree_a)
+            peer = collect_scope_observation(fixture.worktree_b)
+            findings = compute_overlap_findings([local, peer])["findings"]
+
+            for finding in (
+                next(item for item in findings if item["kind"] == "authority"),
+                next(item for item in findings if item["kind"] == "semantic"),
+            ):
+                with self.subTest(kind=finding["kind"]):
+                    with self.assertRaisesRegex(ValueError, "scope revision does not match"):
+                        acknowledge_overlap_finding(
+                            finding,
+                            member_id="member-local",
+                            acknowledging_workstream_id="W8.2-local",
+                            reason="peer revision must not satisfy the local CAS",
+                            scope_revision=7,
+                        )
+                    acknowledged = acknowledge_overlap_finding(
+                        finding,
+                        member_id="member-local",
+                        acknowledging_workstream_id="W8.2-local",
+                        reason="local member accepts local coordination risk",
+                        scope_revision=2,
+                    )
+                    self.assertEqual(acknowledged["acknowledgement_progress"], "1/2")
+                    self.assertFalse(acknowledged["acknowledgement_complete"])
+                    self.assertTrue(acknowledged["review_ready_blocked"])
+
+            semantic = next(item for item in findings if item["kind"] == "semantic")
+            missing = dict(semantic)
+            missing["scope_bindings"] = [
+                item for item in semantic["scope_bindings"]
+                if item["workstream_id"] != "W8.2-local"
+            ]
+            duplicate = dict(semantic)
+            duplicate["scope_bindings"] = [
+                *semantic["scope_bindings"],
+                next(
+                    dict(item) for item in semantic["scope_bindings"]
+                    if item["workstream_id"] == "W8.2-local"
+                ),
+            ]
+            for label, finding in (("missing", missing), ("duplicate", duplicate)):
+                with self.subTest(binding=label), self.assertRaisesRegex(
+                    ValueError, "exactly one local Workstream scope binding"
+                ):
+                    acknowledge_overlap_finding(
+                        finding,
+                        member_id="member-local",
+                        acknowledging_workstream_id="W8.2-local",
+                        reason="invalid local binding must fail closed",
+                        scope_revision=2,
+                    )
+
+    def test_w8_2_g2_unknown_acknowledgement_is_local_partial_and_review_blocking(self) -> None:
+        with CollaborationGitFixture() as fixture:
+            write_workstream_session(
+                fixture.worktree_a,
+                workstream_id="W8.2-local",
+                primary_subsystem_id="release-and-toolchain",
+                member_id="member-local",
+                scope_revision=3,
+            )
+            local = collect_scope_observation(fixture.worktree_a)
+            unknown = next(
+                item for item in compute_overlap_findings(
+                    [local],
+                    unavailable_peers=[{
+                        "workstream_id": "W8.2-unavailable",
+                        "member_id": "member-unavailable",
+                        "reason": "peer-scope-unavailable",
+                    }],
+                )["findings"]
+                if item["kind"] == "unknown"
+            )
+            partial = acknowledge_overlap_finding(
+                unknown,
+                member_id="member-local",
+                acknowledging_workstream_id="W8.2-local",
+                reason="record only the available local member",
+                scope_revision=3,
+            )
+            self.assertEqual(partial["acknowledgement_progress"], "1/2")
+            self.assertFalse(partial["acknowledgement_complete"])
+            self.assertTrue(partial["blocking"])
+            self.assertTrue(partial["review_ready_blocked"])
+
+    def test_w8_2_g2_refresh_prevalidates_all_l2_findings_before_private_write(self) -> None:
+        with CollaborationGitFixture() as fixture:
+            for path in (
+                fixture.worktree_a / "untracked" / "same-path.txt",
+                fixture.worktree_b / "untracked" / "same-path.txt",
+            ):
+                path.unlink(missing_ok=True)
+            write_workstream_session(
+                fixture.worktree_b,
+                workstream_id="W8.2-local",
+                primary_subsystem_id="release-and-toolchain",
+                expected_writes=["packages/g2-local.py"],
+                validation_surfaces=["scope-confirmation-cas"],
+                member_id="member-local",
+            )
+            peer_scopes = []
+            for workstream, member, expected_path in (
+                ("W8.2-peer-one", "member-peer-one", "packages/g2-peer-one.py"),
+                ("W8.2-peer-two", "member-peer-two", "packages/g2-peer-two.py"),
+            ):
+                write_workstream_session(
+                    fixture.worktree_a,
+                    workstream_id=workstream,
+                    primary_subsystem_id="release-and-toolchain",
+                    expected_writes=[expected_path],
+                    validation_surfaces=["scope-confirmation-cas"],
+                    member_id=member,
+                )
+                peer_scopes.append(collect_scope_observation(fixture.worktree_a))
+            local_scope = collect_scope_observation(fixture.worktree_b)
+            local_findings = [
+                finding
+                for finding in compute_overlap_findings([local_scope, *peer_scopes])["findings"]
+                if "W8.2-local" in finding["workstream_ids"]
+            ]
+            self.assertGreaterEqual(len(local_findings), 2)
+            self.assertTrue(all(finding["kind"] == "semantic" for finding in local_findings))
+            self.assertFalse(any(finding["severity"] == "l3" for finding in local_findings))
+            session_path = worktree_session_path(fixture.worktree_b)
+            before = session_path.read_bytes()
+            real_acknowledge = acknowledge_overlap_finding
+            calls: list[dict[str, object]] = []
+            confirmed_findings: list[dict[str, object]] = []
+
+            def fail_second(finding: dict[str, object], **kwargs: object) -> dict[str, object]:
+                calls.append(kwargs)
+                confirmed_findings.append(finding)
+                if len(calls) == 2:
+                    raise ValueError("synthetic second-finding CAS failure")
+                return real_acknowledge(finding, **kwargs)
+
+            with mock.patch(
+                "project_orrery_core.collaboration.acknowledge_overlap_finding",
+                side_effect=fail_second,
+            ), self.assertRaisesRegex(ValueError, "second-finding CAS failure"):
+                refresh_workstream_scope(
+                    fixture.worktree_b,
+                    peer_scopes=peer_scopes,
+                    include_local_worktrees=False,
+                    confirm_l2=True,
+                    reason="confirm every eligible local L2 finding",
+                )
+            self.assertGreaterEqual(len(calls), 2)
+            self.assertTrue(all(
+                call["acknowledging_workstream_id"] == "W8.2-local" for call in calls
+            ))
+            self.assertTrue(all(
+                [
+                    binding["scope_revision"]
+                    for binding in finding["scope_bindings"]
+                    if binding["workstream_id"] == "W8.2-local"
+                ] == [2]
+                for finding in confirmed_findings
+            ))
+            self.assertEqual(session_path.read_bytes(), before)
+
+    def test_w8_2_g2_stored_acknowledgement_passes_current_workstream_binding(self) -> None:
+        with CollaborationGitFixture() as fixture:
+            write_workstream_session(
+                fixture.worktree_b,
+                workstream_id="W8.2-local",
+                primary_subsystem_id="release-and-toolchain",
+                member_id="member-local",
+            )
+            session_path = worktree_session_path(fixture.worktree_b)
+            session = json.loads(session_path.read_text(encoding="utf-8"))
+            local = collect_scope_observation(fixture.worktree_b)
+            unknown = next(
+                item for item in compute_overlap_findings(
+                    [local],
+                    unavailable_peers=[{
+                        "workstream_id": "W8.2-unavailable",
+                        "member_id": "member-unavailable",
+                        "reason": "peer-scope-unavailable",
+                    }],
+                )["findings"]
+                if item["kind"] == "unknown"
+            )
+            session["findings"] = [unknown]
+            session_path.write_text(json.dumps(session) + "\n", encoding="utf-8")
+
+            with mock.patch(
+                "project_orrery_core.collaboration.acknowledge_overlap_finding",
+                wraps=acknowledge_overlap_finding,
+            ) as acknowledge:
+                result = acknowledge_workstream_finding(
+                    fixture.worktree_b,
+                    finding_id=unknown["finding_id"],
+                    reason="record the current Workstream member only",
+                )
+            self.assertEqual(
+                acknowledge.call_args.kwargs["acknowledging_workstream_id"], "W8.2-local"
+            )
+            self.assertFalse(result["finding"]["acknowledgement_complete"])
+            self.assertTrue(result["finding"]["review_ready_blocked"])
 
     def test_w2_cli_overlap_and_scope_refresh_use_stable_json_and_zero_network(self) -> None:
         with CollaborationGitFixture() as fixture:

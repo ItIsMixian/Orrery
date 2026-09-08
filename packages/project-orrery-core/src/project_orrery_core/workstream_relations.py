@@ -1169,18 +1169,70 @@ def load_legacy_session_projection(
     include_archived: bool = True,
 ) -> dict[str, Any]:
     """Project W5D lineage sessions read-only; never writes relation storage or sessions."""
-    from .collaboration import inspect_worktree_status
+    from .collaboration import _worktree_records, inspect_worktree_status
+    from .worktree_participation import (
+        inspect_participation_identity,
+        integration_stale_parent_session_is_current,
+    )
 
     live_sessions: dict[str, tuple[dict[str, Any], str]] = {}
-    for worktree in _worktree_paths(project_root):
+    auxiliary_sessions: list[dict[str, Any]] = []
+    worktree_records = _worktree_records(Path(project_root))
+    captured: list[tuple[Path, dict[str, Any]]] = []
+    for item in worktree_records:
+        worktree = Path(str(item["worktree"]))
         if not worktree.is_dir():
             continue
         try:
-            status = inspect_worktree_status(worktree)
+            status = inspect_worktree_status(worktree, worktree_records=worktree_records)
         except ValueError:
             continue
+        captured.append((worktree, status))
+
+    parent_workstream_ids: set[str] = set()
+    for _worktree, status in captured:
         session = status.get("session", {})
         record = session.get("record")
+        if isinstance(record, Mapping) and (
+            session.get("state") == "current"
+            or integration_stale_parent_session_is_current(
+                identity=status["identity"], session=record,
+                session_state=str(session.get("state", "absent")),
+            )
+        ):
+            parent_workstream_ids.add(str(record["workstream_id"]))
+
+    for _worktree, status in captured:
+        session = status.get("session", {})
+        record = session.get("record")
+        participation = inspect_participation_identity(
+            Path(project_root), identity=status["identity"], session=record,
+            session_state=str(session.get("state", "absent")),
+            parent_workstream_ids=sorted(parent_workstream_ids),
+        )
+        event = participation.get("event")
+        if participation.get("evidence_status") != "absent" and participation.get("status") != "current":
+            if isinstance(record, dict) and isinstance(record.get("workstream_id"), str):
+                live_sessions[record["workstream_id"]] = (record, "stale")
+            continue
+        if participation.get("status") == "current" and isinstance(event, Mapping):
+            if participation.get("participant_effect") == "operational-non-workstream":
+                continue
+            if participation.get("participant_effect") == "auxiliary-folded":
+                auxiliary_sessions.append({
+                    "participation_id": str(event["participation_id"]),
+                    "auxiliary_workstream_id": str(event["workstream_id"]),
+                    "parent_workstream_id": str(event["parent_workstream_id"]),
+                    "participation_state": str(event["participation_state"]),
+                    "claim_state": str(event["claim_state"]),
+                    "worktree_id": str(event["worktree_id"]),
+                    "head_oid": str(event["head_oid"]),
+                    "source_links": [
+                        {"kind": "workstream-session", "ref": str(reference)}
+                        for reference in participation.get("source_links", [])
+                    ],
+                })
+                continue
         if isinstance(record, dict) and isinstance(record.get("workstream_id"), str):
             live_sessions[record["workstream_id"]] = (record, str(session.get("state", "stale")))
     referenced = {
@@ -1191,7 +1243,10 @@ def load_legacy_session_projection(
         lineage = record.get("lineage")
         if isinstance(lineage, Mapping) and lineage.get("base_workstream_id") is not None:
             referenced.add(_validate_identifier(lineage["base_workstream_id"], "legacy parent workstream"))
-    missing_referenced = sorted(referenced - set(live_sessions))
+    auxiliary_workstream_ids = {
+        str(item["auxiliary_workstream_id"]) for item in auxiliary_sessions
+    }
+    missing_referenced = sorted(referenced - set(live_sessions) - auxiliary_workstream_ids)
     sessions = dict(live_sessions)
     archived_node_map: dict[str, dict[str, Any]] = {}
     archive_resolution: dict[str, Any] | None = None
@@ -1240,6 +1295,10 @@ def load_legacy_session_projection(
         "contract_type": "workstream-legacy-relation-projection",
         "records": sorted(relations, key=_record_sort_key),
         "nodes": sorted(nodes, key=lambda item: item["workstream_id"]),
+        "auxiliary_sessions": sorted(
+            auxiliary_sessions,
+            key=lambda item: (item["parent_workstream_id"], item["auxiliary_workstream_id"]),
+        ),
         "writes_performed": False,
         "storage_writes_performed": False,
     }
@@ -1702,6 +1761,7 @@ def load_relation_graph(
     native = load_relation_history(project_root)
     records = list(native["current_records"])
     nodes: list[dict[str, Any]] = []
+    auxiliary_sessions: list[dict[str, Any]] = []
     archived_lineage: dict[str, Any] | None = None
     if include_legacy:
         native_endpoints = sorted({
@@ -1723,6 +1783,7 @@ def load_relation_graph(
             if (record["relation_type"], record["source_workstream_id"], record["target_workstream_id"]) not in native_triples
         )
         nodes.extend(legacy["nodes"])
+        auxiliary_sessions = list(legacy.get("auxiliary_sessions", []))
         archived_lineage = load_archived_lineage_projection(project_root)
         existing_evidence = {
             (
@@ -1744,14 +1805,28 @@ def load_relation_graph(
     from .workstream_history import history_nodes, inspect_workstream_history
 
     history = inspect_workstream_history(project_root)
+    auxiliary_ids = {
+        str(item["auxiliary_workstream_id"]) for item in auxiliary_sessions
+    }
+    if auxiliary_ids:
+        records = [
+            record for record in records
+            if record["source_workstream_id"] not in auxiliary_ids
+            and record["target_workstream_id"] not in auxiliary_ids
+        ]
+        nodes = [node for node in nodes if str(node["workstream_id"]) not in auxiliary_ids]
     existing_nodes = {str(item["workstream_id"]): item for item in nodes}
     for item in history_nodes(project_root):
         workstream_id = str(item["workstream_id"])
+        if workstream_id in auxiliary_ids:
+            continue
         existing = existing_nodes.get(workstream_id)
         if existing is None or existing.get("origin") == "relation-only":
             existing_nodes[workstream_id] = item
     nodes = list(existing_nodes.values())
     graph = build_relation_graph(records, nodes=nodes)
+    graph["auxiliary_sessions"] = auxiliary_sessions if include_legacy else []
+    graph["graph_hash"] = _digest({key: value for key, value in graph.items() if key != "graph_hash"})
     graph["storage"] = native["storage"]
     graph["storage_ref"] = native["storage_ref"]
     graph["legacy_projection_included"] = include_legacy

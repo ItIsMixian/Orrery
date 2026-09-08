@@ -250,6 +250,7 @@ def build_input_manifest(project_root: Path) -> dict[str, Any]:
         common / "orrery" / "workstream-program-hierarchy-v1",
         common / "orrery" / "retired-worktree-sessions",
         common / "orrery" / "workstream-history-index-v1",
+        common / "orrery" / "worktree-participation-v1",
         common / "worktrees",
     )
     entries: list[dict[str, Any]] = []
@@ -287,6 +288,8 @@ def build_input_manifest(project_root: Path) -> dict[str, Any]:
                 reason_codes.append("input-file-limit")
                 break
             if not candidate.is_file():
+                continue
+            if source_root == common / "orrery" / "worktree-participation-v1" and candidate.suffix != ".json":
                 continue
             if source_root == common / "worktrees" and candidate.name != "worktree.json":
                 continue
@@ -359,6 +362,10 @@ class WorkstreamGraphDelivery:
         self._captured_at: str | None = None
         self._refreshed_at: str | None = None
         self._provider_runs = 0
+        self._delivered_source_fingerprint: str | None = None
+        self._attempted_source_fingerprint: str | None = None
+        self._pending_source_fingerprint: str | None = None
+        self._pending_observations = 0
 
     def _load_candidate(self, name: str) -> dict[str, Any] | None:
         path = self.cache_root / name
@@ -406,6 +413,7 @@ class WorkstreamGraphDelivery:
             if cached is not None:
                 self._projection = dict(cached["projection"])
                 self._generation = int(cached["generation"])
+                self._delivered_source_fingerprint = str(cached["source_fingerprint"])
                 self._captured_at = str(cached["created_at"])
                 self._refreshed_at = str(cached["refreshed_at"])
             if (
@@ -424,6 +432,8 @@ class WorkstreamGraphDelivery:
                 "bounded-manifest-unknown" if manifest is None or manifest.get("currentness") != "current"
                 else "source-fingerprint-changed" if cached is not None else cache_reason
             ]
+            if manifest is not None:
+                self._attempted_source_fingerprint = str(manifest.get("source_fingerprint") or "")
             worker = threading.Thread(
                 target=self._refresh,
                 kwargs={
@@ -452,28 +462,79 @@ class WorkstreamGraphDelivery:
 
     def _watch_invalidations(self) -> None:
         while not self._cancel.wait(0.25):
-            try:
-                generation = _read_generation(self.cache_root)
-            except Exception:
-                continue
             with self._lock:
-                worker_active = self._worker is not None and self._worker.is_alive()
-                if generation == self._observed_invalidation_generation or worker_active:
-                    continue
-                provider = self._provider
-                projector = self._projector
-                if provider is None or projector is None:
+                if self._cancel.is_set():
+                    return
+                if self._worker is not None and self._worker.is_alive():
                     continue
             try:
                 manifest = build_input_manifest(self.project_root)
             except Exception:
                 manifest = None
             with self._lock:
+                if self._cancel.is_set():
+                    return
+                worker_active = self._worker is not None and self._worker.is_alive()
+                if manifest is None or manifest.get("currentness") != "current":
+                    self._pending_source_fingerprint = None
+                    self._pending_observations = 0
+                    self._state = "failed"
+                    self._reason_codes = ["bounded-manifest-unknown"]
+                    continue
+                generation = int(manifest["generation"])
+                fingerprint = str(manifest["source_fingerprint"])
+                if fingerprint == self._delivered_source_fingerprint:
+                    self._observed_invalidation_generation = generation
+                    self._pending_source_fingerprint = None
+                    self._pending_observations = 0
+                    continue
+                if fingerprint == self._attempted_source_fingerprint and self._state == "failed":
+                    self._pending_source_fingerprint = None
+                    self._pending_observations = 0
+                    continue
+                reason = (
+                    "invalidation-generation-changed"
+                    if generation != self._observed_invalidation_generation
+                    else "source-fingerprint-changed"
+                )
+                self._state = "refreshing"
+                self._reason_codes = [reason]
+                if fingerprint == self._pending_source_fingerprint:
+                    self._pending_observations += 1
+                else:
+                    self._pending_source_fingerprint = fingerprint
+                    self._pending_observations = 1
+                if worker_active or self._pending_observations < 2:
+                    continue
+                provider = self._provider
+                projector = self._projector
+                if provider is None or projector is None:
+                    continue
+                needs_local_generation = generation <= self._generation
+            if needs_local_generation:
+                try:
+                    invalidate_workstream_graph_cache(
+                        self.project_root,
+                        reason_code="bounded-source-fingerprint-drift",
+                    )
+                    manifest = build_input_manifest(self.project_root)
+                except Exception:
+                    manifest = None
+                if manifest is None or manifest.get("currentness") != "current":
+                    with self._lock:
+                        if not self._cancel.is_set():
+                            self._state = "failed"
+                            self._reason_codes = ["bounded-manifest-unknown"]
+                    continue
+                generation = int(manifest["generation"])
+                fingerprint = str(manifest["source_fingerprint"])
+            with self._lock:
                 if self._cancel.is_set() or (self._worker is not None and self._worker.is_alive()):
                     continue
                 self._observed_invalidation_generation = generation
-                self._state = "refreshing"
-                self._reason_codes = ["invalidation-generation-changed"]
+                self._attempted_source_fingerprint = fingerprint
+                self._pending_source_fingerprint = None
+                self._pending_observations = 0
                 worker = threading.Thread(
                     target=self._refresh,
                     kwargs={
@@ -499,6 +560,8 @@ class WorkstreamGraphDelivery:
         if self._cancel.is_set():
             return
         try:
+            if manifest is None or manifest.get("currentness") != "current":
+                raise ValueError("Graph input currentness cannot be proven")
             with self._lock:
                 self._provider_runs += 1
             started = _timestamp()
@@ -520,8 +583,12 @@ class WorkstreamGraphDelivery:
             current_manifest = build_input_manifest(self.project_root)
             if current_manifest.get("currentness") != "current":
                 raise ValueError("Graph input currentness cannot be proven")
-            if manifest is not None and manifest.get("source_fingerprint") != current_manifest.get("source_fingerprint"):
-                raise ValueError("Graph inputs changed during refresh")
+            if manifest.get("source_fingerprint") != current_manifest.get("source_fingerprint"):
+                with self._lock:
+                    if not self._cancel.is_set():
+                        self._state = "refreshing"
+                        self._reason_codes = ["inputs-changed-during-refresh"]
+                return
             refreshed = _timestamp()
             value = {
                 "schema_version": CACHE_SCHEMA_VERSION,
@@ -552,16 +619,36 @@ class WorkstreamGraphDelivery:
             _atomic_json(self.cache_root / "current.json", value)
             if previous is None and not self._cancel.is_set():
                 _atomic_json(self.cache_root / "last-known.json", value)
+            published_manifest = build_input_manifest(self.project_root)
+            if (
+                published_manifest.get("currentness") != "current"
+                or published_manifest.get("source_fingerprint") != value["source_fingerprint"]
+            ):
+                with self._lock:
+                    if not self._cancel.is_set():
+                        self._state = "refreshing"
+                        self._reason_codes = ["inputs-changed-during-refresh"]
+                return
             with self._lock:
                 if self._cancel.is_set():
                     return
                 self._projection = projection
                 self._generation = int(value["generation"])
+                self._delivered_source_fingerprint = str(value["source_fingerprint"])
+                self._attempted_source_fingerprint = str(value["source_fingerprint"])
+                self._observed_invalidation_generation = int(value["generation"])
                 self._captured_at = started
                 self._refreshed_at = refreshed
                 self._state = "ready"
                 self._reason_codes = ["atomic-refresh-complete"]
             self.logger("Graph cache refresh completed")
+        except TimeoutError:
+            with self._lock:
+                if self._cancel.is_set():
+                    return
+                self._state = "degraded"
+                self._reason_codes = ["provider-refresh-timeout"]
+            self.logger("Graph cache refresh timed out; stale cache remains explicit")
         except Exception:
             with self._lock:
                 if self._cancel.is_set():
@@ -576,7 +663,7 @@ class WorkstreamGraphDelivery:
             projection = dict(self._projection) if self._projection is not None else None
             cache_state = (
                 "cached-current" if state == "cached-current" else
-                "cached-stale" if projection is not None and state in {"refreshing", "failed"} else
+                "cached-stale" if projection is not None and state in {"refreshing", "failed", "degraded"} else
                 "empty" if projection is None else state
             )
             result: dict[str, Any] = {

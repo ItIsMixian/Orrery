@@ -2,7 +2,7 @@
 
 Date: 2026-08-30
 
-Status: PASS — CI7 feature Candidate and Phase 0 revision-11 product/mapping Fast/Checkpoint evidence are green
+Status: Prior CI7 evidence PASS; integrated exact-registry reconciliation pending
 
 Fact scope: `codex/ci7-validation-routing-precision-total-cost`, exact base
 `3fc7e7aacedafa8fbd20f9f79ddb8cf5784a0ef3`. Implementation and validation used GPT-5.6 Sol with medium reasoning.
@@ -149,3 +149,57 @@ Current Phase 0 exact `74afb989...` / fingerprint `4b4c56c...` completes one Fas
 both evidence-eligible with zero reruns. The actual-path deep check runs in Checkpoint; Fast retains inventory and
 registry-mutation sentinels. Formal test runtimes are 0.170343s and 7.119383s. Prior refusal/failure receipts remain
 unchanged, and complete Promotion is still owned by Final RC.
+
+## 2026-09-03 integrated registry reconciliation gate
+
+Current frozen W8.2 discovery reports 495 final unittest IDs, 467 exact registry entries, 28 unregistered and zero
+stale. The missing set is exactly one W3.1 Candidate Freeze method, seven collaboration ownership/confirmation
+methods, ten W8.1 platform-session-binding methods, two W8.2 Graph regressions and eight W8.3 participation methods.
+No target test ran in the failed W8.2 validation request.
+
+Pending CI7 evidence must change only `change-mapping.json` plus this record, preserve all non-test registry contracts,
+and prove 495 discovered equals 495 registered with no missing/stale ID. Existing CI7 owner and `validate_ci.py --all`
+must pass; no formal tier or unchanged W8.2 validation is part of this correction.
+
+The revision-25 CI7 registry correction adds exactly those 28 IDs without changing path mappings, shards, stages,
+budgets, lanes, required checks, workflows, validation leases or receipt reuse behavior. The entries retain existing
+owner surfaces and dependencies: W3 Candidate Freeze, W1-W2 collaboration/platform-binding/participation, Unified
+Graph delivery and Team/LAN Graph projection. All new entries are Promotion-only, so Fast and Checkpoint selection
+remain unchanged. On authority baseline `7f23871...`, discovery remains 493 while the reconciled registry contains
+495 IDs: the two W8.2 Graph methods exist only in frozen Candidate `917ff765...`, so both are stale until that Candidate
+is present in the validation tree. This non-green attempt produced no commit and did not retry W8.2 validation.
+
+## 2026-09-03 revision-26 combined-tree evidence — PASS
+
+- combined HEAD `9b9f6617f4de6883c483eb8e8abd91a116bfb924` retains current authority
+  `c7848a79155a47d22b86bb9c6dd17747ebb6dfbe` and exact frozen W8.2 Candidate
+  `917ff765d9764dd8fc8afd81249b99583ee260df` as ancestors;
+- the two CI7 paths were preserved through bounded stash/restore; no W8.2 product/test byte was edited;
+- final read-only discovery parity is 495 discovered / 495 registered, with zero unregistered and zero stale IDs;
+- `python -X utf8 -m unittest tests.test_ci_validation` — 25/25 PASS in 21.085 seconds;
+- `python -X utf8 scripts/ci/validate_ci.py --all` — PASS;
+- `git diff --check` — PASS; changed paths remain exactly `scripts/ci/change-mapping.json` and this Validation.
+
+The 28 entries are data-only Promotion owners and do not change Fast/Checkpoint selection, budgets, shards, lanes,
+required checks, workflows, leases or reuse policy. No formal tier or W8.2 validation request ran. This combined-tree
+result remains non-Canonical until W8.2 creates a new frozen SHA, passes its one immutable validation and the unique
+integrator accepts that exact result.
+
+## 2026-09-03 revision-29 Graph cache mapping correction
+
+The revision-29 combined development tree retains exact task-description/integration `398e5f70742e6a0ced1d8aee5416b7eec0a15857`,
+exact W8.2 validation-only Candidate `b845e3c6a97bd5e95f6ff20921acc80b92afb702` and prior validated CI7 registry
+commit `ce16688bbacbb4eb58218178780b62adb471a49e` as ancestors. After current W8.2/W8.2-INT peer evidence removed the
+historical `local-a9ec...` Unknown, the single authorized local confirmation left findings empty and local work
+allowed without acknowledging or suppressing a finding.
+
+The only registry change adds
+`packages/project-orrery-observatory/src/project_orrery_observatory/workstream_graph_cache.py` to the existing generic
+`observatory-graph` mapping. The existing manifest-drift and current-attention W8.2 IDs continue to depend on that
+surface. Test IDs, owners, shards, stages, costs, budgets, lanes, workflows, acceptance, leases and no-repeat behavior
+are unchanged. The old `b845e3c6...` routing refusal remains non-green and was not retried; a new W8.2 descendant
+Candidate and one immutable validation remain required.
+
+Revision-29 evidence records exact 495/495 discovery parity with zero missing/stale IDs, the existing CI7 owner,
+full CI contract validation, one focused router dry-run for the exact cache path and diff hygiene. No W8.2 product or
+test byte, formal tier, release surface or stash was changed.

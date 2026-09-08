@@ -14,6 +14,12 @@ Affected: `documentation-system`, `project-structure`, `test-coverage`
 
 ## Goal
 
+### 2026-09-07 中央一次性分发粒度修正
+
+维护者授权当前中央直接完成小改。依据ADR-0044和更新后的分发Design，唯一整合者修改仓库`skills/orrery-dispatch/SKILL.md`，并将相同粒度/修订条款定向同步本机`D:/tool/Codex/.j-b3194a416d82ed8b/skills/orrery-dispatch/SKILL.md`；保留两者既有不同的reference-notice/inspection能力，不用源文件整体覆盖旧本机版本。不得改UI metadata、Core/CLI/schema/权限检查或正在执行Worker产品范围。
+
+本作者修订提交后实施。验证仅两个Skill的quick_validate、变更条款一致性、差异审阅和正反例人工走查；不创建测试Agent、不运行全套产品/Git压测。同步State、Validation、DEVLOG与当前入口后正常本地提交，不push/发布。现有任务不追溯扩大授权，也不为此中断其合法工作。Core可验证独占授权是非小范围安全改造，保留未实现说明，不能把此次Skill修改称作解决了schema硬门。
+
 Add a minimal `orrery-dispatch` Codex Skill that performs the authority handoff around task creation and material
 rescoping. It is a thin host workflow over the target repository's existing authority chain, not a second authority
 source and not the future full Orrery Conductor.

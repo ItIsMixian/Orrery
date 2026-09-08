@@ -1,6 +1,8 @@
 # 发布与工具链 State
 
-Updated: 2026-09-02
+Updated: 2026-09-07
+
+2026-09-07本地Dispatch指令补丁：仓库及当前本机Skill采用ADR-0044完整交付授权/实质修订边界，quick_validate通过。保留各自既有能力差异，未整体升级安装、未修改Core独占门或公开发布。[证据](../validation/2026-09-07-outcome-scoped-dispatch.md)。
 
 Governing ADRs: [ADR-0004](../decisions/0004-platform-neutral-core-and-adapter-boundaries.md), [ADR-0007](../decisions/0007-multi-worktree-collaboration-and-branch-fact-scopes.md), [ADR-0008](../decisions/0008-local-first-team-coordination-and-cross-machine-metadata.md), [ADR-0009](../decisions/0009-authority-meta-model-and-semantic-conformance.md), [ADR-0011](../decisions/0011-authority-model-version-and-compatibility.md), [ADR-0013](../decisions/0013-claude-code-and-deepseek-harness-adapters.md), [ADR-0014](../decisions/0014-dynamic-workstream-succession-contract.md), [ADR-0015](../decisions/0015-orrery-brand-and-compatibility-contract.md), [ADR-0016](../decisions/0016-unified-observatory-shell-and-single-local-entry.md), [ADR-0017](../decisions/0017-workstream-relation-capture-and-confirmation-authority.md), [ADR-0018](../decisions/0018-authority-first-workstream-dispatch.md), [ADR-0019](../decisions/0019-portable-operating-rules-and-authority-route-preflight.md), [ADR-0021](../decisions/0021-v0-3-0-release-scope-default-matrix.md), [ADR-0022](../decisions/0022-elkjs-workstream-graph-layout-engine.md), [ADR-0023](../decisions/0023-explicit-legacy-graph-layout-fallback.md), [ADR-0024](../decisions/0024-v0-3-1-emergency-launcher-hotfix-release.md), [ADR-0025](../decisions/0025-two-explicit-windows-launchers.md), [ADR-0028](../decisions/0028-shell-first-observatory-and-incremental-graph-cache.md), [ADR-0029](../decisions/0029-explicit-workstream-classification-and-dispatch-registration.md), [ADR-0031](../decisions/0031-read-only-codex-plugin-surface-for-orrery-conductor.md), [ADR-0032](../decisions/0032-codex-right-panel-primary-surface-for-orrery-conductor.md), [ADR-0033](../decisions/0033-dual-plane-event-driven-orrery-coordination.md)
 
@@ -26,6 +28,11 @@ Governing ADRs: [ADR-0004](../decisions/0004-platform-neutral-core-and-adapter-b
 
 ## 当前 Canonical source
 
+- W8.8 Candidate template parity includes `.codex/hooks.json`, the coordination bridge, translator and Console. A
+  fresh source scaffold reproduced all four byte-for-byte, and local Adapter 0.1.1 packaging contains its client and
+  translator. The trusted source checkout also passed one real Hook turn with automatic Git-private task binding.
+  This is local package evidence, not a public release or default switch.
+
 - protected `origin/main` 的 v0.3.1 产品 source baseline 为 exact `1d9223c...`；本 closeout 合并同时保留
   exact authority revision `1776629...` 的原始提交历史。
 - 当前发布组件声明 Core 0.1.20、CLI 0.1.22、Observatory 0.1.20；内部 relation capture schema 2、Graph
@@ -42,10 +49,16 @@ Governing ADRs: [ADR-0004](../decisions/0004-platform-neutral-core-and-adapter-b
 - Unified Observatory 的单一连续中文导航、规则帮助、轻量活动任务、关系待确认、全局 stop、Maintenance
   与 pinned-ELK/explicit-legacy Graph 已公开包含在 v0.3.1；完整英文模式、scheduler 与自动删除仍不存在。
 - S0 新增未发布 `skills/orrery-dispatch/` source Candidate，只包含 `SKILL.md` 与 `agents/openai.yaml`。它把 ADR-0018 的 authority handoff 投影为 Codex Skill 指令，面向用户称“任务说明版本”；没有 script／asset／reference／service／schema／network，也未进入当前 `project-orrery` Skill、installer、release manifest 或 v0.3.0 范围。
+- W8.6 Worktree 在该 source Skill 中优先使用 Core/CLI 的 strict reference notice 与 progressive inspection plan，
+  同时保留命令/host capability unavailable 时的手工 fallback。Skill inventory 仍精确为 `SKILL.md` 与
+  `agents/openai.yaml`；exact `a46892e...` 已本地 immutable/integration PASS，本机已安装副本、adapter manifest、
+  组件版本、installer 与 release manifest 均未改变。
 - PO1 在同一 `SKILL.md` 内补充 ADR-0007 PO allocation；仍无新 Skill 文件或发布资产。local integration `8b73f26` 后，两文件已按 SHA-256 一致性校验复制到当前本机 `C:\Users\1\.codex\skills\orrery-dispatch`，但没有进入 release manifest 或公共分发。
-- ADR-0031/0032 的 S1 仍是独立、未发布的只读 Codex panel compatibility layer。ADR-0033 另行批准内部协调
-  的 provider-neutral binding/event/inbox/control-snapshot 方向，但 task/repository owner 未分配；DAG plugin
-  不拥有该实现。没有修改 Adapter support matrix 或任何公开 release/default。
+- ADR-0031/0032 的 S1 仍是独立、未发布的只读 Codex panel compatibility layer。ADR-0033 的 W8.4 Worktree 已
+  实现 provider-neutral event/inbox/focus/lifecycle Core/CLI 与首个 Codex bounded notification translator；Codex
+  manifest 仅登记 experimental/source-only capability，Adapter 版本仍为 0.1.1。exact `bf88b34...` 已本地
+  immutable validation 与 integration 10/10；仍没有 live host acceptance、公开 support/default 或 release，
+  DAG plugin 不拥有该实现。
 - v0.3.1 release manifest、tag、ZIP、checksum 与 phase fixture 已同步；Git-private session、cache、凭据与
   生成站点继续排除。U2.3/CI7 的测试路由策略没有因 launcher patch 改变。
 - U2.4 exact `00b2eb4...` 已本地整合；其 Observatory adapter 仅省略 graph node set 外的显式 program membership；node set
@@ -103,6 +116,15 @@ Governing ADRs: [ADR-0004](../decisions/0004-platform-neutral-core-and-adapter-b
 - Authority migration/restore 只操作显式 receipt 绑定的项目 manifest；普通 scaffold／tool upgrade 不替已有项目选择模型。
 - dynamic docsite 所有模型调用经过 Broker。Provider Key 只存 OS credential store；同用户本机 Broker 不等于秘密隔离。
 - Team／relation／maintenance 的 Git-private state 不进入 wheel、Skill ZIP 或 release manifest。中央 Team 不能执行 shell、Agent、merge、apply 或 delete。
+
+## 2026-09-02 Candidate Freeze acknowledged-L2 correction
+
+- 本地 integration 已包含 `01c8d5ebd0697855456f65b1609506b07888a2b5`：Freeze 允许保留完整、当前、非阻塞的
+  Authority／Semantic L2 acknowledgement，但 malformed、partial、stale、L3、Direct、Unknown、open／blocking
+  finding 和 blocked expansion 继续在 staging／commit 前失败关闭。
+- acknowledgement 必须绑定当前 session 的 Workstream、scope revision、member 和 finding fingerprint；peer
+  binding revision 不能替代当前 Workstream binding。原任务与 integration 两次 focused owner 均为 8/8 PASS。
+- 该事实尚不等于 W8.3 已 Freeze／验证，也不改变 Promotion、main、发布或公开兼容状态。
 
 ## 实现证据
 

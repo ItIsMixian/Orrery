@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
-from .collaboration import inspect_worktree_status
+from .collaboration import inspect_worktree_status, validate_collaboration_contract
 from .schema import CANDIDATE_FREEZE_RECEIPT_SCHEMA, CANDIDATE_VALIDATION_RECEIPT_SCHEMA
 from .subprocess_policy import no_window_options
 
@@ -348,6 +348,78 @@ def _assert_structural(root: Path, changed: Sequence[str], expected: Sequence[st
             raise ValueError("git diff --check failed")
 
 
+def _findings_allow_freeze(
+    findings: Any, *, workstream_id: Any, scope_revision: Any, member_id: Any
+) -> bool:
+    """Accept only current, complete acknowledged L2 findings retained for audit."""
+    if (
+        not isinstance(findings, list)
+        or not isinstance(workstream_id, str)
+        or not workstream_id
+        or not isinstance(scope_revision, int)
+        or isinstance(scope_revision, bool)
+        or scope_revision < 1
+        or not isinstance(member_id, str)
+        or not member_id
+    ):
+        return False
+    for raw in findings:
+        if not isinstance(raw, Mapping):
+            return False
+        try:
+            validate_collaboration_contract(raw)
+        except ValueError:
+            return False
+        if (
+            raw.get("severity") != "l2"
+            or raw.get("kind") not in {"authority", "semantic"}
+            or raw.get("disposition") != "acknowledged"
+            or raw.get("acknowledgement_complete") is not True
+            or raw.get("blocking") is not False
+            or raw.get("review_ready_blocked") is not False
+        ):
+            return False
+        required = raw.get("required_member_ids")
+        acknowledgements = raw.get("acknowledgements")
+        fingerprint = raw.get("finding_fingerprint")
+        bindings = raw.get("scope_bindings")
+        if (
+            not isinstance(required, list)
+            or not required
+            or not isinstance(acknowledgements, list)
+            or not isinstance(fingerprint, str)
+            or not isinstance(bindings, list)
+        ):
+            return False
+        acknowledged_members = [item.get("member_id") for item in acknowledgements]
+        binding_revisions = {
+            item.get("scope_revision") for item in bindings if isinstance(item, Mapping)
+        }
+        current_bindings = [
+            item for item in bindings
+            if isinstance(item, Mapping) and item.get("workstream_id") == workstream_id
+        ]
+        current_acknowledgements = [
+            item for item in acknowledgements if item.get("member_id") == member_id
+        ]
+        if (
+            workstream_id not in raw.get("workstream_ids", [])
+            or member_id not in required
+            or len(current_bindings) != 1
+            or current_bindings[0].get("scope_revision") != scope_revision
+            or len(current_acknowledgements) != 1
+            or current_acknowledgements[0].get("scope_revision") != scope_revision
+            or current_acknowledgements[0].get("finding_fingerprint") != fingerprint
+            or len(acknowledged_members) != len(set(acknowledged_members))
+            or set(acknowledged_members) != set(required)
+            or raw.get("acknowledgement_progress") != f"{len(required)}/{len(required)}"
+            or any(item.get("finding_fingerprint") != fingerprint for item in acknowledgements)
+            or any(item.get("scope_revision") not in binding_revisions for item in acknowledgements)
+        ):
+            return False
+    return True
+
+
 def freeze_candidate(
     root: Path, *, task_description_sha: str, accepted_surface_fingerprint: str | None,
     accepted_surface_ids: Sequence[str] = (), message: str = "Freeze accepted Candidate",
@@ -372,7 +444,13 @@ def freeze_candidate(
     if branch != session.get("branch") or session.get("head") != head_before:
         raise ValueError("worktree branch or session HEAD is stale")
     expansion = session.get("last_scope_expansion")
-    if (session.get("runtime_condition") != "active" or session.get("findings")
+    if (session.get("runtime_condition") != "active"
+            or not _findings_allow_freeze(
+                session.get("findings"),
+                workstream_id=session.get("workstream_id"),
+                scope_revision=session.get("scope_revision"),
+                member_id=session.get("member_id"),
+            )
             or not isinstance(expansion, Mapping) or expansion.get("decision") == "blocked"):
         raise ValueError("Workstream scope is not currently allowed")
     expected = _normalized_paths(session.get("expected_writes", []))

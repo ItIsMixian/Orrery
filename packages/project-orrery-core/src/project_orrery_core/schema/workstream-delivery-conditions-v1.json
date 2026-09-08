@@ -1,0 +1,499 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:orrery:workstream-delivery-conditions:v1",
+  "title": "Read-only versioned workstream delivery condition input",
+  "description": "Caller-supplied input only. Schema validity does not verify provenance, approve a relation or authorize execution. Core must validate semantic bindings, limits and conflicts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "contract_type",
+    "requirements",
+    "groups",
+    "observations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "contract_type": {
+      "const": "workstream-delivery-conditions"
+    },
+    "requirements": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/requirement"
+      },
+      "maxItems": 128,
+      "minItems": 0
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/group"
+      },
+      "maxItems": 64,
+      "minItems": 0
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/observation"
+      },
+      "maxItems": 256,
+      "minItems": 0
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+    },
+    "oid": {
+      "type": "string",
+      "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 400,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 400,
+      "pattern": "^docs/(?!.*(?:^|/)\\.{1,2}(?:/|$))[A-Za-z0-9._/-]+\\.md$"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40
+    },
+    "freshness": {
+      "enum": [
+        "current",
+        "stale",
+        "unknown"
+      ]
+    },
+    "gate": {
+      "enum": [
+        "implementation",
+        "validation",
+        "integration",
+        "release"
+      ]
+    },
+    "source_class": {
+      "enum": [
+        "tool-derived",
+        "agent-reported",
+        "maintainer-confirmed"
+      ]
+    },
+    "authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commit_oid",
+        "path",
+        "clause"
+      ],
+      "properties": {
+        "commit_oid": {
+          "$ref": "#/$defs/oid"
+        },
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "clause": {
+          "$ref": "#/$defs/text"
+        }
+      }
+    },
+    "evidence_ref": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 400,
+      "pattern": "^(?![A-Za-z]:)(?!.*//)(?!.*(?:^|/)\\.{1,2}(?:/|$))[A-Za-z0-9][A-Za-z0-9._:/@#-]*$"
+    },
+    "delivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "head_oid",
+        "scope_ref",
+        "kind",
+        "result"
+      ],
+      "properties": {
+        "head_oid": {
+          "$ref": "#/$defs/oid"
+        },
+        "scope_ref": {
+          "$ref": "#/$defs/evidence_ref"
+        },
+        "kind": {
+          "enum": [
+            "preview",
+            "validation",
+            "integration"
+          ]
+        },
+        "result": {
+          "enum": [
+            "available",
+            "passed",
+            "failed",
+            "observed",
+            "unknown"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "preview"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "result": {
+                "enum": [
+                  "available",
+                  "unknown"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "validation"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "result": {
+                "enum": [
+                  "passed",
+                  "failed",
+                  "unknown"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "integration"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "result": {
+                "enum": [
+                  "observed",
+                  "unknown"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "confirmation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "reference",
+        "requirement_revision",
+        "freshness"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "proposed",
+            "confirmed",
+            "unknown",
+            "revoked"
+          ]
+        },
+        "reference": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/evidence_ref"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "requirement_revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "freshness": {
+          "$ref": "#/$defs/freshness"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "confirmed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "reference": {
+                "$ref": "#/$defs/evidence_ref"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "requirement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requirement_id",
+        "revision",
+        "producer_workstream_id",
+        "consumer_workstream_id",
+        "consumer_scope",
+        "required_for",
+        "checkpoint",
+        "required_delivery",
+        "source_authority",
+        "confirmation"
+      ],
+      "properties": {
+        "requirement_id": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "producer_workstream_id": {
+          "$ref": "#/$defs/id"
+        },
+        "consumer_workstream_id": {
+          "$ref": "#/$defs/id"
+        },
+        "consumer_scope": {
+          "$ref": "#/$defs/authority"
+        },
+        "required_for": {
+          "$ref": "#/$defs/gate"
+        },
+        "checkpoint": {
+          "$ref": "#/$defs/id"
+        },
+        "required_delivery": {
+          "$ref": "#/$defs/delivery"
+        },
+        "source_authority": {
+          "$ref": "#/$defs/authority"
+        },
+        "confirmation": {
+          "$ref": "#/$defs/confirmation"
+        }
+      }
+    },
+    "group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "group_id",
+        "consumer_workstream_id",
+        "consumer_scope",
+        "required_for",
+        "checkpoint",
+        "operator",
+        "members",
+        "complete_coverage"
+      ],
+      "properties": {
+        "group_id": {
+          "$ref": "#/$defs/id"
+        },
+        "consumer_workstream_id": {
+          "$ref": "#/$defs/id"
+        },
+        "consumer_scope": {
+          "$ref": "#/$defs/authority"
+        },
+        "required_for": {
+          "$ref": "#/$defs/gate"
+        },
+        "checkpoint": {
+          "$ref": "#/$defs/id"
+        },
+        "operator": {
+          "const": "all"
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "maxItems": 128,
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "complete_coverage": {
+          "type": "boolean"
+        }
+      }
+    },
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "observation_id",
+        "requirement_id",
+        "requirement_revision",
+        "producer_workstream_id",
+        "consumer_scope",
+        "delivery",
+        "assertion",
+        "evidence_ref",
+        "evidence_sha256",
+        "event_id",
+        "event_revision",
+        "source_class",
+        "source_resolution",
+        "freshness",
+        "occurred_at",
+        "recorded_at"
+      ],
+      "properties": {
+        "observation_id": {
+          "$ref": "#/$defs/id"
+        },
+        "requirement_id": {
+          "$ref": "#/$defs/id"
+        },
+        "requirement_revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "producer_workstream_id": {
+          "$ref": "#/$defs/id"
+        },
+        "consumer_scope": {
+          "$ref": "#/$defs/authority"
+        },
+        "delivery": {
+          "$ref": "#/$defs/delivery"
+        },
+        "assertion": {
+          "enum": [
+            "satisfied",
+            "unsatisfied",
+            "unknown"
+          ]
+        },
+        "evidence_ref": {
+          "$ref": "#/$defs/evidence_ref"
+        },
+        "evidence_sha256": {
+          "$ref": "#/$defs/hash"
+        },
+        "event_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "event_revision": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/revision"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "source_class": {
+          "$ref": "#/$defs/source_class"
+        },
+        "source_resolution": {
+          "enum": [
+            "resolved",
+            "unresolved",
+            "conflicting"
+          ]
+        },
+        "freshness": {
+          "$ref": "#/$defs/freshness"
+        },
+        "occurred_at": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/timestamp"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recorded_at": {
+          "$ref": "#/$defs/timestamp"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "event_id": {
+                "type": "null"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "event_revision": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "event_revision": {
+                "$ref": "#/$defs/revision"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

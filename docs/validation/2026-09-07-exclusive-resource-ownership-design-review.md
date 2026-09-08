@@ -1,8 +1,14 @@
 # EXCL-DESIGN：独占资源授权设计审阅
 
-Status: Design review completed locally; product validation Pending; central acceptance Pending
+Status: Design deliverable reviewed and collected by central; future security proposal not adopted; product validation Pending
 
 Date: 2026-09-07
+
+## 2026-09-08 中央收口
+
+中央已读取初稿及5044a4f返工差异，确认JSON/SQLite比较、近期bootstrap与条件式新授权平台分离、未实测参数降级这三项反馈已落实；三文档已选择性收录根integration（1d52454、38cef82），没有合入候选旧产品基线。此次设计任务交付完成，不等于Proposed决定被采纳，也不等于新安全机制已实现或Git-private任务已closed。
+
+当前继续ADR-0044已确定的完整交付/预先bootstrap分工；B方案保留Proposed/Draft供后续确有需求时决定，不将新gateway/SQLite/确认adapter强加给Graph主线。本次未运行E01–E30产品测试，来源/风险说明保留。6a37的真实身份登记由协调台按828078b标准流程单独完成，用于让其它任务检查真实写集，不是新的设计实现工作。
 
 Task reference: `EXCL-DESIGN / EXCL-DESIGN-exclusive-resource-ownership`，仅引用，不声明已登记运行身份。
 

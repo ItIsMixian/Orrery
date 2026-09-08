@@ -184,6 +184,7 @@ def build_active_task_projection(
     *,
     registry_provider: Callable[[Path], Mapping[str, Any]] = discover_worktree_registry,
     maintenance_loader: Callable[[Path], Mapping[str, Any]] = _default_maintenance_loader,
+    participation_loader: Callable[[Path], Mapping[str, Any]] | None = None,
     captured_at: str | None = None,
 ) -> dict[str, Any]:
     """Build the bounded startup/status projection used by Unified Personal Mode."""
@@ -199,12 +200,24 @@ def build_active_task_projection(
         maintenance = {}
         maintenance_error = type(error).__name__
     cache_by_path, cache_summary_state = _maintenance_entries(maintenance)
+    participation_by_worktree: dict[str, Mapping[str, Any]] = {}
+    if participation_loader is not None:
+        try:
+            participation_store = participation_loader(root)
+            participation_by_worktree = {
+                str(item["worktree_id"]): item
+                for item in participation_store.get("current_events", [])
+                if isinstance(item, Mapping) and item.get("worktree_id")
+            }
+        except (OSError, ValueError):
+            participation_by_worktree = {}
     tasks: list[dict[str, Any]] = []
     session_reads = 0
     session_bytes = 0
     receipt_reads = 0
     receipt_bytes = 0
     broken_receipts = 0
+    participation_inspections = 1 if participation_loader is not None else 0
     revision_parts: list[str] = []
     for index, record in enumerate(registry.get("records", [])):
         session, session_status, byte_count = _bounded_session(record.get("session_path"), common)
@@ -262,6 +275,11 @@ def build_active_task_projection(
             "cache_state": cache_state,
             "cache_scanned_at": maintenance_entry.get("scanned_at"),
             "technical_detail_available": bool(record.get("worktree_exists") and session_status == "available"),
+            "participation_declaration": (
+                dict(participation_by_worktree[str(session.get("worktree_id"))])
+                if session and str(session.get("worktree_id")) in participation_by_worktree
+                else None
+            ),
             "_registry_index": index,
         })
         revision_parts.append("|".join((branch, str(record.get("HEAD")), workstream_id, str(session and session.get("captured_at")), cache_state, str(candidate["status_code"]))))
@@ -284,13 +302,21 @@ def build_active_task_projection(
         "captured_at": captured_at or time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "revision": hashlib.sha256("\n".join(revision_parts).encode()).hexdigest(),
         "counts": {
-            "registry_worktrees": len(tasks),
+            "registry_worktrees": len(registry.get("records", [])),
+            "projected_workstreams": len(tasks),
+            "participation_declarations": len(participation_by_worktree),
             "current": current_count,
             "history": history_count,
             "primary": sum(item["category"] == "primary" for item in tasks),
             "refresh_needed": sum(item["evidence_freshness"] != "current" for item in tasks),
         },
         "tasks": tasks,
+        "participation": {
+            "status": "declared-unverified" if participation_by_worktree else "unavailable",
+            "current_declaration_count": len(participation_by_worktree),
+            "folding_performed": False,
+            "detail_required_for_currentness": True,
+        },
         "maintenance": dict(maintenance),
         "cache_summary_state": cache_summary_state,
         "maintenance_error": maintenance_error,
@@ -305,6 +331,7 @@ def build_active_task_projection(
             "worktree_source_files_read": 0,
             "scope_observations": 0,
             "diff_reads": 0,
+            "participation_inspections": participation_inspections,
             "startup_full_scan": False,
             "elapsed_ms": round((time.perf_counter() - started) * 1000, 3),
         },

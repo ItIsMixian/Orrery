@@ -50,6 +50,83 @@ TeamUIState = None
 WorkstreamGraphDelivery = None
 _DEFERRED_CORPUS_BUILDER = None
 _RUNTIME_IMPORT_LOCK = threading.Lock()
+_GRAPH_ACTIVATION_CLOSE_TIMEOUT_SECONDS = 5.0
+_GRAPH_PROVIDER_TIMEOUT_SECONDS = 120.0
+_GRAPH_PROVIDER_MAX_BYTES = 16 * 1024 * 1024
+_GRAPH_PROVIDER_PROCESSES: set[subprocess.Popen] = set()
+_GRAPH_PROVIDER_PROCESS_LOCK = threading.RLock()
+
+
+def _terminate_owned_process_tree(process: subprocess.Popen) -> None:
+    if process.poll() is not None:
+        return
+    if os.name == "nt":
+        subprocess.run(
+            ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            check=False, **no_window_options(),
+        )
+    else:
+        try:
+            os.killpg(process.pid, 15)
+        except (OSError, ProcessLookupError):
+            process.kill()
+    try:
+        process.wait(timeout=3)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait(timeout=3)
+
+
+def _bounded_graph_provider(project_root: Path) -> dict[str, Any]:
+    """Run the heavy provider in one owned process with a hard local deadline."""
+    code = (
+        "import json,sys; from pathlib import Path; "
+        "root=Path.cwd(); sys.path.insert(0,str(root/'scripts'/'docsite')); "
+        "import build_unified_observatory as b; "
+        "print(json.dumps(b.graph_provider_payload(root),ensure_ascii=False,separators=(',',':')))"
+    )
+    options = no_window_options()
+    if os.name == "nt":
+        options["creationflags"] = int(options.get("creationflags", 0)) | getattr(
+            subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200
+        )
+    else:
+        options["start_new_session"] = True
+    process = subprocess.Popen(
+        [sys.executable, "-X", "utf8", "-c", code], cwd=project_root,
+        stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        text=False, env={**os.environ, "GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0"},
+        **options,
+    )
+    with _GRAPH_PROVIDER_PROCESS_LOCK:
+        _GRAPH_PROVIDER_PROCESSES.add(process)
+    try:
+        stdout, _stderr = process.communicate(timeout=_GRAPH_PROVIDER_TIMEOUT_SECONDS)
+    except subprocess.TimeoutExpired as exc:
+        _terminate_owned_process_tree(process)
+        raise TimeoutError("Graph provider exceeded the local deadline") from exc
+    finally:
+        with _GRAPH_PROVIDER_PROCESS_LOCK:
+            _GRAPH_PROVIDER_PROCESSES.discard(process)
+    if process.returncode != 0:
+        raise ValueError("Graph provider process failed")
+    if len(stdout) > _GRAPH_PROVIDER_MAX_BYTES:
+        raise ValueError("Graph provider output exceeds the bounded size")
+    try:
+        value = json.loads(stdout.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ValueError("Graph provider output is invalid") from exc
+    if not isinstance(value, dict):
+        raise ValueError("Graph provider output must be an object")
+    return value
+
+
+def _stop_owned_graph_providers() -> None:
+    with _GRAPH_PROVIDER_PROCESS_LOCK:
+        processes = list(_GRAPH_PROVIDER_PROCESSES)
+    for process in processes:
+        _terminate_owned_process_tree(process)
 
 
 def build_active_task_projection(*args, **kwargs):
@@ -213,6 +290,16 @@ def _git_private_path(relative: str) -> Path:
         raise RuntimeError("Unified Observatory requires an Orrery Git worktree")
     value = Path(completed.stdout.strip())
     return value.resolve() if value.is_absolute() else (ROOT / value).resolve()
+
+
+def _git_common_private_path(relative: str) -> Path:
+    completed = subprocess.run(
+        ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=ROOT,
+        capture_output=True, text=True, check=False, **no_window_options(),
+    )
+    if completed.returncode != 0:
+        raise RuntimeError("Unified Observatory requires an Orrery Git common directory")
+    return Path(completed.stdout.strip()).resolve() / relative
 
 
 def _pid_alive(pid: object) -> bool:
@@ -394,6 +481,12 @@ class UnifiedState:
         self.render_worker: threading.Thread | None = None
         self.graph_delivery = None
         self.graph_activation_worker: threading.Thread | None = None
+        self.coordination_bridge_process: subprocess.Popen | None = None
+        self.coordination_bridge_worker: threading.Thread | None = None
+        self.coordination_bridge_cancel = threading.Event()
+        self.coordination_bridge_health_path = _git_common_private_path(
+            "orrery/runtime/codex-coordination-bridge/health.json"
+        )
         self.corpus_worker: threading.Thread | None = None
         self.authority_load_lock = threading.Lock()
         self.relation_capture_ready = threading.Event()
@@ -458,7 +551,7 @@ class UnifiedState:
             activation = threading.Thread(
                 target=delivery.start,
                 kwargs={
-                    "provider": lambda: build_unified_observatory.graph_provider_payload(ROOT),
+                    "provider": lambda: _bounded_graph_provider(ROOT),
                     "projector": _project_graph_payload,
                     "on_provider_payload": self._accept_graph_provider_payload,
                 },
@@ -467,6 +560,62 @@ class UnifiedState:
             )
             self.graph_activation_worker = activation
         activation.start()
+
+    def start_coordination_bridge(self) -> None:
+        with self.state_lock:
+            if self.closed or (
+                self.coordination_bridge_worker is not None
+                and self.coordination_bridge_worker.is_alive()
+            ):
+                return
+            worker = threading.Thread(
+                target=self._coordination_bridge_loop,
+                daemon=True,
+                name="orrery-codex-coordination-supervisor",
+            )
+            self.coordination_bridge_worker = worker
+        worker.start()
+
+    def _coordination_bridge_loop(self) -> None:
+        bridge = HERE.parent / "codex_coordination_bridge.py"
+        backoff = 1.0
+        while not self.coordination_bridge_cancel.is_set():
+            if not bridge.is_file():
+                self.logger.info("Codex coordination bridge unavailable")
+                return
+            process = subprocess.Popen(
+                [sys.executable, "-X", "utf8", str(bridge), "--project-root", str(ROOT)],
+                cwd=ROOT, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL, **no_window_options(),
+            )
+            with self.state_lock:
+                self.coordination_bridge_process = process
+            while process.poll() is None and not self.coordination_bridge_cancel.wait(0.25):
+                pass
+            if self.coordination_bridge_cancel.is_set():
+                _terminate_owned_process_tree(process)
+                return
+            self.logger.info("Codex coordination bridge exited; bounded restart scheduled")
+            if self.coordination_bridge_cancel.wait(backoff):
+                return
+            backoff = min(30.0, backoff * 2)
+
+    def _coordination_bridge_health(self) -> dict[str, Any]:
+        path = self.coordination_bridge_health_path
+        if not path.is_file():
+            return {"status": "starting", "reason_code": "health-not-published", "model_calls": 0}
+        try:
+            if path.stat().st_size > 64 * 1024:
+                raise ValueError("bridge health exceeds bound")
+            value = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(value, dict) or value.get("contract_type") != "codex-coordination-bridge-health-v1":
+                raise ValueError("bridge health is incompatible")
+            return {
+                key: value.get(key)
+                for key in ("status", "reason_code", "binding_count", "event_count", "model_calls", "updated_at")
+            }
+        except (OSError, ValueError, json.JSONDecodeError):
+            return {"status": "degraded", "reason_code": "health-invalid", "model_calls": 0}
 
     def start_corpus_activation(self) -> None:
         with self.state_lock:
@@ -566,6 +715,7 @@ class UnifiedState:
             "status": "empty", "cache_state": "empty", "generation": 0,
             "reason_codes": ["shell-not-activated"],
         }
+        coordination = self._coordination_bridge_health()
         return {
             "schema_version": 1,
             "contract_type": "unified-observatory-health-v1",
@@ -575,8 +725,9 @@ class UnifiedState:
             "managed_helpers": {
                 "broker": "running" if broker is not None else "not-configured",
                 "team-coordinator": "running" if team is not None and team.coordinator is not None else "stopped",
+                "codex-coordination": coordination["status"],
             },
-            "consumers": {"workstream-graph": graph},
+            "consumers": {"workstream-graph": graph, "codex-coordination": coordination},
             "team_execution_capability": False,
             "writes_author_documents": False,
         }
@@ -664,23 +815,37 @@ class UnifiedState:
                 return
             self.closed = True
             self.cancel_render.set()
+            self.coordination_bridge_cancel.set()
             self.relation_capture_ready.set()
             try:
+                _stop_owned_graph_providers()
                 if self.graph_delivery is not None:
                     self.graph_delivery.close(timeout=1.0)
                 if self.graph_activation_worker is not None and self.graph_activation_worker is not threading.current_thread():
-                    self.graph_activation_worker.join(timeout=1.0)
+                    self.graph_activation_worker.join(timeout=_GRAPH_ACTIVATION_CLOSE_TIMEOUT_SECONDS)
+                    if self.graph_activation_worker.is_alive():
+                        raise RuntimeError("owned Graph activation worker did not stop")
                 if self.corpus_worker is not None and self.corpus_worker is not threading.current_thread():
                     self.corpus_worker.join(timeout=1.0)
                 if self.relation_capture_worker is not None and self.relation_capture_worker is not threading.current_thread():
                     self.relation_capture_worker.join(timeout=1.0)
+                bridge_process = self.coordination_bridge_process
+                if bridge_process is not None:
+                    _terminate_owned_process_tree(bridge_process)
+                if (
+                    self.coordination_bridge_worker is not None
+                    and self.coordination_bridge_worker is not threading.current_thread()
+                ):
+                    self.coordination_bridge_worker.join(timeout=5.0)
+                    if self.coordination_bridge_worker.is_alive():
+                        raise RuntimeError("owned Codex coordination bridge did not stop")
                 if self.team is not None:
                     self.team.close()
             finally:
                 if legacy_serve is not None:
                     legacy_serve._stop_managed_broker()
                 self.identity.cleanup()
-                self.logger.info("runtime stopped; helper ownership released")
+            self.logger.info("runtime stopped; helper ownership released")
 
 
 class UnifiedServer(ThreadingHTTPServer):
@@ -1096,6 +1261,7 @@ def _render_background(state: UnifiedState, *, started_at: float) -> None:
                 round((time.perf_counter() - started_at) * 1000),
             )
             state.start_graph_activation()
+            state.start_coordination_bridge()
             state.start_corpus_activation()
         else:
             state.logger.info(

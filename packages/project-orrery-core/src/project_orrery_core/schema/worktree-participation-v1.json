@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://project-orrery.local/schema/worktree-participation-v1.json",
+  "title": "Orrery worktree participation event",
+  "description": "Strict Local-only event declaring whether an exact Git worktree participates as a Workstream or an operational role.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "contract_type",
+    "participation_id",
+    "event_id",
+    "revision",
+    "previous_event_sha256",
+    "recorded_at",
+    "worktree_id",
+    "head_oid",
+    "branch",
+    "dirty_fingerprint",
+    "participant_kind",
+    "workstream_id",
+    "workstream_role",
+    "parent_workstream_id",
+    "operational_role",
+    "capabilities",
+    "participation_state",
+    "claim_state",
+    "visibility",
+    "writes_author_documents",
+    "network_performed"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "contract_type": {"const": "worktree-participation-event"},
+    "participation_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}$"
+    },
+    "event_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}$"
+    },
+    "revision": {"type": "integer", "minimum": 1},
+    "previous_event_sha256": {
+      "oneOf": [
+        {"type": "null"},
+        {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      ]
+    },
+    "recorded_at": {"type": "string", "format": "date-time"},
+    "worktree_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,255}$"
+    },
+    "head_oid": {"type": "string", "pattern": "^[0-9a-f]{40,64}$"},
+    "branch": {
+      "oneOf": [
+        {"type": "null"},
+        {"type": "string", "pattern": "^refs/heads/[A-Za-z0-9._/-]+$"}
+      ]
+    },
+    "dirty_fingerprint": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "participant_kind": {"enum": ["workstream", "operational"]},
+    "workstream_id": {
+      "oneOf": [
+        {"type": "null"},
+        {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"}
+      ]
+    },
+    "workstream_role": {
+      "oneOf": [
+        {"type": "null"},
+        {"enum": ["primary", "auxiliary"]}
+      ]
+    },
+    "parent_workstream_id": {
+      "oneOf": [
+        {"type": "null"},
+        {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"}
+      ]
+    },
+    "operational_role": {
+      "oneOf": [
+        {"type": "null"},
+        {"enum": ["product-decision", "execution-coordination", "integration"]}
+      ]
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "enum": ["conflict-participation", "auxiliary-parentage", "claim-release"]
+      },
+      "minItems": 3,
+      "maxItems": 3,
+      "uniqueItems": true,
+      "allOf": [
+        {"contains": {"const": "conflict-participation"}},
+        {"contains": {"const": "auxiliary-parentage"}},
+        {"contains": {"const": "claim-release"}}
+      ]
+    },
+    "participation_state": {"enum": ["active", "consumed", "retired"]},
+    "claim_state": {"enum": ["active", "released"]},
+    "visibility": {"const": "git-private-local-only"},
+    "writes_author_documents": {"const": false},
+    "network_performed": {"const": false}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"revision": {"const": 1}}},
+      "then": {"properties": {"previous_event_sha256": {"type": "null"}}},
+      "else": {
+        "properties": {
+          "previous_event_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"participant_kind": {"const": "operational"}}},
+      "then": {
+        "properties": {
+          "workstream_id": {"type": "null"},
+          "workstream_role": {"type": "null"},
+          "parent_workstream_id": {"type": "null"},
+          "operational_role": {
+            "enum": ["product-decision", "execution-coordination", "integration"]
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "workstream_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+          },
+          "workstream_role": {"enum": ["primary", "auxiliary"]},
+          "operational_role": {"type": "null"}
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "participant_kind": {"const": "workstream"},
+          "workstream_role": {"const": "auxiliary"}
+        }
+      },
+      "then": {
+        "properties": {
+          "parent_workstream_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"
+          }
+        }
+      },
+      "else": {"properties": {"parent_workstream_id": {"type": "null"}}}
+    },
+    {
+      "if": {"properties": {"participation_state": {"enum": ["consumed", "retired"]}}},
+      "then": {"properties": {"claim_state": {"const": "released"}}}
+    }
+  ],
+  "additionalProperties": false
+}

@@ -1,7 +1,22 @@
 # Validation
 
-- [U2.5 + W3.1 Central Integration and Main Push](2026-09-02-u2-5-w3-1-integration-and-main.md) — Pending; minimal local integration followed by mandatory exact-SHA Windows/Ubuntu Promotion and protected-main push.
-- [Internal Coordination Efficiency](2026-09-02-internal-coordination-efficiency.md) — Pending; covers Core/dispatch/host-adapter ownership, provider-neutral task binding, quiet event delivery, focus-safe Product discussion, bounded control snapshots, reference-only dispatch and role-aware context evaluation; task identity remains unallocated.
+- [完整交付授权与实质修订](2026-09-07-outcome-scoped-dispatch.md) — 本地Design/Skill结构与边界走查通过；Core gate未变，未发布。
+
+- [迁移前本地保全](2026-09-07-pre-migration-local-backup.md) — 本地对象哈希及恢复样本检查通过；不是事务快照、完整恢复演练或迁移放行。
+
+- [任务模型、Graph与低打扰协调](2026-09-07-task-model-graph-and-coordination.md) — Pending；分开数据、前端、派发性能、成员协商与真实多人通信证据，不以预览代替后端验证。
+
+- [Managed Local Coordination Runtime](2026-09-03-managed-local-coordination-runtime.md) — Pending; requires bounded Graph recovery, Console-managed Codex event delivery, package/install parity and a real current-host acceptance receipt.
+- [U2.5 + W3.1 Central Integration and Main Push](2026-09-02-u2-5-w3-1-integration-and-main.md) — Passed at exact `dc21ef7...`; Promotion `33679714896`, required Windows/Ubuntu checks and identical protected-main push completed without tag/Release changes.
+- [Internal Coordination Efficiency](2026-09-02-internal-coordination-efficiency.md) — Operational cutover passed; W8.1 is candidate-frozen/validation-pending and independent W8.2 Graph currentness/visibility repair is allocated.
+- [W8.4 Event-driven Execution Coordination](2026-09-03-w8-4-event-driven-coordination.md) — Pending; validates provider-neutral event/CAS inbox, focus-safe delivery, Execution-first lifecycle routing and stable Codex App Server notification mapping without transcript replay or live task mutation.
+- [W8.5 Compact Control Snapshot](2026-09-03-w8-5-compact-control-snapshot.md) — Pending; validates a regenerable bounded current-control projection with independent axes, source links, privacy limits and stable pagination.
+- [W8.6 Reference-only Transport and Progressive Inspection](2026-09-03-w8-6-reference-transport-progressive-inspection.md) — Pending; validates generated authority references, one-shot dispatch and bounded summary-first inspection without transcript replay.
+- [W8.7 Role-aware Context Routing — Pilot 010](2026-09-03-w8-7-role-aware-context-pilot-010.md) — Pending; compares current and role-aware entries across cold-start, resume and integrator pairs, with adoption only after quality, safety and ≥20% pre-write input gates.
+- [W8.2 Graph Currentness and Primary Visibility](2026-09-02-w8-2-graph-currentness-primary-visibility.md) — Pending; requires bounded source-drift reconciliation, honest cache health and visibility of current attention Workstreams without fabricated relations or active-tip status.
+- [W8.2 Active-ownership Guard](2026-09-02-w8-2-active-ownership-guard.md) — Pending integrator bootstrap; committed-only frozen/integrated provenance must remain auditable without impersonating active write ownership or weakening real L3/Unknown gates.
+- [W8.2 Scope-confirmation CAS](2026-09-02-w8-2-scope-confirmation-cas.md) — Pending unique-integrator bootstrap; L2 acknowledgement must bind the current Workstream's exact revision while preserving atomic failure and incomplete-Unknown review blocking.
+- [W8.3 Worktree Participation and Auxiliary Session Lifecycle](2026-09-02-w8-3-worktree-participation.md) — ADR-0034 accepted; pending common baseline and one-file schema bootstrap before implementation of explicit operational/primary/auxiliary worktree participation.
 - [S1 Orrery Conductor Codex Plugin Surface](2026-09-02-s1-orrery-conductor-codex-plugin-surface.md) — Pending; inline Phase A was rejected, and the next fixture-backed preview must use Codex's existing right Browser Panel before live U2.5 binding or publication.
 
 Validation records reproducible evidence for implementation and documentation claims.

@@ -1,6 +1,10 @@
 # Implementation
 
+- [独占资源授权并行设计](plans/2026-09-07-exclusive-resource-ownership-design.md) — Design-only authorized；独立文档任务，不改变Core门或阻塞Graph实现。
+
 Plans live under `docs/implementation/plans/` and describe how an approved design will be implemented.
+
+- [2026-09-07 任务模型、Graph与低打扰协调](plans/2026-09-07-task-model-graph-and-coordination.md) — Draft；复用/缺口、工作包、并行与人工体验门已列出，当前仅写作，不是产品派发授权。
 
 Every active plan should map:
 
@@ -13,6 +17,8 @@ Every active plan should map:
 A completed checklist is not evidence by itself; implementation, validation, and State Docs take over after delivery.
 
 ## Plans
+
+- [2026-09-02 Internal Coordination Efficiency](plans/2026-09-02-internal-coordination-efficiency.md) — W8.1 is candidate-frozen/validation-pending; W8.2 Graph currentness/current-attention visibility is the only newly authorized slice, while W8.3 auxiliary modeling and W8.4 event routing remain unstarted.
 
 - [v0.3.0 Release Notes](v0.3.0-release-notes.md), [Onboarding](v0.3.0-onboarding.md) and
   [Upgrade/Rollback](v0.3.0-upgrade-rollback.md) — local central Candidate guidance; publication remains pending.
