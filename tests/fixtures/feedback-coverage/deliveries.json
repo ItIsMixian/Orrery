@@ -1,0 +1,4 @@
+[
+  {"workstream_id":"fixture-a","delivery_ref":"fixture:delivery-a","head_oid":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","scope_ref":"fixture:scope-a"},
+  {"workstream_id":"fixture-b","delivery_ref":"fixture:delivery-b","head_oid":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","scope_ref":"fixture:scope-b"}
+]
