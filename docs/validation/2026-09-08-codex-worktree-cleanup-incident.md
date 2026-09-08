@@ -6,6 +6,8 @@ Date: 2026-09-08 UTC（本机纽约2026-09-07晚）
 
 ## 用户授权后的恢复与清理核对
 
+- 后续协调台回执：6a37实际三文档设计任务用标准write/attach/validating-paused/primary participation登记；其旧CLI无participation命令，一次usage拒绝无写入后改用恢复树已存在CLI定向target，未修改工具。W7.4原Unknown变为resolved，Scope2 allowed=true、findings空；owner独立取得宿主任务active状态，未重复底层Scope。已续接原Worker完成四路径剩余验证。运行登记成功不是产品完成或宿主cwd迁移。
+
 - 用户随后授权继续两任务。协调台只读核对标准session write/attach/participation declare可在新环境登记同一Workstream，adapter声明attach=true/rebind=false；owner允许在恢复树新建不存在的codex/w7-4-recovery-20260908分支并走这些标准登记和fresh门，产品仍原29b03e321四路径。此为运行恢复而非新产品范围，不复制旧revision、不推断lineage、不冒称改变Codex宿主cwd；原任务所有执行显式新workdir/绝对文件路径。恢复门及实际续接结果仍待回执。
 
 - 用户明确授权先恢复成果、再清理已确定闭合工作树。新目标`D:/coding warehouse/project-orrery-recovery/w7-4-20260908`不存在，使用Git标准worktree add --detach --lock从snapshot0bfb7bb4建立；位于Codex managed worktrees目录之外，Git锁理由为保留待验证恢复成果。没有覆盖1192、改原分支或复制旧私有登记。

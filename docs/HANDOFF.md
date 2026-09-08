@@ -4,7 +4,7 @@ Updated: 2026-09-07
 
 ## 当前停止点
 
-- 独占授权设计任务的文档交付已完成中央审阅/收录；无未来安全机制采纳。Graph恢复阻塞定位到6a37设计树未登记，不是旧1192；正在按828078b标准登记真实身份后让原Worker重新通过fresh门续写，产品仍29b03e321四路径。
+- 最新恢复门回执已处理：6a37设计树按标准流程登记，原Unknown finding已resolved；协调台报告W7.4 Scope2 allowed=true、findings空，已续接原Worker，owner宿主状态核对为active。产品仍29b03e321四路径和外部locked恢复目录；最终focused/clean回执尚待返回，不重复Scope。独占设计交付已收录，未来机制仍Proposed，不等待正式ADR号、不阻塞Graph。
 
 - 更新：用户授权后，1192成果已从snapshot0bfb7bb4恢复到非managed且Git locked的`D:/coding warehouse/project-orrery-recovery/w7-4-20260908`，四文件一致/恢复树clean。原Worker重绑定和最终验证尚未做，旧失效43871进程已停止。清理核对无已闭合且可删除目标，本次零删除；勿自动闭合或覆盖原现场。
 
