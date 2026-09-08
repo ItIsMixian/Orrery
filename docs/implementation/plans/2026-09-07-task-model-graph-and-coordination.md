@@ -1,6 +1,6 @@
 # 实施安排草案：任务模型、Graph与低打扰协调
 
-Status: Amendment 5 authorized — one runtime update and read-only delivery condition contract
+Status: Amendment 6 authorized — integrator schema bootstrap; Worker blocked pending new scope
 
 Date: 2026-09-07
 
@@ -9,6 +9,16 @@ Design: [概念、执行体验与团队规则](../../design/task-model-and-execu
 Figures: [拟议ER图索引](../../design/task-model-er.md)
 
 Validation: [分段待验证清单](../../validation/2026-09-07-task-model-graph-and-coordination.md)
+
+## 2026-09-07 启动修订6：按现有独占规则由整合者bootstrap
+
+修订5尚未产品写入。协调台回执Scope35为L3/direct-or-exclusive-resource-hard-gate：新schema路径映射schema-migration独占资源，findings为空但不能豁免。沿用内部协调Plan的既有schema bootstrap模式，不改变collaboration gate、配置或权限。
+
+当前唯一作者/产品整合者在根integration工作树仅可新增一个产品文件：`packages/project-orrery-core/src/project_orrery_core/schema/workstream-delivery-conditions-v1.json`。内容遵守ADR-0043与Approved Design的strict只读输入契约；JSON键在此bootstrap固定。仅允许JSON解码、Draft2020-12 schema自检与diff检查，不实现函数/loader/tests，不启动服务、Workstream/helper或扫描现场。未授权旧schema/capture/CLI/执行门修改。
+
+本dated修订提交后才写资源。资源单独提交后由owner再提交下一任务说明，引用exact bootstrap并从Worker expected_writes移除schema。原Worker导入资源只读使用，schema.py仅有界注册；重新按支持流程登记且L3消失才恢复。资源需更改时回唯一整合者，不让Worker通过宽泛路径或别名绕开检查。本步骤不创建新的Codex任务身份。
+
+修订5的一次必要运行更新和新条件测试权限等待上述后续修订续接，当前不重复gate或重启。作者收口记录本L3原因，不视为真实peer冲突、产品失败或用户待决定。
 
 ## 2026-09-07 启动修订5：必要运行更新与交付条件核心契约
 
