@@ -1,5 +1,23 @@
 # W7.4 C/E只读Graph与规划预览
 
+## 2026-09-08 ADR-0048/0049：统一外壳、历史保真与父引用恢复候选
+
+本节取代下方 ADR-0046 的独立整页外壳及旧输入覆盖结论；旧段仅保留审计历史，不是当前验收结论。产品主体提交 `d5ae404`，随后正常导入 registry revision 2（`d6ab02a239ae35002c61138a96e5cf79103d1ce2`）。本候选未被人工接受、集成或发布。
+
+- 已消费中央提交的 ADR-0049 `4118ce4ead8b49b55e2096adce64abe07fc42612`、历史保真补充 `7fe733b901f5f3e4e45a5a94cb3008a5b90a6cf4`、预览输入关卡修订 `f12a09bdf6147f1213ce300b70ff9af4fc12622b`。仅扩展后的 22 路径范围；K3 保持暂停，未写真实关系、历史事件、批准或任务生命周期。
+- 原统一页头、项目/文档导航和冷启动外壳保留。默认来源为 global-execution-registry 与 recovered-delivery-conditions 两份 committed Plan。12 包完整展示：B/C/K3 映射同一 W7.4 身份，Q2 映射 W8.4，EXCL 映射既有 EXCL；D/E/Q3/Q4/Q5/K6/DOC-DEMO 是各自稳定包 ID 的待安排展示，不新建 worker，不继承映射任务运行状态。
+- 原生投影 52 身份/20 边保留，其中 11 条为严格归档谱系恢复；另保留 4 个原生历史版本事件。历史视图显示 24 组关系和单列的 1 条未核实父引用，不能把引用计作已验证关系。W5E→CI1 的原记录父引用具有一致源版本；CI6、W7.2.3 的两条缺父线索因 validated HEAD 与退休版本不一致而拒绝恢复（missing-target-source-version-drift）。不猜 W5C 等孤立任务关系。
+- 缺失父归档引用与真实 relation records 分离，只有有效当前源归档、精确 OID/Git 证据、无歧义/损坏库存且无自环/环时可显示。父归档后来出现时回到原严格关系路径。引用只在历史和模块一跳上下文显示，不进入执行门、AND、批准或关系计数。
+- 已持久 confirmed 版本在工作树删除或当前关系 stale/cancelled 后仍可读，详情保留 revision/time/actor/source/target OID，且明示当前不适用。浏览器真实核对 auto-derived-138a9d4d70d180d24a45f84e 的 rev1 active/tool 与 rev2 stale/human；没有把 proposed 升级为 confirmed。
+- 11 项本轮定向检查通过：缺父归档 5 例、只读引用投影 1 例、隔离 linked worktree 正常删除后的 confirmed 历史保真 1 例、规划增改删/重映射 1 例、显式输入关卡/ELK/AND 1 例、实际 registry 全覆盖 1 例、退休谱系身份不伪装当前 1 例。未重跑全 suite；此前 ADR-0048 定向证据另计，不重复计数。JS 语法及 diff 检查通过，root/template 一致；HTTP handler（含 EXCL 安全路由）与基线源字节一致，首次校验编码问题改为显式 UTF-8 后通过。
+- 真实 Browser：原 11 包逐一点击核对；正常来源刷新后 generation 89 自动显示第 12 包 DOC-DEMO，EXCL 选择保留，未改 HTML/cache 或伪造事件。历史默认折叠 24 个无已知连线身份，展开 54 节点；W5C 可搜索定位。默认历史 ELK ready/geometry 均通过，模块一跳 21 节点/18 关系/1 引用，保留 8 个外部上下文身份。
+- 390×844 窄屏 clientWidth/scrollWidth 均 380，详情宽 356，无页面横向溢出；Escape 关闭详情，移动导航可到文档并返回图，历史 tab 与 CI1 查询保留。实际内联截图包括“补回父引用与未核实说明截图”“窄屏统一导航与历史关系截图”“历史核实保真与当前适用性分离截图”；无独立截图文件，不虚构文件路径。
+- Frontend skill 将新黄圆角Ⅱ/绿圈勾限制为认可的输入关卡语义，保留竖 AND；只有显式 confirmed 的当前 stage satisfied/unsatisfied 才显示就绪/未就绪。现有四条件均 Unknown，因此真实页面不造绿色就绪或黄色等待。正向关卡仅在隔离真实 ELK fixture 验证几何，尚无真实 ready/repair 任务视觉验收，不造 REC-005 或 REC 模块事实。
+
+### 尚未闭环的边界
+
+`workstream_history.py` 的 `build_verified_closure_snapshot` 当前只有定义/导出，定向源码搜索未找到正常收尾调用者。本次保证已落盘历史不会因工作树消失而丢失，不能声称所有机械核实关系已经自动持久化。该 writer/收尾闭环缺口已报协调台，不扩大到无授权写路径。全预览体验、修复任务和当前就绪正例仍待中央技术审阅及后续真实来源验证。
+
 ## 2026-09-08 ADR-0046：新默认整页工作图（技术审阅候选，非人工接受）
 
 ### 授权与实施边界

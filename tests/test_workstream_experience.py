@@ -46,6 +46,14 @@ def registry_source():
 
 
 class WorkstreamExperienceTests(unittest.TestCase):
+    def test_retired_lineage_node_is_history_even_if_last_session_was_active(self):
+        original = source()
+        original['nodes'][0]['origin'] = 'archived-session-lineage-projection'
+        node = wx.build_experience_model(original)['nodes'][0]
+        self.assertTrue(node['historical'])
+        self.assertFalse(node['current'])
+        self.assertEqual(node['status'], '历史记录')
+
     def test_input_gates_require_explicit_stage_evidence_and_keep_and(self):
         for state, expected in [('satisfied','ready'), ('unsatisfied','waiting'), ('unknown','unknown'), ('stale','unknown'), ('conflicting','unknown')]:
             self.assertEqual(wx._condition_readiness({'state':state,'confirmation':{'effective_status':'confirmed'}}), expected)
@@ -108,10 +116,13 @@ class WorkstreamExperienceTests(unittest.TestCase):
         self.assertEqual(original, before)
 
     def test_registry_all_eleven_without_duplicate_workers(self):
-        model = wx.build_experience_model(registry_source())
-        self.assertEqual([w['package_id'] for w in model['work_items']], ['B', 'C', 'D', 'E', 'Q2', 'Q3', 'Q4', 'Q5', 'K3', 'K6', 'EXCL'])
+        actual = registry_source()
+        packages = actual['planning_context']['planning']['plans'][0]['packages']
+        model = wx.build_experience_model(actual)
+        self.assertEqual([w['package_id'] for w in model['work_items']], [p['package_id'] for p in packages])
+        self.assertTrue({'B', 'C', 'D', 'E', 'Q2', 'Q3', 'Q4', 'Q5', 'K3', 'K6', 'EXCL'} <= {w['package_id'] for w in model['work_items']})
         self.assertEqual(sum(not n.get('planned_work') for n in model['nodes']), 3)
-        self.assertEqual(sum(bool(n.get('planned_work')) for n in model['nodes']), 6)
+        self.assertEqual(sum(bool(n.get('planned_work')) for n in model['nodes']), sum(not p['task_ids'] for p in packages))
         mapped = [w for w in model['work_items'] if w['package_id'] in ('B', 'C', 'K3')]
         self.assertEqual(len({w['display_ids'][0] for w in mapped}), 1)
         self.assertTrue(all(w['status'] == '已关联 · 包进展待核对' for w in mapped))
