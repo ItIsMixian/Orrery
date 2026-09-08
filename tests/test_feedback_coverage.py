@@ -170,6 +170,36 @@ class FeedbackCoverageTests(unittest.TestCase):
             f.FeedbackFixture(object(), [])
         self.assertFalse((self.root / ".git/orrery").exists())
 
+    def test_task_identifiers_are_valid_but_credential_tokens_are_rejected(self):
+        record = self.record("task-one")
+        record["source"].update(member_id="task-reviewer", evidence_ref="task:evidence/task-one")
+        record["coverage"] = [{"workstream_id": "task-one", "delivery_ref": "task-delivery:task-one",
+                               "head_oid": "a" * 40, "scope_ref": "task-scope:task-one"} | {"decision": "accepted"}]
+        record["note"] = "Review task-one; ask-owner about task-two."
+        record["event_sha256"] = f.feedback_sha256(record)
+        f.validate_feedback(record)
+        self.assertEqual(f.build_feedback(**record), record)
+        for path in (("feedback_id",), ("idempotency_key",), ("source", "member_id"),
+                     ("source", "evidence_ref"), ("coverage", 0, "workstream_id"),
+                     ("coverage", 0, "delivery_ref"), ("coverage", 0, "scope_ref"), ("note",)):
+            for credential in ("sk-fixtureSecret123", "ghp_fixtureSecret123", "github_pat_fixtureSecret123",
+                               "route:sk-fixtureSecret123", "route:ghp_fixtureSecret123",
+                               "route:github_pat_fixtureSecret123"):
+                with self.subTest(path=path, credential=credential):
+                    rejected = copy.deepcopy(record)
+                    target = rejected
+                    for part in path[:-1]:
+                        target = target[part]
+                    target[path[-1]] = credential
+                    rejected["event_sha256"] = f.feedback_sha256(rejected)
+                    with self.assertRaisesRegex(f.FeedbackCoverageError, "private content"):
+                        f.validate_feedback(rejected)
+        for note in ("Authorization: Bearer fixtureSecret123", "prompt content", "transcript content"):
+            rejected = {**record, "note": note}
+            rejected["event_sha256"] = f.feedback_sha256(rejected)
+            with self.assertRaisesRegex(f.FeedbackCoverageError, "private content"):
+                f.validate_feedback(rejected)
+
     def test_strict_shape_bounds_privacy_and_duplicate_coverage(self):
         mutations = [lambda r: r.update(schema_version=True), lambda r: r.update(revision=True),
             lambda r: r.update(extra="bad"), lambda r: r["source"].update(kind="human"),
