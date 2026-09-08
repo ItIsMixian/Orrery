@@ -9,6 +9,9 @@
 - 仅核对并停止自身旧 PID48256，按原环境正常启动恢复目录隐藏服务 PID274696 / 43871；四Plan、w7-4-night-preview、no-external-network、源码PYTHONPATH不变，无fixed authority。正常缓存 generation62 / validated-cache-hit / provider_runs_since_start=0；初始 browser receipt atomic_swaps1/activation_failures0，ELK ready。实际打开 G2 双输入聚焦、事实列表、关系详情和作者原始来源展开；当前尚待下一次正常替换验证，不能以静止状态冒充刷新通过。
 - 此返工先交协调台/Owner技术审阅，暂不发起用户体验。真实删除端点/交付版本变化和刷新中连续点击仅在局部模拟验证，不改真实来源制造条件；全UI suite与整体交付仍 Pending。
 - 首次真实替换62→63，receipt atomic_swaps2/activation_failures0，聚焦3节点与列表展开保留，但详情丢失，故首次真实恢复验证失败。定位为旧恢复逻辑向仅展示用 SVG path 派发 click，而操作绑定在同组 `.wg-edge-hit`。已改为按当前稳定边 ID 找到当前组的命中区域再激活；测试替身也改为点击展示路径即抛错，仅重跑受影响用例 PASS（0.210秒）。未以首次部分保留宣布完成。
+- 第二次真实观察通过：修正代码 `9e96faf5b7bbd87a6254989f9a479395826082b6` 已正常加载到自身隐藏服务 PID4748；核对后仅替换旧 PID274696，环境不变。按提交后的真实 HEAD 定向维护自身 session current、participation6 current、Scope5/L0/allowed=true/hard_block=false，未伪造事件。正常 API 发布 generation64 / ready / atomic-refresh-complete，refreshed_at `2026-09-08T02:39:04.288816Z`，provider_runs_since_start=2。
+- 浏览器实际63→64原子替换：projection_hash 从 `d2ec43571c8de588ad04dabdca6fae619a3b78d868057b1c6599825860c8bd28` 变为 `02cfbd59a70d83e1a06ee99ddd9e60ad6c71b5053fb4be834ebbcb1dc614cb03`；focus=restored，仍为 W8.1/G2/W8.3 三节点、三边；ledger.open=true、`condition-source:hist-g2-w83-baseline`.open=true、inspector.hidden=false，详情仍显示真实 G2→W8.3/8cce2e2/cd009192/unknown/unconfirmed。receipt delivery_attempts2/offscreen_layouts2/atomic_swaps2、activation_failures0、page_blank_samples0/content_blank_samples0。未操作页面重建旧详情或注入任何 DOM。
+- 边界：本轮真实代际替换只实测 G2 链；真实辅助节点详情、W7.4分阶段聚焦的跨代保留、删除条件/变版本及并发关闭由通用局部测试覆盖或待补，不宣称逐场景真实测试。receipt geometry_passed=false 沿用原执行图未完整几何验证的信号，ELK layout_ready=true；本轮不声称全局几何验收。正常固定版本证据不升级为当前就绪。最后只追加验证记录，不为文档提交重复重启/全采集。
 
 ## 2026-09-08 恢复后收尾：真实双输入与分阶段关系已验证
 
@@ -51,7 +54,7 @@
 
 Date: 2026-09-07
 
-Status: Real-source adapter, folded auxiliary endpoint and two real Graph chains validated; human acceptance, refresh interaction retention and overall delivery Pending
+Status: Real-source chains and bounded G2 refresh reading-state retention validated; Owner review, human acceptance and overall delivery Pending
 
 当前阶段：K1a/K2首段改为真实身份执行/演化/模块关系，共用单画布；未映射计划留在图外覆盖清单。实际就绪、阶段和修复对象不足明确保留，不复刻模拟闸门。本段不恢复夜间Goal，不自动进入K3–K6；人工接受、UI suite、真实迁移及整体交付仍未完成。
 
