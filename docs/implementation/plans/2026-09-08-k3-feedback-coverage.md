@@ -24,6 +24,14 @@ Q2继续原W8.4独立入箱/投递范围，两边不共享writer文件。EXCL源
 
 ## 固定契约
 
+<a id="package-K3"></a>
+### Package K3: 范围验收与短过程记录
+
+Package ID: K3
+Purpose: 把用户反馈关联到具体交付版本与范围，保留验收、驳回和返工过程，避免误改其他工作。
+Primary module: multi-worktree-collaboration
+Related decisions: [ADR-0047](../../decisions/0047-version-bound-feedback-coverage-records.md), [ADR-0040](../../decisions/0040-quiet-notification-and-delivery-routing.md)
+
 对象schema_version=1、contract_type=feedback-coverage-event。字段：feedback_id、revision、previous_event_sha256(null仅首版)、idempotency_key、event_sha256、recorded_at、source{kind:unverified-external|fixture-confirmed,evidence_ref,member_id}、coverage最多64项{workstream_id,delivery_ref,head_oid,scope_ref,decision:accepted|changes-requested|rejected}、supersedes最多16项{feedback_id,revision}、note（可空、最多512字符，无prompt/transcript正文）。所有嵌套对象strict；ID/引用/时间有界，未知字段/重复项/不合法版本拒绝。
 
 Core必须核对实际被引用交付的身份/版本和可用性；输入引用无法解析则保留未验证，不作有效接受。可信fixture必须有独立注入的受控上下文，不接受单一kind字符串直接成为可信；真实项目上下文无支持时只能reported/unverified，不把fixture构造器用在真实目录。人类权限规则保持原样。

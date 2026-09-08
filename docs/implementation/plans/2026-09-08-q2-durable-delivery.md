@@ -16,6 +16,14 @@ Design: [安静协调](../../design/quiet-coordination-and-current-context.md)�
 
 ## 完整结果
 
+<a id="package-Q2"></a>
+### Package Q2: 入箱、去重与投递状态
+
+Package ID: Q2
+Purpose: 把任务产生的待处理事项可靠地记下来，避免重复投递，并保留每次投递的结果。
+Primary module: multi-worktree-collaboration
+Related decisions: [ADR-0040](../../decisions/0040-quiet-notification-and-delivery-routing.md), [ADR-0039](../../decisions/0039-unified-planning-and-incremental-execution-preflight.md), [ADR-0044](../../decisions/0044-outcome-scoped-dispatch-and-material-amendments.md)
+
 复用既有coordination-event-v1入箱与CAS，增加事件引用的持久投递状态、固定路由、尝试/失败/重试/结果未知/已送达/已查看记录与查询。相同事项新事件版本更新当前待办但保留旧版本。无实际host能力时可查询/待处理，不伪造送达。只在隔离fixture调用发送适配器，不给真实中央/用户注入测试消息。
 
 同一事件ID的ack必须确实存在于入箱，不能只验证形状；送达或查看均不写验收/关闭状态。Q2不实现K3、真实宿主安静通知Q3、全局scope优化或新的权限系统。
