@@ -1112,7 +1112,7 @@ class UnifiedHandler(LegacyCompatibleHandler):
             if path == "/api/v1/maintenance/status":
                 self._send_json(HTTPStatus.OK, {"maintenance": maintenance_status(ROOT)})
                 return
-            if path == "/api/v1/ai/settings":
+            if path in ("/api/v1/ai/settings", "/api/ai-config"):
                 self.path = "/api/ai-config"
                 super().do_GET()
                 return
@@ -1143,6 +1143,8 @@ class UnifiedHandler(LegacyCompatibleHandler):
                 })
                 return
             aliases = {
+                "/api/ai-config": "/api/ai-config",
+                "/api/ai-config/test": "/api/ai-config/test",
                 "/api/v1/ai/ask": "/ask",
                 "/api/v1/ai/ask-stream": "/ask_stream",
                 "/api/v1/ai/settings": "/api/ai-config",
@@ -1241,7 +1243,7 @@ class UnifiedHandler(LegacyCompatibleHandler):
         if not self._require_mutation_boundary():
             return
         path = urlsplit(self.path).path
-        if path == "/api/v1/ai/settings/key":
+        if path in ("/api/v1/ai/settings/key", "/api/ai-config/key"):
             self.path = "/api/ai-config/key"
             super().do_DELETE()
             return
