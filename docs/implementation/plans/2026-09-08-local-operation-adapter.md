@@ -38,6 +38,10 @@ prepare一次定向核对policy/grant、真实session/Scope/participation、显�
 
 ## 验收与下一步
 
+### 2026-09-08 审阅策略resolver补充
+
+消费[Design审阅策略补充](../../design/local-operation-adapter.md)与中央新增task-operation-review-policy-v1资源。保持本段原12条Worker写集不变，新增资源由中央提交、Worker只读导入；不写review.py、不新增原生审批能力。not-required明确免独立审阅，required缺证据只允许继续非审阅完成操作；原生整树审阅不得自行提升为包级覆盖。增加原有测试文件中的策略缺失/漂移、显式免审、required空证据、exact映射/错误head/越界coverage/撤销决定负例；跨进程相关来源失效与Git0保持。中央独立Pending见[审阅策略](../../validation/2026-09-08-operation-review-policy.md)，不并写Worker当前Validation。
+
 两个独立CLI进程，在模块临时项目中调用真实Local adapter：prepare→bind→delivery→必要review→授权代录→close/reopen→新进程只读query，包/权限撤销与断点恢复负例；拦截普通路径Git入口证明0调用，prepare单列。不得真实操作当前项目反馈/close/remove，不新增平台任务/真实通知/外网/压测。Graph仍按用户禁测先视觉，后端沿原批准有界验证。
 
 中央资源冻结后实际续接本12路径；接口候选到后才交原Graph消费，中央承担全链合流，不能再次只交“接口可构造但实际入口unsupported”。新发现权限或字段差异以最小反例回中央，不重复整项准备。
