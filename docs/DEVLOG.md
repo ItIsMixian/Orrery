@@ -1,5 +1,10 @@
 # 开发日志
 
+## 2026-09-07 — 交付条件schema整合者bootstrap
+
+- Scope35拒绝新schema独占写入，无waiver；修订6先授权根整合者schema-only，再提交26e3b821并完成JSON/Draft2020-12自检。未实现loader/函数或改旧schema。
+- 修订7将原Worker写集减至四路径，消费资源后重新取得允许scope；修订5正常服务更新许可保留，契约及真实数据补全尚未完成。
+
 ## 2026-09-07 — 正式化交付条件与修订5
 
 - Owner核对A clean版本与B相关Core字段后，新增ADR-0043：只读交付条件与阶段就绪，明确不替换旧执行门/确认权限。选择独立条件schema而非整体capture-v3升级，保留旧事件与writer。

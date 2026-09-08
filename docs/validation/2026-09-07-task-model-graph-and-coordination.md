@@ -4,6 +4,8 @@ Status: 首段体验未通过 — 关系信息不足；修订3证据核对已授
 
 ## 修订3待验证：真实关系补全
 
+修订6 bootstrap已由owner完成：schema-only `26e3b821ded7c923ebedafef38854a832d202d81`；使用本机Python json.loads与jsonschema.Draft202012Validator.check_schema，一次PASS，diff检查通过。没有运行产品测试/真实记录/服务。修订7将schema移出Worker写集，仅允许四路径，fresh gate和条件测试仍Pending。作者实现不等于schema已合流Worker或发布。
+
 修订5执行前停于L3：协调台报告新schema exclusive_resource_ids含schema-migration，findings无具体peer，但现有门无条件拒绝Worker此写入。未唤醒Worker或运行更新。修订6采用已存在的唯一整合者schema-only bootstrap，既有gate不改；资源自检/提交及Worker新scope仍Pending。
 
 修订4A回执为clean0f5aebd4，Owner确认版本与clean；产品6624c337的4文件修改及fixture结果仍依Worker自述，尚无新真实页面验证。旧服务加载旧模块，修订5允许一次正常受管更新（含必要有界provider），禁止为避采集改cache安全边界。

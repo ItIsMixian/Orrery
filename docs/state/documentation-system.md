@@ -8,6 +8,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- 根integration现有独立交付条件schema资源26e3b821，仅JSON/schema自检通过；未注册/evaluator未实现/真实来源未接。因Worker独占schema门L3，已按既有整合者bootstrap分工移出Worker写集，不改变安全检查。
+
 - ADR-0043与版本化交付条件Design已正式化，明确只读阶段条件、不替换现有执行门。当前只有作者决定，新增schema/函数、真实源适配与关系补录未实现；原A候选0f5aebd4已clean，真实运行验证尚缺。下一执行范围为Plan修订5。
 
 - 最新体验结论：维护者未接受当前执行图，真实关系覆盖不足；已授权修订3证据核对与后续补全安排，尚无补全结果。此前标签技术收口不等于Graph可用或预览标准已达成。
