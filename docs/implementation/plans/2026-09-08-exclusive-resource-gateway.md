@@ -34,13 +34,15 @@ CLI总入口的最小注册由中央在独立模块候选到达后、核对W7.5�
 - `scripts/docsite/serve_orrery.py`及`skills/project-orrery/assets/project-template/scripts/docsite/serve_orrery.py`：仅默认关闭的独占请求/确认/检查路由与页面接线，保留既有服务/Graph/cache安全边界。
 - 新`tests/test_exclusive_resource_ownership.py`、新`tests/test_exclusive_resource_gateway.py`、新`tests/fixtures/exclusive-resource-ownership/`下小型fixture：有界语义/并发/崩溃/路由/安全测试。
 - 原三份EXCL proposal/design/review（只补实际实现对照，不改决策批准）与新`docs/validation/2026-09-08-exclusive-resource-gateway.md`。
-- schema文档草案`docs/design/exclusive-resource-ownership-schema-proposal.json`，仅给整合者审阅，产品/测试不得用此路径代替正式schema。
+- schema文档草案`docs/design/exclusive-resource-ownership-schema-proposal.json`仅由中央整合者写，移出Worker写集；产品/测试不得用此路径代替正式schema。
 
 `collaboration.py`、原participation/capture/writers、Graph/Personal及build_unified_observatory写入面均只读。本通路从现有观察获得输入，额外受控执行评价单独返回，不能更改原L3或伪造allowed。若事实证明必须改这些文件，先给最小差异由owner协调，不通过alias或复制旧安全代码规避。
 
 ## schema既定分工
 
-原Worker先把完整strict事件/请求/回执schema草案落在授权的文档路径并给owner紧凑回执。当前中央唯一整合者已获本Plan授权新增`packages/project-orrery-core/src/project_orrery_core/schema/exclusive-resource-ownership-v1.json`一个资源，按已批准Design审阅草案、JSON/Draft2020-12自检后提交exact bootstrap。Worker只读导入资源，schema.py注册后完成产品/测试。schema需要范围内修正由同一owner处理，不重复开任务；禁止Worker直接写资源或加载文档草案当生产资源。
+本次Scope observation证明草案JSON同样映射schema-migration，findings为空仍L3，不是peer竞争。不得改名/换路径绕映射、重复扫描或waive。原EXCL只在不运行命令、不写文件/登记的准备回合，根据已读Design向中央返回strict事件/请求/回执的结构化建议与不变量；该建议不是权威或生产输入，中央审阅落盘后才生效。
+
+中央唯一整合者明确持有`docs/design/exclusive-resource-ownership-schema-proposal.json`及`packages/project-orrery-core/src/project_orrery_core/schema/exclusive-resource-ownership-v1.json`两资源的写入权，Worker移除草案expected路径，其余完整非独占范围不变。中央按已批准Design编写、自检并提交exact bootstrap；Worker只读导入资源，schema.py注册后完成产品/测试。资源返工由同一owner处理，不重复开任务；禁止Worker直接写资源、改名绕门或加载会话文本/文档草案当生产schema。此分工不改变独占安全契约。
 
 ## 安全与验证
 
