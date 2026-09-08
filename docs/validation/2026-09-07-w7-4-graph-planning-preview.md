@@ -35,7 +35,16 @@
 
 ### 交付状态
 
-新结构已实施并取得上述局部证据；待最终源码重建/阅读恢复补记与exact clean候选回执。必须先交Owner技术审阅，再由协调台安排体验验收；本记录不批准集成、发布或关闭W7.4。
+新结构已实施并取得上述局部证据；必须先交Owner技术审阅，再由协调台安排体验验收；本记录不批准集成、发布或关闭W7.4。
+
+### 最终源码与正常阅读恢复补记
+
+- 产品源码 `5c41a95bcb0daad14cd2dc990a1397f6a03e5101`。最终隐藏服务PID273616，启动前核对PID185424确为自身43871命令与监听者，只停止该进程后正常构建；没有改server文件。完整页面正常读取新owner，presentation `node --check` 和 `git diff --check` PASS。
+- 最终增加“全部session非current仍保留已知交付、但不伪装当前运行”与“搜索后外部身份数量只计可见项”两例；新owner合计15例PASS（1.698秒）。没有扩大到全suite或重跑旧Core。
+- 真实Browser generation70→71：历史脉络/模块结构/DOC模块、查询W7.4、`condition:hist-w74-w75-preview`聚焦与详情、原始来源展开均保留；新代布局ready=true。触发背景为正常产品提交后的自身actual session/participation机械维护，未写假事件、cache或停止正常轮询。该次session current、participation10 current、Scope7/L0 allowed=true、17路径面不变。
+- 最终候选链路选择W8.1/G2/W8.3后按真实ELK节点位置定位（scrollTop约151.33），保留1个竖AND、其余2节点淡化、详情仍关闭。补充实际内联截图：“最终候选的真实 AND 交付链截图”与“最终候选全页交付关系与阅读入口截图”。无AI图或模拟数据。
+- 冷启动边界：最终冷启动曾显示 `serve_orrery.py:272` 的旧初始skeleton；完整构建后刷新可进入新默认整页。协调台已明确由中央接管server/root-template最小加载壳修复并保留EXCL路由，本worker服务只读边界不变。不能声称此候选消除了启动瞬间的旧UI残留，也不再要求用户额外决定。
+- 前述历史来源恢复数量、真实状态未知、完整后端阶段历史尚缺、旧UI断言未重跑等边界不变。最终Candidate exact SHA以随后clean回执为准（后续仅测试/Validation补记，不改产品源码）。
 
 ## 2026-09-08 Owner 返工：刷新保留阅读状态（局部验证）
 

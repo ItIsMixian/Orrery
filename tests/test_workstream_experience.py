@@ -93,6 +93,18 @@ class WorkstreamExperienceTests(unittest.TestCase):
         self.assertEqual(result['ids'], ['W1-work', 'W2-work', 'W4-work'])
         self.assertEqual(result['edges'], ['r12'])
 
+    def test_known_deliveries_remain_visible_when_no_session_is_current(self):
+        m = wx.build_experience_model(source())
+        for node in m['nodes']:
+            node['current'] = False
+        m['edges'] = [dict(id='known', **{'from': 'W1-work', 'to': 'W2-work'}, kind='condition', label='预览交付', stage='实现前', status='当前待核对')]
+        result = self.js("const v=experienceView(model,{tab:'execution'});console.log(JSON.stringify({ids:v.nodes.map(n=>n.id),edges:v.edges.map(e=>e.id),current:v.nodes.some(n=>n.current)}));", m)
+        self.assertEqual(result, {'ids': ['W1-work', 'W2-work'], 'edges': ['known'], 'current': False})
+
+    def test_search_external_count_only_counts_visible_identities(self):
+        result = self.js("const v=experienceView(model,{tab:'history',sub:'module',module:'documentation-system',query:'W1'});console.log(JSON.stringify({ids:v.nodes.map(n=>n.id),outside:v.outside}));")
+        self.assertEqual(result, {'ids': ['W1-work', 'W2-work'], 'outside': []})
+
     def test_layout_real_elk_routes_and_vertical_and(self):
         model = wx.build_experience_model(source())
         model['edges'] = [dict(id='a', **{'from': 'W1-work', 'to': 'W3-work'}, kind='condition', label='预览交付', stage='验证前', status='历史已交付 · 当前待核对', group='and'),
