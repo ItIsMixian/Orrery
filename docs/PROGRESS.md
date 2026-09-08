@@ -4,6 +4,8 @@ Updated: 2026-09-07
 
 ## 当前阶段
 
+维护者授权新增独立设计任务：按[独占资源授权设计Plan](implementation/plans/2026-09-07-exclusive-resource-ownership-design.md)准备完整安全方案与Pending矩阵，与原Graph实现分离；仅文档，尚未改变Core授权。
+
 中央小改完成：ADR-0044及Dispatch Design/仓库和本机Skill已统一按完整交付授权、实质变化才修订。当前Worker不因此重开或扩大范围；Core独占检查原样，未来授权机制改造未实施。[验证](validation/2026-09-07-outcome-scoped-dispatch.md)。
 
 最新修订7：schema由唯一整合者bootstrap26e3b821完成自检，原Worker只读导入、移除独占schema写入后按四路径恢复。之前Scope35 L3未豁免，必须新目标门允许才写。契约fixture与真实源接线仍未完成。
