@@ -18,6 +18,8 @@ For new drafts, ensure the current authoring guidance is available in context: r
 
 ## Project Orrery decisions
 
+- [ADR-0048: 统一观测台与完整计划工作](0048-integrated-observatory-and-complete-planned-work.md) — Accepted；新工作图在观测台内，具体待安排工作可见而不伪造Worker，纠正ADR-0046外层替换解释。
+
 - [ADR-0047: 版本化反馈覆盖](0047-version-bound-feedback-coverage-records.md) — Accepted；记录/来源/接受/生命周期分离，K3隔离实现先行，不自动批准真实反馈。
 
 - [ADR-0046: 新工作图与旧UI归档](0046-preview-aligned-workgraph-and-legacy-ui-archive.md) — Accepted；新执行/历史结构作为默认工作入口，保留聚焦与全部事实，旧UI退出默认界面。

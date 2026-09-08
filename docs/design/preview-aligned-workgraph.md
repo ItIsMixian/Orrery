@@ -6,6 +6,14 @@ Date: 2026-09-08
 
 Decision: [ADR-0046](../decisions/0046-preview-aligned-workgraph-and-legacy-ui-archive.md)
 
+## 2026-09-08 统一观测台与全局覆盖纠偏（优先于下文旧外层替换描述）
+
+按[ADR-0048](../decisions/0048-integrated-observatory-and-complete-planned-work.md)，保留观测台外层页头、项目归属、文档及工具导航，新工作图嵌在原工作页面路由中；不是单独替换整个观测台。只归档旧Graph的四选一/lens/旧布局等重复控制，新工作图内保留预览视觉、双tab、聚焦、历史/模块。加载时也有相同外层归属，不能在两个壳之间闪换。
+
+执行内容读取[全局登记索引](../implementation/plans/2026-09-08-global-execution-registry.md)。使用既有Plan v1格式，不放宽旧strict字段。无task_ids的具体包显示有稳定plan_id/package_id的待安排工作，不创建运行身份；有映射则复用真实任务，全部包均能从画布或该任务展开定位，不能因合并而消失。Task状态与包完成度独立，已关联不等于包已完成。
+
+验收逐项比较全局索引中的B/C/D/E/Q2/Q3/Q4/Q5/K3/K6/EXCL，记录映射/待安排/当前未知；A/Q1/C0已做准备在覆盖说明保留，不作为正在执行节点。K5未正式允许的团队写入、S1暂停及META/PLAT等未细化汇总只留来源说明，不伪造任务。索引新增/修改/取消须在正常来源刷新后反映，稳定selection/展开仍保留。不能交一页只显示两条历史链就声称全局执行视图完成。
+
 ## 对齐基准，不是模拟数据移植
 
 基准为维护者认可的本地`orrery-evolving-map.html`及其最终相关样式/交互脚本，目录由实施Plan给出。Worker必须先阅读该页面与实际加载的局部覆盖脚本，不能仅凭聊天摘要重做外观。ER资产仍是概念说明，不替代页面基准。

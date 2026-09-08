@@ -6,12 +6,12 @@ Updated: 2026-09-08
 
 | 工作 | 当前状态 | 有效安排 |
 | --- | --- | --- |
-| Graph / 原W7.4 | 整页候选0ea26fd已回，待中央冷启动壳接线与体验；不是已接受 | [Graph完整范围](implementation/plans/2026-09-07-task-model-graph-and-coordination.md) |
+| Graph / 原W7.4 | 用户未接受独立外层/全局缺项；正在安排统一观测台集成与11项全局执行登记返工 | [Graph完整范围](implementation/plans/2026-09-07-task-model-graph-and-coordination.md) |
 | Q2 / 原W8.4 | 隔离候选59c13e1已回，11项新测试回执通过；待中央末端审阅/CLI接线 | [Q2完整范围](implementation/plans/2026-09-08-q2-durable-delivery.md) |
 
 ## 已就绪 / 排队
 
-- **K3**：反馈覆盖契约与schema已准备；Graph稳定候选已回，执行槽等待条件已满足，协调台正在安排续接。不是Graph功能依赖或等待Graph人工接受；实际允许状态以新回执为准，详见[K3安排](implementation/plans/2026-09-08-k3-feedback-coverage.md)。
+- **K3**：契约/schema/运行登记已准备，实际尚无产品写入；同一Worker先处理用户要求的Graph集成返工，K3保留队列。是执行者排队，不是Graph产品依赖，详见[K3安排](implementation/plans/2026-09-08-k3-feedback-coverage.md)。
 - **EXCL**：隔离候选已本地收录，CLI总入口及可选依赖接线完成；实际项目仍default-off/unsupported，未公开发布，平台与真实启用未全面验证。[证据](validation/2026-09-08-exclusive-resource-gateway.md)。
 
 ## 下一步

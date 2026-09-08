@@ -2,6 +2,22 @@
 
 Status: Full preview-aligned workgraph authorized; previous UI not accepted
 
+## 2026-09-08 统一观测台＋完整全局执行登记纠偏（当前优先范围）
+
+维护者未接受独立外层页面和只显示历史链的候选，明确要求立即安排本段。以[ADR-0048](../../decisions/0048-integrated-observatory-and-complete-planned-work.md)及[更新Design](../../design/preview-aligned-workgraph.md)为准：新Graph内层按预览，外层在统一观测台保留项目/文档/工具导航；只归档被替代的旧Graph控制，不能替换整个观测台。
+
+原W7.4复用外部locked恢复树/原分支/模型，K3刚发出后已要求安全暂停并保全，实际回执为b7e4b1e clean、零K3产品写入；仍须执行前核对，不把此观察当永久fresh。先完成本Graph返工，K3保留已备契约/登记，不制造产品依赖或删除其准备。
+
+既有Graph17路径继续允许，并新增`packages/project-orrery-observatory/src/project_orrery_observatory/active_task_projection.py`仅共享计划条目到同源上下文接线，以及root/template `scripts/docsite/serve_orrery.py`仅统一外层/冷启动壳与来源配置接线。EXCL已交候选、当前无服务文件Worker写入；相关EXCL路由/安全/默认off必须逐字保留，不能因UI归档移除。cache算法/过期门/provider预算/批准及history writer、CLI总入口仍只读。内部布局/解析/字段展示和相关局部测试在此完整范围自主处理，超出语义/写集才回中央。
+
+默认显式输入改为`docs/implementation/plans/2026-09-08-global-execution-registry.md`与`docs/implementation/plans/2026-09-08-recovered-delivery-conditions.md`。前者唯一枚举11项具体未完/交付待后续工作及真实task_ids，原Plan继续作为scope_ref；不要同时加载旧聚合包生成重复项。复用原v1严格解析，不放宽重复/未知字段检查。支持无task_ids的planned-work显示身份（plan_id/package_id来源键，不是新Workstream），有映射复用实际身份，不把运行状态套到所有包。
+
+验收逐项列出11项B/C/D/E/Q2/Q3/Q4/Q5/K3/K6/EXCL的画布/任务展开定位、实际映射或待安排、状态来源，缺一个不能宣称全局接齐。A/Q1/C0已准备、K5未放行及其余汇总清单保留明确覆盖说明，不造Worker。计划内同一任务不同阶段不得自环，所需条件和是否放行分开；新增/调整登记索引要经原正常源刷新自动反映，不依赖Agent手改HTML。
+
+正常构建、允许路径的局部测试/语法/模板parity、统一入口→新Graph→文档/工具→返回的桌面与窄屏Browser检查、同源刷新/聚焦保持、必要唯一43871服务更新均授权。不运行全项目/重复未变Core测试或压力provider，不写缓存/真实任务和确认记录伪造进度。Graph卡片/聚焦/历史子视图保留新设计，冷/热启动都不能呈现独立孤岛或混回旧Graph控制。
+
+交回clean完整候选和11项覆盖对照、统一壳导航与新图截图/证据后中央审阅；不再用仅两条历史链或页面标题变化宣布通过。Q2候选由中央另审，EXCL不扩真实启用，K3之后继续原独立后端范围。无需再重命名/分系列或新建managed任务树。
+
 Date: 2026-09-07
 
 Design: [概念、执行体验与团队规则](../../design/task-model-and-execution-experience.md)
