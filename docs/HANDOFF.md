@@ -4,6 +4,8 @@ Updated: 2026-09-08
 
 ## 当前控制状态
 
+**2026-09-08最新停止点（覆盖下文旧续接信息）**：原6178已到作者来源契约门，HEAD回执9a32aaaa784d2b64b414139ee96556d28fb28e59、10dirty/原12路径、stash保留，尚未冻结。用户已要求中央补齐；ADR-0052及local-operation-adapter Design/Plan新增独立作者ref/currentness，新增anchor-v1/context-v3资源。中央exact提交并实际回派后由原执行者准入续接，不能凭作者补丁宣称产品已开工或通过。只有模块临时项目可建立锚/ref/grant/key；真实项目保持未启用。原Graph等待冻结接口，UI禁测边界保持。
+
 **用户已重启并明确恢复推进，自动跟进已ACTIVE。** 中央先只读确认三任务上轮completed/notLoaded，已让协调台恢复原Graph用途/文档阅读dcfd945，并准备自动记录链的有界精确实施范围。最后已知恢复树HEAD989240ea5d5ac1369f883fd10861deca876af07c仅线索，四dirty及备份plan-purpose-dispatch-20260908T161837Z须保全；新增scope实际允许后才写。UI禁测先视觉继续，不盲旧PID、不新建树或循环Git。范围验收ff7b73b由中央本地复审整合，不为确认唤醒原执行者。
 
 当前续接以本段为准，下面旧候选/旧暂停信息仅历史：Graph视觉仍未接受、用户禁测先视觉，自有43872与中央43871分开；最新任务说明dcfd94538148f4c803ac5b65724b1d25e39b8a23，见2026-09-08-plan-purpose-and-source-reading Plan/Pending。模板三处和source/本机Dispatch已更新，reader/文档弹窗未完成。范围验收与短过程记录ff7b73b已回待中央整合，不再按旧K3未实施恢复。Q2/EXCL已本地整合；Demo已交扁卡/模块探索，归发布与工具链。不要盲复用任何旧PID。

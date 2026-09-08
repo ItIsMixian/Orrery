@@ -40,6 +40,29 @@ receipts的record_sha256排除自身和signature；signature覆盖含record_sha2
 
 对应Pending：[审阅策略映射验证](../validation/2026-09-08-operation-review-policy.md)。
 
+## 2026-09-08 修正：独立作者来源与版本循环
+
+依据[ADR-0052](../decisions/0052-independent-operation-authority-source.md)。本节具体替代上文未指定的“已提交作者版本”来源及新Local context-v2签发；其他签发、审阅和授权边界保持。旧v1/v2仅保留兼容读取，不能自动升级写权；新Local签发使用中央context-v3资源。
+
+### 唯一来源锚
+
+- 固定位置为已核实Git common dir下 `orrery/operation-authority-anchor-v1.json`，满足中央task-operation-authority-anchor-v1资源。它不是工作树manifest的新字段，不修改collaboration配置契约。仅项目维护者的显式本机配置可建立/修订；普通prepare、record、grant和消息不能创建或改变它。测试仅在模块拥有的临时项目写入。实际项目缺失/撤销即unsupported，不自动生成默认ref或退回候选文档。
+- 字段绑定anchor_id/revision/status/project_ref、author_ref、minimum_authority_sha、唯一authorization_path及review_policy_paths白名单。ID/版本相同内容不同视为冲突。所有路径是规范化docs相对Markdown文件，无空段、点段、反斜线、驱动器、URL、通配、symlink/reparse；ref须另经安全完整Git ref语义检查，schema正则不足以放行。资源/文档不得包含真实凭据或绝对本机路径。
+- author_ref必须在同一仓库，且不同于当前candidate branch和原生review binding.target_ref；未建立review时也与已配置integration_ref区分。不能通过换工作树或改变原生target来满足此条件。只读prepare解析该ref当前commit；可选author_sha参数是expected值，不同即拒绝，不能覆盖锚。授权文档和review_policy对象只读该commit中白名单内regular blob，单文档256KiB、最多65份，拒绝重复键/注解及schema错误，不需要checkout。
+- grant.plan_sha仍表示任务范围的exact Plan版本，不偷换为作者来源版本；核对Plan及其锚点沿既有逻辑。context-v3保留原authority_sha含义，新增author_source记录anchor_ref、anchor_id/revision、anchor_sha256、author_ref、author_sha。anchor hash采用原始文件字节SHA-256；整个descriptor仍按原规则hash/HMAC签发。来源快照绑定这些字段及实际blob内容hash，不以客户端传入JSON替代。
+
+### 当前性、撤销与回退
+
+- 首轮仅支持Git files ref backend下实际存在的安全regular loose直接ref；不支持symbolic author ref、packed-only、reftable、重定向目录或不明确的布局。prepare用有界Git核实common dir、ref解析值和commit，与直接文件读取值一致；发现ref仅在packed-refs不自行unpack或重写，返回unsupported/needs-revalidation。Git0是普通resume/record/query的要求，不是prepare豁免目标检查。
+- prepare在既有受控私有存储中使用锁与issuer签名保存已观察到的锚版本/hash和最后接受的作者commit（高水位）；第一次核对当前commit是minimum_authority_sha或其后代，之后还必须是上次接受版本或其后代。低版本锚、同版本变内容、回退/分叉不能靠再次prepare洗白；不提供自动重置高水位、清空存储或改ref绕门入口。高水位与已存在context不一致/丢失时失败，不把已有存储当首次启用。显式新授权仍不免除此首轮回退限制。
+- 普通操作仅检查已固定的锚安全路径、字节hash/状态、受控loose ref当前OID、已签发来源快照、高水位及原有相关输入。锚/来源变化时旧写context失效，要求prepare；新prepare重新解析当前政策，已撤销grant不能重获写权。不用Git、模型、网络或全工作树扫描。执行owner步骤/回执提交前沿原有重核点复查；prepare在读取源前后检查锚/ref一致，竞争变化拒绝本次签发。
+- 原生review的candidate_head、target_oid、Scope、全部现行决定和期限照常检查；prepare必要Git单列。映射只提交到独立author_ref，不动candidate/target，从而不形成循环。来源变化不伪造review通过，已被原生拒绝/过期的记录仍拒绝。
+- 历史只读不依赖当前包仍有写grant：已签发且安全身份可核的read路径可展示旧来源版本及其历史性质，不升级成当前可写。撤销后的写重试只能回读已有完整回执；未完成操作须保全并报告授权失效，不能靠旧上下文补写。无法确认布局/集合/身份变化时失败关闭，不为了历史查询重新启用grant。
+
+### 完整验证边界
+
+临时真实Local项目：在candidate及native target不动的条件下，生成原生review并在独立作者ref登记exact映射，prepare→technical-review→后续操作成功；再由独立CLI进程resume/read。同时验证任意expected SHA不能切换来源、anchor缺失/撤销/错项目/越界文档、author ref等于candidate或target、ref更新旧context失效、新prepare遇grant撤销拒绝、已观察到的回退/同版本锚冲突、packed-only/symbolic/ref竞争拒绝。只复用原bounded测试文件，不运行真实项目操作或UI测试。
+
 ## 完整交付
 
 在临时本地项目跨独立CLI进程走真实adapter，安全失败与恢复、包close/reopen及历史查询可用，普通路径Git0。Graph随后只读context消费正式query/cursor，不拉旧provider作“刷新”。本机启用、实际用户反馈和Graph运行体验仍独立记录；不能把fixture通过直接写成真实项目已启用。

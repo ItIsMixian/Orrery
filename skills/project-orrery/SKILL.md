@@ -1,6 +1,6 @@
 ---
 name: project-orrery
-description: Install, migrate, audit, and maintain the Orrery traceable Markdown project documentation system with Seed principles, ADRs, approved Design, Implementation Plans, State Docs, Validation, Snapshots, handoff/progress records, a local static reader, optional AI Q&A, and GitHub trend radar. Use when a user asks to create or upgrade a project docs architecture, package a living documentation portal, distinguish decisions from current implementation facts, repair a drifting ADR/state/plan system, or add the Orrery observatory to an existing repository.
+description: Use in projects that have adopted Orrery to continue design discussions, compare proposed changes with prior decisions and task scope, and maintain traceable project documents. Also use for explicit requests to install, migrate, audit, or upgrade Orrery documentation and its observatory. Do not apply the Orrery discussion workflow to unrelated projects or general conversation merely because the user says "continue".
 ---
 
 # Orrery
@@ -9,11 +9,20 @@ Build a living project observatory without confusing ideas, decisions, plans, im
 
 ## Select the operation
 
+- **Continue discussion in an Orrery-managed project:** use the decision-continuity guidance below; selecting this route does not itself require a file read.
 - **New repository or missing docs system:** scaffold Orrery.
 - **Existing docs system:** audit local instructions and map existing files before installing anything.
 - **Viewer-only refresh:** use the managed tool upgrade; do not replace authored docs.
 - **Documentation maintenance:** follow the target repository's `AGENTS.md`, then update the correct authority layer.
 - **Architecture explanation or migration:** read [architecture.md](references/architecture.md) and [migration-contract.md](references/migration-contract.md).
+
+## Continue from known decisions
+
+Use this route when the project's own instructions or established context show that it has adopted Orrery. Having this Skill installed, mentioning Orrery, or merely having ADR files does not establish adoption. Otherwise follow the project's existing conventions; do not scaffold, migrate, or search for assumed Orrery documents without a relevant request.
+
+Before proposing a direction, compare it with the relevant decisions and scope already available in context. Reuse previously checked sources, versions and their limits; do not reread or check Git just because the user says "continue discussing". If context is missing, the proposal reaches a different scope, or there is concrete evidence of a source change, retrieve only the missing relevant sections through the project index. Existing explicit safety/currentness gates still apply to the operations they govern.
+
+Distinguish an existing agreement from an implementation clarification, scope extension or conflicting decision. Continue settled points without asking for approval again; explain the actual difference when a change needs a decision. Use ADR/Design for recorded decisions and Plan for authorized scope. Unformalized discussion can explain intent but does not grant product-write authority. If no reliable record is available, state that gap rather than claiming the idea is new or inventing a prior decision.
 
 ## Consume the existing Meta Model before project facts
 

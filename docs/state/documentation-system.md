@@ -8,6 +8,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- 2026-09-08：独立操作作者来源ADR-0052及Design/Plan已补齐，修正审阅映射改变candidate/target导致失效的契约循环。中央新增anchor-v1/context-v3资源，实际adapter消费/required-review正向仍Pending；真实项目未建立锚、ref、grant或密钥。见[验证](../validation/2026-09-08-operation-authority-source.md)。
+
 - 中央本地整合ab108f7已包含Graph/历史保全与Q2/EXCL接线；共同38项检查及正常收尾隔离重放通过，真实统一观测台在43871检查12包、历史/模块、搜索详情与窄屏。非所有预览场景通过，未知就绪/native分类和真实清理启用保持独立边界。详见[整合证据](../validation/2026-09-08-local-graph-preservation-integration.md)；以下旧“尚未整合”段为此前阶段记录。
 
 - 正常收尾保全仍有缺口：原builder未接正常调用，维护备份不等于Graph历史输入。ADR-0050与Approved Design/精确实施Plan已正式化；独立preservation schema已由中央bootstrap且结构检查通过，writer/幂等/删除前门及隔离闭环测试尚未实现。63b1450读取历史保真候选不等于此闭环完成。

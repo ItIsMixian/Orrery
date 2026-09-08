@@ -18,6 +18,8 @@ For new drafts, ensure the current authoring guidance is available in context: r
 
 ## Project Orrery decisions
 
+- [ADR-0052: 独立操作作者来源](0052-independent-operation-authority-source.md) — Accepted；显式本机来源、与候选/审阅目标分离、撤销和回退检查；本轮仅临时项目实现。
+
 - [ADR-0051: 明确验收反馈的Agent代录](0051-agent-transcribed-user-acceptance.md) — Accepted；项目授权、确定交付范围、明确代录来源，不冒充宿主认证或其它安全批准。
 
 - [ADR-0050: 收尾与清理前可恢复历史保全](0050-recoverable-history-preservation-before-cleanup.md) — Accepted；独立保全协议、partial恢复与删除前失败关闭，隔离实现先行。
