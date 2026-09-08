@@ -1,12 +1,22 @@
 # K3：版本化反馈覆盖与短过程记录
 
-Status: Contract prepared; isolated implementation queued after Graph candidate freeze
+Status: Isolated implementation authorized on reused delivery worker; admission pending
 
 Date: 2026-09-08
 
 Decision: [ADR-0047](../../decisions/0047-version-bound-feedback-coverage-records.md)
 
 ## 一次完整交付与owner
+
+### 2026-09-08 实际安排：与Graph视觉返工分离
+
+维护者明确要求安排。人类沟通使用图中名称“范围验收与短过程记录”，K3仅保留内部稳定包引用，不要求维护者记编号。复用已交Q2且已中央整合的原执行任务`01a0671b-3759-7d40-a9f1-0ef6231c2c4e` / Workstream `W8.4-event-driven-execution-coordination`与原6178 linked树、原模型，不新建树。旧Q2候选25046bd和历史stash保留；原Graph Worker继续UI，本次不再借其树执行K3。此安排优先于下文旧“等Graph冻结复用W7.4”排队描述。
+
+协调台先一次目标核对idle/HEAD/dirty/绑定及任务范围，导入本exact作者及已有schema资源17210ffe53c3246562db6c43867a93518d6634ef；若旧树与中央资源/代码不同，正常保留双边导入所需最新基线，不覆盖stash/dirty。登记原本节5条精确写面并经现有门允许后，一次完整实现隔离反馈writer/归约/查询/失败恢复，不改Q2、Graph、review/history真实writer或CLI总入口。模块实现所需只读公共接口以导入基线为准。
+
+本用户“先视觉不测试”仍约束当前Graph UI返工；本独立后端沿已批准的K3有界隔离测试矩阵，不能对真实目录注入反馈或批准。保持低Git负载，相关检查复用，不全树扫描/新Agent/真实消息。真实单会话/多Agent自动记录全链仍按后续Plan接线，不把此隔离基础宣称整链上线。完成clean候选与验证回中央整合，普通排错不反复修订。
+
+2026-09-08后续闭环要求已确认：聊天反馈由Agent经正式入口关联具体版本/范围登记，不读取聊天猜批准；技术审阅和人工验收分开，新版本不自动继承、未改部分只有明确证据与可追溯沿用记录才复用。详见[自动记录链Plan](2026-09-06-quiet-coordination-and-current-context.md)。本文件原隔离writer范围只覆盖基础记录，不能单独宣称完整链已完成；真实入口/Graph归约接线与沿用机制需后续exact scope，不因此放宽当前5路径、可信来源或原批准门。
 
 补齐反馈记录writer、幂等/CAS、覆盖版本归约、冲突/局部返工与来源强度查询及隔离负面测试。不是重建review、修改旧schema或实现Q2投递。中央已完成必要语义决定，当前Graph Worker在整页候选稳定并交回审阅后，可复用原任务与外部locked恢复树进入K3后端隔离阶段；必须由协调台在那时按本exact范围取得允许后正式续接。Graph人工页面审阅与K3独立后端实现可分开，不能因正在等待UI反馈改动已交候选页面。
 

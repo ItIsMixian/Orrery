@@ -12,7 +12,7 @@ Date: 2026-09-08
   "schema_version": 1,
   "contract_type": "workstream-package-inputs",
   "plan_id": "global-execution-registry",
-  "registry_revision": 3,
+  "registry_revision": 4,
   "source_class": "author-recorded",
   "groups": [
     {
@@ -337,3 +337,5 @@ Date: 2026-09-08
 2026-09-08中央定向核对：新增7项recorded-available，均仅指已列接口的本地交付依据，不是当前执行授权。未完成/范围未验收项的具体原因见docs/validation/2026-09-08-current-package-input-reconciliation.md；资源现只支持available/unknown，未以unknown冒充已核实阻塞。
 
 当前更新：11项已有可用记录保留，7项按核对报告记明确等待交付，C→K6记对应Graph体验未通过，C→D/E/Q4三项仍缺完整消费范围依据而保留Unknown。未改真实任务运行/验收/批准记录，未运行测试。
+
+2026-09-08登记revision4：范围验收与短过程记录改由已完成投递切片的原执行者承接，原稳定包身份不变；仅执行映射/安排更新，不宣称开工或完成，旧版本保留在Git历史。

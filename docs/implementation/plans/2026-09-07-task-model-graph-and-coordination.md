@@ -2,6 +2,8 @@
 
 Status: Full preview-aligned workgraph authorized; previous UI not accepted
 
+2026-09-08已确认自动记录链补充见[现有E/Q4/Q5与K3协同Plan](2026-09-06-quiet-coordination-and-current-context.md)：图自动刷新必须由正常派发/交付/反馈/整合的持久记录驱动，不以人工package-progress观察作为最终闭环。此补充仅规划后续接线，不扩当前用户直连UI返工或解除禁测。
+
 ## 2026-09-08 整合后返工：视觉与可读详情，状态接线核查
 
 ### 用户在原Worker直接反馈：先视觉预览，暂不测试

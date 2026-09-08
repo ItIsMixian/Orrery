@@ -15,7 +15,7 @@ A/Q1/K0有界准备与C0首段契约已交回，作为前置准备来源保留�
 {
   "schema_version": 1,
   "plan_id": "global-execution-registry",
-  "revision": 3,
+  "revision": 4,
   "packages": [
     {
       "package_id": "K0",
@@ -188,7 +188,7 @@ A/Q1/K0有界准备与C0首段契约已交回，作为前置准备来源保留�
         }
       ],
       "task_ids": [
-        "W7.4-workstream-history-relation-decision-ux"
+        "W8.4-event-driven-execution-coordination"
       ]
     },
     {
@@ -245,3 +245,5 @@ A/Q1/K0有界准备与C0首段契约已交回，作为前置准备来源保留�
 2026-09-08 revision 2：新增DOC-DEMO独立演示资产，现共12项。已委派的临时Worker在其Plan中记录，不伪造native task_ids/自动运行状态；原11项产品覆盖仍保留，新增项按同一索引刷新，不固定数量丢弃。
 
 2026-09-08 revision3：14项可见工作含K0/C0两项已完成准备与原12包；原文关于准备不入图的安排由本轮用户指示更新，不新建Worker。输入分组见package-input-groups，不能把包已交付当所有阶段ready。
+
+2026-09-08登记revision4：范围验收与短过程记录改由已完成投递切片的原执行者承接，原稳定包身份不变；仅执行映射/安排更新，不宣称开工或完成，旧版本保留在Git历史。
