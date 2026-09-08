@@ -2,6 +2,12 @@
 
 Status: Design deliverable reviewed and collected by central; future security proposal not adopted; product validation Pending
 
+## 后续实现证据入口（2026-09-08）
+
+以下保留原设计交付时点的审阅事实。之后 ADR-0045/完整实施 Plan 已另行授权隔离通路，EXCL Worktree
+新增实现和两个测试 owner；实际执行与未覆盖条件集中于[实施验证](2026-09-08-exclusive-resource-gateway.md)。
+设计审阅的纸面矩阵不升级为产品 PASS；真实项目启用、中央 CLI 总入口接线和发布仍未完成。
+
 Date: 2026-09-07
 
 ## 2026-09-08 中央收口
