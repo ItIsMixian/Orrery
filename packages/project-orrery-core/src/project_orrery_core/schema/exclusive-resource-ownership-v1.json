@@ -1,0 +1,2042 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:orrery:exclusive-resource-ownership:v1",
+  "title": "Local opt-in exclusive-resource contracts",
+  "description": "Strict structure only. No schema field proves human approval, currentness or execution permission. Core must verify cross-record bindings, hashes, identities, path safety, atomicity, expiry and existing peer gates. Limits are input resource ceilings, never default lease or performance targets.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/request"
+    },
+    {
+      "$ref": "#/$defs/confirmation"
+    },
+    {
+      "$ref": "#/$defs/action-confirmation"
+    },
+    {
+      "$ref": "#/$defs/grant"
+    },
+    {
+      "$ref": "#/$defs/claim"
+    },
+    {
+      "$ref": "#/$defs/operation"
+    },
+    {
+      "$ref": "#/$defs/revocation"
+    },
+    {
+      "$ref": "#/$defs/recovery"
+    },
+    {
+      "$ref": "#/$defs/claim-transition"
+    },
+    {
+      "$ref": "#/$defs/apply-request"
+    },
+    {
+      "$ref": "#/$defs/transaction"
+    },
+    {
+      "$ref": "#/$defs/receipt"
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+    },
+    "hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "oid": {
+      "type": "string",
+      "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "expected_revision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time",
+      "maxLength": 40,
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024,
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*$"
+    },
+    "reason": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^[^\\u0000-\\u001f\\u007f]+$"
+    },
+    "lease": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 86400
+    },
+    "size": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1048576
+    },
+    "action": {
+      "enum": [
+        "create",
+        "update"
+      ]
+    },
+    "owner": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "member_id",
+        "workstream_id",
+        "host_id",
+        "worktree_id",
+        "branch",
+        "execution_instance_id"
+      ],
+      "properties": {
+        "member_id": {
+          "$ref": "#/$defs/id"
+        },
+        "workstream_id": {
+          "$ref": "#/$defs/id"
+        },
+        "host_id": {
+          "$ref": "#/$defs/id"
+        },
+        "worktree_id": {
+          "$ref": "#/$defs/id"
+        },
+        "branch": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 256,
+          "pattern": "^refs/heads/[A-Za-z0-9][A-Za-z0-9._/-]*$"
+        },
+        "execution_instance_id": {
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "authority": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "commit_oid",
+        "documents",
+        "approved_boundary_sha256"
+      ],
+      "properties": {
+        "commit_oid": {
+          "$ref": "#/$defs/oid"
+        },
+        "documents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "blob_oid",
+              "content_sha256"
+            ],
+            "properties": {
+              "path": {
+                "$ref": "#/$defs/path"
+              },
+              "blob_oid": {
+                "$ref": "#/$defs/oid"
+              },
+              "content_sha256": {
+                "$ref": "#/$defs/hash"
+              }
+            }
+          },
+          "minItems": 1,
+          "maxItems": 16,
+          "uniqueItems": true
+        },
+        "approved_boundary_sha256": {
+          "$ref": "#/$defs/hash"
+        }
+      }
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "resource_ids",
+        "files",
+        "resource_map_sha256"
+      ],
+      "properties": {
+        "resource_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "path",
+              "operations"
+            ],
+            "properties": {
+              "path": {
+                "$ref": "#/$defs/path"
+              },
+              "operations": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/action"
+                },
+                "minItems": 1,
+                "maxItems": 2,
+                "uniqueItems": true
+              }
+            }
+          },
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true
+        },
+        "resource_map_sha256": {
+          "$ref": "#/$defs/hash"
+        }
+      }
+    },
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "head_oid",
+        "integration_oid",
+        "scope_revision",
+        "scope_fingerprint",
+        "participation_id",
+        "participation_revision",
+        "participation_sha256",
+        "dirty_fingerprint"
+      ],
+      "properties": {
+        "head_oid": {
+          "$ref": "#/$defs/oid"
+        },
+        "integration_oid": {
+          "$ref": "#/$defs/oid"
+        },
+        "scope_revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "scope_fingerprint": {
+          "$ref": "#/$defs/hash"
+        },
+        "participation_id": {
+          "$ref": "#/$defs/id"
+        },
+        "participation_revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "participation_sha256": {
+          "$ref": "#/$defs/hash"
+        },
+        "dirty_fingerprint": {
+          "$ref": "#/$defs/hash"
+        }
+      }
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "contract_type",
+        "request_id",
+        "coordinator_id",
+        "owner_binding",
+        "authority",
+        "resource_scope",
+        "observation",
+        "requested_at",
+        "expires_at",
+        "max_lease_seconds",
+        "request_sha256"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "contract_type": {
+          "const": "exclusive-resource-request"
+        },
+        "request_id": {
+          "$ref": "#/$defs/id"
+        },
+        "coordinator_id": {
+          "$ref": "#/$defs/id"
+        },
+        "owner_binding": {
+          "$ref": "#/$defs/owner"
+        },
+        "authority": {
+          "$ref": "#/$defs/authority"
+        },
+        "resource_scope": {
+          "$ref": "#/$defs/resources"
+        },
+        "observation": {
+          "$ref": "#/$defs/observation"
+        },
+        "requested_at": {
+          "$ref": "#/$defs/time"
+        },
+        "expires_at": {
+          "$ref": "#/$defs/time"
+        },
+        "max_lease_seconds": {
+          "$ref": "#/$defs/lease"
+        },
+        "request_sha256": {
+          "$ref": "#/$defs/hash"
+        }
+      }
+    },
+    "confirmation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "contract_type",
+        "confirmation_id",
+        "coordinator_id",
+        "confirmation_source",
+        "service_instance_id",
+        "session_binding_sha256",
+        "challenge_sha256",
+        "confirmed_at",
+        "expires_at",
+        "consumed_by_transaction_id",
+        "request_id",
+        "request_sha256",
+        "decision"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "contract_type": {
+          "const": "exclusive-resource-confirmation"
+        },
+        "confirmation_id": {
+          "$ref": "#/$defs/id"
+        },
+        "coordinator_id": {
+          "$ref": "#/$defs/id"
+        },
+        "confirmation_source": {
+          "const": "local-service-session"
+        },
+        "service_instance_id": {
+          "$ref": "#/$defs/id"
+        },
+        "session_binding_sha256": {
+          "$ref": "#/$defs/hash"
+        },
+        "challenge_sha256": {
+          "$ref": "#/$defs/hash"
+        },
+        "confirmed_at": {
+          "$ref": "#/$defs/time"
+        },
+        "expires_at": {
+          "$ref": "#/$defs/time"
+        },
+        "consumed_by_transaction_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "request_id": {
+          "$ref": "#/$defs/id"
+        },
+        "request_sha256": {
+          "$ref": "#/$defs/hash"
+        },
+        "decision": {
+          "enum": [
+            "approve",
+            "reject"
+          ]
+        }
+      }
+    },
+    "action-confirmation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "contract_type",
+        "confirmation_id",
+        "coordinator_id",
+        "confirmation_source",
+        "service_instance_id",
+        "session_binding_sha256",
+        "challenge_sha256",
+        "confirmed_at",
+        "expires_at",
+        "consumed_by_transaction_id",
+        "action",
+        "subject_id",
+        "action_request_sha256"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "contract_type": {
+          "const": "exclusive-resource-action-confirmation"
+        },
+        "confirmation_id": {
+          "$ref": "#/$defs/id"
+        },
+        "coordinator_id": {
+          "$ref": "#/$defs/id"
+        },
+        "confirmation_source": {
+          "const": "local-service-session"
+        },
+        "service_instance_id": {
+          "$ref": "#/$defs/id"
+        },
+        "session_binding_sha256": {
+          "$ref": "#/$defs/hash"
+        },
+        "challenge_sha256": {
+          "$ref": "#/$defs/hash"
+        },
+        "confirmed_at": {
+          "$ref": "#/$defs/time"
+        },
+        "expires_at": {
+          "$ref": "#/$defs/time"
+        },
+        "consumed_by_transaction_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "action": {
+          "enum": [
+            "revoke",
+            "recover",
+            "transfer"
+          ]
+        },
+        "subject_id": {
+          "$ref": "#/$defs/id"
+        },
+        "action_request_sha256": {
+          "$ref": "#/$defs/hash"
+        }
+      }
+    },
+    "grant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "contract_type",
+        "grant_id",
+        "coordinator_id",
+        "revision",
+        "request_id",
+        "request_sha256",
+        "confirmation_id",
+        "owner_binding",
+        "authority",
+        "resource_scope",
+        "issued_at",
+        "expires_at",
+        "max_lease_seconds",
+        "effective_authority_revision",
+        "revocation_generation",
+        "status"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "contract_type": {
+          "const": "exclusive-resource-grant"
+        },
+        "grant_id": {
+          "$ref": "#/$defs/id"
+        },
+        "coordinator_id": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "request_id": {
+          "$ref": "#/$defs/id"
+        },
+        "request_sha256": {
+          "$ref": "#/$defs/hash"
+        },
+        "confirmation_id": {
+          "$ref": "#/$defs/id"
+        },
+        "owner_binding": {
+          "$ref": "#/$defs/owner"
+        },
+        "authority": {
+          "$ref": "#/$defs/authority"
+        },
+        "resource_scope": {
+          "$ref": "#/$defs/resources"
+        },
+        "issued_at": {
+          "$ref": "#/$defs/time"
+        },
+        "expires_at": {
+          "$ref": "#/$defs/time"
+        },
+        "max_lease_seconds": {
+          "$ref": "#/$defs/lease"
+        },
+        "effective_authority_revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "revocation_generation": {
+          "$ref": "#/$defs/expected_revision"
+        },
+        "status": {
+          "enum": [
+            "active",
+            "revoked",
+            "expired"
+          ]
+        }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "contract_type",
+        "claim_id",
+        "coordinator_id",
+        "revision",
+        "grant_id",
+        "grant_revision",
+        "owner_binding",
+        "resource_ids",
+        "epoch",
+        "store_generation",
+        "grant_revocation_generation",
+        "effective_authority_revision",
+        "observation",
+        "acquired_at",
+        "lease_expires_at",
+        "boot_instance_id",
+        "status"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "contract_type": {
+          "const": "exclusive-resource-claim"
+        },
+        "claim_id": {
+          "$ref": "#/$defs/id"
+        },
+        "coordinator_id": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "grant_id": {
+          "$ref": "#/$defs/id"
+        },
+        "grant_revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "owner_binding": {
+          "$ref": "#/$defs/owner"
+        },
+        "resource_ids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true
+        },
+        "epoch": {
+          "$ref": "#/$defs/revision"
+        },
+        "store_generation": {
+          "$ref": "#/$defs/id"
+        },
+        "grant_revocation_generation": {
+          "$ref": "#/$defs/expected_revision"
+        },
+        "effective_authority_revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "observation": {
+          "$ref": "#/$defs/observation"
+        },
+        "acquired_at": {
+          "$ref": "#/$defs/time"
+        },
+        "lease_expires_at": {
+          "$ref": "#/$defs/time"
+        },
+        "boot_instance_id": {
+          "$ref": "#/$defs/id"
+        },
+        "status": {
+          "enum": [
+            "active",
+            "needs-revalidation",
+            "recovery-required",
+            "released",
+            "revoked",
+            "expired"
+          ]
+        }
+      }
+    },
+    "apply-request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "contract_type",
+        "operation_id",
+        "coordinator_id",
+        "claim_id",
+        "expected_claim_revision",
+        "claim_epoch",
+        "store_generation",
+        "path",
+        "action",
+        "expected_old_sha256",
+        "new_content_base64",
+        "new_content_sha256",
+        "content_size_bytes",
+        "submitted_at"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "contract_type": {
+          "const": "exclusive-resource-apply-request"
+        },
+        "operation_id": {
+          "$ref": "#/$defs/id"
+        },
+        "coordinator_id": {
+          "$ref": "#/$defs/id"
+        },
+        "claim_id": {
+          "$ref": "#/$defs/id"
+        },
+        "expected_claim_revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "claim_epoch": {
+          "$ref": "#/$defs/revision"
+        },
+        "store_generation": {
+          "$ref": "#/$defs/id"
+        },
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "action": {
+          "$ref": "#/$defs/action"
+        },
+        "expected_old_sha256": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/hash"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "new_content_base64": {
+          "type": "string",
+          "maxLength": 1398104,
+          "contentEncoding": "base64",
+          "pattern": "^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$"
+        },
+        "new_content_sha256": {
+          "$ref": "#/$defs/hash"
+        },
+        "content_size_bytes": {
+          "$ref": "#/$defs/size"
+        },
+        "submitted_at": {
+          "$ref": "#/$defs/time"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "create"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "expected_old_sha256": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "expected_old_sha256": {
+                "$ref": "#/$defs/hash"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "operation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "contract_type",
+        "operation_id",
+        "coordinator_id",
+        "revision",
+        "claim_id",
+        "claim_revision",
+        "claim_epoch",
+        "store_generation",
+        "grant_id",
+        "grant_revision",
+        "grant_revocation_generation",
+        "effective_authority_revision",
+        "owner_binding",
+        "observation",
+        "path",
+        "action",
+        "expected_old_sha256",
+        "new_content_sha256",
+        "content_size_bytes",
+        "apply_request_sha256",
+        "artifact_id",
+        "target_identity_sha256",
+        "parent_identity_sha256",
+        "status",
+        "prepared_at",
+        "completed_at",
+        "observed_result_sha256",
+        "failure_code"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "contract_type": {
+          "const": "exclusive-resource-operation"
+        },
+        "operation_id": {
+          "$ref": "#/$defs/id"
+        },
+        "coordinator_id": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "claim_id": {
+          "$ref": "#/$defs/id"
+        },
+        "claim_revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "claim_epoch": {
+          "$ref": "#/$defs/revision"
+        },
+        "store_generation": {
+          "$ref": "#/$defs/id"
+        },
+        "grant_id": {
+          "$ref": "#/$defs/id"
+        },
+        "grant_revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "grant_revocation_generation": {
+          "$ref": "#/$defs/expected_revision"
+        },
+        "effective_authority_revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "owner_binding": {
+          "$ref": "#/$defs/owner"
+        },
+        "observation": {
+          "$ref": "#/$defs/observation"
+        },
+        "path": {
+          "$ref": "#/$defs/path"
+        },
+        "action": {
+          "$ref": "#/$defs/action"
+        },
+        "expected_old_sha256": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/hash"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "new_content_sha256": {
+          "$ref": "#/$defs/hash"
+        },
+        "content_size_bytes": {
+          "$ref": "#/$defs/size"
+        },
+        "apply_request_sha256": {
+          "$ref": "#/$defs/hash"
+        },
+        "artifact_id": {
+          "$ref": "#/$defs/id"
+        },
+        "target_identity_sha256": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/hash"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "parent_identity_sha256": {
+          "$ref": "#/$defs/hash"
+        },
+        "status": {
+          "enum": [
+            "prepared",
+            "applied",
+            "indeterminate",
+            "not-applied"
+          ]
+        },
+        "prepared_at": {
+          "$ref": "#/$defs/time"
+        },
+        "completed_at": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observed_result_sha256": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/hash"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "failure_code": {
+          "enum": [
+            null,
+            "identity-drift",
+            "path-unsafe",
+            "content-drift",
+            "authorization-invalid",
+            "peer-conflict",
+            "observation-unknown",
+            "storage-failure",
+            "platform-unsupported",
+            "recovery-required"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "create"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "expected_old_sha256": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "expected_old_sha256": {
+                "$ref": "#/$defs/hash"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "prepared"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "completed_at": {
+                "type": "null"
+              },
+              "observed_result_sha256": {
+                "type": "null"
+              },
+              "failure_code": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "completed_at": {
+                "$ref": "#/$defs/time"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "applied"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "observed_result_sha256": {
+                "$ref": "#/$defs/hash"
+              },
+              "failure_code": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "revocation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "contract_type",
+        "revocation_id",
+        "coordinator_id",
+        "grant_id",
+        "expected_grant_revision",
+        "previous_revocation_generation",
+        "new_revocation_generation",
+        "confirmation_id",
+        "reason",
+        "requested_at",
+        "effective_at",
+        "status"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "contract_type": {
+          "const": "exclusive-resource-revocation"
+        },
+        "revocation_id": {
+          "$ref": "#/$defs/id"
+        },
+        "coordinator_id": {
+          "$ref": "#/$defs/id"
+        },
+        "grant_id": {
+          "$ref": "#/$defs/id"
+        },
+        "expected_grant_revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "previous_revocation_generation": {
+          "$ref": "#/$defs/expected_revision"
+        },
+        "new_revocation_generation": {
+          "$ref": "#/$defs/revision"
+        },
+        "confirmation_id": {
+          "$ref": "#/$defs/id"
+        },
+        "reason": {
+          "$ref": "#/$defs/reason"
+        },
+        "requested_at": {
+          "$ref": "#/$defs/time"
+        },
+        "effective_at": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "requested",
+            "effective"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "requested"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "effective_at": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "effective_at": {
+                "$ref": "#/$defs/time"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "recovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "contract_type",
+        "recovery_id",
+        "coordinator_id",
+        "operation_id",
+        "claim_id",
+        "expected_operation_revision",
+        "expected_claim_revision",
+        "claim_epoch",
+        "store_generation",
+        "confirmation_id",
+        "observed_target_sha256",
+        "observed_parent_identity_sha256",
+        "classification",
+        "outcome",
+        "preserved_artifact_id",
+        "recorded_at"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "contract_type": {
+          "const": "exclusive-resource-recovery"
+        },
+        "recovery_id": {
+          "$ref": "#/$defs/id"
+        },
+        "coordinator_id": {
+          "$ref": "#/$defs/id"
+        },
+        "operation_id": {
+          "$ref": "#/$defs/id"
+        },
+        "claim_id": {
+          "$ref": "#/$defs/id"
+        },
+        "expected_operation_revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "expected_claim_revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "claim_epoch": {
+          "$ref": "#/$defs/revision"
+        },
+        "store_generation": {
+          "$ref": "#/$defs/id"
+        },
+        "confirmation_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observed_target_sha256": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/hash"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "observed_parent_identity_sha256": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/hash"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "classification": {
+          "enum": [
+            "matches-new",
+            "matches-old",
+            "diverged",
+            "unavailable"
+          ]
+        },
+        "outcome": {
+          "enum": [
+            "observed-applied",
+            "observed-not-applied",
+            "quarantined",
+            "unresolved"
+          ]
+        },
+        "preserved_artifact_id": {
+          "$ref": "#/$defs/id"
+        },
+        "recorded_at": {
+          "$ref": "#/$defs/time"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "classification": {
+                "const": "matches-new"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "outcome": {
+                "const": "observed-applied"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "classification": {
+                "const": "matches-old"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "outcome": {
+                "const": "observed-not-applied"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "classification": {
+                "const": "diverged"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "outcome": {
+                "const": "quarantined"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "classification": {
+                "const": "unavailable"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "outcome": {
+                "const": "unresolved"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "claim-transition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "contract_type",
+        "transition_id",
+        "coordinator_id",
+        "claim_id",
+        "expected_revision",
+        "expected_epoch",
+        "store_generation",
+        "action",
+        "observation",
+        "requested_lease_expires_at",
+        "successor_grant_id",
+        "successor_claim_id",
+        "confirmation_id",
+        "reason",
+        "recorded_at"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "contract_type": {
+          "const": "exclusive-resource-claim-transition"
+        },
+        "transition_id": {
+          "$ref": "#/$defs/id"
+        },
+        "coordinator_id": {
+          "$ref": "#/$defs/id"
+        },
+        "claim_id": {
+          "$ref": "#/$defs/id"
+        },
+        "expected_revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "expected_epoch": {
+          "$ref": "#/$defs/revision"
+        },
+        "store_generation": {
+          "$ref": "#/$defs/id"
+        },
+        "action": {
+          "enum": [
+            "renew",
+            "revalidate",
+            "release",
+            "transfer"
+          ]
+        },
+        "observation": {
+          "$ref": "#/$defs/observation"
+        },
+        "requested_lease_expires_at": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "successor_grant_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "successor_claim_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "confirmation_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "reason": {
+          "$ref": "#/$defs/reason"
+        },
+        "recorded_at": {
+          "$ref": "#/$defs/time"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "renew"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "requested_lease_expires_at": {
+                "$ref": "#/$defs/time"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "release"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "requested_lease_expires_at": {
+                "type": "null"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "action": {
+                "const": "transfer"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "successor_grant_id": {
+                "$ref": "#/$defs/id"
+              },
+              "successor_claim_id": {
+                "$ref": "#/$defs/id"
+              },
+              "confirmation_id": {
+                "$ref": "#/$defs/id"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "successor_grant_id": {
+                "type": "null"
+              },
+              "successor_claim_id": {
+                "type": "null"
+              },
+              "confirmation_id": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "mutation": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "entity_type",
+            "entity_id",
+            "expected_revision",
+            "previous_entity_sha256",
+            "value"
+          ],
+          "properties": {
+            "entity_type": {
+              "const": "request"
+            },
+            "entity_id": {
+              "$ref": "#/$defs/id"
+            },
+            "expected_revision": {
+              "$ref": "#/$defs/expected_revision"
+            },
+            "previous_entity_sha256": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/hash"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "value": {
+              "$ref": "#/$defs/request"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "entity_type",
+            "entity_id",
+            "expected_revision",
+            "previous_entity_sha256",
+            "value"
+          ],
+          "properties": {
+            "entity_type": {
+              "const": "confirmation"
+            },
+            "entity_id": {
+              "$ref": "#/$defs/id"
+            },
+            "expected_revision": {
+              "$ref": "#/$defs/expected_revision"
+            },
+            "previous_entity_sha256": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/hash"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "value": {
+              "$ref": "#/$defs/confirmation"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "entity_type",
+            "entity_id",
+            "expected_revision",
+            "previous_entity_sha256",
+            "value"
+          ],
+          "properties": {
+            "entity_type": {
+              "const": "action-confirmation"
+            },
+            "entity_id": {
+              "$ref": "#/$defs/id"
+            },
+            "expected_revision": {
+              "$ref": "#/$defs/expected_revision"
+            },
+            "previous_entity_sha256": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/hash"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "value": {
+              "$ref": "#/$defs/action-confirmation"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "entity_type",
+            "entity_id",
+            "expected_revision",
+            "previous_entity_sha256",
+            "value"
+          ],
+          "properties": {
+            "entity_type": {
+              "const": "grant"
+            },
+            "entity_id": {
+              "$ref": "#/$defs/id"
+            },
+            "expected_revision": {
+              "$ref": "#/$defs/expected_revision"
+            },
+            "previous_entity_sha256": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/hash"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "value": {
+              "$ref": "#/$defs/grant"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "entity_type",
+            "entity_id",
+            "expected_revision",
+            "previous_entity_sha256",
+            "value"
+          ],
+          "properties": {
+            "entity_type": {
+              "const": "claim"
+            },
+            "entity_id": {
+              "$ref": "#/$defs/id"
+            },
+            "expected_revision": {
+              "$ref": "#/$defs/expected_revision"
+            },
+            "previous_entity_sha256": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/hash"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "value": {
+              "$ref": "#/$defs/claim"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "entity_type",
+            "entity_id",
+            "expected_revision",
+            "previous_entity_sha256",
+            "value"
+          ],
+          "properties": {
+            "entity_type": {
+              "const": "operation"
+            },
+            "entity_id": {
+              "$ref": "#/$defs/id"
+            },
+            "expected_revision": {
+              "$ref": "#/$defs/expected_revision"
+            },
+            "previous_entity_sha256": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/hash"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "value": {
+              "$ref": "#/$defs/operation"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "entity_type",
+            "entity_id",
+            "expected_revision",
+            "previous_entity_sha256",
+            "value"
+          ],
+          "properties": {
+            "entity_type": {
+              "const": "revocation"
+            },
+            "entity_id": {
+              "$ref": "#/$defs/id"
+            },
+            "expected_revision": {
+              "$ref": "#/$defs/expected_revision"
+            },
+            "previous_entity_sha256": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/hash"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "value": {
+              "$ref": "#/$defs/revocation"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "entity_type",
+            "entity_id",
+            "expected_revision",
+            "previous_entity_sha256",
+            "value"
+          ],
+          "properties": {
+            "entity_type": {
+              "const": "recovery"
+            },
+            "entity_id": {
+              "$ref": "#/$defs/id"
+            },
+            "expected_revision": {
+              "$ref": "#/$defs/expected_revision"
+            },
+            "previous_entity_sha256": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/hash"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "value": {
+              "$ref": "#/$defs/recovery"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "entity_type",
+            "entity_id",
+            "expected_revision",
+            "previous_entity_sha256",
+            "value"
+          ],
+          "properties": {
+            "entity_type": {
+              "const": "claim-transition"
+            },
+            "entity_id": {
+              "$ref": "#/$defs/id"
+            },
+            "expected_revision": {
+              "$ref": "#/$defs/expected_revision"
+            },
+            "previous_entity_sha256": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/hash"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "value": {
+              "$ref": "#/$defs/claim-transition"
+            }
+          }
+        }
+      ]
+    },
+    "transaction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "contract_type",
+        "transaction_id",
+        "coordinator_id",
+        "store_generation",
+        "revision",
+        "previous_transaction_sha256",
+        "recorded_at",
+        "mutations",
+        "transaction_sha256"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "contract_type": {
+          "const": "exclusive-resource-transaction"
+        },
+        "transaction_id": {
+          "$ref": "#/$defs/id"
+        },
+        "coordinator_id": {
+          "$ref": "#/$defs/id"
+        },
+        "store_generation": {
+          "$ref": "#/$defs/id"
+        },
+        "revision": {
+          "$ref": "#/$defs/revision"
+        },
+        "previous_transaction_sha256": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/hash"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recorded_at": {
+          "$ref": "#/$defs/time"
+        },
+        "mutations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mutation"
+          },
+          "minItems": 1,
+          "maxItems": 128,
+          "uniqueItems": true
+        },
+        "transaction_sha256": {
+          "$ref": "#/$defs/hash"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "revision": {
+                "const": 1
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "previous_transaction_sha256": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "previous_transaction_sha256": {
+                "$ref": "#/$defs/hash"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "contract_type",
+        "receipt_id",
+        "coordinator_id",
+        "request_or_operation_id",
+        "transaction_id",
+        "transaction_sha256",
+        "decision",
+        "reason_code",
+        "scope_decision",
+        "exclusive_execution_decision",
+        "writes_performed",
+        "operation_id",
+        "recorded_at"
+      ],
+      "properties": {
+        "schema_version": {
+          "const": 1
+        },
+        "contract_type": {
+          "const": "exclusive-resource-receipt"
+        },
+        "receipt_id": {
+          "$ref": "#/$defs/id"
+        },
+        "coordinator_id": {
+          "$ref": "#/$defs/id"
+        },
+        "request_or_operation_id": {
+          "$ref": "#/$defs/id"
+        },
+        "transaction_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "transaction_sha256": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/hash"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "decision": {
+          "enum": [
+            "allowed",
+            "blocked",
+            "unsupported",
+            "indeterminate"
+          ]
+        },
+        "reason_code": {
+          "enum": [
+            "allowed",
+            "default-off",
+            "invalid-input",
+            "confirmation-required",
+            "confirmation-invalid",
+            "grant-invalid",
+            "claim-conflict",
+            "peer-conflict",
+            "observation-unknown",
+            "identity-drift",
+            "path-unsafe",
+            "content-drift",
+            "replayed-result",
+            "recovery-required",
+            "platform-unsupported",
+            "storage-failure"
+          ]
+        },
+        "scope_decision": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "level",
+            "allowed",
+            "reason"
+          ],
+          "properties": {
+            "level": {
+              "enum": [
+                "l0",
+                "l1",
+                "l2",
+                "l3"
+              ]
+            },
+            "allowed": {
+              "type": "boolean"
+            },
+            "reason": {
+              "$ref": "#/$defs/reason"
+            }
+          }
+        },
+        "exclusive_execution_decision": {
+          "enum": [
+            "allowed",
+            "blocked",
+            "unsupported",
+            "indeterminate"
+          ]
+        },
+        "writes_performed": {
+          "oneOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Whether this operation changed the target file, not whether an audit/control record was persisted. Null means unknown; replay must report original result without new apply."
+        },
+        "operation_id": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/id"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recorded_at": {
+          "$ref": "#/$defs/time"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "decision": {
+                "enum": [
+                  "blocked",
+                  "unsupported"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "writes_performed": {
+                "const": false
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "decision": {
+                "const": "allowed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "writes_performed": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "transaction_id": {
+                "type": "null"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "transaction_sha256": {
+                "type": "null"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "transaction_sha256": {
+                "$ref": "#/$defs/hash"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}
