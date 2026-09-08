@@ -8,6 +8,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- ADR-0044澄清完整交付授权与实质修订：分发Design和仓库/本机Dispatch Skill已更新，范围内实施与普通恢复不自动新增作者版本。结构/条款对照通过，Core gate未变、独立运行行为未测；见[验证](../validation/2026-09-07-outcome-scoped-dispatch.md)。
+
 - 根integration现有独立交付条件schema资源26e3b821，仅JSON/schema自检通过；未注册/evaluator未实现/真实来源未接。因Worker独占schema门L3，已按既有整合者bootstrap分工移出Worker写集，不改变安全检查。
 
 - ADR-0043与版本化交付条件Design已正式化，明确只读阶段条件、不替换现有执行门。当前只有作者决定，新增schema/函数、真实源适配与关系补录未实现；原A候选0f5aebd4已clean，真实运行验证尚缺。下一执行范围为Plan修订5。

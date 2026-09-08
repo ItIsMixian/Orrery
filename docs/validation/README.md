@@ -1,5 +1,7 @@
 # Validation
 
+- [完整交付授权与实质修订](2026-09-07-outcome-scoped-dispatch.md) — 本地Design/Skill结构与边界走查通过；Core gate未变，未发布。
+
 - [迁移前本地保全](2026-09-07-pre-migration-local-backup.md) — 本地对象哈希及恢复样本检查通过；不是事务快照、完整恢复演练或迁移放行。
 
 - [任务模型、Graph与低打扰协调](2026-09-07-task-model-graph-and-coordination.md) — Pending；分开数据、前端、派发性能、成员协商与真实多人通信证据，不以预览代替后端验证。

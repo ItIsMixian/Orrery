@@ -4,6 +4,8 @@ Updated: 2026-09-07
 
 ## 当前阶段
 
+中央小改完成：ADR-0044及Dispatch Design/仓库和本机Skill已统一按完整交付授权、实质变化才修订。当前Worker不因此重开或扩大范围；Core独占检查原样，未来授权机制改造未实施。[验证](validation/2026-09-07-outcome-scoped-dispatch.md)。
+
 最新修订7：schema由唯一整合者bootstrap26e3b821完成自检，原Worker只读导入、移除独占schema写入后按四路径恢复。之前Scope35 L3未豁免，必须新目标门允许才写。契约fixture与真实源接线仍未完成。
 
 当前修订5：允许原43871一次必要运行更新，原W7.4顺序实施ADR-0043只读交付条件Core/schema/fixture；新契约不替换执行门。A已clean、B核对已收到；完成后owner续接真实来源适配与关系恢复，不在纯fixture处宣称体验完成。

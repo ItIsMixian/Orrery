@@ -4,6 +4,8 @@ Updated: 2026-09-07
 
 ## 当前停止点
 
+- 分发粒度规则已按ADR-0044在Design/源Skill/本机Skill修正。范围内普通实现无需新修订，但现有任务精确限制不追溯放宽；当前Worker继续原29b03e321 authority。Core独占授权不是小改，本轮未修改安全门，schema仍用既有bootstrap。
+
 - 最新修订7接续：原Worker不写schema，消费整合者26e3b821资源，四路径实现并重新取得允许的目标scope。旧L3无具体peer不等于可绕过；按既有bootstrap流程处理。资源自检已做，无需重复。正常43871更新沿用修订5许可，真实源适配/关系恢复后续继续。
 
 - 最新按修订5执行：原Worker唯一负责五路径只读条件契约；允许43871一次正常更新及必要有界provider，纠正先前过窄的零采集限制。不改service/cache安全门；新schema独立于capture v2。clean回执后owner继续真实source接线，不再请用户验收尚未补全的稀疏图。

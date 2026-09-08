@@ -1,5 +1,10 @@
 # 开发日志
 
+## 2026-09-07 — 中央完成分发粒度小改
+
+- ADR-0044、分发Design明确完整结果授权，只有实质范围变化修订；普通实现/测试/恢复留原Worker。定向更新仓库与本机Skill，不覆盖既有能力差异。
+- 两份Skill结构验证及新增条款一致性通过；初次GBK解码失败保留，UTF-8运行修正。未改Core gate、未打断当前Worker或扩大其原授权，未发布。Core可验证独占授权另需安全设计，不冒称已解决。
+
 ## 2026-09-07 — 交付条件schema整合者bootstrap
 
 - Scope35拒绝新schema独占写入，无waiver；修订6先授权根整合者schema-only，再提交26e3b821并完成JSON/Draft2020-12自检。未实现loader/函数或改旧schema。
