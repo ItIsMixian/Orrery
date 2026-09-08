@@ -1,0 +1,250 @@
+# 工作包进度观察
+
+Status: Author-recorded observations; not runtime or approval authority
+
+Date: 2026-09-08
+
+本文件由中央按已交付回执、整合提交和人工反馈整理。来源强度为作者记录，非自动工具认证；不放行消费条件、不改变任务生命周期。候选/整合/验收独立，partial不等于整包完成。DOC-DEMO无Git候选，故OID为null；模块归类来自明确作者指定。
+
+设计：[独立包进度输入](../../design/preview-aligned-workgraph.md)。本轮绑定registry revision2共12包；后续范围改变需更新观察绑定，不用最高revision掩盖冲突。
+
+<!-- orrery:package-progress:v1 -->
+```json
+{
+  "schema_version": 1,
+  "contract_type": "workstream-package-progress",
+  "observations": [
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 2,
+      "package_id": "B",
+      "observation_revision": 1,
+      "delivery_state": "partial",
+      "integration_state": "partial",
+      "acceptance_state": "pending",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/validation/2026-09-08-local-graph-preservation-integration.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": "ab108f7fecc8427300ad6a531d7e19d6fa0a8b2e",
+      "recorded_at": "2026-09-08T07:33:15Z",
+      "current_note": "持久身份与正常收尾保全已本地整合；更广兼容/真实启用未全部验收。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": []
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 2,
+      "package_id": "C",
+      "observation_revision": 1,
+      "delivery_state": "partial",
+      "integration_state": "partial",
+      "acceptance_state": "rework-requested",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/validation/2026-09-07-task-model-graph-and-coordination.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": "ab108f7fecc8427300ad6a531d7e19d6fa0a8b2e",
+      "recorded_at": "2026-09-08T07:33:15Z",
+      "current_note": "真实Graph已整合，但本次人工体验未通过；正在返工预览样式、包进度接线和详情可读性。",
+      "primary_subsystem_id": "documentation-system",
+      "affected_subsystem_ids": []
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 2,
+      "package_id": "D",
+      "observation_revision": 1,
+      "delivery_state": "partial",
+      "integration_state": "partial",
+      "acceptance_state": "pending",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/validation/2026-09-08-workstream-preservation.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": "ab108f7fecc8427300ad6a531d7e19d6fa0a8b2e",
+      "recorded_at": "2026-09-08T07:33:15Z",
+      "current_note": "正常收尾与删除前保全已本地整合并有隔离链测试；通用接续与真实操作未全部闭环。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": []
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 2,
+      "package_id": "E",
+      "observation_revision": 1,
+      "delivery_state": "partial",
+      "integration_state": "partial",
+      "acceptance_state": "pending",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": null,
+      "recorded_at": "2026-09-08T07:33:15Z",
+      "current_note": "完整结果派发规则已落实；共同规划与增量对账的整包结果尚未完成。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": []
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 2,
+      "package_id": "Q2",
+      "observation_revision": 1,
+      "delivery_state": "delivered",
+      "integration_state": "integrated",
+      "acceptance_state": "pending",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/validation/2026-09-08-q2-durable-delivery.md"
+      ],
+      "candidate_oid": "25046bd4107ceb560fe20288f777e69997ae83d9",
+      "integration_oid": "57f6b607ceb215c4d2c51cd795b75ff241ac2e67",
+      "recorded_at": "2026-09-08T07:33:15Z",
+      "current_note": "投递记录修正版已本地整合，CLI入口检查通过；不是Q3真实宿主通知上线。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": []
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 2,
+      "package_id": "Q3",
+      "observation_revision": 1,
+      "delivery_state": "not-started",
+      "integration_state": "not-integrated",
+      "acceptance_state": "not-requested",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": null,
+      "recorded_at": "2026-09-08T07:33:15Z",
+      "current_note": "本轮真实宿主安静投递尚未实施，等待后续接线安排。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": []
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 2,
+      "package_id": "Q4",
+      "observation_revision": 1,
+      "delivery_state": "partial",
+      "integration_state": "not-integrated",
+      "acceptance_state": "not-requested",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": null,
+      "recorded_at": "2026-09-08T07:33:15Z",
+      "current_note": "已有读取与复核基础，完整按需对账接线尚未交付；不等同于Graph刷新。",
+      "primary_subsystem_id": "context-routing-research",
+      "affected_subsystem_ids": []
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 2,
+      "package_id": "Q5",
+      "observation_revision": 1,
+      "delivery_state": "not-started",
+      "integration_state": "not-integrated",
+      "acceptance_state": "not-requested",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": null,
+      "recorded_at": "2026-09-08T07:33:15Z",
+      "current_note": "单任务真实宿主交付闭环尚未验收，待相关切片实际可用。",
+      "primary_subsystem_id": "test-coverage",
+      "affected_subsystem_ids": []
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 2,
+      "package_id": "K3",
+      "observation_revision": 1,
+      "delivery_state": "not-started",
+      "integration_state": "not-integrated",
+      "acceptance_state": "not-requested",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-08-k3-feedback-coverage.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": null,
+      "recorded_at": "2026-09-08T07:33:15Z",
+      "current_note": "验收覆盖契约已备，产品写入仍未开始；执行槽排队而非Graph产品依赖。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": []
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 2,
+      "package_id": "K6",
+      "observation_revision": 1,
+      "delivery_state": "partial",
+      "integration_state": "not-integrated",
+      "acceptance_state": "pending",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/validation/2026-09-08-local-graph-preservation-integration.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": null,
+      "recorded_at": "2026-09-08T07:33:15Z",
+      "current_note": "已有分段局部验证，完整端到端与总体体验尚未通过。",
+      "primary_subsystem_id": "test-coverage",
+      "affected_subsystem_ids": []
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 2,
+      "package_id": "EXCL",
+      "observation_revision": 1,
+      "delivery_state": "delivered",
+      "integration_state": "integrated",
+      "acceptance_state": "pending",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/validation/2026-09-08-exclusive-resource-gateway.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": "1b9ef5ab462fb0b924e13cba1579e2317d9c6487",
+      "recorded_at": "2026-09-08T07:33:15Z",
+      "current_note": "隔离独占通路及CLI已本地整合；真实项目默认关闭，平台/实际启用未全面验收。",
+      "primary_subsystem_id": "release-and-toolchain",
+      "affected_subsystem_ids": []
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 2,
+      "package_id": "DOC-DEMO",
+      "observation_revision": 1,
+      "delivery_state": "delivered",
+      "integration_state": "not-applicable",
+      "acceptance_state": "pending",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-08-workgraph-showcase-demo.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": null,
+      "recorded_at": "2026-09-08T07:33:15Z",
+      "current_note": "第五版演示资产已交，卡片与同色并行高亮已修；等待用户体验，未发布GitHub。",
+      "primary_subsystem_id": "release-and-toolchain",
+      "affected_subsystem_ids": [
+        "documentation-system",
+        "test-coverage"
+      ]
+    }
+  ]
+}
+```
