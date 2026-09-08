@@ -4,6 +4,8 @@ Updated: 2026-09-07
 
 ## 当前阶段
 
+Q2/K3已由中央安排按接口就绪并行，而非等待B整包：先一次有界核对现有事件/交付/验收入口，中央冻结共享契约和写入归属后完整派发。此时未启动Q2/K3产品写入，原Graph/EXCL继续各自交付。[安排](implementation/plans/2026-09-08-q2-k3-parallel-delivery.md)。
+
 EXCL正式schema资源e169e3e已由中央bootstrap并完成结构自检，原Worker可在移除所有schema草案/资源写入后续接完整非独占实现。不存在真实权限授予，隔离功能测试仍Pending；Graph继续原真实来源切片。
 
 重启后已获用户明确恢复：两工作树及W7.4六文件dirty均在，EXCL clean。按原完整授权接续，必要登记检查串行；不新建工作树、不重做设计，不把暂停前测试或PID当当前证据。
