@@ -8,7 +8,7 @@ Stable identity: `global-execution-registry/DOC-DEMO`
 
 ## 身份与责任
 
-维护者要求制作新的离线动态演示，并明确要求补登记。按ADR-0048使用稳定Plan/package工作身份，不新建工作线、任务系列、native Workstream或工作树。主模块documentation-system，展示简称DOC；这是演示资产，不是产品Graph实现。
+维护者要求制作新的离线动态演示，并明确要求补登记。按ADR-0048使用稳定Plan/package工作身份，不新建工作线、任务系列、native Workstream或工作树。2026-09-08按维护者明确要求，主模块改为release-and-toolchain（发布与工具链），沿现有映射展示简称REL，附加documentation-system/DOC与test-coverage/VAL。DOC-DEMO稳定引用不因模块变化重命名；这是发布展示资产，不是产品Graph实现。此为作者归类，尚无native分类事件；不得冒充已自动更新运行登记。
 
 唯一作者整合者：中央任务`01a06c88-8547-72d3-929a-1d729aa2176c`。本次执行关联：中央所属临时Worker `/root/showcase_demo`，只作为有日期的委派定位，不冒充跨会话稳定平台ID或Orrery runtime绑定。后续Worker可以更换，稳定工作身份及交付记录不变。全局索引task_ids留空，图不得据此伪造实时active；目前作者记录为已委派、待交付，非自动采集状态。
 
