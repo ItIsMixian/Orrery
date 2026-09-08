@@ -34,13 +34,25 @@ CLI总入口的最小注册由中央在独立模块候选到达后、核对W7.5�
 - `scripts/docsite/serve_orrery.py`及`skills/project-orrery/assets/project-template/scripts/docsite/serve_orrery.py`：仅默认关闭的独占请求/确认/检查路由与页面接线，保留既有服务/Graph/cache安全边界。
 - 新`tests/test_exclusive_resource_ownership.py`、新`tests/test_exclusive_resource_gateway.py`、新`tests/fixtures/exclusive-resource-ownership/`下小型fixture：有界语义/并发/崩溃/路由/安全测试。
 - 原三份EXCL proposal/design/review（只补实际实现对照，不改决策批准）与新`docs/validation/2026-09-08-exclusive-resource-gateway.md`。
-- schema文档草案`docs/design/exclusive-resource-ownership-schema-proposal.json`，仅给整合者审阅，产品/测试不得用此路径代替正式schema。
+- schema文档草案`docs/design/exclusive-resource-ownership-schema-proposal.json`仅由中央整合者写，移出Worker写集；产品/测试不得用此路径代替正式schema。
 
 `collaboration.py`、原participation/capture/writers、Graph/Personal及build_unified_observatory写入面均只读。本通路从现有观察获得输入，额外受控执行评价单独返回，不能更改原L3或伪造allowed。若事实证明必须改这些文件，先给最小差异由owner协调，不通过alias或复制旧安全代码规避。
 
 ## schema既定分工
 
-原Worker先把完整strict事件/请求/回执schema草案落在授权的文档路径并给owner紧凑回执。当前中央唯一整合者已获本Plan授权新增`packages/project-orrery-core/src/project_orrery_core/schema/exclusive-resource-ownership-v1.json`一个资源，按已批准Design审阅草案、JSON/Draft2020-12自检后提交exact bootstrap。Worker只读导入资源，schema.py注册后完成产品/测试。schema需要范围内修正由同一owner处理，不重复开任务；禁止Worker直接写资源或加载文档草案当生产资源。
+### 正式bootstrap已可消费
+
+中央已审阅只读结构建议并直接建立正式资源，bootstrap提交`e169e3ead21511795579807479cf932104df52a3`。JSON解码与Draft2020-12 schema自检通过，12种contract_type分支；不另建一份竞争的草案JSON，文档草案路径继续不在Worker写集。Worker只读导入exact资源，标准更新非独占写集/当前观察且门允许后，按本Plan完整实现至隔离可验证候选，不再等中央机械确认。
+
+确定的结构资源上限为ID128字符、repo路径1024字符、reason512字符、每资源集合/文件64项、authority16引用、transaction128 mutation、内容1MiB（base64编码上限1398104）、max_lease_seconds显式正数且不超过86400，无默认租期/性能指标。这些是输入耗尽防护上限，不是grant已获批准或产品性能目标；Core仍需总字节/深度、规范时间/路径、跨记录域/ID/版本/hash及动作状态检查，schema自检不覆盖这些。
+
+两处建议细化：create准备时target_identity_sha256可null（父身份仍绑定），unavailable恢复时observed_parent_identity_sha256可null；不得因null跳过真实路径/父身份检查。receipt.writes_performed表示目标文件本次写入，indeterminate可null，不将记录日志写入混作目标修改；幂等返回要说明引用原operation而非再次执行。动作/来源确认依旧不能靠schema字段证明；scope_decision与exclusive_execution_decision保持分离。
+
+正式资源已包含create/update旧hash、prepared完成时间、revocation状态、恢复分类/结果及transition空字段的结构约束；hash等值、首次/后续链、实体主键、实际授予/消费/撤销、锁内原子性由Core及隔离负面测试验证。资源字节若存在实质缺陷给中央最小反例，不私改资源或换路径；中央在同一既定分工内修正，不再建任务。
+
+本次Scope observation证明草案JSON同样映射schema-migration，findings为空仍L3，不是peer竞争。不得改名/换路径绕映射、重复扫描或waive。原EXCL只在不运行命令、不写文件/登记的准备回合，根据已读Design向中央返回strict事件/请求/回执的结构化建议与不变量；该建议不是权威或生产输入，中央审阅落盘后才生效。
+
+中央唯一整合者明确持有`docs/design/exclusive-resource-ownership-schema-proposal.json`及`packages/project-orrery-core/src/project_orrery_core/schema/exclusive-resource-ownership-v1.json`两资源的写入权，Worker移除草案expected路径，其余完整非独占范围不变。中央按已批准Design编写、自检并提交exact bootstrap；Worker只读导入资源，schema.py注册后完成产品/测试。资源返工由同一owner处理，不重复开任务；禁止Worker直接写资源、改名绕门或加载会话文本/文档草案当生产schema。此分工不改变独占安全契约。
 
 ## 安全与验证
 

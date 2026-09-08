@@ -2,6 +2,10 @@
 
 Status: Pending — no implementation or actual-project authorization asserted
 
+中央bootstrap已完成：`e169e3ead21511795579807479cf932104df52a3`仅新增正式schema资源，12个顶层contract分支，JSON/Draft2020-12自检与diff检查通过；依据原EXCL只读建议由中央落实资源上限/nullable动作约束。无模块/真实grant/claim/文件apply，功能/并发/崩溃/平台测试仍Pending。草案文件不再由Worker写，不额外复制JSON；实际许可仍待fresh非独占范围检查。
+
+重启握手后EXCL fresh无Unknown/Direct，仍被预期草案JSON的schema-migration映射L3阻断；owner接管草案及正式schema，Worker只读返回结构建议。未改名避门或waive，尚未产品写入；下一步先完成中央资源bootstrap，不重复同样Scope。
+
 2026-09-08执行前fresh：协调台报告Direct/L3为EXCL expected __main__.py与W7.5 unstaged+expected重叠（finding-5dc058556cf4245164c9），未写产品/waive；Plan改为Worker只写独立CLI模块、中央负责末端总入口整合。另一Unknown peer需定向currentness核对，不当作已证明无冲突。模块测试不能代替总入口验收。
 
 Date: 2026-09-08
