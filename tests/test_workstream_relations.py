@@ -31,6 +31,7 @@ from project_orrery_core.collaboration import (  # noqa: E402
     _write_private_session,
     build_workstream_session,
     create_worktree,
+    inspect_worktree_status,
     write_workstream_session,
 )
 from project_orrery_core.schema import WORKSTREAM_RELATIONS_SCHEMA  # noqa: E402
@@ -755,6 +756,8 @@ class WorkstreamRelationTests(unittest.TestCase):
             live_parent_session = fixture["parent_session"]
             self.assertIsInstance(live_parent_session, Path)
             live_parent_record = json.loads(live_parent_session.read_text(encoding="utf-8"))
+            previous_parent = copy.deepcopy(live_parent_record)
+            parent_identity = inspect_worktree_status(parent)["identity"]
             live_parent_record.update({
                 "lifecycle_phase": "validating",
                 "runtime_condition": "waiting-for-user",
@@ -762,7 +765,8 @@ class WorkstreamRelationTests(unittest.TestCase):
                 "closure_reason": None,
                 "captured_at": "2026-08-29T01:00:00Z",
             })
-            _write_private_session(parent, live_parent_record)
+            _write_private_session(parent, live_parent_record, expected_session=previous_parent,
+                                   expected_identity=parent_identity)
             live_projection = load_legacy_session_projection(repository.root)
             live_node = next(
                 item for item in live_projection["nodes"]

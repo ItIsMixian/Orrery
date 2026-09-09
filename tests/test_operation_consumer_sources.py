@@ -232,20 +232,9 @@ class ConsumerDomainTests(unittest.TestCase):
         self.assertFalse(closed['writes_performed'])
         self.assertEqual(closed['source_write_authority'], 'not-granted')
         # A second real binding for the same registered package is not guessed away.
-        from project_orrery_core import collaboration as c
-        from project_orrery_core.worktree_participation import declare_worktree_participation
         p.grant['scope_revision'] = 2
         p.author_update()
-        c.write_workstream_session(p.root, workstream_id='task-one', primary_subsystem_id='project-structure',
-            expected_writes=['feature.txt'], member_id='agent-one', host_id='host-one', scope_revision=2,
-            evidence_freshness='current', lifecycle_phase='implementing')
-        status = c.inspect_worktree_status(p.root)
-        session = status['session']['record']
-        scope = c.collect_scope_observation(p.root, session=session, worktree_status=status)
-        session.update(scope_observation=scope, scope_fingerprint=scope['scope_fingerprint'])
-        c._write_private_session(p.root, session)
-        declare_worktree_participation(p.root, participant_kind='workstream', workstream_id='task-one',
-            workstream_role='primary', expected_revision=p.participation_revision)
+        p.admit(scope_revision=2)
         p.context = p.prepare()['context']
         p.binding = oc.require_context(p.context)['host'].catalog['packages'][0]['binding']
         p.call('bind', p.binding)

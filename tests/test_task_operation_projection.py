@@ -380,18 +380,7 @@ class TaskOperationProjectionTests(unittest.TestCase):
         first = r.binding_ref
         r.project.grant['scope_revision'] = 2
         r.project.author_update()
-        from project_orrery_core import collaboration as c
-        from project_orrery_core.worktree_participation import declare_worktree_participation
-        c.write_workstream_session(r.project.root, workstream_id='task-one', primary_subsystem_id='project-structure',
-            expected_writes=['feature.txt'], member_id='agent-one', host_id='host-one', scope_revision=2,
-            evidence_freshness='current', lifecycle_phase='implementing')
-        status = c.inspect_worktree_status(r.project.root)
-        session = status['session']['record']
-        observation = c.collect_scope_observation(r.project.root, session=session, worktree_status=status)
-        session.update(scope_observation=observation, scope_fingerprint=observation['scope_fingerprint'])
-        c._write_private_session(r.project.root, session)
-        declare_worktree_participation(r.project.root, participant_kind='workstream', workstream_id='task-one',
-            workstream_role='primary', expected_revision=r.project.participation_revision)
+        r.project.admit(scope_revision=2)
         r.prepared = r.project.prepare()
         r.context = r.prepared['context']
         r.binding = oc.require_context(r.context)['host'].catalog['packages'][0]['binding']

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import json
 import os
 from pathlib import Path
@@ -99,16 +100,30 @@ class LocalProject:
         git("update-ref", self.author_ref, revision, previous)
         return revision
 
-    def admit(self, *, native=False, workstream=None, writes=None):
+    def admit(self, *, native=False, workstream=None, writes=None, scope_revision=None):
         workstream = workstream or ("native-task" if native else "task-one")
-        c.write_workstream_session(self.root, workstream_id=workstream, primary_subsystem_id="project-structure",
-            expected_writes=writes or (["README.md"] if native else ["feature.txt"]), member_id="agent-one", host_id="host-one", evidence_freshness="current",
-            lifecycle_phase="validating" if native else "implementing", validation_surfaces=['python -c "print(123)"'] if native else [])
         status = c.inspect_worktree_status(self.root)
-        session = status["session"]["record"]
+        if status["session"]["record"] is None:
+            c.write_workstream_session(self.root, workstream_id=workstream, primary_subsystem_id="project-structure",
+                expected_writes=writes or (["README.md"] if native else ["feature.txt"]), member_id="agent-one", host_id="host-one", evidence_freshness="current",
+                lifecycle_phase="validating" if native else "implementing", validation_surfaces=['python -c "print(123)"'] if native else [])
+            status = c.inspect_worktree_status(self.root)
+        old = copy.deepcopy(status["session"]["record"])
+        if old["workstream_id"] != workstream:
+            raise ValueError("fixture cannot replace an existing Workstream identity")
+        session = copy.deepcopy(old)
+        # Disposable fixture setup only: preserve all histories and use the real
+        # captured preimage/identity, never rebuild an existing session or fake a gate.
+        for key in c._SESSION_IDENTITY_FIELDS:
+            session[key] = status["identity"][key]
+        session["captured_at"] = c._utc_timestamp(None)
+        if scope_revision is not None:
+            if scope_revision <= old["scope_revision"]:
+                raise ValueError("fixture Scope revision must advance")
+            session["scope_revision"] = scope_revision
         observation = c.collect_scope_observation(self.root, session=session, worktree_status=status)
         session.update(scope_observation=observation, scope_fingerprint=observation["scope_fingerprint"])
-        c._write_private_session(self.root, session)
+        c._write_private_session(self.root, session, expected_session=old, expected_identity=status["identity"])
         declare_worktree_participation(self.root, participant_kind="workstream", workstream_id=workstream, workstream_role="primary",
                                       expected_revision=self.participation_revision)
         self.participation_revision += 1

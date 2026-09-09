@@ -10,6 +10,7 @@ import re
 import stat
 import subprocess
 import tempfile
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping, Sequence
@@ -977,10 +978,129 @@ def _validate_lifecycle_semantics(session: Mapping[str, Any]) -> None:
         raise ValueError("integrated closure reason requires a closed Workstream session")
 
 
-def _write_private_session(root: Path, session: Mapping[str, Any]) -> dict[str, Any]:
+class SessionConflictError(ValueError):
+    """The captured session/identity is no longer eligible for this write."""
+
+
+_SESSION_IDENTITY_FIELDS = ("worktree_id", "branch", "head", "integration_ref",
+                            "integration_oid", "merge_base", "dirty_fingerprint")
+_MAX_SESSION_BYTES = 1024 * 1024
+
+
+def workstream_session_version(session: Mapping[str, Any] | None) -> str:
+    """Full-object comparison token, not a permission or a lifecycle revision."""
+    return _canonical_json_hash(b"workstream-session-cas-v1", session)
+
+
+def _session_bytes(path: Path) -> bytes | None:
+    if not os.path.lexists(path):
+        return None
+    metadata = path.lstat()
+    if (_session_path_is_reparse(metadata) or not stat.S_ISREG(metadata.st_mode)):
+        raise SessionConflictError("session is not a regular file")
+    with path.open("rb") as stream:
+        raw = stream.read(_MAX_SESSION_BYTES + 1)
+    if len(raw) > _MAX_SESSION_BYTES:
+        raise SessionConflictError("session exceeds bounded update limit")
+    return raw
+
+
+def _check_session_condition(root: Path, path: Path, expected_session: Mapping[str, Any] | None,
+                             expected_identity: Mapping[str, Any] | None) -> bytes | None:
+    raw = _session_bytes(path)
+    actual = json.loads(raw) if raw is not None else None
+    if workstream_session_version(actual) != workstream_session_version(expected_session):
+        raise SessionConflictError("session full-object version changed")
+    if expected_identity is not None:
+        if not all(key in expected_identity for key in _SESSION_IDENTITY_FIELDS):
+            raise SessionConflictError("complete expected target identity required")
+        identity = inspect_worktree_identity(root, load_collaboration_config(root))
+        if any(identity[key] != expected_identity[key] for key in _SESSION_IDENTITY_FIELDS):
+            raise SessionConflictError("target identity changed")
+    return raw
+
+
+@contextmanager
+def _session_update_guard(root: Path, *, expected_session: Mapping[str, Any] | None,
+                          expected_identity: Mapping[str, Any] | None = None):
+    """Shared by every session writer and participation (session lock first).
+
+    Fail immediately on an existing lock; never steal or expire another owner.
+    This coordinates cooperating writers, not arbitrary external Git/file edits.
+    """
+    path = worktree_session_path(root)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lock = path.parent / ".worktree-session.lock"
+    try:
+        descriptor = os.open(lock, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError as exc:
+        raise SessionConflictError("session update locked by another writer") from exc
+    owned = os.fstat(descriptor)
+    try:
+        raw = _check_session_condition(root, path, expected_session, expected_identity)
+        yield path, raw
+    finally:
+        os.close(descriptor)
+        try:
+            current = lock.lstat()
+            if (current.st_dev, current.st_ino) == (owned.st_dev, owned.st_ino):
+                lock.unlink()
+        except FileNotFoundError:
+            pass
+
+
+def _session_path_is_reparse(metadata: os.stat_result) -> bool:
+    return (stat.S_ISLNK(metadata.st_mode) or
+            bool(getattr(metadata, "st_file_attributes", 0) &
+                 getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)))
+
+
+def _backup_session_bytes(path: Path, raw: bytes | None) -> str | None:
+    if raw is None:
+        return None
+    directory = path.parent / "session-backups"
+    if os.path.lexists(directory):
+        metadata = directory.lstat()
+        if _session_path_is_reparse(metadata) or not stat.S_ISDIR(metadata.st_mode):
+            raise SessionConflictError("session backup directory is unsafe")
+    directory.mkdir(exist_ok=True)
+    metadata = directory.lstat()
+    if _session_path_is_reparse(metadata) or not stat.S_ISDIR(metadata.st_mode):
+        raise SessionConflictError("session backup directory is unsafe")
+    destination = directory / (hashlib.sha256(raw).hexdigest() + ".json")
+    try:
+        with destination.open("xb") as stream:
+            stream.write(raw)
+            stream.flush()
+            os.fsync(stream.fileno())
+    except FileExistsError:
+        if _session_bytes(destination) != raw:
+            raise SessionConflictError("session backup bytes conflict")
+    return str(destination)
+
+
+def _write_private_session(root: Path, session: Mapping[str, Any], *,
+                           expected_session: Mapping[str, Any] | None = None,
+                           expected_identity: Mapping[str, Any] | None = None) -> dict[str, Any]:
+    """CAS replacement. Omitted old session means create-only, never blind overwrite."""
     validate_collaboration_contract(session)
     _validate_lifecycle_semantics(session)
-    path = worktree_session_path(root)
+    if len(json.dumps(session, ensure_ascii=False, indent=2).encode("utf-8")) + 1 > _MAX_SESSION_BYTES:
+        raise ValueError("session exceeds bounded update limit")
+    with _session_update_guard(root, expected_session=expected_session) as (path, before):
+        backup = _backup_session_bytes(path, before)
+        # Final identity/version observation is inside the shared guard, after
+        # backup. External Git/files do not obey the lock; final fresh is still required.
+        if _check_session_condition(root, path, expected_session, expected_identity) != before:
+            raise SessionConflictError("session changed before atomic replacement")
+        result = _replace_private_session(path, session)
+        result.update(previous_session_version=workstream_session_version(expected_session),
+                      session_version=workstream_session_version(session), backup_path=backup)
+        return result
+
+
+def _replace_private_session(path: Path, session: Mapping[str, Any]) -> dict[str, Any]:
+    """Atomic file publication; only called while holding the shared CAS guard."""
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         if path.exists() and not stat.S_ISREG(path.lstat().st_mode):
@@ -1008,18 +1128,13 @@ def _write_private_session(root: Path, session: Mapping[str, Any]) -> dict[str, 
 
 
 def write_workstream_session(project_root: Path, **session_fields: Any) -> dict[str, Any]:
-    """Atomically persist one reconstructable session under the private Git path."""
+    """Initialize a new session; legacy attempts to rebuild an existing one refuse."""
     root = Path(project_root).expanduser().absolute()
-    session = build_workstream_session(root, **session_fields)
     existing = _read_workstream_session(worktree_session_path(root))
     if isinstance(existing, Mapping):
-        old_lineage = existing.get("lineage") if isinstance(existing.get("lineage"), Mapping) else {}
-        new_lineage = session.get("lineage") if isinstance(session.get("lineage"), Mapping) else {}
-        old_binding = (old_lineage.get("base_workstream_id"), old_lineage.get("task_base_oid"))
-        new_binding = (new_lineage.get("base_workstream_id"), new_lineage.get("task_base_oid"))
-        if old_binding != new_binding:
-            raise ValueError("Workstream lineage changed; use explicit session rebind with revision/CAS")
-    result = _write_private_session(root, session)
+        raise SessionConflictError("existing session cannot be rebuilt; use a conditional native update")
+    session = build_workstream_session(root, **session_fields)
+    result = _write_private_session(root, session, expected_identity=session)
     from .workstream_relation_capture import auto_capture_derived_from
 
     result["relation_capture"] = auto_capture_derived_from(root, session)
@@ -1124,7 +1239,8 @@ def rebind_workstream_lineage(
         "reason": "explicit-lineage-rebind",
         "occurred_at": timestamp,
     }
-    written = _write_private_session(root, session)
+    written = _write_private_session(root, session, expected_session=status["session"]["record"],
+                                     expected_identity=status["identity"])
     from .workstream_relation_capture import auto_capture_derived_from
 
     capture = auto_capture_derived_from(root, session, recorded_at=timestamp)
@@ -1239,7 +1355,8 @@ def transition_workstream_session(
             operation_evidence={"operation_id": operation_id, "last_transition": session["last_transition"]},
             recorded_at=timestamp)
     try:
-        result = _write_private_session(root, session)
+        result = _write_private_session(root, session, expected_session=original_session,
+                                        expected_identity=status["identity"])
     except (OSError, ValueError) as error:
         if preservation is None:
             raise
@@ -1448,7 +1565,8 @@ def attach_platform_session(
             },
         }
     )
-    return _write_private_session(root, session)
+    return _write_private_session(root, session, expected_session=status["session"]["record"],
+                                   expected_identity=status["identity"])
 
 
 def _default_worktree_path(source_root: Path, workstream_id: str) -> Path:
@@ -2819,6 +2937,8 @@ def refresh_workstream_scope(
     reason: str | None = None,
     confirmation_source: str = "member-local",
     occurred_at: str | None = None,
+    expected_session_version: str | None = None,
+    expected_identity: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Apply Scope Expansion B to Git-private control metadata only."""
     root = Path(project_root).expanduser().absolute()
@@ -2828,6 +2948,12 @@ def refresh_workstream_scope(
     raw_session = status["session"]["record"]
     if not isinstance(raw_session, Mapping):
         raise ValueError("scope refresh requires a private Workstream session")
+    if expected_session_version is not None and expected_session_version != workstream_session_version(raw_session):
+        raise SessionConflictError("requested session version changed before Scope refresh")
+    if expected_identity is not None and any(
+            key not in expected_identity or status["identity"][key] != expected_identity[key]
+            for key in _SESSION_IDENTITY_FIELDS):
+        raise SessionConflictError("requested target identity changed before Scope refresh")
     session = dict(raw_session)
     overlap = inspect_worktree_overlap(
         root, peer_scopes=peer_scopes, include_local_worktrees=include_local_worktrees
@@ -2946,7 +3072,8 @@ def refresh_workstream_scope(
         session["runtime_condition"] = "active"
     elif not accepted:
         session["runtime_condition"] = "blocked-by-conflict"
-    write_result = _write_private_session(root, session)
+    write_result = _write_private_session(root, session, expected_session=raw_session,
+                                         expected_identity=status["identity"])
     local_acknowledged = all(
         finding["severity"] != "l2"
         or any(ack["member_id"] == session["member_id"] for ack in finding["acknowledgements"])
@@ -2967,6 +3094,8 @@ def refresh_workstream_scope(
         "review_ready_blocked": review_ready_blocked,
         "session": write_result["session"],
         "session_path": write_result["session_path"],
+        "session_version": write_result["session_version"],
+        "backup_path": write_result["backup_path"],
         "writes_performed": True,
         "network_performed": False,
     }
@@ -3013,7 +3142,8 @@ def acknowledge_workstream_finding(
         for finding in findings
     ) and not any(finding["severity"] == "l3" for finding in findings):
         session["runtime_condition"] = "active"
-    result = _write_private_session(root, session)
+    result = _write_private_session(root, session, expected_session=session_record,
+                                    expected_identity=status["identity"])
     return {
         "finding": findings[target_index],
         "session_path": result["session_path"],

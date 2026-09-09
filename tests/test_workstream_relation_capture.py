@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import contextlib
+import copy
 import io
 import json
 import sys
@@ -203,12 +204,15 @@ class WorkstreamRelationCaptureTests(unittest.TestCase):
                 fixture.worktree_a, source_workstream_id="source-task", required_for="validation",
             )
             self.assertFalse(gate["eligible"])
-            target_session = dict(inspect_worktree_status(fixture.worktree_b)["session"]["record"])
+            target_status = inspect_worktree_status(fixture.worktree_b)
+            old_target = copy.deepcopy(target_status["session"]["record"])
+            target_session = copy.deepcopy(old_target)
             target_session.update({
                 "lifecycle_phase": "closed", "runtime_condition": "paused",
                 "closure_reason": "abandoned", "lifecycle_revision": 2,
             })
-            _write_private_session(fixture.worktree_b, target_session)
+            _write_private_session(fixture.worktree_b, target_session, expected_session=old_target,
+                                   expected_identity=target_status["identity"])
             self.assertTrue(relation_gate_eligibility(
                 fixture.worktree_a, source_workstream_id="source-task", required_for="validation",
             )["eligible"])
@@ -374,12 +378,10 @@ class WorkstreamRelationCaptureTests(unittest.TestCase):
             records = load_relation_history(child)["current_records"]
             derived = [item for item in records if item["source_workstream_id"] == "child-task"]
             self.assertEqual(len(derived), 1)
-            refreshed = write_workstream_session(
-                child, workstream_id="child-task", primary_subsystem_id="project-structure",
-                base_workstream_id="parent-task", task_base_oid=parent_head,
-                evidence_freshness="current",
-            )
-            self.assertFalse(refreshed["relation_capture"]["writes_performed"])
+            previous_session = inspect_worktree_status(child)["session"]["record"]
+            refreshed = auto_capture_derived_from(child, previous_session)
+            self.assertFalse(refreshed["writes_performed"])
+            self.assertEqual(inspect_worktree_status(child)["session"]["record"], previous_session)
             self.assertEqual(len(load_relation_history(child)["current_records"]), len(records))
 
         with CollaborationGitFixture() as fixture:
@@ -472,14 +474,15 @@ class WorkstreamRelationCaptureTests(unittest.TestCase):
             self.assertEqual(capture["counts"]["pending"], 1)
             self.assertEqual(capture["counts"]["effective"], 0)
             self.assertEqual(inspect_task_series(fixture.worktree_a)["items"][0]["series_id"], "authority")
-            refreshed = write_workstream_session(
+            previous_session = inspect_worktree_status(fixture.worktree_a)["session"]["record"]
+            refreshed = register_task_series(
                 fixture.worktree_a, workstream_id="authority-a4",
-                primary_subsystem_id="project-structure", evidence_freshness="current",
                 series_id="authority", task_code="A4", series_order=4,
                 series_predecessor_workstream_id="authority-a3",
-                series_predecessor_required_for="integration",
+                suggested_required_for="integration",
             )
-            self.assertFalse(refreshed["task_series"]["writes_performed"])
+            self.assertFalse(refreshed["writes_performed"])
+            self.assertEqual(inspect_worktree_status(fixture.worktree_a)["session"]["record"], previous_session)
             self.assertEqual(inspect_relation_capture(fixture.worktree_a)["counts"]["pending"], 1)
 
     def test_private_observed_heads_can_seed_repair_proposal_but_never_make_it_effective(self) -> None:

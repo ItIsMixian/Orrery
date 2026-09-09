@@ -4,6 +4,117 @@ Date: 2026-09-08
 
 Status: Bounded D/E implementation locally verified; central candidate review pending
 
+## 2026-09-09 二十路径夹具兼容迁移候选
+
+按72576ec及afbc6c2的已提交修订，保留2f915db/b12b462，正常合并作者来源至4669976f53e1cd3ef89d32ab8612e0a408236c4d。
+Graph一次性自举操作由原owner执行，本任务没有修改Graph记录或将自己的20路径伪称缩成3路径。
+两Direct及后续EXCL Unknown解决后，一次fresh得到findings=[]，仅对批准20路径正常L2确认，
+Scope31/allowed=true/review_ready_blocked=false/session current/participation34 current；integration afbc6c2。
+之前的Unknown/Direct拒绝保留，没有确认它们或循环刷准入。
+
+本次兼容修改：LocalProject.admit首次才创建session，后继深复制未修改的完整旧对象，保留历史、生命周期、
+已有写面及验收字段，用真实identity和完整对象CAS更新夹具观察；显式第二Scope只允许revision前进。
+consumer/projection两处第二binding共用该条件夹具入口，不再重建session；既有断言保留。
+relations已有parent及capture已有target覆盖均提供未修改旧对象/实际identity；首次初始化不变。
+capture/series重复测试直接调用auto_capture_derived_from/register_task_series，仍断言无新写入/事件不增加，
+并新增session完整对象未变断言。以上只是临时夹具，不能用作真实项目授权或自动同步实现。
+
+纯回归命令`python -m unittest tests.test_metadata_sync_concurrency.MetadataSyncConcurrencyTests -v`：
+17/17 PASS（0.415s，exit0），禁止Popen/Git0，含真实CAS/备份/参与链上的旧历史和第二Scope/重复登记回归。
+
+协调台授予串行窗口后，用unittest.defaultTestLoader.loadTestsFromName逐一加载以下精确入口；
+每项加载前patch subprocess.Popen，创建第501个进程前抛错，失败立即结束、无自动重试。
+四项均1/1 PASS，统一执行进程exit0，结束即释放窗口：
+
+| 测试入口 | unittest耗时 | 全项子进程计数/上限 |
+| --- | --- | --- |
+| tests.test_metadata_sync_concurrency.NativeMetadataSyncTests.test_local_fixture_readmission_and_second_scope_use_real_prepare | 16.524s | 334/500 |
+| tests.test_workstream_relation_capture.WorkstreamRelationCaptureTests.test_registration_auto_derived_from_is_exact_and_idempotent | 22.144s | 423/500 |
+| tests.test_workstream_relation_capture.WorkstreamRelationCaptureTests.test_explicit_series_is_display_metadata_and_predecessor_stays_proposed | 10.392s | 176/500 |
+| tests.test_workstream_relations.WorkstreamRelationTests.test_archived_session_live_precedence_equivalent_duplicates_conflict_and_unreferenced | 6.551s | 135/500 |
+
+未测：consumer/projection完整多binding长链、原生required_review长链、capture中target生命周期场景完整原生、全套旧矩阵。
+这不是基础三管线整体通过声明；共享夹具入口的真实初始化/重复登记/第二Scope/prepare由第一项覆盖，
+其它迁移调用的静态核查与既有证据分层保留，不降低未运行场景的断言或伪造准入。
+
+正规逐路径释放入口仍有独立契约问题，未塞入此次测试迁移：当前strict collaboration-v1.json的session
+additionalProperties=false（142行），只有last_scope_expansion（126–136行，扩张级别/决定/reason/time）、
+last_transition（102–111行，生命周期转换）和仅限overlap-finding的finding_history（125行）。
+没有能表达逐次释放的旧revision/释放路径/完整旧版本/理由/备份引用的结构化字段。不能把释放伪作finding、
+生命周期转换或把JSON历史塞进reason来冒充已支持契约；备份保全旧bytes本身不等于已登记释放事件。
+按Plan“不私扩schema”，向中央提出最小可选scope_release_history字段/对应严格事件定义需求，待明确后再实现入口；
+本次未改schema或制作unsupported骨架。整包自动同步的可信完成调用入口问题也仍独立Pending。
+
+## 2026-09-09 原生条件更新：独立候选子结果
+
+### 中央审阅返工：reparse拒绝与旧夹具迁移清单
+
+保留候选2f915dbbffbf9b7c41240508a312aea4cc07edac。中央在该clean候选复核15项纯测试通过（0.382s），
+指出备份目录is_symlink/is_dir不覆盖Windows junction/reparse。新增纯回归注入lstat的
+FILE_ATTRIBUTE_REPARSE_POINT，保留真实目录/文件mode；旧产品1项/2个subcase均FAIL（0.021s，exit1）。
+修复以lstat同时拒绝symlink与reparse属性，备份目录mkdir前后检查，读取已有session/备份文件同样拒绝。
+修复后命令`python -m unittest tests.test_metadata_sync_concurrency.MetadataSyncConcurrencyTests -v`
+16/16 PASS（0.367s，exit0）；setUp禁止Popen，Git0。没有真实创建junction或跑原生矩阵；
+这是OS属性判定的纯回归，不声称防御恶意进程在检查后替换路径的全竞态安全。
+
+只读检查既有私有writer全部调用及这六个相关测试文件的周边公开调用，行号对应2f915db基线：
+
+| 文件（tests/下）与行号 | 实际用途与最小迁移 |
+| --- | --- |
+| test_local_operation_adapter.py:111 | admit在104先初始化session，111必为覆盖。先deepcopy保存原对象，再修改副本，传expected_session及status identity。239再次admit还会在104被create-only拒绝；须区分首次初始化与已有身份的原生刷新，不重建历史。 |
+| test_operation_consumer_sources.py:246 | 已有session；239更早就在第二binding场景重建旧session。须原生刷新已有Scope到所需revision并保留历史；若保留夹具局部字段更新，则用修改前完整对象CAS。 |
+| test_task_operation_projection.py:392 | 同上；385是已有binding之后的重建，不能只补392参数而漏掉更早拒绝。 |
+| test_workstream_history.py:536 | raw Git新建child后第一次写入，建模legacy session，create-only仍有效；无需迁移该调用。 |
+| test_workstream_relations.py:286、314 | 新LocalGitRepository的child与raw Git新建parent首次初始化，仍有效。765读取该parent再修改，必须保留修改前完整对象并条件写入。 |
+| test_workstream_relation_capture.py:211 | 已有target session生命周期夹具覆盖，须原生transition或保留旧完整对象的条件夹具写入。377、475还有公开重复初始化用于capture/series幂等检查，应改测相应auto_capture_derived_from/register_task_series的重复操作，不通过session重建验证幂等。 |
+
+最小需追加迁移写集是上述五个文件（不含test_workstream_history.py），不是产品放宽CAS。
+共享admit被其它管线复用，修复后应保留无损历史和原测试的真实来源/授权语义；不能删除assert或mock准入为通过。
+这些文件当前均只读、没有修改或执行；全库公开初始化调用的兼容性未全面验收，后续迁移仍需中央授权及有界验证安排。
+
+本节更新下方历史Pending：依据074a2a43118549e2891aa75e89aae0d3797526e8的十五路径修订，
+在4216ad0063ec135d2a66651eba836051867ffeae基础完成共同writer条件更新；不是整包自动同步完成。
+本次实际写集为collaboration.py、review.py、worktree_participation.py、新test_metadata_sync_concurrency.py和本Validation。
+首次实现准入Scope30/allowed、session及participation current、findings=[]，原历史完整保留。
+
+实现：完整session规范化版本CAS、写入前原始bytes内容寻址备份、共同session排他锁和实际目标身份复核；
+collaboration既有writer及review三处writer均传入自己读取的完整旧对象和身份。
+participation以session锁→事件链锁的固定顺序，提交前同时检查session、identity和自身revision/hash。
+锁冲突立即拒绝，不轮询、不回收未知持有者锁；session/单份备份限制1MiB，备份历史不自动删除。
+Scope的L2/Unknown语义不变，没有自动确认或新权限。
+
+兼容边界：write_workstream_session现在只初始化不存在的session；重建既有session明确拒绝。
+私有_write_private_session省略expected_session也仅允许create-only，不再是无条件覆盖入口。
+旧调用方应使用原生更新，或在合法维护中传实际旧完整对象；不能为兼容旧夹具恢复盲写。
+现有测试中直接盲写私有入口的夹具可能需对应迁移，未运行全矩阵，也未声明这些旧调用兼容。
+
+实际执行记录（均为本候选开发过程，非本次恢复后重跑）：
+
+```text
+python -m unittest tests.test_metadata_sync_concurrency -v
+python -m unittest tests.test_metadata_sync_concurrency.NativeMetadataSyncTests.test_commit_then_conditional_scope_and_participation_preserve_binding_history -v
+python -m unittest tests.test_metadata_sync_concurrency.MetadataSyncConcurrencyTests tests.test_workstream_resumption.ResumptionRefusalTests tests.test_coordination_transport -v
+```
+
+- 第一条在尚未加入Native类时两次分别11/11 PASS（0.276s）和13/13 PASS（0.307s），exit0、禁止Popen。
+- 原生单项首次ERROR（0.786s，exit1），临时夹具遗漏.project-orrery.json，未形成正向证据；补夹具后1/1 PASS（39.005s，exit0）。
+  临时Git/linked环境真实提交→条件Scope→participation→绑定漂移拒绝，完整累计295子进程，500全程创建上限；无真实宿主或授权。
+- 最终轻量命令31/31 PASS（0.427s，exit0），15项CAS/13项接续拒绝/3项CLI，均禁止Popen，Git0。
+  覆盖同旧版本双原生writer仅一胜、review与Scope竞争、真实字段/历史保留、未知锁保留、Scope Unknown不确认、
+  锁内身份漂移拒绝、原始bytes备份/replace失败后恢复、Scope成功后participation失败仅补余步、事件落盘后丢回执重试不重复。
+  review权限与部分来源为纯夹具，不称真实人类批准。原生PASS后仅将既有session拒绝移到build前并补纯回归，
+  最终轻量检查覆盖该变动；原生单项没有再跑，不把39.005s倒写为最终所有bytes重跑。
+
+局限：共同锁仅协调更新后的合作writer，不能阻止旧版本程序、任意外部Git/文件写入；最终fresh仍必要。
+多记录不是跨存储事务，review artifact/保全记录可能先落盘后session CAS失败，失败不能称整体成功。
+事件写入的断电/部分物理写入恢复未验证；已验证的是提交前失败和完整落盘后丢回执。
+本轮没有重跑旧D/E原生矩阵、全suite、服务或真实项目自动同步。
+
+整包仍Pending的确切信任入口：operation_context.currentness_claims明确source_write_authority=not-granted；
+prepare_local_context需要已current的原生登记，不能用来证明提交后修复的授权；resume_local_context校验旧签名快照，
+不能把已漂移的旧快照当当前写权。尚无可证明已授权操作完成的可信调用/回执入口，故没有添加自动wrapper、
+JSON local-owner授权、Hooks、新grant或伪造fresh闭环。此条件更新子结果可独立审阅，后续自动接线由中央处理该缺口。
+
 ## 中央有限整合（2026-09-09）
 
 ### 新增未完成项：关键操作登记同步
