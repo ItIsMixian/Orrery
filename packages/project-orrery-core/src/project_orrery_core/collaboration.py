@@ -767,6 +767,10 @@ def _session_lifecycle_projection(
 
 
 def _session_scope_gate(session: Mapping[str, Any]) -> dict[str, Any]:
+    releases = session.get("scope_release_history", [])
+    observation = session.get("scope_observation", {})
+    if releases and observation.get("scope_revision", 0) < releases[-1]["new_scope_revision"]:
+        return {"allowed": False, "reason": "scope-release-requires-fresh"}
     expansion = session.get("last_scope_expansion")
     if isinstance(expansion, Mapping) and expansion.get("decision") == "blocked":
         level = expansion.get("level")
@@ -1081,13 +1085,17 @@ def _backup_session_bytes(path: Path, raw: bytes | None) -> str | None:
 
 def _write_private_session(root: Path, session: Mapping[str, Any], *,
                            expected_session: Mapping[str, Any] | None = None,
-                           expected_identity: Mapping[str, Any] | None = None) -> dict[str, Any]:
+                           expected_identity: Mapping[str, Any] | None = None,
+                           expected_backup_digest: str | None = None) -> dict[str, Any]:
     """CAS replacement. Omitted old session means create-only, never blind overwrite."""
     validate_collaboration_contract(session)
     _validate_lifecycle_semantics(session)
     if len(json.dumps(session, ensure_ascii=False, indent=2).encode("utf-8")) + 1 > _MAX_SESSION_BYTES:
         raise ValueError("session exceeds bounded update limit")
     with _session_update_guard(root, expected_session=expected_session) as (path, before):
+        if expected_backup_digest is not None and (
+                before is None or hashlib.sha256(before).hexdigest() != expected_backup_digest):
+            raise SessionConflictError("session bytes changed before backup-bound update")
         backup = _backup_session_bytes(path, before)
         # Final identity/version observation is inside the shared guard, after
         # backup. External Git/files do not obey the lock; final fresh is still required.
@@ -2926,6 +2934,85 @@ def _accepted_affected_subsystems(
         if subsystem_id != primary and subsystem_id not in RESERVED_SUBSYSTEM_IDS:
             affected.append(subsystem_id)
     return list(dict.fromkeys(affected))
+
+
+def release_workstream_scope(
+    project_root: Path, *, released_paths: Sequence[str], expected_session_version: str,
+    expected_scope_revision: int, expected_identity: Mapping[str, Any], reason: str,
+) -> dict[str, Any]:
+    """Explicit local Personal-owner narrowing; not a remote/JSON authority API.
+
+    Exact literal paths only. Team/foreign ownership, stale observations and
+    uncertain paths refuse. New history is opt-in; old strict readers reject it.
+    This never grants product write permission: a subsequent fresh is required.
+    """
+    root = Path(project_root).expanduser().absolute()
+    if not isinstance(reason, str) or not reason.strip() or len(reason) > 512:
+        raise ValueError("scope release requires a nonempty reason of at most 512 characters")
+    if (not isinstance(released_paths, (list, tuple)) or not 1 <= len(released_paths) <= 128
+            or any(not isinstance(path, str) or len(path) > 1024 for path in released_paths)):
+        raise ValueError("scope release requires 1..128 bounded literal paths")
+    paths = list(released_paths)
+    if len(set(paths)) != len(paths):
+        raise ValueError("duplicate release paths")
+    for path in paths:
+        if (_normalize_scope_path(path) != path or ":" in path or
+                any(ord(character) < 32 for character in path) or
+                any(part.casefold() == ".git" or part.rstrip(" .") != part or
+                    part.split(".")[0].casefold() in {"con", "prn", "aux", "nul", *(
+                        prefix + str(index) for prefix in ("com", "lpt") for index in range(1, 10))}
+                    for part in path.split("/"))):
+            raise ValueError("unsafe or noncanonical release path")
+        target = root
+        for part in ("", *path.split("/")):
+            target = target / part
+            if os.path.lexists(target) and _session_path_is_reparse(target.lstat()):
+                raise ValueError("release path traverses a symlink or reparse point")
+        if not target.resolve().is_relative_to(root.resolve()):
+            raise ValueError("release path escapes the target worktree")
+    status = inspect_worktree_status(root)
+    identity, old = status["identity"], status["session"]["record"]
+    config = load_collaboration_config(root)
+    if (status["session"]["state"] != "current" or not isinstance(old, Mapping) or
+            config.project_mode != "personal" or old["project_mode"] != "personal" or
+            old["member_id"] != identity.get("member_id") or old["host_id"] != identity.get("host_id") or
+            old["active_host_id"] != identity.get("host_id") or old["observability"] != "local" or
+            Path(identity["worktree_path"]).resolve() != root.resolve()):
+        raise ValueError("scope release requires the current local Personal owner and exact target")
+    if (type(expected_scope_revision) is not int or old["scope_revision"] != expected_scope_revision or
+            workstream_session_version(old) != expected_session_version or
+            any(key not in expected_identity or expected_identity[key] != identity[key]
+                for key in _SESSION_IDENTITY_FIELDS)):
+        raise SessionConflictError("scope release version or target identity changed")
+    if not set(paths).issubset(old["expected_writes"]):
+        raise ValueError("scope release can only remove existing expected paths")
+    history = old.get("scope_release_history", [])
+    if len(history) >= 128:
+        raise ValueError("scope release history limit reached; history cannot be truncated")
+    dirty_paths = (_git_changed_paths(root, "diff", "--cached", "--no-renames") +
+                   _git_changed_paths(root, "diff", "--no-renames") + _git_untracked_paths(root))
+    for dirty in dirty_paths:
+        normalized = os.path.normcase(_normalize_scope_path(dirty)).replace("\\", "/")
+        comparable = [os.path.normcase(path).replace("\\", "/") for path in paths]
+        if any(normalized == path or normalized.startswith(path + "/") or
+               path.startswith(normalized + "/") for path in comparable):
+            raise ValueError("cannot release a path with dirty work")
+    raw = _session_bytes(worktree_session_path(root))
+    if raw is None or workstream_session_version(json.loads(raw)) != expected_session_version:
+        raise SessionConflictError("scope release session changed before publication")
+    digest = hashlib.sha256(raw).hexdigest()
+    timestamp = _utc_timestamp(None)
+    event = {"old_scope_revision": expected_scope_revision, "new_scope_revision": expected_scope_revision + 1,
+             "released_paths": paths, "old_session_version": expected_session_version,
+             "reason": reason, "occurred_at": timestamp, "backup_digest": digest}
+    updated = dict(old)
+    updated.update(expected_writes=[path for path in old["expected_writes"] if path not in paths],
+                   scope_revision=expected_scope_revision + 1, captured_at=timestamp,
+                   scope_release_history=[*history, event])
+    result = _write_private_session(root, updated, expected_session=old, expected_identity=identity,
+                                    expected_backup_digest=digest)
+    return {**result, "release": event, "fresh_required": True, "local_work_allowed": False,
+            "network_performed": False, "author_documents_written": False}
 
 
 def refresh_workstream_scope(

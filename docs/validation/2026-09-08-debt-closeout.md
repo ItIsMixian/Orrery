@@ -1,5 +1,51 @@
 # D与E/Q4：本地候选验证与保留边界
 
+## 2026-09-09 正规本机Scope释放入口候选
+
+依据b663e38c2cb2051ff61526a3b306898b9a291d8d「中央格式资源补齐」，只读消费中央schema，
+实际仅修改collaboration.py、test_metadata_sync_concurrency.py和本Validation。
+正常FF保留已有全部候选；peer维护后一次fresh无findings，仅原20路径正常L2确认，Scope32/allowed、
+session current/participation35 current，HEAD与integration均b663e38；未私改peer或写真实新格式。
+
+公开Core入口为release_workstream_scope(project_root, released_paths, expected_session_version,
+expected_scope_revision, expected_identity, reason)，均为keyword条件。它是显式本机Personal-owner操作，
+不是远程/JSON权限API：真实本机status的member/host须匹配session及active_host，必须current、local可观察、
+真实精确root；Team/外部owner/身份或版本未知拒绝，不接受caller传入角色或自造history。
+当前只支持规范化的精确字面路径，拒绝glob、ADS、.git、保留设备名、尾随点/空格、控制字符、
+symlink/reparse及逃出目标的路径。不是所有历史glob范围的通用释放或Team授权实现。
+
+只移除旧expected中的非空路径子集（可全部），保留剩余顺序；检查staged/unstaged/untracked，
+diff --no-renames包含改名前后路径；Windows路径比较按本机大小写语义，目标存在dirty成果则拒绝。
+scope revision只加1，历史仅追加，保留旧Scope观察/候选/验收/生命周期等其它字段。
+history最多128、单次最多128路径、路径1024字符、理由512字符和session1MiB，超限拒绝不截断。
+历史backup_digest绑定真实旧bytes；新增私有expected_backup_digest在共同锁内核对，防止语义等值但
+格式bytes已改变时写入错误备份引用。共同CAS和最后实际identity检查不改变既有writer规则。
+
+释放结果fresh_required=true/local_work_allowed=false；_session_scope_gate在Scope观察revision落后于
+最新release revision时明确拒绝，保留旧观察而非伪造新fresh。正常collect重新消费剩余expected，
+真实已提交/dirty路径仍按其自身来源保留，不能把释放expected称为抹去所有来源的Scope。
+
+纯测试命令`python -m unittest tests.test_metadata_sync_concurrency.MetadataSyncConcurrencyTests -v`：
+初次22/22 PASS0.550s；补顺序历史/竞争与reparse后24/24 PASS0.599s，补Windows别名/输入上限后
+同类`-q` 24/24 PASS0.599s。均禁止Popen/Git0，没有为同一失败fingerprint重跑原生。
+覆盖保留旧字段、准确bytes/hash、全部/部分释放与历史前缀、增加/重复/回放/脏路径/未知owner/Team拒绝、
+版本/身份/格式bytes竞争拒绝、不安全路径、历史上限、释放后须fresh及新旧schema读取差异。
+旧strict schema由中央补字段前的结构（当前schema仅去除该新增属性）构建：旧session被新旧reader接受，
+含新字段session被新reader接受而旧strict reader拒绝；这是schema reader边界，不冒充旧整包运行测试。
+
+协调台单项窗口内实际命令：
+
+```text
+python -m unittest tests.test_metadata_sync_concurrency.NativeMetadataSyncTests.test_native_scope_release_is_backed_up_and_removed_from_observation -v
+```
+
+1/1 PASS（8.686s，exit0），临时Git fixture全程173/500子进程，超限创建前硬拒绝，无重试。
+真实本机session→release README→备份bytes一致→实际collect无该expected且保留keep.py→正常fresh通过，
+history不丢；结束即释放窗口。没有重跑旧四项或长矩阵/服务，没有真实session格式部署、发布或迁移。
+旧reader拒绝新格式是明确不兼容边界，真实启用前必须统一相关reader版本；不得丢字段求兼容。
+合作锁不防任意恶意外部文件替换，断电/强杀/全部Windows别名并发安全未验证；后续fresh仍必要。
+整包自动同步的可信宿主操作完成入口仍独立Pending，本入口不签发该能力。
+
 ## 中央整合与释放历史资源（2026-09-09）
 
 已合流16db728及其2f915db/b12b462链，包含共同CAS与五旧夹具兼容迁移。整合后17项纯并发/夹具检查PASS0.402s，未重跑四项原生或整条Graph管线。中央bootstrap可选scope_release_history严格结构并通过Draft202012Validator.check_schema；其入口语义/旧reader拒绝/上限/真实字节与历史保全仍待原owner验证。新格式尚未写入真实session，不冒称旧strict reader可读新字段或已发布。
