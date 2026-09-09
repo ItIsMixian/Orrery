@@ -33,8 +33,10 @@ INPUTS_MARKER = "<!-- orrery:package-inputs:v1 -->"
 
 def _plan_blocks(raw: str) -> dict[str, dict[str, Any]]:
     """Only the documented, anchored Package block is a purpose declaration."""
-    text = re.sub(r"(?ms)^```[^\n]*\n.*?^```[^\n]*$", "", raw)
-    pattern = re.compile(r'<a id="(package-[A-Za-z0-9._-]+)"></a>\s*\n### Package ([A-Za-z0-9._-]+): ([^\n]+)\n(.*?)(?=^#{1,3} |\Z)', re.M | re.S)
+    # Normalize only this parsing view; document bytes and source hashes stay raw.
+    text = re.sub(r"(?ms)^```[^\n]*\n.*?^```[^\n]*$", "", raw.replace("\r\n", "\n"))
+    next_package = r'^<a id="package-[A-Za-z0-9._-]+"></a>\s*\n### Package [A-Za-z0-9._-]+: [^\n]+\n'
+    pattern = re.compile(r'<a id="(package-[A-Za-z0-9._-]+)"></a>\s*\n### Package ([A-Za-z0-9._-]+): ([^\n]+)\n(.*?)(?=^#{1,3} |' + next_package + r'|\Z)', re.M | re.S)
     result = {}
     for match in pattern.finditer(text):
         anchor, identity, title, body = match.groups()

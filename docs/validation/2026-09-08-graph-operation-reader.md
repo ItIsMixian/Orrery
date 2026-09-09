@@ -34,6 +34,35 @@ Plan: [只读接线](../implementation/plans/2026-09-08-graph-operation-reader.m
 源码语义：同Plan/registry但Scope不同会进入各自binding_ref的精确匹配，各条entry保留自己的完整Scope/Plan/anchor；multiple-operation-bindings仍明确保留。没有精确匹配时binding为null、binding_status=unavailable并保留binding-version-unavailable，不回退到近似首条。以上是源码说明，不是动态PASS或用例执行结果。
 
 首写前支持fresh为l0/allowed=true/findings=[]/review_ready_blocked=false。仅修改projection adapter和本Validation；未跑tests/lint/自动检查，未启用真实locator/grant/key或重启服务。之前generation31交付的是修正前进程，不以旧服务回执声称本补丁已加载或验收。
-# 2026-09-09 CRLF用途解析兼容：Pending
+# 2026-09-09 CRLF用途解析兼容：Candidate验证通过
 
-Graph实际管线暴露合法CRLF Plan在_plan_blocks的Package ID捕获中带尾部CR而被误拒绝；改测试为LF不能证明真实输入已修。按graph-operation-reader Plan的三路径独立修复范围，待等价换行及严格拒绝回归；不修改原始来源指纹或版本门，尚未实现/验证。
+Graph实际管线暴露合法CRLF Plan在_plan_blocks的Package ID捕获中带尾部CR而被误拒绝。
+按graph-operation-reader Plan三路径完成局部修复及严格拒绝回归，8项纯解析测试通过；中央整合及真实Graph管线复验未在本任务执行。
+
+## CRLF Worktree 实施与新发现（2026-09-09）
+
+原6a37以`fc813b8073ab261a78e6bc569aa3e275251a2ecf`为任务说明及基线。无损窄维护前保留原始session备份，
+仅更新获准字段并逐值检查其它字段未变；未重建session或补丢失历史。恢复阶段两peer Unknown保留并由协调台处理，
+最终标准fresh/L2取得Scope16、findings=[]、local_work_allowed=true、review_ready_blocked=false，
+integration观察`7425398a218dfe1e713bb444b2e18eb65d757ac6`后才写产品。
+
+首轮修改仅在`_plan_blocks`局部解析视图将CRLF替换为LF，不改变文档读取、原始字节/hash/blob、版本或权限。
+新增纯解析owner `tests/test_plan_package_line_endings.py`，拦截subprocess.run禁止Git/子进程。
+首次运行6项、0.003s：5项PASS；重复块用例的LF/CRLF/混合三子例FAIL，未宣称完整通过。
+等价换行、围栏伪块、错误ID/anchor、缺失/重复Purpose、单独CR不放宽均通过。
+
+新发现是原有块边界缺口：`BLOCK + BLOCK`（相同A用途块紧邻，中间无额外标题）只返回一个A而不报重复。
+首块body吞入第二块anchor，停止在第二个`### Package`之前，后续finditer失去第二个anchor。
+纯内存对照移除新增CRLF替换，原解析器同样返回`['A']`；本修复未引入该缺口。
+修正相邻块边界会改变本轮禁止扩展的其它解析语义，已提交最小反例待中央决定；未删负例或将失败标PASS。
+当前没有真实授权/操作记录/服务/网络，无候选提交或完整链验收。账户codex周窗口检查为1%，未使用reset。
+
+以上为首轮停止点。维护者明确相邻合法Package边界修正属于原Plan“重复仍拒绝”的已授权排错，
+随后仅在body终止条件增加下一完整Package anchor+heading前瞻，避免吞掉下一anchor；没有增加新的标记语言。
+相邻不同ID全部读取，相同ID继续拒绝；非Package anchor不成为终止符，围栏伪块仍不参与用途声明。
+
+最终执行`python -m unittest tests.test_plan_package_line_endings -v`：**8/8 PASS，0.002s**。
+LF/CRLF/混合换行逐项覆盖等价读取、相邻同/不同ID、重复ID字段、错误ID/anchor、缺失/重复Purpose、
+围栏伪块与非Package标记；独立CR不被换行规范化放宽。测试拦截subprocess.run，没有Git/子进程或服务。
+输入原始字节在调用前后相同，不同换行源仍有不同hash；源码变更仅限`_plan_blocks`，未修改reader的
+raw/hash/blob计算、版本比较或准入权限。三路径diff检查通过；原失败证据保留，不重跑无关owner或全项目矩阵。
