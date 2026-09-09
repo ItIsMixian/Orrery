@@ -1,6 +1,33 @@
 # 正式记录到Graph隔离联调
 
-2026-09-09后继Pending：原Graph新增独立HTTP测试文件，在临时禁网统一服务实际请求/响应证明交付增量与引用拒绝；不重跑原直接数据方法矩阵、不触用户服务、不做UI自动验收。两路径边界见Graph reader Plan。
+2026-09-09后继：独立 HTTP 单项隔离验证已通过，实际请求/响应证明交付增量与引用拒绝；不重跑原直接数据方法矩阵、不触用户服务、不做UI自动验收。两路径边界见Graph reader Plan。
+
+## 2026-09-09 HTTP 后继：限定两场景通过
+
+读取 `478d9b3c5276609ee7042460ca708c1ca53168b6` 中原 b2b8bc3 的 HTTP 后继段及父 Plan/Design。原恢复树无冲突快进、全部原候选保留。公开追加接口在 peer current 后正常本机 L2 登记两条新路径，独立 fresh 会话 86218 返回 Scope 40、findings=[]、local_work_allowed=true、review_ready_blocked=false；原 8 条 expected 保留为 10 条，不恢复已转交的两个测试占用，也不引入 release 历史格式。当前实际写入仍仅本文件和 `tests/test_graph_operation_http.py`。
+
+新测试用一个临时 Local 项目、一个临时 loopback listener 共享两场景：真实 bind/delivery 增量经 `UnifiedServer` / `UnifiedHandler` 的 `/api/v1/workstreams/graph` 返回；不存在及 write locator 均不能提供操作记录，HTTP 参数不能替换服务所有者的读取来源。真实 reader 的五秒读取预算不改，核回执游标、binding、交付、HTTP JSON 与 panel_html 内容；不把返回 HTML 当浏览器体验。
+
+安全边界：只允许临时目录内 Git，两个场景合计最多 500 子进程；HTTP 请求线程禁止子进程；连接仅允许测试自有随机端口，禁止外部 DNS、UDP 和其它进程。保留真实 Graph provider/cache/read adapter。与本范围无关的 legacy AI shell 使用无 AI 的测试 HTML 注入适配器，避免其导入时 bootstrap 已配置 Broker；不覆盖正常启动器、完整页面组装、模型或真实启用。测试负责停止并核对自身 HTTP listener 与 Graph workers，不触用户端口或运行登记。
+
+协调台交接独占窗口后实际运行（Windows / Python，原恢复树）：
+
+```text
+C:/Users/1/anaconda3/python.exe -B -X utf8 -u -m unittest tests.test_graph_operation_http.GraphOperationHTTPTests.test_real_http_increment_and_rejected_locators -v
+```
+
+会话 **84495 / chunk ed5a1a / exit0：1 test，33.683s，PASS**。两个场景合计 **402 个 Git 子进程，HTTP 请求线程 0 个子进程，外部连接 0**；未触发 500 上限或其它 I/O guard。测试结束时所有自有 Graph worker/watch 线程已停止，HTTP listener 已 join、socket fileno=-1，临时项目清理正常；随后释放重 Git 窗口。
+
+四次真正 GET 响应均 HTTP 200、JSON、Cache-Control=no-store。第一次仅有 bind 完成前缀；第二次已出现同 binding 的真实 delivery operation ID、递增 cursor、complete 交付和“记录：已交付”可见 HTML。source_fingerprint 与 browser_delivery.projection_hash 改变，Graph generation/provider 次数不变，磁盘底图缓存不含 task_operations。后两次分别配置不存在/write locator，JSON reader_status=unavailable，packages/events 空、cursor=null；即使 URL 传入有效 read 引用也不能替换服务来源。200 不表示授予引用访问能力。返回体均未包含 read/write locator。
+
+实际响应体 SHA256（依上述顺序；仅本次运行字节证据，不是跨运行稳定值）：
+
+1. `87e7c2911b5c4ff760ed74e63023a4d8a0303a4a40644b2a216281255833dbd7`，1,752,228 bytes，ready。
+2. `6e21ab9cb0eca7d79d09ccd069b7deb5c8b85f5dc39eff718a7ad0a7b6346b74`，1,756,466 bytes，ready。
+3. `17d195c2b11cda69d1e28455538ed2754459f9e2aa32835a8223d9e6723154d8`，1,747,316 bytes，unavailable。
+4. `17d195c2b11cda69d1e28455538ed2754459f9e2aa32835a8223d9e6723154d8`，1,747,316 bytes，unavailable。
+
+首次运行即通过，无失败轮或产品修改。此测试固定临时项目的已提交 Plan 来源，不能外推正常启动器、跨提交重新核验、UI/动效、完整页面启动或真实部署；旧跨提交/数据/API 证据仍归属各自版本。State/DEVLOG/全局入口由中央整合者更新，本分支不扩写两路径之外的文档。
 
 ## 当前来源与乱序保护中央整合（2026-09-09）
 
