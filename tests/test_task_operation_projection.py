@@ -132,6 +132,44 @@ class TaskOperationProjectionTests(unittest.TestCase):
         self.addCleanup(run.close)
         return run
 
+    def test_binding_plan_proofs_require_real_context_and_prepared_completed_binding(self):
+        from project_orrery_core import operation_consumer_sources as sources
+        r = self.run_fixture(card_sources=True)
+        read = r.read_prepared['context']
+        empty = sources.prepare_binding_plans(r.project.root, read_context=read)
+        r.bind()
+        with patch('subprocess.run', side_effect=AssertionError('query launched Git')):
+            value = sources.query_binding_plans(empty, read)
+            self.assertEqual(value['bindings'][r.binding_ref]['status'], 'unknown')
+            self.assertEqual(value['consumer_status'], 'unknown')
+            self.assertEqual(sources.query_binding_plans({'bindings': value['bindings']}, read)['status'], 'unknown')
+            self.assertEqual(sources.query_binding_plans(sources.PreparedConsumerDomain(), read)['status'], 'unknown')
+            self.assertEqual(sources.query_binding_plans(empty, r.context)['status'], 'unknown')
+            with self.assertRaises(oc.NeedsRevalidation):
+                sources.prepare_binding_plans(r.project.root, read_context=r.context)
+        # Publish the actual bound Plan on the normal integration ref.
+        r.project.git('update-ref', 'refs/heads/main', r.plan_source_sha)
+        with patch.object(sources, 'MAX_BOUND_PLAN_DOCUMENTS', 0), self.assertRaisesRegex(
+                oc.NeedsRevalidation, 'document-count-limit'):
+            sources.prepare_binding_plans(r.project.root, read_context=read)
+        with patch.object(sources, 'MAX_HISTORICAL_PLAN_VERSIONS', 0), self.assertRaisesRegex(
+                oc.NeedsRevalidation, 'version-count-limit'):
+            sources.prepare_binding_plans(r.project.root, read_context=read)
+        prepared = sources.prepare_binding_plans(r.project.root, read_context=read)
+        with patch('subprocess.run', side_effect=AssertionError('query launched Git')):
+            value = sources.query_binding_plans(prepared, read)
+            self.assertEqual(value['bindings'][r.binding_ref]['status'], 'matched')
+            self.assertNotIn('completeness', value)
+            self.assertEqual(value['consumer_status'], 'unknown')
+        # Mutating the public result does not mutate the opaque prepared source.
+        value['bindings'][r.binding_ref]['sha256'] = 'f' * 64
+        fresh = sources.query_binding_plans(prepared, read)
+        self.assertNotEqual(fresh['bindings'][r.binding_ref]['sha256'], 'f' * 64)
+        marker = r.host.issuer.directory / ('revoked-' + oc.digest(r.ref))
+        marker.write_text('revoked isolated read locator', encoding='utf-8')
+        with patch('subprocess.run', side_effect=AssertionError('revocation check launched Git')):
+            self.assertEqual(sources.query_binding_plans(prepared, read)['status'], 'unknown')
+
     def test_rejects_writer_foreign_project_and_common_without_leaking_locator(self):
         r = self.run_fixture()
         writer = TaskOperationReader(r.project.root, r.host.common, r.prepared['descriptor']['context_id'])

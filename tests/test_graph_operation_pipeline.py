@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 import os
 import sys
+import subprocess
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -21,6 +23,159 @@ from serve_orrery import UnifiedState
 
 
 class GraphOperationPipelineTests(unittest.TestCase):
+    def test_normal_current_source_keeps_progress_across_unrelated_commit(self):
+        from project_orrery_core import operation_consumer_sources as sources
+        r = PipelineRun(card_sources=True)
+        self.addCleanup(r.close)
+        r.bind()
+        r.call('delivery', r.delivery())
+        # Advance the configured integration ref, not a fixed preview SHA.
+        r.project.write('unrelated.txt', 'Unrelated source change\n')
+        r.project.commit('Unrelated change after recorded delivery')
+        current = r.project.git('rev-parse', 'HEAD').strip()
+        r.project.git('update-ref', 'refs/heads/main', current)
+        self.assertNotEqual(current, r.binding['authority_sha'])
+        with patch.dict(os.environ, {'ORRERY_PLANNING_INPUTS': r.registry_path,
+                                     'ORRERY_PLANNING_AUTHORITY_SHA': ''}):
+            delivery = WorkstreamGraphDelivery(r.project.root, operation_context_ref=r.ref)
+            self.addCleanup(delivery.close)
+            entered, release = threading.Event(), threading.Event()
+            self.addCleanup(release.set)
+            original_document = sources._committed_document
+            first = []
+            def delayed_failure(*args, **kwargs):
+                result = original_document(*args, **kwargs)
+                if not first:
+                    first.append(True)
+                    entered.set()
+                    if not release.wait(30):
+                        raise AssertionError('test failed to release background preparation')
+                    raise OSError('isolated background source-read failure')
+                return result
+
+            def wait_for(predicate):
+                deadline = time.monotonic() + 90
+                while time.monotonic() < deadline:
+                    value = delivery.snapshot()
+                    if predicate(value):
+                        return value
+                    time.sleep(.05)
+                self.fail('bounded background result not observed: ' + str(value['reason_codes']))
+
+            main_thread = threading.get_ident()
+            original_run = subprocess.run
+            def no_request_git(*args, **kwargs):
+                if threading.get_ident() == main_thread:
+                    raise AssertionError('snapshot/API launched Git')
+                return original_run(*args, **kwargs)
+
+            def card(value):
+                return next(n for n in build_experience_model(value['projection'])['nodes']
+                            if n['id'] == 'planned:plan-one:package-a')
+
+            with patch.object(sources, '_committed_document', side_effect=delayed_failure):
+                delivery.start(provider=lambda: core_relation_provider(r.project.root),
+                               projector=project_core_relation_graph)
+                self.assertTrue(entered.wait(90), 'real background preparation was not entered')
+                try:
+                    with patch('subprocess.run', side_effect=no_request_git):
+                        delivery._operation_reader._next_read = 0
+                        started = time.monotonic()
+                        inflight = delivery.snapshot()
+                        self.assertLess(time.monotonic() - started, 5, 'preparation held snapshot lock')
+                        self.assertEqual(inflight['operation_reader_status'], 'ready')
+                        self.assertEqual(card(inflight)['status'], '记录：待核对')
+                        self.assertIsNotNone(card(inflight)['operation_records'][0]['record']['delivery'])
+                finally:
+                    release.set()
+                wait_for(lambda v: not delivery._worker.is_alive())
+                failed = delivery.snapshot()
+                self.assertEqual(card(failed)['status'], '记录：待核对')
+                # Advance only the retry budget; the source is still genuinely read.
+                delivery._operation_reader._proof_retry_at = 0
+                value = wait_for(lambda v: card(v)['status'] == '记录：已交付 · 验收未核实')
+            value = delivery.snapshot()
+            self.assertEqual(value['status'], 'ready', value['reason_codes'])
+            context = value['projection']['planning_context']
+            self.assertEqual(context['source_mode'], 'committed-integration-ref')
+            self.assertEqual(context['planning']['authority_sha'], current)
+            node = card(value)
+            self.assertEqual(node['status'], '记录：已交付 · 验收未核实')
+            self.assertEqual(node['visual'], 'ready')
+            self.assertFalse(node['current'])
+            self.assertEqual(node['operation_anchor'], 'unknown')
+            self.assertEqual(value['provider_runs_since_start'], 1, 'proof retry rebuilt the entire provider')
+            proof = value['projection']['task_operations']['bound_plan_proofs']['bindings'][r.binding_ref]
+            self.assertEqual(proof['authority_sha'], r.binding['authority_sha'])
+            self.assertEqual(proof['current_sha'], current)
+            self.assertEqual(proof['bound_blob'], proof['current_blob'])
+            with patch('subprocess.run', side_effect=no_request_git):
+                delivery._operation_reader._next_read = 0
+                api = UnifiedState.graph_delivery_payload(SimpleNamespace(graph_delivery=delivery))
+                self.assertEqual(card(api)['visual'], 'ready')
+                self.assertIn('记录：已交付 · 验收未核实', api['browser_delivery']['panel_html'])
+                # Simulate a publication between reader snapshot and delivery merge.
+                original_snapshot = delivery._operation_reader.snapshot
+                generation = delivery._generation
+                def raced_snapshot(*args):
+                    result = original_snapshot(*args)
+                    if threading.get_ident() == main_thread:
+                        with delivery._lock:
+                            delivery._generation += 1
+                    return result
+                try:
+                    with patch.object(delivery._operation_reader, 'snapshot', side_effect=raced_snapshot):
+                        raced = delivery.snapshot()
+                    self.assertNotIn('bound_plan_proofs', raced['projection']['task_operations'])
+                    self.assertEqual(card(raced)['status'], '记录：待核对')
+                finally:
+                    with delivery._lock:
+                        delivery._generation = generation
+
+            # Reopening a validated disk cache still prepares proofs in background,
+            # without rerunning the provider or persisting the read capability.
+            delivery.close()
+            delivery = WorkstreamGraphDelivery(r.project.root, operation_context_ref=r.ref)
+            self.addCleanup(delivery.close)
+            cached_start = delivery.start(provider=lambda: core_relation_provider(r.project.root),
+                                          projector=project_core_relation_graph)
+            self.assertEqual(cached_start['status'], 'cached-current')
+            cached_ready = wait_for(lambda v: card(v)['status'] == '记录：已交付 · 验收未核实')
+            self.assertEqual(cached_ready['provider_runs_since_start'], 0)
+            # The content fingerprint is required as well as the current SHA.
+            import copy
+            wrong_hash = copy.deepcopy(cached_ready)
+            wrong_hash['projection']['planning_context']['planning']['plan_purposes'][0]['sha256'] = '0' * 64
+            self.assertEqual(card(wrong_hash)['status'], '记录：待核对')
+
+            # Same registry/IDs, genuinely different committed Plan content.
+            path = r.project.root / r.project.plan_path
+            path.write_text(path.read_text(encoding='utf-8').replace('bounded feature', 'changed feature'),
+                            encoding='utf-8', newline='\n')
+            r.project.commit('Plan content changed without changing registry identities')
+            changed_sha = r.project.git('rev-parse', 'HEAD').strip()
+            r.project.git('update-ref', 'refs/heads/main', changed_sha)
+            changed = wait_for(lambda v: v['status'] == 'ready'
+                and v['projection']['planning_context']['planning']['authority_sha'] == changed_sha
+                and (delivery._worker is None or not delivery._worker.is_alive()))
+            delivery._operation_reader._next_read = 0
+            changed = delivery.snapshot()
+            self.assertEqual(card(changed)['status'], '记录：待核对')
+            changed_proof = changed['projection']['task_operations']['bound_plan_proofs']['bindings'][r.binding_ref]
+            self.assertEqual(changed_proof['status'], 'unknown')
+            self.assertNotEqual(changed_proof['bound_blob'], changed_proof['current_blob'])
+            self.assertIsNotNone(card(changed)['operation_records'][0]['record']['delivery'])
+
+            # A real fixed older source is not eligible for current-source proof.
+            with patch.dict(os.environ, {'ORRERY_PLANNING_AUTHORITY_SHA': current}):
+                fixed = wait_for(lambda v: v['status'] == 'ready'
+                    and v['projection']['planning_context']['source_mode'] == 'fixed-authority'
+                    and not delivery._worker.is_alive())
+                self.assertNotIn('bound_plan_proofs', fixed['projection']['task_operations'])
+                self.assertEqual(card(fixed)['status'], '记录：待核对')
+            cached = json.loads((delivery.cache_root / 'current.json').read_text(encoding='utf-8'))
+            self.assertNotIn('task_operations', cached['projection'])
+
     def test_complete_lifecycle_changes_real_graph_api_data_not_cached_authority(self):
         r = PipelineRun(card_sources=True)
         self.addCleanup(r.close)

@@ -27,14 +27,21 @@ MAX_DOCUMENTS = 130
 MAX_PACKAGES = 128
 MAX_INPUTS = 1024
 MAX_HISTORICAL_PLAN_VERSIONS = 128
+MAX_BOUND_PLAN_DOCUMENTS = 128
 DOMAIN_MARKER = '<!-- orrery:consumer-domain:v1 -->'
 COVERAGE_MARKER = '<!-- orrery:consumer-input-coverage:v1 -->'
 INPUTS_MARKER = '<!-- orrery:package-inputs:v1 -->'
 _PREPARED = weakref.WeakKeyDictionary()
+_PREPARED_PLANS = weakref.WeakKeyDictionary()
 _LOCK = threading.RLock()
 
 
 class PreparedConsumerDomain:
+    __slots__ = ('__weakref__',)
+
+
+class PreparedBindingPlans:
+    """Content consistency only; deliberately not a consumer-domain capability."""
     __slots__ = ('__weakref__',)
 
 
@@ -78,7 +85,7 @@ def _ref_oid(common, reference):
     return raw.decode().strip()
 
 
-def _committed_document(root, sha, path):
+def _committed_document(root, sha, path, *, content_hash=False):
     """Size and regular-tree-entry checks precede reading any blob body."""
     entry = local._git(root, 'ls-tree', '-z', sha, '--', path)
     match = re.fullmatch(rb'(100644|100755) blob ([0-9a-f]{40}|[0-9a-f]{64})\t([^\x00]+)\x00', entry)
@@ -92,7 +99,9 @@ def _committed_document(root, sha, path):
     working = _bytes(root / path)
     if len(raw) != size or raw.replace(b'\r\n', b'\n') != working.replace(b'\r\n', b'\n'):
         raise NeedsRevalidation('working-source-differs-from-commit')
-    return raw.decode('utf-8').replace('\r\n', '\n'), _hash(working), blob
+    result = (raw.decode('utf-8').replace('\r\n', '\n'), _hash(working), blob)
+    # Keep the committed byte hash distinct from the checkout's CRLF/LF hash.
+    return (*result, _hash(raw)) if content_hash else result
 
 
 def _annotation(raw, marker, resource):
@@ -143,26 +152,32 @@ def _plan_anchor_valid(raw, binding):
                 and raw.count('<a id="' + binding['anchor'] + '"></a>') == 1)
 
 
-def _prepare_binding_versions(state, documents, read_context):
-    records = _read_operations(state['root'], state['common'], state['domain']['project_ref'], read_context)
-    versions = {}
-    for event in records['events'][:records['cursor']['revision']]:
-        if event['kind'] != 'bind' or not _mapped_binding(state, event):
-            continue
+def _binding_versions(root, events, documents):
+    """Shared bounded proof, from already verified complete bind receipts only."""
+    versions, proofs = {}, {}
+    for event in events:
         binding = event['payload']
         version = (binding['authority_sha'], binding['plan_path'])
         if version not in versions:
             if len(versions) >= MAX_HISTORICAL_PLAN_VERSIONS:
                 raise NeedsRevalidation('historical-plan-version-count-limit')
             try:
-                versions[version] = _historical_plan_blob(state['root'], *version)
+                versions[version] = _historical_plan_blob(root, *version)
             except (ValueError, OSError):
                 versions[version] = None  # Missing proof cannot clear this consumer.
         anchor_valid = _plan_anchor_valid(documents[binding['plan_path']], binding)
         ref = task_operations.binding_reference(event['workstream_id'], binding)
-        state['binding_versions'][ref] = {'authority_sha': version[0], 'plan_path': version[1],
-                                         'anchor': binding['anchor'], 'anchor_valid': anchor_valid,
-                                         'blob': versions[version]}
+        proofs[ref] = {'authority_sha': version[0], 'plan_path': version[1],
+                       'anchor': binding['anchor'], 'anchor_valid': anchor_valid,
+                       'blob': versions[version]}
+    return proofs
+
+
+def _prepare_binding_versions(state, documents, read_context):
+    records = _read_operations(state['root'], state['common'], state['domain']['project_ref'], read_context)
+    events = [e for e in records['events'][:records['cursor']['revision']]
+              if e['kind'] == 'bind' and _mapped_binding(state, e)]
+    state['binding_versions'] = _binding_versions(state['root'], events, documents)
     state['prepared_operation_cursor'] = copy.deepcopy(records['cursor'])
     # Revalidate the supplied capability after all potentially slow Git reads.
     require_context(read_context)
@@ -187,6 +202,87 @@ def _current(state):
     except (OSError, ValueError) as exc:
         state['invalidated'] = True
         raise NeedsRevalidation('consumer-sources-need-revalidation') from exc
+
+
+def prepare_binding_plans(project_root, *, read_context):
+    """Background-only Git preparation; no consumer-domain declaration required.
+
+    All paths/old versions come from genuine same-project completed receipts.
+    Current versions come solely from the configured integration ref.
+    """
+    root, common = local._layout(Path(project_root))
+    config_raw = _bytes(root / '.project-orrery.json')
+    config = json.loads(config_raw, object_pairs_hook=_no_duplicates)
+    records = _read_operations(root, common, config.get('name'), read_context)
+    reference = CollaborationConfig.from_manifest(config).integration_ref
+    sha = _ref_oid(common, reference)
+    if local._git(root, 'rev-parse', '--verify', reference + '^{commit}').decode().strip() != sha:
+        raise NeedsRevalidation('integration-ref-raced')
+    events = [e for e in records['events'][:records['cursor']['revision']] if e['kind'] == 'bind']
+    paths = list(dict.fromkeys(_document_path(e['payload']['plan_path']) for e in events))
+    if len(paths) > MAX_BOUND_PLAN_DOCUMENTS:
+        raise NeedsRevalidation('bound-plan-document-count-limit')
+    state = {'root': root, 'common': common, 'project_ref': config.get('name'),
+             'integration_ref': reference, 'authority_sha': sha, 'config_hash': _hash(config_raw),
+             'identities': tuple(local._file_identity(p) for p in (root, common)),
+             'invalidated': False, 'sources': {}, 'prepared_operation_cursor': copy.deepcopy(records['cursor'])}
+    documents = {}
+    for path in paths:
+        raw, working_hash, blob, committed_hash = _committed_document(root, sha, path, content_hash=True)
+        documents[path] = raw
+        state['sources'][path] = {'sha256': working_hash, 'blob': blob, 'content_sha256': committed_hash}
+    state['binding_versions'] = _binding_versions(root, events, documents)
+    state['source_fingerprint'] = digest({k: state[k] for k in (
+        'authority_sha', 'config_hash', 'sources', 'binding_versions', 'prepared_operation_cursor')})
+    _current(state)
+    require_context(read_context)
+    prepared = PreparedBindingPlans()
+    with _LOCK:
+        _PREPARED_PLANS[prepared] = state
+    return prepared
+
+
+def query_binding_plans(prepared, read_context):
+    """Revalidate opaque content evidence with Git0; never prove consumers absent."""
+    result = {'evidence_kind': 'bound-plan-content-consistency', 'status': 'unknown',
+              'bindings': {}, 'consumer_status': 'unknown', 'execution_capability': False,
+              'source_write_authority': 'not-granted', 'writes_performed': False,
+              'git_calls': 0, 'model_calls': 0}
+    with _LOCK:
+        state = _PREPARED_PLANS.get(prepared) if type(prepared) is PreparedBindingPlans else None
+        if state is None:
+            return {**result, 'reason': 'opaque-prepared-binding-plans-required'}
+        try:
+            _current(state)
+            records = _read_operations(state['root'], state['common'], state['project_ref'], read_context)
+            prefix = state['prepared_operation_cursor']
+            completed = records['events'][:records['cursor']['revision']]
+            if (len(completed) < prefix['revision'] or prefix['revision'] and
+                    completed[prefix['revision'] - 1]['event_sha256'] != prefix['event_sha256']):
+                raise NeedsRevalidation('prepared-prefix-changed')
+            _current(state)
+            require_context(read_context)
+        except (OSError, ValueError, RecursionError):
+            return {**result, 'reason': 'source-or-read-context-needs-revalidation'}
+        bindings = {}
+        for event in completed:
+            if event['kind'] != 'bind':
+                continue
+            binding = event['payload']
+            ref = task_operations.binding_reference(event['workstream_id'], binding)
+            proof = state['binding_versions'].get(ref)
+            source = state['sources'].get(binding['plan_path'])
+            matched = bool(proof and source and proof['anchor_valid'] and proof['blob']
+                           and proof['blob'] == source['blob'])
+            bindings[ref] = {'status': 'matched' if matched else 'unknown',
+                             'authority_sha': binding['authority_sha'], 'current_sha': state['authority_sha'],
+                             'plan_path': binding['plan_path'], 'anchor': binding['anchor'],
+                             'sha256': source['content_sha256'] if source else None,
+                             'bound_blob': proof['blob'] if proof else None,
+                             'current_blob': source['blob'] if source else None}
+        return {**result, 'status': 'ready', 'bindings': bindings, 'authority_sha': state['authority_sha'],
+                'source_fingerprint': state['source_fingerprint'],
+                'prepared_operation_cursor': copy.deepcopy(prefix), 'cursor': copy.deepcopy(records['cursor'])}
 
 
 def prepare_consumer_domain(project_root, domain_path, *, read_context=None):

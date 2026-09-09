@@ -16,7 +16,7 @@ def _fingerprint(value: object) -> str:
 
 
 class TaskOperationReader:
-    """Keep one service-local snapshot. No discovery, disk cache, timer or prepare."""
+    """Service-local reads; content proof preparation belongs to the Graph background."""
 
     def __init__(self, root: Path, common: Path, context_ref: str | None = None):
         self.root, self.common = Path(root).absolute(), Path(common).absolute()
@@ -27,6 +27,11 @@ class TaskOperationReader:
         self._events: list[dict[str, Any]] = []
         self._last = None
         self._view = self._empty("not-configured" if context_ref is None else "unavailable")
+        self._prepared_plans = None
+        self._proof_target = None
+        self._proof_view = None
+        self._proof_attempt = None
+        self._proof_retry_at = 0.0
 
     @staticmethod
     def _empty(status):
@@ -35,15 +40,55 @@ class TaskOperationReader:
                 "currentness_scope": "historical-not-revalidated", "source_write_authority": "not-granted",
                 "execution_capability": False, "writes_performed": False, "source": "local-controlled-adapter"}
 
-    def snapshot(self):
+    def snapshot(self, proof_target=None):
         with self._lock:
             # Even health/Graph requests share this budget; no per-frame query.
             if self._context_ref is not None and time.monotonic() >= self._next_read:
                 self._next_read = time.monotonic() + 5.0
                 self._read()
             result = copy.deepcopy(self._view)
+            if (proof_target is not None and proof_target == self._proof_target
+                    and result['status'] == 'ready' and self._proof_view is not None):
+                result['bound_plan_proofs'] = copy.deepcopy(self._proof_view)
             result["fingerprint"] = _fingerprint(result)
             return result
+
+    def prepare_plan_proofs(self, target):
+        """Called only by the existing Graph background, never snapshot/HTTP.
+
+        New deliveries/feedback reuse the same proof. Only a new graph source or
+        completed binding requires Git; failed preparation uses a bounded retry.
+        No reader lock is held during Git or capability/source revalidation.
+        """
+        if self._context_ref is None or target is None:
+            return
+        from project_orrery_core.local_operation_adapter import resume_local_context
+        from project_orrery_core.operation_consumer_sources import prepare_binding_plans, query_binding_plans
+
+        # Reuse the reader's existing five-second budget, including cold cache hits.
+        self.snapshot(target)
+        with self._lock:
+            if self._view['status'] != 'ready':
+                return
+            bindings = _fingerprint([e for e in self._events if e['kind'] == 'bind'])
+            attempt = (target, bindings)
+            if attempt == self._proof_attempt and time.monotonic() < self._proof_retry_at:
+                return
+            self._proof_attempt = attempt
+            self._proof_retry_at = float('inf')
+        try:
+            context = resume_local_context(self.root, self._context_ref)
+            prepared = prepare_binding_plans(self.root, read_context=context)
+            proof = query_binding_plans(prepared, context)
+            if proof['status'] != 'ready' or proof['authority_sha'] != target[2]:
+                raise ValueError('proof does not match this Graph source')
+        except (OSError, ValueError, KeyError, TypeError, RecursionError):
+            with self._lock:
+                self._proof_retry_at = time.monotonic() + 30.0
+            return
+        with self._lock:
+            self._prepared_plans, self._proof_target, self._proof_view = prepared, target, proof
+            self._next_read = 0.0
 
     def _read(self):
         from project_orrery_core.local_operation_adapter import resume_local_context
@@ -91,10 +136,30 @@ class TaskOperationReader:
             self._cursor, self._events = copy.deepcopy(result["cursor"]), events
             self._last = view
             self._view = view
+            if self._prepared_plans is not None:
+                from project_orrery_core.operation_consumer_sources import query_binding_plans
+                self._proof_view = query_binding_plans(self._prepared_plans, context)
+                if self._proof_view['status'] != 'ready':
+                    self._proof_retry_at = min(self._proof_retry_at, time.monotonic() + 30.0)
         except (OSError, ValueError, KeyError, TypeError):
             self._view = copy.deepcopy(self._last) if self._last is not None else self._empty("unavailable")
             self._view["status"] = "stale" if self._last is not None else "unavailable"
             self._view["reason"] = "read-context-or-source-unavailable"
+
+
+def _plan_version_matches(source, record, snapshot):
+    if source.get('sha') == record['authority_sha']:
+        return True  # Preserve the original exact-version path.
+    proofs = snapshot.get('bound_plan_proofs') or {}
+    proof = proofs.get('bindings', {}).get(record['binding_ref']) or {}
+    return bool(proofs.get('evidence_kind') == 'bound-plan-content-consistency'
+                and proofs.get('status') == 'ready' and source.get('status') == 'available'
+                and proof.get('status') == 'matched'
+                and proof.get('authority_sha') == record['authority_sha']
+                and proof.get('current_sha') == source.get('sha') == proofs.get('authority_sha')
+                and proof.get('sha256') == source.get('sha256') and source.get('sha256')
+                and proof.get('plan_path') == source.get('path')
+                and proof.get('anchor') == source.get('anchor'))
 
 
 def _recorded_progress(record, history):
@@ -188,7 +253,7 @@ def attach_operation_records(nodes, work_items, snapshot):
         if not work.get("operation_only"):
             source = work.get("plan_source", {})
             if (work["source"].get("revision") != record["registry_revision"]
-                    or source.get("sha") != record["authority_sha"]
+                    or not _plan_version_matches(source, record, snapshot)
                     or not binding or source.get("path") != binding["plan_path"]
                     or source.get("anchor") != binding["anchor"]
                     or record["workstream_id"] not in work.get("task_ids", [])):
