@@ -8,6 +8,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- 9d8429a安全追加入口已本地合流4cf6058，真实Scope Expansion B重算/CAS/原bytes备份、Unknown/Direct/L3拒绝及后继fresh保留，中央32纯检查通过。无新schema字段部署；后续两个已派目标待各owner正规追加与准入。
+
 - 显式本机sync已合流ebd92e2，默认预演、--apply才维护；Scope/participation后复核原生门，写入返回不确定则null/indeterminate不自动重试。中央8纯检查PASS0.354s，未部署真实调用/服务；自动调用和长期开机读取仍未完成。
 
 - 正规scope释放3a65927已本地整合，只缩expected且保留历史、CAS/身份/dirty门，返回fresh_required不直接授执行权；中央24纯检查通过。真实新格式未部署，旧reader拒绝边界保持。后续显式本机同步入口仍实施准备中，非正式记录凭证授原生权限。

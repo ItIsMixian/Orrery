@@ -6,6 +6,8 @@ Updated: 2026-09-09
 
 ## 已实现并本地合流
 
+范围追加兼容修复9d8429a已整合4cf6058，中央32项纯检查PASS1.005s；保留既有记录形状，正常追加后仍需fresh。原prepare-sync四路径与Graph HTTP两路径可经新公开入口登记后继续，不先释放旧expected、不部署release历史字段；未称已准入或开工。
+
 显式本机同步ea339be/01f825d已合流ebd92e2：coordination sync预演/显式apply串联条件Scope、必要participation及最终原生检查；写后失去回执返回indeterminate/null并禁自动重试。中央8项LocalExecutionSyncTests PASS0.354s，Worker主体原生证据不冒称修正版重跑。仍未接宿主自动调用、正常启动正式读取或真实启用。
 
 2026-09-09后继：正规scope缩减3a65927已本地整合，中央24纯检查PASS0.615s，真实session新格式未部署。原6178下一步按债务Plan实现显式本机同步封装，不用task-operation读/写凭证冒充原生权限；自动宿主事件与真实读源仍未接通。

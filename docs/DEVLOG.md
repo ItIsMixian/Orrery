@@ -1,5 +1,10 @@
 # 开发日志
 
+## 2026-09-09 — 安全追加兼容修复整合
+
+- 逐读9d8429a实际范围评价/CAS及后继revision门后合流4cf6058；中央MetadataSyncConcurrencyTests 32/32 PASS1.005s，未重跑Worker17.463s原生或旧矩阵。新追加无schema新字段，仍需当前本机与正常fresh。
+- 恢复两后继正规登记安排，保留旧expected不先缩减；未部署真实读取授权或发布。
+
 ## 2026-09-09 — 显式同步封装整合
 
 - 审阅01f825d对ea339be的写后失回执修正并合流ebd92e2，中央LocalExecutionSyncTests八项PASS0.354s；原生20.316s归Worker主体版本，不重复旧矩阵。
