@@ -4,6 +4,10 @@ Date: 2026-09-09
 
 Status: Plan-version targeted verification passed; prior five-case evidence retained; not enabled
 
+## 中央整合（2026-09-09）
+
+候选ad729b5fd6f3b0692cf0ec890798560d9c20bb1f经协调台及中央限定源码/接口复核后，合流d8eb13bbd06368edd8a27a6b99f08389fc379736。仅本Validation合并冲突，保留中央历史Pending与Worker全部失败/最终证据并明确历史标签；产品文件无冲突，保留中央较新的Plan解析器。整合树正式anchor纯检查与Plan换行回归共9项PASS（0.002s），未复跑175秒定向链或旧五项矩阵。没有真实域/授权/服务启用，也未实现Graph自动收拢。
+
 作者依据：8f9416767fcf1bd65ec0f5694a74c55484989017；[消费者核验Plan](../implementation/plans/2026-09-09-consumer-completeness.md)、[Design](../design/consumer-completeness.md)、[ADR-0054](../decisions/0054-bounded-consumer-completeness.md)。原 W7.4 恢复树/分支，author 合入基线39b648de；真实 fresh 清除 peer Unknown 后，原生本机 L2 确认 Scope37 / local_work_allowed=true / findings=[] / review_ready_blocked=false。只写新 Core 模块、定向测试、一个隔离 fixture 及本文四路径，中央 bootstrap 的两个 schema 只读。
 
 ## 中央先前待验证记录（历史，不代表下文最终状态）
