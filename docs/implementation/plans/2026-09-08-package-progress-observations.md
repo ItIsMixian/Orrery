@@ -1273,6 +1273,54 @@ Date: 2026-09-08
         "test-coverage"
       ],
       "purpose": "用可单文件分享的动态工作图和模块探索，向朋友或项目访客解释Orrery的工作方式。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 5,
+      "package_id": "E",
+      "observation_revision": 2,
+      "delivery_state": "partial",
+      "integration_state": "partial",
+      "acceptance_state": "pending",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+        "docs/validation/2026-09-08-multi-worktree-operation-adapter.md",
+        "docs/PROGRESS.md",
+        "docs/implementation/plans/2026-09-08-debt-closeout.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": "44ebdef116f5896deda282d5896dba644256ab01",
+      "recorded_at": "2026-09-09T13:41:57Z",
+      "current_note": "原执行者已接续；定向核查发现原生session无条件覆盖与participation关联版本缺口，中央已补十五路径修订，先修并发无损/CAS再接自动同步。当前准入受两个peer元数据漂移阻挡，协调台定向处理；不代表产品已开工或真实自动更新已启用。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": [],
+      "purpose": "让规划和执行复用同一套项目事实，只核对相关变化，减少重复扫描和重复安排。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 5,
+      "package_id": "Q4",
+      "observation_revision": 2,
+      "delivery_state": "partial",
+      "integration_state": "partial",
+      "acceptance_state": "not-requested",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+        "docs/validation/2026-09-08-graph-operation-reader.md",
+        "docs/PROGRESS.md",
+        "docs/implementation/plans/2026-09-08-debt-closeout.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": "693bff8ba56ae32e195bfb3c0a51cfd6059532ea",
+      "recorded_at": "2026-09-09T13:41:57Z",
+      "current_note": "原执行者已接续；定向核查发现原生session无条件覆盖与participation关联版本缺口，中央已补十五路径修订，先修并发无损/CAS再接自动同步。当前准入受两个peer元数据漂移阻挡，协调台定向处理；不代表产品已开工或真实自动更新已启用。",
+      "primary_subsystem_id": "context-routing-research",
+      "affected_subsystem_ids": [],
+      "purpose": "按需读取与当前工作有关的变化，发现登记遗漏或过期时通过受支持入口补齐。"
     }
   ]
 }

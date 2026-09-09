@@ -8,6 +8,8 @@ Status: Bounded D/E implementation locally verified; central candidate review pe
 
 ### 新增未完成项：关键操作登记同步
 
+原6178及中央定向检查发现公开Scope无完整session CAS、participation缺关联session版本条件、review.py存在同对象writer。十五路径修订已列Plan；并发无损/关联CAS/恢复证据仍Pending。准入当前仅两个已识别peer participation Unknown，协调台在稳定基线内定向处理；不称已准入或已产品写入。
+
 只读审计确认现有reconcile_execution_records仅重放已有pending操作；提交/绑定后的session、Scope、participation自动同步尚未实现，旧D/E通过不覆盖此结果。原6178按本轮Plan续接，Pending：合法同步、可信授权/唯一目标、完整历史保留、并发版本拒绝、部分失败恢复、幂等及Unknown不自动确认。无真实项目写入或新增通过声明。
 
 中央及协调台分别审阅d9b936d和c6917b9后，将最终候选合流为8b824437daf8e88e48aba3188e065fd21deb92a5。中央按Plan保留项补总CLI的resumption路由；整合树coordination_transport与ResumptionRefusalTests共16项PASS（0.058s），不重跑D/E原生矩阵。直接入口检查最初因未设置源码PYTHONPATH而失败，第二次补Core/CLI后仍缺Observatory导入；最终以三包src路径设置临时PYTHONPATH，delegate参数/退出码断言及resumption --help均exit0。未安装包、启动服务或执行真实恢复，入口检查不冒充wheel安装验证。

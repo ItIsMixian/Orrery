@@ -14,6 +14,16 @@ Date: 2026-09-08
 
 ### 2026-09-09 续接：E/Q4关键操作后的无损登记同步
 
+#### 本轮接口缺口修订：原生条件更新与共同写入保护
+
+中央定向源码核对确认：collaboration.refresh_workstream_scope从完整session读取到_write_private_session无条件replace存在并发覆盖窗口；participation只CAS自己的事件链；review.py还有三处session写入消费者。现有Design5.1已经要求revision/CAS、无损与部分失败恢复，本修订落实该既有条件，不改变权限来源、生命周期或文档架构，不新增ADR。旧十一路径不足以修此缺陷，扩大为十五路径：原十一加Core collaboration.py、worktree_participation.py、review.py，以及新tests/test_metadata_sync_concurrency.py。仍为原6178唯一产品writer，Graph/EXCL不写这些文件。
+
+只允许给现有原生登记边界补完整session版本条件、共同写入保护与目标身份核验，并将已有session写入消费者接入同一约束；不能只在新wrapper加不被旧writer遵守的锁。锁顺序统一、有界占用/错误返回，不自动删除未知持有者锁；不在未检查版本时覆盖别人的字段。read-modify-write必须以实际读取的旧完整对象/版本为依据，候选/验证等历史保持，旧CLI调用的安全拒绝语义明确。participation提交核对预期session及目标身份，同时保持自身链CAS，部分失败可检查且不虚报成功。普通inspect依旧无副作用；不可声称合作锁能阻止任意外部Git/恶意文件写入，外部漂移通过真实复核拒绝，只有最终fresh通过才允许继续。
+
+授权不从read-only operation context、JSON local-owner布尔量或较新HEAD推导。显式工具封装只能沿既有本机原生入口的权限/Scope语义执行，不能自行签发新的协调能力或扩大claims；如果既有调用链没有可证明的当前调用授权，保留该自动接线缺口，先交可独立验证的条件更新修复并向中央给出缺少的确切信任入口，不能伪造授权闭环。条件更新修复是完整可验收子结果，但不代表整包自动同步完成。
+
+新增定向验证：两个原生writer从同旧版本竞争，仅一个可提交，另一方明确冲突且winner字段不丢；review写入与Scope写入共享保护；participation自身revision或关联session/identity漂移拒绝；中途失败/重放不重复事件。先纯测试，必要原生临时单项仍沿前段限额，不跑全suite。中央提交本修订后保持integration短期稳定，由协调台仅处理已发现的Graph/EXCL peer准入漂移，完成立即释放，不反复全树同步。
+
 维护者要求继续完成实际自动链。既有Design quiet-coordination-and-current-context第5.1节及对应Plan已要求提交/接入版本/绑定后自动同步；当前reconcile_execution_records仅重放pending task-operation，不能作为本结果完成证据。本次沿原E/Q4身份、原6178目录/分支/模型续接，不新建任务或ADR。对应全局索引E/Q4属于“自动记录与Graph进度”线，C消费其结果；中央维护登记与进度，原Worker仅写产品/验证。
 
 完整结果：提供并接入已有coordination CLI的显式受控收尾/接续前同步操作；读取可信的本机操作/身份及授权依据，保留完整session对象与旧candidate/validation/findings历史，通过公开的Scope与participation接口更新真实观察，最终返回fresh门的实际结果。无可靠宿主完成事件时明确要求调用该封装，不声称自动捕获任意外部Git提交。inspect保持只读，不把字符串角色、请求JSON或过期能力当授权。
