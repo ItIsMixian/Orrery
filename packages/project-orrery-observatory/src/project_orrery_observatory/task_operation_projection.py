@@ -99,6 +99,8 @@ class TaskOperationReader:
 
 def attach_operation_records(nodes, work_items, snapshot):
     """Associate exact package bindings, keeping historical and authored axes apart."""
+    from project_orrery_core.task_operations import binding_reference
+
     index = {(w["plan_id"], w["package_id"]): w for w in work_items}
     counts = {}
     for record in snapshot.get("packages", []):
@@ -115,7 +117,8 @@ def attach_operation_records(nodes, work_items, snapshot):
                         if e["kind"] == "bind" and e["workstream_id"] == record["workstream_id"]
                         and (e["payload"]["plan_id"], e["payload"]["package_id"]) == key
                         and e["payload"]["authority_sha"] == record["authority_sha"]
-                        and e["payload"]["registry_revision"] == record["registry_revision"]), None)
+                        and e["payload"]["registry_revision"] == record["registry_revision"]
+                        and binding_reference(e["workstream_id"], e["payload"]) == record["binding_ref"]), None)
         if work is None:
             # Retain packages that left the current registry. Never invent a task mapping.
             work = {"id": identity, "plan_id": key[0], "package_id": key[1], "label": key[1],
@@ -157,6 +160,7 @@ def attach_operation_records(nodes, work_items, snapshot):
             elif decisions == {"accepted"} and authored not in (None, "unknown", "accepted"):
                 conflicts.append("author-acceptance-observation-differs")
         entry = {"record": copy.deepcopy(record), "binding": copy.deepcopy(binding),
+                 "binding_status": "available" if binding is not None else "unavailable",
                  "events": copy.deepcopy(events), "history": copy.deepcopy(history), "conflicts": conflicts,
                  **{k: snapshot.get(k) for k in ("status", "currentness_scope", "source_write_authority",
                                                 "relation_scope", "authority_currentness", "cursor")}}

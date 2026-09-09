@@ -22,3 +22,11 @@ Plan: [只读接线](../implementation/plans/2026-09-08-graph-operation-reader.m
 没有运行UI/tests/lint/diff--check/语法/几何/自动浏览器或模拟项目操作。源码中的write拒绝、过期保留、cursor恢复、冲突处理和动态刷新仍待获准后的受控验证及人工体验。只交普通源码提交，不伪造正式freeze receipt、自动验证PASS、中央已整合或生产自动链完成。中央43871未操作。
 
 随后正常GET交付已为ready/ready/generation31，operation_reader_status仍not-configured；返回workstream-graph-browser-delivery-v1，projection_hash为2a1658b7c5752546a022707321ed6d951f753f3c058e12bd7d3c8b0235f6453d。证明页面资产已交付，不替代人工浏览器体验。
+
+## 独立源码复核 P2：精确定位绑定来源
+
+44f9544的bind定位只比较任务/包/Plan与registry版本，两个不同scope_revision的合法binding可能都选中第一条来源。本次复用Core既有binding_reference(workstream_id, payload)对完整bind payload回算，并要求与该条record.binding_ref精确相等；Core未修改。
+
+源码语义：同Plan/registry但Scope不同会进入各自binding_ref的精确匹配，各条entry保留自己的完整Scope/Plan/anchor；multiple-operation-bindings仍明确保留。没有精确匹配时binding为null、binding_status=unavailable并保留binding-version-unavailable，不回退到近似首条。以上是源码说明，不是动态PASS或用例执行结果。
+
+首写前支持fresh为l0/allowed=true/findings=[]/review_ready_blocked=false。仅修改projection adapter和本Validation；未跑tests/lint/自动检查，未启用真实locator/grant/key或重启服务。之前generation31交付的是修正前进程，不以旧服务回执声称本补丁已加载或验收。
