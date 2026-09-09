@@ -1,8 +1,26 @@
 # 已登记范围消费者完整性：隔离实现验证
 
-## 2026-09-09 Graph只读收拢接线：Pending
+## 2026-09-09 Graph只读收拢接线：候选实现与定向数据验证完成，未启用
 
-Core及跨提交证明已整合，后续八路径按Plan/Design接线：显式可选域、与操作cursor/图代际一致的当前none及完整producer close才可收起，交互暂留和原历史保留。代码/数据验证未完成，真实配置与视觉验收未进行，不由Core PASS外推Graph收拢已实现。
+本段取代本段原Pending，不覆盖下文历史证据。依据 exact authority `c59672788078c81aa273e2e4625e40b798722a47` 的八路径Plan/Design；原W7.4恢复树/身份，无Core/schema写入。登记前完整备份Git-private session至 `worktree.json.before-graph-consumer-scope-2029d7b8-4557-4efc-ad6e-a94017d799f6.bak`，保留其余字段及历史。首次fresh仅两个已知peer Unknown阻断，未确认或写产品；协调台取得owner当前性回执后，会话33146 fresh退出0，findings=[]、local_work_allowed=true、review_ready_blocked=false。
+
+### 实现层
+
+- root/template服务显式可选 `--consumer-domain-path`，默认None保持Unknown；健康旧进程拒绝静默采用新参数。仅转发服务已有read context，不签发、续签、持久化locator或更改真实配置。
+- 复用现有Graph后台及Core opaque prepare/query。后台prepare以图代际/来源/绑定前缀定位，独立attempt token阻止旧结果发布；普通snapshot/query仅核对，cursor不一致、图代际切换、当前Plan/registry/input来源不一致或失效均暂留。原缓存不保存正式操作/域证明。
+- 显示资格另外要求唯一有效绑定、ready无作者冲突、完整交付覆盖、无remaining、当前有效完整close及域内none。`completed`仍核对accepted；正式`cancelled`/`superseded`允许有效停止收尾，不修改验收状态，不放宽完整覆盖/版本/cursor等门。
+- 模型只添加可收起标记，身份、边、正式记录与历史未删。执行视图按标记收起；选中、搜索、显式链路展开暂留，历史视图不折叠。关闭按钮两处绑定与Escape统一走closeSelection，清理临时node/edge焦点并重绘；显式链路展开仍保留。
+
+### 分层证据与限制
+
+命令前缀：`python -B -X utf8 -u -m unittest`，仅隔离受影响数据/API；重Git窗口由协调台串行。
+
+1. 会话12960运行 `tests.test_task_operation_projection.TaskOperationProjectionTests.test_consumer_reader_keeps_active_consumers_and_rejects_missing_domain` 与 `tests.test_graph_operation_pipeline.GraphOperationPipelineTests.test_consumer_folding_requires_complete_close_and_matching_current_evidence`：2 tests / 43.355s / exit1。前项PASS，真实已提交域+真实read+活跃消费者保留、缺域/坏域Unknown、普通查询Git0。后项在fixture部分交付时被真实授权门拒绝：缺少exact prepared validation；并非放宽门后通过。
+2. fixture补显式partial-validation源文件、准备前登记及真实record_source后，仅重跑后项：会话13591 / 1 test / 311.225s / PASS。真实临时项目普通当前源→Core读取→Graph后台→UnifiedState数据/API→模型，覆盖partial保留、完整交付未close保留、完整accepted close+none可收起、pending reopen暂留、正式reopen恢复、Plan变化Unknown、read撤销stale、请求线程Git0、provider仅1次、磁盘缓存无操作证明、节点身份/边/历史保留。cursor、域authority、多binding为真实结果的负向关联破坏探针，非另发多个真实binding；错误图代际/无当前target为reader数据断言。
+3. `tests.test_graph_operation_pipeline.GraphOperationPipelineTests.test_consumer_domain_option_requires_owner_restart_of_healthy_service`：chunk084706 / 1 test / 0.013s / PASS。纯CLI控制分支，模拟健康身份，禁止bind server/打开浏览器，不是运行服务证据。
+4. `tests.test_graph_operation_pipeline.GraphOperationPipelineTests.test_consumer_close_reason_display_gate`：chunk863d6b / 1 test / 0.001s / PASS。纯post-query显示分支构造数据：completed待验收不折叠、accepted可折叠；cancelled/superseded不篡改原pending验收且可折叠；partial/remaining/覆盖不足/pending/cursor/版本不一致/present仍保留。不是签发能力或真实cancelled/superseded操作证据；无真实close，未重跑耗时链。
+
+交互暂留、关闭一致性与动效仅源代码核对，未跑UI自动测试/浏览器/几何/字符串验收，实际视觉体验仍待用户。未启动或改动用户服务，未生成真实域/coverage/grant/key/操作，未改任务执行状态、删除身份、发布或推送。不得把隔离PASS写成当前真实项目已启用；中央负责整合后的State/DEVLOG及全局入口同步。
 
 Date: 2026-09-09
 
