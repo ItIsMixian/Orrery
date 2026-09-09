@@ -9,7 +9,7 @@ Updated: 2026-09-08
 | 执行线 | 位置与身份 | 当前范围/停点 |
 | --- | --- | --- |
 | D→E/Q4 | 原6178；任务01a0671b-3759-7d40-a9f1-0ef6231c2c4e | author755adb6，debt-closeout Plan实施线一11路径；实际Scope23准入通过后做D，验证等待Graph窗口，不做真实清理 |
-| Graph隔离联调 | 恢复树D:/coding warehouse/project-orrery-recovery/w7-4-20260908；任务01a05d61-c0fb-7de1-b9ab-867a38ec3b58 | author755adb6，实施线二5路径；隔离Core记录→read context→Graph交付数据验证，原用户UI自动检查仍禁 |
+| Graph/UI收尾 | 恢复树D:/coding warehouse/project-orrery-recovery/w7-4-20260908；任务01a05d61-c0fb-7de1-b9ab-867a38ec3b58 | 隔离联调768709d已合流33ca6c7；现按9da6934中debt-closeout后续UI四路径实施来源标识/Personal精简，用户UI自动检查仍禁 |
 | 离线演示 | 本会话子代理offline_showcase_closeout，仅既定visualizations | author69133b5，已完成并停止写入；generation18、68身份含14包，最终HTML hash592f9e2b174950d5ef757107341a2591b461c3b73068cb0bcfb0e50631b8b47b；中央已核成品，人工体验不外推 |
 
 协调台01a06ef1-b5dd-7280-b922-4790dd453b3e负责真实准入阻塞、测试窗口及回执三分流，不代替Worker写产品。当前690/691类SHA以exact已派发消息与Plan为准，不因作者文档后来更新自动扩大产品写集；必要currentness定向维护，不循环全树Git。旧1192目录不可写，Graph必须显式正确恢复目录。
@@ -20,7 +20,7 @@ Updated: 2026-09-08
 - Graph模块聚焦/全视图动效fc71b42及连线简卡f16169f已交，尚未本轮人工确认/中央合流；既有Graph页面与执行动效已被维护者接受，不重复提请。
 - Q2/K3隔离交付、B持久读写/保全和EXCL隔离通路已结清对应技术范围，真实宿主/平台验证及B迁移债务分列，不倒算成这些基础未交。
 - 正式reader在真实服务未配置；当前后台仍读取作者package-progress，最近906b555追加了7项观察，旧C视觉驳回不再当当前。
-- 完整消费者判断草案PO-DEC-01a06c88-consumer-completeness-and-visual-folding仅Proposed；用户选择先看草案再正式化，不能编号Accepted或据此写新契约。
+- 完整消费者判断已由维护者审草案/逐项讨论后确认并正式化ADR0054（659c22b）；原PO仅历史，精确实现范围仍须提交后派发，不代表产品已实现。
 - 正常入口/固定预览标识与Personal精简为debt-closeout的后续UI范围；前一执行线交付后顺序接续，不占第四名额。Q3真实quiet能力仍缺支持，不冒充普通发消息。
 
 ## 决策与角色
