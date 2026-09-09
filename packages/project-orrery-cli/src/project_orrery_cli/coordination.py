@@ -16,13 +16,16 @@ from project_orrery_core.coordination_events import (
     release_focus_lease,
     validate_coordination_event,
 )
+from project_orrery_core.execution_planning import ExecutionPlanningError, reconcile_execution_records
 from project_orrery_core.control_snapshot import ControlSnapshotError, MAX_INPUT_BYTES, build_control_snapshot
 from project_orrery_core.coordination_transport import (
     CoordinationTransportError,
     MAX_INPUT_BYTES as MAX_TRANSPORT_INPUT_BYTES,
     build_progressive_inspection_plan,
     build_reference_notice,
+    preflight_reference_dispatch,
 )
+from project_orrery_core.control_snapshot import collect_planning_snapshot
 
 from .protocol import JsonExitCode, emit, issue, response
 
@@ -35,6 +38,20 @@ def _target(parser: argparse.ArgumentParser) -> None:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Inspect and update the Local-only coordination inbox")
     actions = parser.add_subparsers(dest="action", required=True)
+    planning = actions.add_parser("planning", help="collect actual shared planning sources")
+    _target(planning)
+    planning.add_argument("--workstream-id", action="append", required=True)
+    preflight = actions.add_parser("execution-preflight", help="fresh read-only check before dispatch")
+    _target(preflight)
+    preflight.add_argument("--workstream-id", required=True)
+    preflight.add_argument("--source-fingerprint", required=True)
+    preflight.add_argument("--expected-head", required=True)
+    preflight.add_argument("--expected-scope-revision", type=int, required=True)
+    reconcile = actions.add_parser("reconcile", help="inspect or replay existing pending operation intents")
+    _target(reconcile)
+    reconcile.add_argument("--context-ref", required=True)
+    reconcile.add_argument("--request", type=Path, help="bounded cursor/requests JSON")
+    reconcile.add_argument("--apply", action="store_true")
     inspect = actions.add_parser("inspect", help="inspect append-only event chains")
     _target(inspect)
     validate = actions.add_parser("validate", help="validate one event envelope")
@@ -105,10 +122,22 @@ def _load_snapshot(path: Path) -> dict[str, object]:
 
 
 def _load_transport(path: Path) -> dict[str, object]:
+    def unique_object(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise CoordinationTransportError("duplicate transport JSON key")
+            result[key] = value
+        return result
+
     try:
         if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_TRANSPORT_INPUT_BYTES:
             raise CoordinationTransportError("transport input is absent or exceeds the byte limit")
-        value = json.loads(path.read_text(encoding="utf-8"))
+        with path.open("rb") as stream:
+            raw = stream.read(MAX_TRANSPORT_INPUT_BYTES + 1)
+        if len(raw) > MAX_TRANSPORT_INPUT_BYTES:
+            raise CoordinationTransportError("transport byte limit exceeded")
+        value = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_object)
     except CoordinationTransportError:
         raise
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
@@ -122,7 +151,20 @@ def main(argv: list[str] | None = None) -> int:
     arguments = build_parser().parse_args(argv)
     command = f"coordination-{arguments.action}"
     try:
-        if arguments.action == "inspect":
+        if arguments.action == "planning":
+            data = collect_planning_snapshot(arguments.target, workstream_ids=arguments.workstream_id)
+        elif arguments.action == "execution-preflight":
+            data = preflight_reference_dispatch(arguments.target, workstream_id=arguments.workstream_id,
+                previous_source_fingerprint=arguments.source_fingerprint, expected_head=arguments.expected_head,
+                expected_scope_revision=arguments.expected_scope_revision)
+        elif arguments.action == "reconcile":
+            from project_orrery_core.local_operation_adapter import resume_local_context
+            request = _load_transport(arguments.request) if arguments.request else {}
+            if set(request) - {"cursor", "requests"}:
+                raise ExecutionPlanningError("reconciliation accepts only cursor and original pending requests")
+            context = resume_local_context(arguments.target, arguments.context_ref)
+            data = reconcile_execution_records(context, **request, apply=arguments.apply)
+        elif arguments.action == "inspect":
             data = load_coordination_inbox(arguments.target)
         elif arguments.action == "validate":
             event = _load(arguments.event)
@@ -165,7 +207,8 @@ def main(argv: list[str] | None = None) -> int:
                 arguments.target, lease_id=arguments.lease_id, turn_ref=arguments.turn_ref,
                 expected_revision=arguments.expected_revision, apply=not arguments.dry_run,
             )
-    except (CoordinationEventError, ControlSnapshotError, CoordinationTransportError) as exc:
+    except (CoordinationEventError, ControlSnapshotError, CoordinationTransportError, ExecutionPlanningError,
+            OSError, ValueError, TypeError) as exc:
         payload = response(command, status="error", exit_code=JsonExitCode.OPERATION_FAILED,
                            errors=[issue("coordination_operation_failed", str(exc))])
         if getattr(arguments, "json_output", False):
@@ -173,12 +216,16 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(f"ERROR: {exc}")
         return int(JsonExitCode.OPERATION_FAILED)
-    payload = response(command, status="ok", exit_code=JsonExitCode.OK, data=data)
+    if arguments.action == "execution-preflight" and data.get("status") != "checked-within-scope":
+        code = JsonExitCode.OPERATION_FAILED
+    else:
+        code = JsonExitCode.OK
+    payload = response(command, status="ok" if code == JsonExitCode.OK else "warning", exit_code=code, data=data)
     if getattr(arguments, "json_output", False):
         emit(payload)
     else:
         print(json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True))
-    return int(JsonExitCode.OK)
+    return int(code)
 
 
 if __name__ == "__main__":

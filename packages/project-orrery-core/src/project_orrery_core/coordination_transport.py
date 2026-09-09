@@ -32,6 +32,15 @@ class CoordinationTransportError(ValueError):
     """Raised when a transport or inspection request is unsafe or malformed."""
 
 
+def preflight_reference_dispatch(project_root, *, workstream_id, previous_source_fingerprint,
+                                expected_head, expected_scope_revision):
+    """Check current native inputs before transport; does not send a notice."""
+    from .execution_planning import preflight_execution
+    return preflight_execution(project_root, workstream_id=workstream_id,
+        previous_source_fingerprint=previous_source_fingerprint, expected_head=expected_head,
+        expected_scope_revision=expected_scope_revision)
+
+
 def _canonical(value: Any) -> bytes:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
 

@@ -1,0 +1,294 @@
+"""On-demand planning and pre-dispatch checks over existing Core sources.
+
+No scheduler, task creation, persistent cache or replacement authority store.
+The in-process planner only reuses a projection after re-reading source versions;
+native preflight is always fresh and never takes permission from a saved plan.
+"""
+from __future__ import annotations
+
+import copy
+import datetime as dt
+import hashlib
+import json
+import re
+import subprocess
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+from typing import Any
+
+from . import collaboration, planning_context
+from . import task_operations
+
+MAX_SELECTED = 32
+MAX_RELATED = 64
+MAX_BYTES = 512 * 1024
+
+
+class ExecutionPlanningError(ValueError):
+    pass
+
+
+def _digest(value: Any) -> str:
+    return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True,
+                                     separators=(",", ":")).encode("utf-8")).hexdigest()
+
+
+def _ids(values: Sequence[str]) -> list[str]:
+    if (isinstance(values, (str, bytes)) or not values or len(values) > MAX_SELECTED or
+            any(not isinstance(v, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:@-]{0,127}", v)
+                for v in values) or len(set(values)) != len(values)):
+        raise ExecutionPlanningError("explicit unique bounded workstream IDs required")
+    return sorted(values)
+
+
+def _selected_sources(context: Mapping[str, Any], selected: list[str]) -> dict[str, Any]:
+    """Expand relevant explicit prerequisites; never silently drop endpoints."""
+    planning = context["planning"]
+    # Package IDs and dependency endpoints are local to their owning Plan.
+    # Keep that ownership through closure, hashing and the returned references.
+    packages = [{**p, "plan_id": plan["plan_id"]}
+                for plan in planning.get("plans", []) for p in plan["packages"]]
+    by_package = {(p["plan_id"], p["package_id"]): p for p in packages}
+    related = set(selected)
+    selected_packages: set[tuple[str, str]] = set()
+    dependencies = context.get("blocking_dependencies", [])
+    changed = True
+    while changed:
+        before = (len(related), len(selected_packages))
+        for package in packages:
+            key = (package["plan_id"], package["package_id"])
+            if related.intersection(package["task_ids"]) or key in selected_packages:
+                selected_packages.add(key)
+                related.update(package["task_ids"])
+                for edge in package["depends_on"]:
+                    endpoint = (package["plan_id"], edge["package_id"])
+                    selected_packages.add(endpoint)
+                    related.update(by_package.get(endpoint, {}).get("task_ids", []))
+        for edge in dependencies:
+            if edge["source_workstream_id"] in related:
+                related.add(edge["target_workstream_id"])
+        if len(related) > MAX_RELATED or len(selected_packages) > MAX_RELATED:
+            raise ExecutionPlanningError("related dependency coverage exceeds bounded limit")
+        changed = before != (len(related), len(selected_packages))
+    actual = {row["workstream_id"]: row for row in context["actual_tasks"]}
+    facts = {
+        "selected": selected, "related": sorted(related),
+        "tasks": [actual.get(i, {"workstream_id": i, "record_present": False,
+                                "diagnostics": ["task-source-missing"]}) for i in sorted(related)],
+        "packages": [p for p in packages if (p["plan_id"], p["package_id"]) in selected_packages],
+        "dependencies": [e for e in dependencies if e["source_workstream_id"] in related],
+        "planning_status": planning.get("status", "unknown"),
+        "authority_sha": planning.get("authority_sha"),
+        "planning_sources": planning.get("sources", []),
+        "source_statuses": context.get("source_statuses", {}),
+        "diagnostics": context.get("diagnostics", []) + planning.get("diagnostics", []),
+        "coverage": {"scope": "explicit-selected-with-prerequisites",
+                     "selected_count": len(selected), "related_count": len(related),
+                     "consumer_completeness": "unknown",
+                     "all_effective_plans_discovered": False},
+    }
+    if len(json.dumps(facts, ensure_ascii=False).encode("utf-8")) > MAX_BYTES:
+        raise ExecutionPlanningError("selected source byte limit exceeded")
+    return facts
+
+
+def _arrangements(facts: Mapping[str, Any]) -> list[dict[str, Any]]:
+    rows = []
+    tasks = {t["workstream_id"]: t for t in facts["tasks"]}
+    for identifier in facts["selected"]:
+        task = tasks[identifier]
+        reasons = list(task.get("diagnostics", []))
+        conflicts = task.get("source_conflicts", [])
+        if conflicts:
+            reasons.append("task-source-conflict")
+        if not task.get("record_present"):
+            reasons.append("task-source-missing")
+        if facts["planning_status"] != "ready":
+            reasons.append("planning-source-not-ready")
+        if facts["diagnostics"] or any(
+                v not in {"ready", "read-only"} and not (key == "history" and v == "unavailable")
+                for key, v in facts["source_statuses"].items()):
+            # Empty legacy history is normal for a new/v2-only identity. A
+            # failed history read still supplies a diagnostic and blocks reuse.
+            reasons.append("shared-source-incomplete")
+        packages = [p for p in facts["packages"] if identifier in p["task_ids"]]
+        if not packages:
+            reasons.append("explicit-package-mapping-missing")
+        # Plan prerequisites are conditions to satisfy, not invented completion
+        # facts. Mere delivery/closed observations cannot satisfy interface-ready.
+        prerequisites = [{**edge, "plan_id": p["plan_id"]} for p in packages for edge in p["depends_on"]]
+        native = [e for e in facts["dependencies"] if e["source_workstream_id"] == identifier]
+        if any(not t.get("record_present") or t.get("source_conflicts") or t.get("diagnostics")
+               for t in tasks.values()):
+            reasons.append("related-task-source-incomplete")
+        # Succession observations include proposed edges and do not carry the
+        # original lifecycle/approval. Do not present those as confirmed gates.
+        if native:
+            reasons.append("native-dependency-confirmation-required")
+        observation = task.get("graph_observation") or {}
+        if observation.get("evidence_freshness") not in {None, "current"}:
+            reasons.append("task-observation-stale")
+        if observation.get("lifecycle_phase") in {"closed", "integrated"}:
+            reasons.append("finished-identity-needs-explicit-resumption-or-distinct-delivery")
+        rows.append({
+            "workstream_id": identifier,
+            "arrangement": "conditional" if reasons else "wait-for-input" if prerequisites or native else "reuse",
+            "reason_codes": sorted(set(reasons + (["explicit-prerequisite-needs-verification"]
+                                                  if prerequisites or native else []))),
+            "package_ids": [p["package_id"] for p in packages],
+            "package_refs": [{"plan_id": p["plan_id"], "package_id": p["package_id"]} for p in packages],
+            "plan_prerequisites": prerequisites, "native_dependency_observations": native,
+            "candidate_bindings": task.get("candidate_bindings", []),
+            "participation": task.get("participation_declarations", []),
+            "delivery_refs": [d.get("payload", {}).get("reference") for d in task.get("deliveries", [])],
+            "execution_capability": False,
+        })
+    return rows
+
+
+class ExecutionPlanner:
+    """One bounded, private projection cache, not caller-supplied permission."""
+
+    def __init__(self) -> None:
+        self._fingerprint: str | None = None
+        self._projection: dict[str, Any] | None = None
+
+    def collect(self, project_root: Path, *, workstream_ids: Sequence[str]) -> dict[str, Any]:
+        selected = _ids(workstream_ids)
+        context = planning_context.collect_project_planning_context(Path(project_root))
+        facts = _selected_sources(context, selected)
+        fingerprint = _digest(facts)
+        reused = fingerprint == self._fingerprint and self._projection is not None
+        if not reused:
+            self._projection = {"schema_version": 1, "contract_type": "execution-planning-input",
+                "source_fingerprint": fingerprint, "authority_sha": facts["authority_sha"],
+                "selected_workstream_ids": selected, "related_workstream_ids": facts["related"],
+                "arrangements": _arrangements(facts), "source_statuses": facts["source_statuses"],
+                "source_references": facts["planning_sources"], "coverage": facts["coverage"],
+                "diagnostics": facts["diagnostics"], "read_only": True, "writes_performed": False,
+                "execution_capability": False, "model_calls": 0}
+            self._fingerprint = fingerprint
+        result = copy.deepcopy(self._projection)
+        result["projection_reused"] = reused
+        result["captured_at"] = dt.datetime.now(dt.timezone.utc).isoformat()
+        return result
+
+
+def collect_execution_planning(project_root: Path, *, workstream_ids: Sequence[str]) -> dict[str, Any]:
+    return ExecutionPlanner().collect(project_root, workstream_ids=workstream_ids)
+
+
+def _preflight_response(workstream_id, current, native, reasons, *, checks_complete):
+    if current["arrangements"][0]["arrangement"] != "reuse":
+        reasons.append("planning-conditions-not-established")
+    return {"schema_version": 1, "contract_type": "execution-preflight", "workstream_id": workstream_id,
+            "status": "needs-review" if reasons else "checked-within-scope",
+            "reason_codes": sorted(set(reasons)), "native_gate": native,
+            "current": current, "read_only": True, "writes_performed": False,
+            "execution_capability": False, "dispatch_performed": False,
+            "native_checks_complete": checks_complete, "consumer_completeness": "unknown"}
+
+
+def preflight_execution(project_root: Path, *, workstream_id: str,
+                        previous_source_fingerprint: str, expected_head: str,
+                        expected_scope_revision: int, planner: ExecutionPlanner | None = None) -> dict[str, Any]:
+    """Fresh read-only native check; saved planning output is never trusted."""
+    if (not isinstance(previous_source_fingerprint, str) or not re.fullmatch(r"[0-9a-f]{64}", previous_source_fingerprint)
+            or not isinstance(expected_head, str) or not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", expected_head)
+            or type(expected_scope_revision) is not int or expected_scope_revision < 1):
+        raise ExecutionPlanningError("exact source fingerprint, HEAD and positive Scope revision required")
+    selected = _ids([workstream_id])
+    current = (planner or ExecutionPlanner()).collect(project_root, workstream_ids=selected)
+    reasons = []
+    if current["source_fingerprint"] != previous_source_fingerprint:
+        reasons.append("planning-inputs-changed")
+    native = None
+    checks_complete = False
+    try:
+        status = collaboration.inspect_worktree_status(project_root)
+        session = status["session"].get("record")
+        if (status["identity"]["is_primary"] or status["session"]["state"] != "current" or
+                not isinstance(session, Mapping) or session["workstream_id"] != workstream_id):
+            reasons.append("current-isolated-task-binding-required")
+        else:
+            if not session.get("expected_writes") or not session.get("platform_session"):
+                reasons.append("explicit-write-scope-and-platform-binding-required")
+            from .worktree_participation import inspect_participation_identity
+            participation = inspect_participation_identity(project_root, identity=status["identity"],
+                session=session, session_state=status["session"]["state"])
+            event = participation.get("event") or {}
+            if (participation.get("status") != "current" or event.get("claim_state") != "active" or
+                    event.get("participation_state") != "active"):
+                reasons.append("current-active-participation-required")
+            if status["identity"]["head"] != expected_head or session["scope_revision"] != expected_scope_revision:
+                reasons.append("head-or-scope-revision-changed")
+            gate = collaboration._session_scope_gate(session)
+            if not gate["allowed"]:
+                reasons.append(gate["reason"])
+            if session["lifecycle_phase"] in {"closed", "integrated"}:
+                reasons.append("finished-execution-binding")
+            overlap = collaboration.inspect_worktree_overlap(project_root)
+            native = collaboration.evaluate_scope_expansion(overlap["current_scope"], session, overlap["findings"])
+            if not native["allowed"]:
+                reasons.append(native["reason"])
+            if any(f.get("kind") in {"unknown", "direct"} or f.get("severity") == "l3" or
+                   not f.get("acknowledgement_complete", False) for f in overlap["findings"]):
+                reasons.append("native-overlap-not-cleared")
+            if not native["allowed"] or "native-overlap-not-cleared" in reasons:
+                # A hard refusal cannot become permission by reading more
+                # dependencies. Keep the skipped checks explicit, never cached.
+                return _preflight_response(workstream_id, current, native, reasons, checks_complete=False)
+            from .workstream_relation_capture import relation_gate_eligibility
+            dependencies = relation_gate_eligibility(project_root, source_workstream_id=workstream_id,
+                                                       required_for="implementation")
+            if not dependencies["eligible"]:
+                reasons.append("native-implementation-dependency")
+            end = collaboration.inspect_worktree_status(project_root)
+            end_session = end["session"].get("record") or {}
+            if (end["session"]["state"] != "current" or
+                    any(end["identity"].get(k) != status["identity"].get(k)
+                        for k in ("head", "integration_oid", "dirty_fingerprint", "worktree_id")) or
+                    any(end_session.get(k) != session.get(k) for k in
+                        ("workstream_id", "scope_revision", "scope_fingerprint", "platform_session", "lifecycle_phase"))):
+                reasons.append("native-binding-changed-during-check")
+            checks_complete = True
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        reasons.append("native-source-unavailable")
+        native = {"allowed": False, "error_type": type(error).__name__}
+    return _preflight_response(workstream_id, current, native, reasons, checks_complete=checks_complete)
+
+
+def reconcile_execution_records(context: Any, *, cursor: Mapping[str, Any] | None = None,
+                                requests: Sequence[Mapping[str, Any]] = (), apply: bool = False) -> dict[str, Any]:
+    """Replay only existing pending intents through the original authorized writer."""
+    if not isinstance(requests, (list, tuple)) or len(requests) > 8 or type(apply) is not bool:
+        raise ExecutionPlanningError("at most eight explicit pending replays")
+    before = task_operations.query_operations(context, cursor=cursor)
+    pending = set(before["pending_operations"])
+    replayable = {e["idempotency_key"]: e for e in before["events"] if e["operation_id"] in pending}
+    checked = []
+    seen = set()
+    for request in requests:
+        keys = {"workstream_id", "kind", "payload", "idempotency_key", "expected_revision", "binding_ref"}
+        if not isinstance(request, Mapping) or set(request) != keys:
+            raise ExecutionPlanningError("pending replay requires exact original request fields")
+        key = request["idempotency_key"]
+        if not isinstance(key, str) or key in seen:
+            raise ExecutionPlanningError("pending replay keys must be unique strings")
+        seen.add(key)
+        event = replayable.get(key)
+        if event is None or any(request[k] != event[k] for k in keys - {"expected_revision"}):
+            raise ExecutionPlanningError("cannot infer or replace a missing operation")
+        if type(request["expected_revision"]) is not int or request["expected_revision"] != event["revision"] - 1:
+            raise ExecutionPlanningError("pending replay revision mismatch")
+        checked.append(dict(request))
+    results = []
+    if apply:
+        for request in checked:
+            results.append(task_operations.record_operation(context, **request))
+    after = task_operations.query_operations(context, cursor=cursor) if results else before
+    return {"status": "pending" if after["pending_operations"] else "caught-up",
+            "cursor": after["cursor"], "pending_operations": after["pending_operations"],
+            "replayed_count": len(results), "planned_replay_count": len(checked),
+            "writes_performed": bool(results), "execution_capability": False,
+            "git_calls": 0, "model_calls": 0, "source": after["source"]}

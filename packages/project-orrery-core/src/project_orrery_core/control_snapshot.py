@@ -270,4 +270,10 @@ def build_control_snapshot(payload: Mapping[str, Any], *, limit: int = DEFAULT_P
     }
 
 
-__all__ = ["CONTROL_SNAPSHOT_VERSION", "ControlSnapshotError", "build_control_snapshot"]
+def collect_planning_snapshot(project_root, *, workstream_ids):
+    """Collect real shared planning sources; the supplied-facts v1 API stays pure."""
+    from .execution_planning import collect_execution_planning
+    return collect_execution_planning(project_root, workstream_ids=workstream_ids)
+
+
+__all__ = ["CONTROL_SNAPSHOT_VERSION", "ControlSnapshotError", "build_control_snapshot", "collect_planning_snapshot"]
