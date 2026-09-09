@@ -2,6 +2,8 @@
 
 Status: Approved index of concrete planned work; not runtime or completion authority
 
+C/Q4当前后继：[当前绑定与历史版本分离](2026-09-09-current-binding-version-selection.md)，先保留旧bind并核唯一当前版本，为真实部分交付准备，不新增工作包、不把剩余Q4范围标完成。
+
 Date: 2026-09-08
 
 按ADR-0048汇集既有已确定工作。下方沿用原Plan v1注解；依赖是计划接口条件，不是confirmed运行gate，不代表整包必须串行。映射B/C/K3到同一任务不意味着三包全部在做，K3当前可能因同一执行者排队；不得绘成Graph→K3产品依赖。
