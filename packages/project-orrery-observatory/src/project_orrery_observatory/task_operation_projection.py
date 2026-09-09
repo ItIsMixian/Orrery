@@ -322,6 +322,67 @@ def _consumer_visibility(work, node, snapshot):
     return result
 
 
+def retain_uncovered_native_consumers(nodes, work_items, snapshot, projection):
+    """Veto local-domain folding when a current native dependency is not covered.
+
+    This cannot establish none or close a consumer. Native edges identify hosts,
+    so only unique package mappings and an exact stage/input match cover them.
+    """
+    domain = snapshot.get('consumer_domain') or {}
+    sources = domain.get('source_versions') or {}
+    actual = {n['workstream_id']: n for n in projection.get('nodes', [])}
+    documents = (projection.get('planning_context') or {}).get('planning', {}).get('package_inputs', [])
+    by_task = {}
+    for work in work_items:
+        for task_id in work.get('task_ids', []):
+            by_task.setdefault(task_id, []).append(work)
+    for edge in projection.get('edges', []):
+        evidence = edge.get('evidence') or {}
+        if (edge.get('relation_type') != 'depends_on' or edge.get('lifecycle') != 'active'
+                or evidence.get('status') != 'confirmed' or evidence.get('dependency_status') != 'confirmed'
+                or any(evidence.get(k) != 'current' for k in ('source_head_status', 'target_head_status', 'scope_status'))):
+            continue
+        endpoints = [(actual.get(edge.get(k + '_workstream_id')) or {}, evidence.get(k + '_head_oid'))
+                     for k in ('source', 'target')]
+        if any(not head or node.get('head_oid') != head or any(node.get(k) != 'current'
+               for k in ('session_state', 'evidence_freshness', 'scope_status')) for node, head in endpoints):
+            continue
+        producers = by_task.get(edge['target_workstream_id'], [])
+        consumers = by_task.get(edge['source_workstream_id'], [])
+        for producer in producers:
+            visibility = producer.get('operation_visibility') or {}
+            if not visibility.get('can_collapse'):
+                continue
+            covered = False
+            if len(producers) == len(consumers) == 1 and producer['plan_id'] == consumers[0]['plan_id']:
+                consumer = consumers[0]
+                domain_rows = [r for r in domain.get('packages', []) if
+                               (r['plan_id'], r['package_id']) == (producer['plan_id'], producer['package_id'])]
+                known_inputs = domain_rows[0].get('consumers', []) if len(domain_rows) == 1 else []
+                for document in documents:
+                    source = document.get('source') or {}
+                    if (document.get('plan_id') != producer['plan_id']
+                            or document.get('registry_revision') != domain.get('registry_revision')
+                            or source.get('sha') != domain.get('authority_sha') or not source.get('blob')
+                            or sources.get(source.get('path'), {}).get('blob') != source['blob']):
+                        continue
+                    covered = covered or any(group['consumer_package_id'] == consumer['package_id']
+                        and group['stage'] == edge.get('required_for') and any(
+                            item['producer_package_id'] == producer['package_id'] and any(
+                                row['input_id'] == item['input_id'] and row['consumer_package_id'] == consumer['package_id']
+                                and row['producer_package_id'] == producer['package_id'] for row in known_inputs)
+                            for item in group['inputs']) for group in document['groups'])
+            if not covered:
+                updated = {**visibility, 'can_collapse': False, 'consumer_status': 'unknown',
+                           'reason': 'native-consumer-outside-verified-inputs',
+                           'uncovered_relation_ids': [edge['relation_id']]}
+                producer['operation_visibility'] = copy.deepcopy(updated)
+                node = nodes.get(producer['id'])
+                if node is not None:
+                    node['operation_visibility'] = copy.deepcopy(updated)
+                    node['operation_anchor'] = 'unknown'
+
+
 def attach_operation_records(nodes, work_items, snapshot):
     """Associate exact package bindings, keeping historical and authored axes apart."""
     from project_orrery_core.task_operations import binding_reference

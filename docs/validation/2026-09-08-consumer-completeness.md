@@ -22,6 +22,16 @@ python -B -X utf8 -u -m unittest tests.test_operation_consumer_sources.ConsumerD
 
 ## 2026-09-09 Graph只读收拢接线：候选实现与定向数据验证完成，未启用
 
+### 同十路径的native依赖来源覆盖补齐
+
+中央同范围复核指出：原 `_consumer_visibility` 仅核显式域/操作记录，未比较图中的native depends_on，因此局部域none可能覆盖另一条已知有效但未登记的依赖。新增显示层 `retain_uncovered_native_consumers` 只撤销可收起资格，不推导none或复制消费者/收尾判断器；在模型完成正式记录关联后、连线聚合前调用。
+
+仅按真实字段识别当前依赖：relation_type=depends_on、lifecycle=active、evidence及dependency_status均confirmed、scope和两端head证据current，且节点current身份/范围/证据及实际head吻合。`effective_active_succession`不能用于此门：Core明确只对derived_from/absorbs接续计算它，depends_on为false不代表无有效依赖。取消/完成/过期边、普通derived_from、旧历史/未核实证据不成为新依赖事实。
+
+native边只绑定workstream端点和required_for，没有package/input身份。仅当两端唯一映射到同plan包、输入文档的SHA/blob/registry版本与当前域吻合，且原package-inputs里端点对及stage精确对应、input_id确实属于Core当前核验消费者集合，才能认为此依赖已被域覆盖。多包host、域外/未映射端点、漏input、无法精确匹配的阶段均给 `native-consumer-outside-verified-inputs`、Unknown及relation_id，暂留上游。不会从任务名/标签/自由文本相似度推断阶段等价；如作者用“交付”描述validation等其它stage，此门不猜映射。已明确覆盖并有效收尾的消费者不会仅因native边仍在而永久保留。源关系和历史不修改。
+
+`python -B -X utf8 -u -m unittest tests.test_graph_operation_pipeline.GraphOperationPipelineTests.test_native_dependencies_veto_only_uncovered_current_consumers -v -f`：chunk8ad0f2 / **1 test / 0.002s / PASS**。12组纯数据关联分支涵盖已覆盖、未映射、漏input、错stage/来源、多包映射、derived、cancelled/completed/stale、未核依赖、head漂移；输入源不变、工作包与节点标记一致、历史保留、Git0。不是native关系签发/真实currentness证据，也未重跑端到端Graph或任何UI测试。该守卫只收紧已成立的显示资格；不声明能发现系统外或未核实需求。
+
 本段取代本段原Pending，不覆盖下文历史证据。依据 exact authority `c59672788078c81aa273e2e4625e40b798722a47` 的八路径Plan/Design；原W7.4恢复树/身份，无Core/schema写入。登记前完整备份Git-private session至 `worktree.json.before-graph-consumer-scope-2029d7b8-4557-4efc-ad6e-a94017d799f6.bak`，保留其余字段及历史。首次fresh仅两个已知peer Unknown阻断，未确认或写产品；协调台取得owner当前性回执后，会话33146 fresh退出0，findings=[]、local_work_allowed=true、review_ready_blocked=false。
 
 ### 实现层

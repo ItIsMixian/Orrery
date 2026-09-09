@@ -277,9 +277,10 @@ def build_experience_model(projection: Mapping[str, Any]) -> dict[str, Any]:
                 node.update(status="各包进度见详情", visual="recorded")
         if node.get("current") and node["visual"] == "running" and any(e["to"] == node["id"] and e.get("readiness") == "waiting" for e in edges):
             node.update(status="部分受阻", visual="partial", current_note="独立工作仍在执行；黄色输入门所示阶段尚未就绪。")
-    from .task_operation_projection import attach_operation_records
+    from .task_operation_projection import attach_operation_records, retain_uncovered_native_consumers
     operation_snapshot = projection.get("task_operations") or {"status": "not-configured"}
     attach_operation_records(nodes, work_items, operation_snapshot)
+    retain_uncovered_native_consumers(nodes, work_items, operation_snapshot, projection)
     modules = [{"id": key, "code": MODULES.get(key, ("UNMAPPED", "未知模块"))[0],
                 "title": MODULES.get(key, ("UNMAPPED", "未映射模块"))[1],
                 "count": sum(n["module"] == key and not n["auxiliary"] for n in nodes.values())}

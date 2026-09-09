@@ -23,6 +23,55 @@ from serve_orrery import UnifiedState
 
 
 class GraphOperationPipelineTests(unittest.TestCase):
+    def test_native_dependencies_veto_only_uncovered_current_consumers(self):
+        # Pure display-source association, not native relation issuance/currentness.
+        import copy
+        from project_orrery_observatory.task_operation_projection import retain_uncovered_native_consumers
+        producer = {'id': 'producer', 'plan_id': 'plan', 'package_id': 'p', 'task_ids': ['host-p'],
+                    'operation_visibility': {'can_collapse': True, 'consumer_status': 'none', 'history_preserved': True}}
+        consumer = {'id': 'consumer', 'plan_id': 'plan', 'package_id': 'c', 'task_ids': ['host-c']}
+        native = {'relation_id': 'native', 'relation_type': 'depends_on', 'lifecycle': 'active',
+                  'source_workstream_id': 'host-c', 'target_workstream_id': 'host-p', 'required_for': 'validation',
+                  'effective_active_succession': False,
+                  'evidence': {'status': 'confirmed', 'dependency_status': 'confirmed', 'scope_status': 'current',
+                               'source_head_status': 'current', 'target_head_status': 'current',
+                               'source_head_oid': 'head-c', 'target_head_oid': 'head-p'}}
+        source = {'sha': 'sha', 'path': 'inputs', 'blob': 'blob'}
+        document = {'plan_id': 'plan', 'registry_revision': 1, 'source': source,
+                    'groups': [{'stage': 'validation', 'consumer_package_id': 'c',
+                                'inputs': [{'input_id': 'input', 'producer_package_id': 'p'}]}]}
+        projection = {'nodes': [{'workstream_id': task, 'head_oid': head, 'session_state': 'current',
+                       'evidence_freshness': 'current', 'scope_status': 'current'}
+                       for task, head in [('host-p', 'head-p'), ('host-c', 'head-c')]],
+                      'edges': [native], 'planning_context': {'planning': {'package_inputs': [document]}}}
+        snapshot = {'consumer_domain': {'authority_sha': 'sha', 'registry_revision': 1,
+            'source_versions': {'inputs': {'blob': 'blob'}}, 'packages': [{'plan_id': 'plan', 'package_id': 'p',
+                'consumer_status': 'none', 'consumers': [{'input_id': 'input', 'producer_package_id': 'p',
+                    'consumer_package_id': 'c', 'status': 'none'}]}]}}
+        for case in ('covered', 'unmapped', 'input-missing', 'wrong-stage', 'wrong-source', 'ambiguous',
+                     'derived', 'cancelled', 'completed', 'stale', 'unconfirmed', 'head-drift'):
+            works, value, operations = copy.deepcopy(([producer, consumer], projection, snapshot))
+            if case == 'unmapped': works.pop()
+            elif case == 'input-missing': operations['consumer_domain']['packages'][0]['consumers'] = []
+            elif case == 'wrong-stage': value['planning_context']['planning']['package_inputs'][0]['groups'][0]['stage'] = 'delivery'
+            elif case == 'wrong-source': value['planning_context']['planning']['package_inputs'][0]['source']['blob'] = 'other'
+            elif case == 'ambiguous': works.append({**consumer, 'id': 'other', 'package_id': 'other'})
+            elif case == 'derived': value['edges'][0]['relation_type'] = 'derived_from'
+            elif case in ('cancelled', 'completed', 'stale'): value['edges'][0]['lifecycle'] = case
+            elif case == 'unconfirmed': value['edges'][0]['evidence']['dependency_status'] = 'unknown'
+            elif case == 'head-drift': value['nodes'][0]['head_oid'] = 'new'
+            nodes = {'producer': {'id': 'producer', 'operation_visibility': copy.deepcopy(producer['operation_visibility'])}}
+            before = copy.deepcopy((value, operations))
+            with self.subTest(case=case), patch('subprocess.run', side_effect=AssertionError('display guard launched Git')):
+                retain_uncovered_native_consumers(nodes, works, operations, value)
+                blocked = case in ('unmapped', 'input-missing', 'wrong-stage', 'wrong-source', 'ambiguous')
+                self.assertEqual(nodes['producer']['operation_visibility']['can_collapse'], not blocked)
+                self.assertEqual(works[0]['operation_visibility'], nodes['producer']['operation_visibility'])
+                if blocked:
+                    self.assertEqual(nodes['producer']['operation_anchor'], 'unknown')
+                self.assertEqual((value, operations), before)
+                self.assertTrue(nodes['producer']['operation_visibility']['history_preserved'])
+
     def test_consumer_close_reason_display_gate(self):
         # Pure post-query display branch, not evidence of a signed close/domain.
         import copy
