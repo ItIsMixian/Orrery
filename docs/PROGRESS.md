@@ -6,6 +6,8 @@ Updated: 2026-09-09
 
 ## 已实现并本地合流
 
+正式prepare组合sync的47f1612/c55fa1c已合流401150d，中央9项纯检查PASS0.060s。真实current/no-op后成功签发并由原reader恢复（35.288s/344子进程）与维护后准备拒绝仍保全（34.319s/414子进程）是不同原生案例，不能合称脏态维护后成功签发已测。后续真实授权/启动只读配置及长期读取仍未启用。
+
 Graph真实HTTP隔离验证2100233已本地收录：实际UnifiedServer/Handler读取正式bind/delivery增量与拒绝missing/write locator；Worker单项两场景PASS33.683s/402子进程，HTTP请求线程0。无产品改动，中央源码审阅未重跑；不代表正常启动器/完整AI页面/浏览器体验或当前用户服务启用。
 
 范围追加兼容修复9d8429a已整合4cf6058，中央32项纯检查PASS1.005s；保留既有记录形状，正常追加后仍需fresh。原prepare-sync四路径与Graph HTTP两路径可经新公开入口登记后继续，不先释放旧expected、不部署release历史字段；未称已准入或开工。

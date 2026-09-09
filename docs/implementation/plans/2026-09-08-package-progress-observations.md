@@ -847,6 +847,54 @@ Date: 2026-09-08
       "primary_subsystem_id": "documentation-system",
       "affected_subsystem_ids": [],
       "purpose": "把工作安排、当前进度和历史关系画在同一观测台里，帮助理解谁在推进、需要什么输入。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 5,
+      "package_id": "E",
+      "observation_revision": 10,
+      "delivery_state": "partial",
+      "integration_state": "partial",
+      "acceptance_state": "pending",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+        "docs/validation/2026-09-08-multi-worktree-operation-adapter.md",
+        "docs/PROGRESS.md",
+        "docs/implementation/plans/2026-09-08-debt-closeout.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": "44ebdef116f5896deda282d5896dba644256ab01",
+      "recorded_at": "2026-09-09T16:19:45Z",
+      "current_note": "prepare组合sync及真实current成功签发补验c55fa1c已合流401150d，中央9项纯检查通过。正常维护/准备零件已组合，真实项目授权与观测台启动读源未启用；不代表宿主自动调用/长期读取或完整实际交付闭环完成。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": [],
+      "purpose": "让规划和执行复用同一套项目事实，只核对相关变化，减少重复扫描和重复安排。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 5,
+      "package_id": "Q4",
+      "observation_revision": 10,
+      "delivery_state": "partial",
+      "integration_state": "partial",
+      "acceptance_state": "not-requested",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+        "docs/validation/2026-09-08-graph-operation-reader.md",
+        "docs/PROGRESS.md",
+        "docs/implementation/plans/2026-09-08-debt-closeout.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": "693bff8ba56ae32e195bfb3c0a51cfd6059532ea",
+      "recorded_at": "2026-09-09T16:19:45Z",
+      "current_note": "prepare组合sync及真实current成功签发补验c55fa1c已合流401150d，中央9项纯检查通过。正常维护/准备零件已组合，真实项目授权与观测台启动读源未启用；不代表宿主自动调用/长期读取或完整实际交付闭环完成。",
+      "primary_subsystem_id": "context-routing-research",
+      "affected_subsystem_ids": [],
+      "purpose": "按需读取与当前工作有关的变化，发现登记遗漏或过期时通过受支持入口补齐。"
     }
   ]
 }

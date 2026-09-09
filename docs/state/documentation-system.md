@@ -8,6 +8,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- prepare --sync-native组合已合流401150d；默认prepare/普通record/query不变，真实目标条件由程序采集、同步通过才进入原prepare授权核查。中央9纯检查通过；临时真实成功为已current不写维护的路径，另有写维护后拒绝保全证据，覆盖不混写。当前用户服务与正式项目授权未部署。
+
 - HTTP隔离证据2100233已整合，仅测试/Validation：真实统一HTTP与Graph provider/cache/reader，正式交付增量返回且底图provider不重跑；无效/write locator不提供记录，URL不能替换owner来源。Worker33.683s PASS，中央限定审阅；legacy AI壳为测试适配，不外推启动器或真实部署。
 
 - 9d8429a安全追加入口已本地合流4cf6058，真实Scope Expansion B重算/CAS/原bytes备份、Unknown/Direct/L3拒绝及后继fresh保留，中央32纯检查通过。无新schema字段部署；后续两个已派目标待各owner正规追加与准入。
