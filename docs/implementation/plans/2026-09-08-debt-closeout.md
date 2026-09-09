@@ -106,6 +106,14 @@ D与E按上述自然结果顺序提交候选，不为每个机械步骤重开作
 
 ## 中央保留事项
 
+<a id="package-Q4"></a>
+### Package Q4
+
+Package ID: Q4
+Purpose: 按需读取相关任务变化并安全核对登记，使正式记录可以进入当前观测台。
+
+当前原生同步/正规登记入口已收录；真实绑定及读取按[最小接入Plan](2026-09-09-real-operation-activation.md)顺序执行，仅bind/read阶段，不补造交付验收。此锚点为已有Q4范围定位，不新增任务或扩大其它操作权。
+
 ### 后续UI收尾（前一Worker交付后顺序接续，不占第四名额）
 
 既有维护者已认可正常入口应明确当前来源、Personal不重复全量任务表；这是显示职责细化，不改authority模型或引入新事实。实施范围在下次实际派发前提交本段：Observatory workstream_experience.py、active_task_projection.py、unified_observatory.py及本次UI Validation（docs/validation/2026-09-08-entry-and-personal-simplification.md），共4路径。只读现有source_mode/版本/缓存状态，固定SHA时醒目标“固定版本预览”，不能冒称当前；正常模式显示最新已发布来源，刷新期间明确正在更新和旧快照，不暴露端口要求用户识别版本，不私改启动参数/服务或缓存来掩盖问题。
