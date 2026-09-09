@@ -512,5 +512,200 @@ class VisibleSessionMappingTests(unittest.TestCase):
         self.assertEqual([line['label'] for line in renamed['work_lines']], ['另一个真实工作线名称'])
 
 
+class RuntimeDeliverySummaryTests(unittest.TestCase):
+    """New runtime/partial regressions only; no HTTP or previous-suite rerun."""
+
+    def setUp(self):
+        self.addCleanup(patch.stopall)
+        patch('subprocess.Popen', side_effect=AssertionError('No processes')).start()
+        patch('subprocess.run', side_effect=AssertionError('No commands')).start()
+        patch('socket.socket.connect', side_effect=AssertionError('No network')).start()
+
+    def project(self, runtime='active', freshness='current', complete=False, shared=False):
+        from project_orrery_observatory.task_operation_projection import attach_operation_records
+        from project_orrery_observatory.workstream_experience import apply_runtime_display
+        nodes, works, snapshot = CurrentBindingSelectionTests.inputs(self, (2,))
+        work = works[0]
+        work['plan_source']['scope_labels'] = {
+            'delivered': {'label': '明确已交名称', 'sha': 'a' * 40, 'path': 'docs/plan.md'},
+            'pending': {'label': '明确剩余名称', 'sha': 'a' * 40, 'path': 'docs/plan.md'}}
+        node = nodes[work['id']]
+        node.update(planned_work=True, execution_task_ids=['task-one'], work_items=[work['id']])
+        nodes['task-one'] = {'id': 'task-one', 'current': True, 'historical': False,
+                             'hosted_work_items': [work['id']] + (['another-package'] if shared else []),
+                             'source': {'session_state': 'current', 'scope_status': 'current',
+                                        'evidence_freshness': freshness, 'runtime_condition': runtime,
+                                        'lifecycle_phase': 'implementing'}, 'status': 'original', 'visual': 'running'}
+        if complete:
+            snapshot['packages'][0]['delivery'].update(completeness='complete', remaining_scope=[])
+        before = copy.deepcopy(snapshot)
+        native = copy.deepcopy(nodes['task-one']['source'])
+        attach_operation_records(nodes, works, snapshot)
+        apply_runtime_display(nodes, works)
+        self.assertEqual(snapshot, before)
+        self.assertEqual(nodes['task-one']['source'], native)
+        self.assertEqual(nodes[work['id']]['runtime_status'], 'unchanged')
+        return nodes[work['id']]
+
+    def test_implementation_and_partial_stay_blue(self):
+        node = self.project()
+        self.assertEqual(node['status'], '正在实现 · 部分交付')
+        self.assertEqual(node['visual'], 'running')
+        self.assertEqual(node['delivery_summary']['delivered'][0]['label'], '明确已交名称')
+        self.assertEqual(node['delivery_summary']['remaining'][0]['label'], '明确剩余名称')
+
+    def test_paused_partial_and_blocked_partial_are_distinct(self):
+        for runtime, label, visual in [('paused', '已暂停', 'paused'),
+                                       ('blocked-by-conflict', '受阻', 'waiting')]:
+            with self.subTest(runtime=runtime):
+                node = self.project(runtime)
+                self.assertEqual(node['status'], label + ' · 部分交付')
+                self.assertEqual(node['visual'], visual)
+
+    def test_stale_idle_and_shared_actor_do_not_imply_active_package(self):
+        for kwargs in ({'freshness': 'stale'}, {'runtime': 'idle'}, {'shared': True}):
+            with self.subTest(kwargs=kwargs):
+                node = self.project(**kwargs)
+                self.assertNotEqual(node['visual'], 'running')
+                self.assertNotIn('正在实现', node['status'])
+                self.assertEqual(node['operation_progress']['delivery'], 'partial')
+
+    def test_complete_delivery_does_not_replace_runtime(self):
+        for runtime, visual in [('active', 'running'), ('paused', 'paused'), ('blocked-by-conflict', 'waiting')]:
+            with self.subTest(runtime=runtime):
+                node = self.project(runtime, complete=True)
+                self.assertEqual(node['visual'], visual)
+                self.assertEqual(node['operation_progress']['delivery'], 'delivered')
+                self.assertIn('已交付', node['status'])
+
+    def test_two_remaining_scopes_never_become_complete(self):
+        from project_orrery_observatory.task_operation_projection import _recorded_progress, _delivery_summary
+        record = {'delivery': {'completeness': 'complete', 'coverage': [{'scope_ref': 'one'}],
+                               'remaining_scope': ['two', 'three']}, 'acceptance': []}
+        self.assertEqual(_recorded_progress(record, [])['delivery'], 'partial')
+        summary = _delivery_summary({}, record, True)
+        self.assertEqual(len(summary['remaining']), 2)
+        self.assertTrue(all(row['label'] is None for row in summary['remaining']))
+
+    def test_downstream_delivery_does_not_complete_upstream(self):
+        from project_orrery_observatory.task_operation_projection import attach_operation_records
+        from project_orrery_observatory.workstream_experience import apply_runtime_display
+        nodes, works, snapshot = CurrentBindingSelectionTests.inputs(self, (2,))
+        nodes['downstream'] = {'id': 'downstream', 'current': False, 'historical': False,
+                               'source': {}, 'status': '已交付', 'visual': 'accepted',
+                               'axes': {'delivery': '已交付'}, 'depends_on': [works[0]['id']]}
+        before = copy.deepcopy(snapshot)
+        attach_operation_records(nodes, works, snapshot)
+        apply_runtime_display(nodes, works)
+        self.assertEqual(snapshot, before)
+        self.assertEqual(nodes[works[0]['id']]['operation_progress']['delivery'], 'partial')
+        self.assertEqual(len(nodes[works[0]['id']]['delivery_summary']['remaining']), 1)
+        self.assertIn('已交付', nodes['downstream']['status'])
+
+    def test_only_explicit_plan_names_are_used(self):
+        from project_orrery_observatory.task_operation_projection import _explicit_scope_labels
+        raw = 'scope-a（正常登记）及scope-b（长期读取）。\n已交：scope-c，对应' + 'a' * 40 + '的容量修复。'
+        self.assertEqual(_explicit_scope_labels(raw), {'scope-a': '正常登记', 'scope-b': '长期读取', 'scope-c': '容量修复'})
+        self.assertEqual(_explicit_scope_labels('scope-guess-normal-recording'), {})
+        self.assertEqual(_explicit_scope_labels('scope-a（名称一）\nscope-a（名称二）'), {})
+
+    def test_plan_name_preparation_is_exact_version_and_bounded_reader_only(self):
+        from project_orrery_observatory.task_operation_projection import prepare_delivery_scope_labels
+        plan = {'path': 'docs/implementation/plans/one.md', 'sha': 'a' * 40, 'sha256': 'hash',
+                'markdown': '<a id="package-A"></a>\n### Package A\nPackage ID: A\nscope-a（已交名称） [范围](two.md)'}
+        linked = {'path': 'docs/implementation/plans/two.md', 'sha256': 'second',
+                  'markdown': '<a id="package-A"></a>\n### Package A\nPackage ID: A\nscope-b（未交名称）'}
+        class Reader:
+            def __init__(self, root):
+                pass
+            def document(self, sha, path):
+                self_test.assertEqual(sha, 'a' * 40)
+                return plan if path == plan['path'] else linked
+        self_test = self
+        source = {k: plan[k] for k in ('path', 'sha', 'sha256')}
+        source.update(status='available', anchor='package-A', package_id='A')
+        projection = {'planning_context': {'planning': {'plan_purposes': [source]}}}
+        with patch('project_orrery_core.planning_context.PlanDocumentReader', Reader):
+            prepare_delivery_scope_labels(ROOT, projection)
+            self.assertEqual(set(source['scope_labels']), {'scope-a', 'scope-b'})
+            source['sha256'] = 'wrong'
+            prepare_delivery_scope_labels(ROOT, projection)
+            self.assertNotIn('scope_labels', source)
+
+    def test_prepare_preserves_local_conflicts_across_documents_in_both_orders(self):
+        from project_orrery_observatory.task_operation_projection import prepare_delivery_scope_labels
+        conflicting = 'scope-a（名称一）\nscope-a（名称二）'
+        single = 'scope-a（名称三）'
+        for first, second in ((conflicting, single), (single, conflicting)):
+            with self.subTest(first=first):
+                main = {'path': 'docs/implementation/plans/one.md', 'sha256': 'first-hash',
+                        'markdown': '<a id="package-A"></a>\n### Package A\nPackage ID: A\n' + first +
+                                    '\nscope-a [范围](two.md)\nscope-safe（无歧义范围）'}
+                linked = {'path': 'docs/implementation/plans/two.md', 'sha256': 'second-hash',
+                          'markdown': '<a id="package-A"></a>\n### Package A\nPackage ID: A\n' + second}
+                documents = {main['path']: main, linked['path']: linked}
+                source = {'path': main['path'], 'sha': 'a' * 40, 'sha256': main['sha256'],
+                          'status': 'available', 'anchor': 'package-A', 'package_id': 'A'}
+                projection = {'planning_context': {'planning': {'plan_purposes': [source]}}}
+                reads = []
+                class Reader:
+                    def __init__(self, root):
+                        pass
+                    def document(self, sha, path):
+                        reads.append((sha, path))
+                        return documents[path]
+                with patch('project_orrery_core.planning_context.PlanDocumentReader', Reader):
+                    prepare_delivery_scope_labels(ROOT, projection)
+                self.assertEqual(reads, [('a' * 40, main['path']), ('a' * 40, linked['path'])])
+                self.assertNotIn('scope-a', source['scope_labels'])
+                self.assertEqual(source['scope_labels']['scope-safe']['label'], '无歧义范围')
+
+    def test_prepare_isolates_package_local_tokens_in_the_same_plan(self):
+        from project_orrery_observatory.task_operation_projection import prepare_delivery_scope_labels
+        a = '<a id="package-A"></a>\n### Package A\nPackage ID: A\nscope-shared（A-only）\n'
+        for b_label in ('', 'scope-shared（B-only）\n'):
+            b = '<a id="package-B"></a>\n### Package B\nPackage ID: B\n' + b_label
+            for markdown in (a + b, b + a):
+                with self.subTest(b_label=b_label, first=markdown[:20]):
+                    doc = {'path': 'docs/implementation/plans/shared.md', 'sha256': 'hash',
+                           'markdown': markdown + '\n## Unscoped\nscope-shared（global-only）'}
+                    sources = [{'path': doc['path'], 'sha': 'a' * 40, 'sha256': 'hash', 'status': 'available',
+                                'anchor': 'package-' + key, 'package_id': key} for key in ('A', 'B')]
+                    class Reader:
+                        def __init__(self, root):
+                            pass
+                        def document(self, sha, path):
+                            return doc
+                    with patch('project_orrery_core.planning_context.PlanDocumentReader', Reader):
+                        prepare_delivery_scope_labels(ROOT, {'planning_context': {'planning': {'plan_purposes': sources}}})
+                    self.assertEqual(sources[0]['scope_labels']['scope-shared']['label'], 'A-only')
+                    if b_label:
+                        self.assertEqual(sources[1]['scope_labels']['scope-shared']['label'], 'B-only')
+                    else:
+                        self.assertNotIn('scope-shared', sources[1]['scope_labels'])
+
+    def test_linked_plan_requires_matching_package_ownership(self):
+        from project_orrery_observatory.task_operation_projection import prepare_delivery_scope_labels
+        root_body = '<a id="package-B"></a>\n### Package B\nPackage ID: B\nscope-shared [范围](two.md{anchor})\n'
+        cases = [('', 'scope-shared（Unowned）', None),
+                 ('', '<a id="package-A"></a>\n### Package A\nPackage ID: A\nscope-shared（A-only）', None),
+                 ('#package-A', '<a id="package-B"></a>\n### Package B\nPackage ID: B\nscope-shared（Wrong-link）', None),
+                 ('', '<a id="package-B"></a>\n### Package B\nPackage ID: B\nscope-shared（Ambiguous）\n<a id="package-B"></a>', None),
+                 ('#package-B', '<a id="package-B"></a>\n### Package B\nPackage ID: B\nscope-shared（B-owned）', 'B-owned')]
+        for anchor, linked_body, expected in cases:
+            with self.subTest(anchor=anchor, expected=expected):
+                source = {'path': 'docs/implementation/plans/one.md', 'sha': 'a' * 40, 'sha256': 'first',
+                          'status': 'available', 'anchor': 'package-B', 'package_id': 'B'}
+                class Reader:
+                    def __init__(self, root):
+                        pass
+                    def document(self, sha, path):
+                        return {'path': path, 'sha256': 'first' if path == source['path'] else 'second',
+                                'markdown': root_body.format(anchor=anchor) if path == source['path'] else linked_body}
+                with patch('project_orrery_core.planning_context.PlanDocumentReader', Reader):
+                    prepare_delivery_scope_labels(ROOT, {'planning_context': {'planning': {'plan_purposes': [source]}}})
+                self.assertEqual(source['scope_labels'].get('scope-shared', {}).get('label'), expected)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -4,6 +4,8 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import re
+import posixpath
 import threading
 import time
 from pathlib import Path
@@ -243,7 +245,8 @@ def _recorded_progress(record, history):
         matches = [a["decision"] for a in acceptance if a.get("coverage") == item]
         decisions.append(matches[0] if len(matches) == 1 else "unverified")
     accepted = decisions.count("accepted")
-    complete = bool(delivery and delivery.get("completeness") == "complete" and coverage)
+    complete = bool(delivery and delivery.get("completeness") == "complete" and coverage
+                    and not delivery.get("remaining_scope"))
     full_acceptance = complete and accepted == len(coverage)
     delivery_state = "delivered" if complete else "partial" if delivery else "unknown"
     delivery_label = {"delivered": "已交付", "partial": "部分交付", "unknown": "交付未记录"}[delivery_state]
@@ -274,6 +277,107 @@ def _recorded_progress(record, history):
             "accepted_scope_count": accepted, "delivery_scope_count": len(coverage),
             "axes": {"delivery": delivery_label, "acceptance": acceptance_label, "closure": closure_label},
             "status": "记录：" + status, "visual": visual}
+
+
+def _explicit_scope_labels(markdown, *, include_ambiguous=False):
+    """Only literal token-to-description mappings, never translate an opaque ID."""
+    result = {}
+    patterns = [r'(?<![A-Za-z0-9._-])(scope-[A-Za-z0-9._-]+)[（(]([^）)\n]{1,100})[）)]',
+                r'(?<![A-Za-z0-9._-])(scope-[A-Za-z0-9._-]+)，对应[0-9a-f]{7,64}的([^。\n]{1,100})']
+    for pattern in patterns:
+        for token, label in re.findall(pattern, markdown):
+            if token in result and result[token] != label:
+                result[token] = None
+            else:
+                result[token] = label
+    # Merging callers must retain the None tombstone: another document cannot
+    # turn an explicitly conflicting name into an unambiguous mapping.
+    return result if include_ambiguous else {k: v for k, v in result.items() if v is not None}
+
+
+def _package_scope_body(markdown, package_id):
+    """Only an explicitly identified Package block owns its local scope tokens."""
+    if not isinstance(package_id, str) or not re.fullmatch(r'[A-Za-z0-9._-]+', package_id):
+        return None
+    text = re.sub(r'(?ms)^```[^\n]*\n.*?^```[^\n]*$', '', markdown.replace('\r\n', '\n'))
+    escaped = re.escape(package_id)
+    if len(re.findall(r'^<a id="package-' + escaped + r'"></a>[ \t]*$', text, re.M)) != 1:
+        return None
+    blocks = re.findall(r'^<a id="package-' + escaped + r'"></a>[ \t]*\n[ \t]*'
+                        r'### Package ' + escaped + r'(?::[^\n]*)?\n(.*?)'
+                        r'(?=^<a id="package-|^#{1,3} |\Z)', text, re.M | re.S)
+    if len(blocks) != 1 or re.findall(r'^Package ID: ([^\n]+)$', blocks[0], re.M) != [package_id]:
+        return None
+    return blocks[0]
+
+
+def prepare_delivery_scope_labels(root, projection):
+    """Background-only, exact committed Plan reads using the existing 8-doc budget."""
+    from project_orrery_core.planning_context import PlanDocumentReader, normalize_plan_path
+    reader = PlanDocumentReader(Path(root))
+    context = projection.get('planning_context') or {}
+    for source in (context.get('planning') or {}).get('plan_purposes', []):
+        source.pop('scope_labels', None)
+        if source.get('status') != 'available':
+            continue
+        try:
+            doc = reader.document(source['sha'], source['path'])
+            if doc['sha256'] != source.get('sha256'):
+                continue
+            package_id = source.get('package_id')
+            if source.get('anchor') != 'package-' + str(package_id):
+                continue
+            body = _package_scope_body(doc['markdown'], package_id)
+            if body is None:
+                continue
+            documents = [(doc, body)]
+            # One hop, only a local Plan link on a line explicitly naming scopes.
+            for line in body.splitlines():
+                if not re.search(r'(?<![A-Za-z0-9._-])scope-[A-Za-z0-9._-]+', line):
+                    continue
+                for path, anchor in re.findall(r'\]\(([^)#]+\.md)(?:#([^)]*))?\)', line):
+                    if ':' in path or path.startswith(('/', '\\')):
+                        continue
+                    if anchor and anchor != source['anchor']:
+                        continue
+                    target = normalize_plan_path(posixpath.normpath(posixpath.join(posixpath.dirname(source['path']), path)))
+                    if target.startswith('docs/implementation/plans/'):
+                        try:
+                            linked = reader.document(source['sha'], target)
+                            linked_body = _package_scope_body(linked['markdown'], package_id)
+                            if linked_body is not None:
+                                documents.append((linked, linked_body))
+                        except (OSError, ValueError):
+                            pass
+            labels = {}
+            ambiguous = set()
+            for document, package_body in documents:
+                for token, label in _explicit_scope_labels(package_body, include_ambiguous=True).items():
+                    if label is None:
+                        ambiguous.add(token)
+                        continue
+                    if token in labels and labels[token]['label'] != label:
+                        ambiguous.add(token)
+                    labels[token] = {'label': label, 'path': document['path'],
+                                     'sha': source['sha'], 'sha256': document['sha256']}
+            source['scope_labels'] = {k: v for k, v in labels.items() if k not in ambiguous}
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+
+
+def _delivery_summary(work, record, eligible):
+    if not eligible:
+        return {'available': False, 'delivered': [], 'remaining': [], 'note': '交付来源待核对，不能判断已交或剩余范围。'}
+    delivery = record.get('delivery') or {}
+    labels = work.get('plan_source', {}).get('scope_labels', {})
+    def describe(token):
+        mapped = labels.get(token, {})
+        return {'scope_ref': token, 'label': mapped.get('label'), 'source': copy.deepcopy(mapped)}
+    return {'available': bool(delivery),
+            'delivered': [describe(row['scope_ref']) for row in delivery.get('coverage', [])],
+            'remaining': [describe(token) for token in delivery.get('remaining_scope', [])],
+            'note': ('范围名称未提供时仅显示数量；精确范围引用保留在技术详情。' if delivery
+                     else '尚无正式分范围交付记录；已有观察见技术详情。')}
 
 
 def _consumer_visibility(work, node, snapshot):
@@ -504,6 +608,8 @@ def attach_operation_records(nodes, work_items, snapshot):
                         "status": "记录：待核对", "visual": "unknown"}
         node["operation_progress"] = copy.deepcopy(progress)
         work["operation_progress"] = copy.deepcopy(progress)
+        node['delivery_summary'] = _delivery_summary(work, record, progress['eligible'])
+        work['delivery_summary'] = copy.deepcopy(node['delivery_summary'])
         # A bounded grant cannot prove absence of consumers. Keep all existing anchors.
         node["operation_anchor"] = "unknown"
         if key not in selected:
