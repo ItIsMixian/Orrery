@@ -4,11 +4,13 @@ Updated: 2026-09-08
 
 ## 正在实施
 
+- **当前Graph体验已通过**：维护者在原Graph任务明确确认本次验收通过，包含新线绘制及首入/重入修复；旧视觉Pending不再作为当前待办。原恢复树改动仍待中央合流，不等于自动归档/后端/发布通过，不重复提请本次体验验收。
+
 - **多工作树当前性契约已收口**：按ADR-0053分离元数据记录与源码准入，原生冲突门保持；原6178续接7路径，等待exact提交后实际准入。不是新增实时源码监测器或真实项目启用。
 
 维护者已明确本会话01a06c88继续为产品/决策中央及唯一整合者；原01a063ed改辅助，执行协调01a06ef1不变。角色冲突已澄清，多工作树currentness契约缺口仍待决定，不因角色澄清自动放行。
 
-- **Graph历史视图局部已验收；执行流动效待实施**：用户明确接受现有历史展示/返回体验，并新增执行视图推进示意要求。精确范围见[动效Plan](implementation/plans/2026-09-08-execution-flow-motion.md)，原Graph两文件，不依赖后端多worktree适配、不伪造运行或就绪。
+- **Graph历史与执行动效体验已验收**：历史展示/返回、新线绘制及首入/重入修复已由维护者接受；动效范围见[Plan](implementation/plans/2026-09-08-execution-flow-motion.md)，不代表后端自动归档通过。
 
 - **自动记录链窄适配已本地整合**：最终e30b031通过限定源码复核，合流5186f31，task-operations总入口已接线；整合树7项有界检查PASS。当前多worktree根不在窄支持布局内，消费者信息仍Unknown，不能宣称真实项目已自动更新。下一步明确多peer/完整消费者来源及Graph受控读取安排，不重做已完成writer基础。参见[本机适配](implementation/plans/2026-09-08-local-operation-adapter.md)与[来源验证](validation/2026-09-08-operation-authority-source.md)。
 
@@ -17,7 +19,7 @@ Updated: 2026-09-08
 | 工作 | 当前状态 | 有效安排 |
 | --- | --- | --- |
 | DOC-DEMO / 工作图动态演示 | 离线HTML候选已交；12项基础DOM检查回执PASS，实际浏览器/人工体验待验 | [演示任务](implementation/plans/2026-09-08-workgraph-showcase-demo.md) |
-| Graph / 原W7.4 | 原视觉返工仍未接受；正在恢复Plan用途单一来源及图内文档阅读，保全原dirty，UI禁测先视觉 | [当前范围](implementation/plans/2026-09-08-plan-purpose-and-source-reading.md) |
+| Graph / 原W7.4 | 当前页面体验已接受；恢复树改动待中央合流，自动归档另有前置，保全原dirty | [当前动效范围](implementation/plans/2026-09-08-execution-flow-motion.md) |
 | Q2 / 原W8.4 | 修正版25046bd已本地收录，coordination-delivery总入口接线和轻量路由验证完成；非真实宿主通知/发布 | [Q2完整范围](implementation/plans/2026-09-08-q2-durable-delivery.md) |
 
 ## 已就绪 / 排队
