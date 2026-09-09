@@ -12,6 +12,8 @@ Status: Authorized by maintainer — 2026-09-09
 
 ## 执行
 
+维护者后续明确：已发生的partial保留为内部结果，不作为Q4停止条件或反复人工验收点。Q4完整收口仍需正常流程登记与长期读取完成；不能通过缩小原工作包、删除remaining或调色来宣布完成。后续先复用现有已实现入口核对完整调用路径及真正权限差异，再形成一次完整执行范围，不重做CAS/容量/HTTP等已交子项。
+
 中央先同一版本提交registry6、仅当前6的14项作者观察（旧5全部保全到历史）、inputs绑定6及本范围，再固定integration至本阶段结束。原6178沿公开原生门取得实际当前Scope/身份，不变产品范围/代码；实际必要peer观察维护沿已有九树与两owner许可，不confirm Unknown/Direct、不重建、不改完成/验收/expected，不循环重试。
 
 中央独立author只为同一Q4/member/host/platform签发当前native Scope与Plan版本的bind/delivery权限及精确验证input_ref；review mode=required、mappings为空，不据此宣称技术审阅或用户接受。原bind-only grant由新revision替代，不恢复旧写权；actor不能自改grant。源验证只允许上述检查，不添加反馈、close/reopen、carry-forward等权限。

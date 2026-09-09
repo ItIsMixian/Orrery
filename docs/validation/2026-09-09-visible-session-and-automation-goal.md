@@ -1,5 +1,7 @@
 # 会话与工作线入口验证
 
+运行优先/人类摘要后继Pending：可靠运行+部分交付应蓝色且明确仍在实现，暂停/受阻/未知分开；技术长字段默认折叠、范围摘要有来源；不自动完成前置包。仅纯数据/静态审阅，不替代用户UI体验，旧会话映射交付保持。
+
 ## 中央整合与实际服务交付
 
 44570e2已合流6fde64b，中央VisibleSessionMappingTests 5/5 PASS0.058s，未重跑HTTP/浏览器/UI矩阵。中央经原same-origin控制入口停止旧实例，再以原ROOT/8765/仍有效ROOT read引用启动新进程40860；进程AI仍临时关闭、保存配置未改。实际HTTP返回ready/generation42/reader ready，W8.4关联为available且session_id与原6178实际会话一致，navigation unsupported；panel包含data-wx-lines。证明数据/脚本已由实际服务交付，不冒称浏览器视觉或跳转通过。只读到期仍UTC19:30:11，不自动续期。

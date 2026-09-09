@@ -363,6 +363,32 @@ Status: Author-recorded observations; not runtime or approval authority
       "primary_subsystem_id": "context-routing-research",
       "affected_subsystem_ids": [],
       "purpose": "按需读取与当前工作有关的变化，发现登记遗漏或过期时通过受支持入口补齐。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 6,
+      "package_id": "C",
+      "observation_revision": 2,
+      "delivery_state": "partial",
+      "integration_state": "partial",
+      "acceptance_state": "pending",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/validation/2026-09-07-task-model-graph-and-coordination.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+        "docs/validation/2026-09-08-graph-operation-reader.md",
+        "docs/validation/2026-09-07-w7-4-graph-planning-preview.md",
+        "docs/validation/2026-09-08-module-focus-and-shared-entry-motion.md",
+        "docs/PROGRESS.md",
+        "docs/implementation/plans/2026-09-08-graph-operation-reader.md"
+      ],
+      "candidate_oid": "fc71b42df2e6cfc4afe13fad947358d3650693ec",
+      "integration_oid": "693bff8ba56ae32e195bfb3c0a51cfd6059532ea",
+      "recorded_at": "2026-09-09T21:26:25Z",
+      "current_note": "原会话/工作线入口已部署；现安排运行优先和人类交付摘要修正。真实实现中+partial须蓝色并列，暂停/阻塞/未知另示；技术长ID/版本折叠，不制造active或自动完成前置包。该后继尚待交付。",
+      "primary_subsystem_id": "documentation-system",
+      "affected_subsystem_ids": [],
+      "purpose": "把工作安排、当前进度和历史关系画在同一观测台里，帮助理解谁在推进、需要什么输入。"
     }
   ]
 }
