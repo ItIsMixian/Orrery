@@ -1,5 +1,9 @@
 # 开发日志
 
+## 2026-09-09 — 会话/工作线实际服务交付
+
+- 经原控制cookie/same-origin停止旧服务，隐藏启动新实例40860；同8765与原只读范围、AI进程临时禁用不变。HTTP generation42/ready、真实6178会话映射available及工作线markup已核，无浏览器/UI测试，不声称标题/跳转可用。
+
 ## 2026-09-09 — 会话与工作线可见入口整合
 
 - 逐读44570e2五路径后合流6fde64b，中央VisibleSessionMappingTests 5/5 PASS0.058s。真实registry来源覆盖provider自报映射，当前/历史状态保守；主详情与line按钮不新增任务身份/依赖。

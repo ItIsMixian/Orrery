@@ -1,5 +1,9 @@
 # 会话与工作线入口验证
 
+## 中央整合与实际服务交付
+
+44570e2已合流6fde64b，中央VisibleSessionMappingTests 5/5 PASS0.058s，未重跑HTTP/浏览器/UI矩阵。中央经原same-origin控制入口停止旧实例，再以原ROOT/8765/仍有效ROOT read引用启动新进程40860；进程AI仍临时关闭、保存配置未改。实际HTTP返回ready/generation42/reader ready，W8.4关联为available且session_id与原6178实际会话一致，navigation unsupported；panel包含data-wx-lines。证明数据/脚本已由实际服务交付，不冒称浏览器视觉或跳转通过。只读到期仍UTC19:30:11，不自动续期。
+
 Status: Candidate implemented; pure mapping checks passed; visual acceptance pending
 
 按同名Plan验证实际会话映射与line聚合；只有纯数据/源码审阅授权，没有自动UI验收。旧编号不充当会话，新任务编码不编造；未支持跳转明确说明。未修改真实记录或启动服务，界面体验待实际交付。
