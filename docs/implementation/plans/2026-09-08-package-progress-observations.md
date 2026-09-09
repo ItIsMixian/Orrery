@@ -389,6 +389,28 @@ Date: 2026-09-08
       "primary_subsystem_id": "context-routing-research",
       "affected_subsystem_ids": [],
       "purpose": "按需读取与当前工作有关的变化，发现登记遗漏或过期时通过受支持入口补齐。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 5,
+      "package_id": "EXCL",
+      "observation_revision": 2,
+      "delivery_state": "delivered",
+      "integration_state": "integrated",
+      "acceptance_state": "pending",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/validation/2026-09-08-exclusive-resource-gateway.md",
+        "docs/PROGRESS.md",
+        "docs/implementation/plans/2026-09-08-exclusive-resource-gateway.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": "1b9ef5ab462fb0b924e13cba1579e2317d9c6487",
+      "recorded_at": "2026-09-09T13:56:14Z",
+      "current_note": "基础隔离实现与本地接线已交；原EXCL现安排E20持久化失败/恢复验证续接，与自动同步并行，待准入与新证据。不重做基础、不宣称整包已验收；真实平台/启用及其它故障边界保留。",
+      "primary_subsystem_id": "release-and-toolchain",
+      "affected_subsystem_ids": [],
+      "purpose": "为需要独占修改的资源提供受控的本机授权与写入通路，避免多个执行者互相覆盖。"
     }
   ]
 }

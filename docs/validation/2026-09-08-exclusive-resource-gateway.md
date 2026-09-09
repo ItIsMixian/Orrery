@@ -1,5 +1,7 @@
 # 本机独占通路 Pending Validation
 
+2026-09-09新增续接Pending：按Plan E20有界持久化失败与恢复段，原EXCL补至多三项新故障点及必要关联回归。既有30项隔离证据不重复，也不外推真实掉电/POSIX/用户项目启用；本轮尚无新测试通过。
+
 ## 中央本地接线收口
 
 中央已将候选f0c8f84选择性收录为1b9ef5a，保持其隔离实现/矩阵限制；没有据30测试回执宣称安全全面验收。定向检查W7.5 CLI总入口dirty仅为classification注册，未修改其树或导入该未验收功能。根CLI新增exclusive-resources分发到独立模块，Core增加可选exclusive-fixture依赖组jsonschema>=4,<5，基础安装仍无强制新增依赖。
