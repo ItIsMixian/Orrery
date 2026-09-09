@@ -507,6 +507,76 @@ Date: 2026-09-08
       "primary_subsystem_id": "context-routing-research",
       "affected_subsystem_ids": [],
       "purpose": "按需读取与当前工作有关的变化，发现登记遗漏或过期时通过受支持入口补齐。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 5,
+      "package_id": "EXCL",
+      "observation_revision": 3,
+      "delivery_state": "delivered",
+      "integration_state": "integrated",
+      "acceptance_state": "pending",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/validation/2026-09-08-exclusive-resource-gateway.md",
+        "docs/PROGRESS.md",
+        "docs/implementation/plans/2026-09-08-exclusive-resource-gateway.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": "1b9ef5ab462fb0b924e13cba1579e2317d9c6487",
+      "recorded_at": "2026-09-09T14:38:09Z",
+      "current_note": "E20三项定点持久化失败/新实例恢复验证3/3 PASS69.851s，候选e0d7f96经双审已本地合流，仅测试与证据。基础已交；真实掉电/POSIX/全部故障时序与真实启用未验证。",
+      "primary_subsystem_id": "release-and-toolchain",
+      "affected_subsystem_ids": [],
+      "purpose": "为需要独占修改的资源提供受控的本机授权与写入通路，避免多个执行者互相覆盖。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 5,
+      "package_id": "E",
+      "observation_revision": 5,
+      "delivery_state": "partial",
+      "integration_state": "partial",
+      "acceptance_state": "pending",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+        "docs/validation/2026-09-08-multi-worktree-operation-adapter.md",
+        "docs/PROGRESS.md",
+        "docs/implementation/plans/2026-09-08-debt-closeout.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": "44ebdef116f5896deda282d5896dba644256ab01",
+      "recorded_at": "2026-09-09T14:38:09Z",
+      "current_note": "用户限定的两路径占用释放已由原owner完成，正常后继准入Scope31允许，原20路径保留；原执行者继续旧夹具兼容迁移与正规释放入口。条件写入候选尚待最终整合，可信自动调用入口及真实读取仍未接通。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": [],
+      "purpose": "让规划和执行复用同一套项目事实，只核对相关变化，减少重复扫描和重复安排。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 5,
+      "package_id": "Q4",
+      "observation_revision": 5,
+      "delivery_state": "partial",
+      "integration_state": "partial",
+      "acceptance_state": "not-requested",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+        "docs/validation/2026-09-08-graph-operation-reader.md",
+        "docs/PROGRESS.md",
+        "docs/implementation/plans/2026-09-08-debt-closeout.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": "693bff8ba56ae32e195bfb3c0a51cfd6059532ea",
+      "recorded_at": "2026-09-09T14:38:09Z",
+      "current_note": "用户限定的两路径占用释放已由原owner完成，正常后继准入Scope31允许，原20路径保留；原执行者继续旧夹具兼容迁移与正规释放入口。条件写入候选尚待最终整合，可信自动调用入口及真实读取仍未接通。",
+      "primary_subsystem_id": "context-routing-research",
+      "affected_subsystem_ids": [],
+      "purpose": "按需读取与当前工作有关的变化，发现登记遗漏或过期时通过受支持入口补齐。"
     }
   ]
 }

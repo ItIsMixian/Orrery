@@ -8,6 +8,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- EXCL E20三项故障验证e0d7f96已本地合流，仅测试/Validation，无产品变更；prepared记录失败、目标替换失败及结果记录失败后新实例观察恢复的证据为Worker3/3 PASS69.851s，非真实掉电/全平台。两路径一次性owner释放及6178后继Scope31准入已由协调回执确认，自动同步仍实施中。
+
 - 后续8765只读API核对已返回generation19/ready/atomic-refresh-complete，规划authority为c1cab8d、registry revision5，实际panel_html含“自动记录与Graph进度”与新同步缺口说明。证明本轮作者登记已被后台消费，不证明正式操作reader启用（仍not-configured），未运行浏览器或视觉测试。
 
 - 2026-09-09全局登记revision5已提交：14个稳定包保留，C/E/Q4明确自动记录与Graph进度线，D/E/Q4补原6178执行映射，进度观察与输入分组同版。原6178已收到c1cab8d范围并由宿主状态确认active；关键操作后无损运行登记同步仍待实现。8765健康API确认正式reader未配置，已检测来源变化但首次读取仍generation18，不能称新登记已在用户图中可见；43872未监听。本次未启用权限或重启服务。
