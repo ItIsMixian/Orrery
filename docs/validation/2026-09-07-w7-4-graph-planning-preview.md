@@ -1,5 +1,130 @@
 # W7.4 C/E只读Graph与规划预览
 
+## 2026-09-08 已验收成果提交整理
+
+仅整理本次已有六文件：本 Validation、Core planning_context、Observatory unified_observatory/workstream_experience、根与模板 serve_orrery。保留 Plan/ADR 只读阅读（dcfd945）、旧 AI 设置路由兼容（f25b8cf）及入场绘制（58eb9fa）；没有在人工接受后追加产品改动。原阶段记录中的“未提交”描述保留其当时语境。
+
+协调维护 peer currentness 后，本机支持入口 fresh 返回 findings=[]、review_ready_blocked=false；随后合法 L2 本机确认 allowed=true，仍无 finding。只做普通 Git 提交整理，不运行 tests、lint、语法/几何/浏览器自动检查或服务操作。人工体验通过不替代自动验证；未生成声明全部结构检查通过的 Candidate Freeze receipt，不声称正式冻结、中央整合、发布或真实任务收尾。exact 提交版本由交付回执给出。
+
+## 2026-09-08 维护者确认：本次 Graph 验收通过
+
+维护者在原 Graph 任务看过最新入口修复后明确表示：“好了，graph这块我觉得可以这次算验收通过了”。本次真实页面 Graph 体验记为人工验收通过，包含本轮新线绘制与首入/重入修复；下方“待人工体验”保留为各轮当时的历史状态，不再代表本次总体体验结论。
+
+最后交付入口为 `http://127.0.0.1:43872/#workstream-relation-graph`；最后服务回执 PID545084 / health ready，Graph响应 generation29 已包含 entryPending、重播入场和导航触发脚本，响应当时 refreshing。HTTP只证明代码交付，人工通过依据为上述维护者反馈，不声称每种低动效/拓扑分支均单独经过验证。
+
+本次仅记录验收，未新增测试、产品改动、Git提交/发布、真实任务收尾/归档/清理或生命周期写入。自动归档、后端未完成项与发布门不因本次Graph体验接受而获得通过；现有工作树与未提交改动保留。
+
+## 2026-09-08 修复“有代码但入场不触发”（待人工体验）
+
+用户持续反馈无动效。只读实际43872 Graph响应已包含 beginStructure（generation27），不含旧 opacity 入口；因此不能归咎为服务仍发旧版。源码发现 from&&!added 在切回及离屏 restore 重建时直接跳到静态，上一轮仅诊断未写修复，本轮才实际修正。
+
+- 单独维护 entryPending/entered/shown：只有真正可见的 RAF 开始，才记为已播放。离屏 staging 与 restore 不消费入场；发布同事实的新页面继承已经可见的记录，不因后台刷新重复播放。
+- 执行视图重入与真实数据新增分开；页面 class/hidden/hash 导航恢复可以启动展示绘制，搜索和缩放不冒充新增。重复点击执行视图可重播，新增明确“重播入场”按钮；遵循 reduced-motion，保留暂停和清理机制。
+- 本轮首次fresh被active6178 Unknown阻塞，原子边界维护后取得窗口，再fresh l0/allowed=true/findings=[]/review_ready_blocked=false才写。原两文件，未改真实数据或其他模块。
+- 未跑tests/lint/语法/几何/自动浏览器；实际按钮、首入、重入与低动效仍待用户体验，不以源码/HTTP冒充视觉验收。
+
+## 2026-09-08 按指定原件改为新线绘制（取代单纯淡入，待人工体验）
+
+作者 exact `58eb9fab31c8a501d048d3f54703664899ccf604`；已只读指定微信文件局部 `OrreryShowcaseMotion` 的 sample/Timeline/edgeMarkup/createRenderer，没有读取内嵌 ELK 库全文或导入演示数据。Scope 25 登记新版本，fresh 无 finding / review_ready_blocked=false 后本机 L2 allowed=true；原 dirty 保留。
+
+- 取代 300ms 整图 opacity：执行图首次入场与同视图真实模型新增时使用有限 900ms smoothstep 过渡。新节点轻移入/淡入，连线通过沿实际路径的 SVG mask 揭示，保留原线颜色及虚线语法，箭头/输入门延后显现；不改变门的状态。结构绘制期间不播放运行亮段。
+- 同身份卡片、输入门、线组与可见路径复用；兼容的既有节点/端口/路线位置从旧画面连续插值。旧图在 ELK 异步完成前保留，滚动/锚点恢复前移到过渡启动之前，不自动 fit，不增删真实关系。跨已发布页面只通过旧 runtime 的内存 captureStructure 交接当前画面，不修改持久缓存/数据或 remember 的稳定比较契约。
+- 普通搜索/语言/缩放、历史视图及切回不冒充真实新增。暂停/不可见停止 RAF，低动效直接最终态，移除页面释放监听；只在有限过渡活动时调度 RAF。首帧在可见性回调前即写入初始绘制态，避免先显示完整图再开始。
+- 明确保守分支：多 section、非交替 H/V 或对应拓扑不一致、节点尺寸变化等不能可靠插值时，不移动几何，按最终正交路线绘制，并显示说明。不通过临时斜线/多余折点伪装连续。删除身份的退出过渡不在本段承诺内。
+- 源码定向阅读确认原切换/恢复逻辑在 render 后恢复滚动，外层 hydration 已离屏准备并原子替换；没有证据表明自动 fit 是实际根因。本段没有浏览器重现，不能称已验证顺滑。
+- 未运行 tests/lint/语法/几何/自动浏览器或模型请求。实际900ms节奏、暂停、点击、快速切换、真实新增/保守分支均待人工体验；旧300ms记录仅为被替代阶段。
+
+## 2026-09-08 图视图入场淡入（用户直接要求，待体验）
+
+在原两文件纯表现范围内增加整体 SVG 300ms opacity 淡入：首次可见、返回图页面、执行/历史子视图切换且布局完成后触发；同视图搜索、语言与缩放不重复入场。无位移、无节点/边状态改写，不要求运行依据，也不改变真实历史或模块结构。沿用已有可见性监听，无新增定时器；系统 reduced-motion 时立即静态，离开/隐藏/移除页面取消动画，结束或取消后不遗留透明度。
+
+首次 fresh 被原6178 participation Unknown 阻塞，未写产品；协调台支持维护后重新 fresh 返回 l0/allowed=true、findings=[]、review_ready_blocked=false，才进行本段改动。未跑测试、lint、语法、几何或自动浏览器；实际入场效果待维护者验收。
+
+## 2026-09-08 执行视图沿线动效（待人工体验，未测试）
+
+依据 exact `167c38ced5c6290b742a9167c515e908e698aa9c` 的 execution-flow-motion Plan。支持入口登记 Scope 23 后 fresh findings 为空、review_ready_blocked=false；本机 L2 确认返回 allowed=true。保留既有 dirty 和登记写集，本次产品改动仅 experience 与本 Validation。
+
+- 动效仅消费现有模型：真实任务必须 current、active、evidence/scope 均 current；工作包只能继承唯一且仅承载该包的宿主观察，共享宿主不外推。
+- 短线段复用实际 SVG 路径及原线颜色；仅完整 ready 条件线允许推进，聚合成员或同 AND 输入不全 ready 时不推进。多段不连续路径保守保持静态。活动源卡片可有不遮字的顶部活动短线，不暗示输入已交付。
+- 执行图提供暂停/继续与“状态示意，非实时数据传输”；无依据保持静态，系统 reduced-motion 禁用动画。切历史、页面隐藏/离开或画布不可见时停止；移除页面时断开观察器与监听器，无后台轮询/计时器。
+- 没有修改历史身份、历史关系、模块结构、缓存、Core、schema、网络设置或离线演示。历史里的“正在执行”仍是保留身份的当前观察，不等于自动归档。
+- 按维护者要求未跑 tests、lint、语法、几何或自动浏览器检查；源码实现不作为视觉通过证据，暂停、低动效与原交互保持均待维护者体验。
+
+## 2026-09-08 合回任务演化（用户要求，未测试）
+
+用户明确不接受额外“工作包记录”入口，要求所有工作在历史脉络的任务演化中追溯。该入口是Worker将内部包/执行身份区别暴露到导航的理解偏差，属于原UI范围纠正，不新增作者范围。移除该子视图；现有包和真实执行任务按各自稳定身份进入同一任务演化，已有输入关系保留为来源关系，不补造包/宿主接续线。模块结构采用相同节点/关系集合，原无关系历史折叠/搜索/聚焦保留。详情入口改“在任务演化中查看”；旧阅读状态packages映射到lineage，原用途/Plan/ADR及键盘焦点能力保留。
+
+本轮仅修改experience.py与本Validation，保留旧dirty；无后端close记录仍不标关闭，不从执行图自动删除，最终持久包归档/消费者收拢尚未完成。frontend-design-codex用于保留既有视觉和信息结构，不进行重设计。按用户禁测未跑tests/lint/语法/浏览器自动检查；正常预览启动与发布结果另行回执中央，不把界面纠偏说成完整归档通过。
+
+## 2026-09-08 包级历史阅读先行（未测试，非自动收尾交付）
+
+- 读取中央exact `0499355438f0fef11cae2098fd2693b823582b4d` 中task-operation-recording Plan及Design；中央转达用户接受用途/Plan/ADR及两项交互修复，仅该范围。按新Plan允许的“接口未冻结时沿现有UI/reader推进”条款，只修改已有experience.py与本Validation，未动新task_operation_projection、cache、serve增量或后端写面；未新建任务/Scope，不写真实收尾或批准。
+- 历史增加“工作包记录”，原任务演化/模块结构保留。工作包复用原 `planned:plan_id:package_id` 身份、已有用途与Plan绑定版本、交付/验收观察和包间输入关系，不以底层Workstream历史代替包。展示明确“收尾未登记、不是已关闭快照”，不凭delivered/accepted关闭包，不从registry删除包伪装归档。
+- 执行包详情可定位到历史中同一包，再回执行定位；历史包可追溯显式绑定的真实执行任务。按视图保留选中/聚焦/缩放/滚动并纳入既有阅读恢复；找不到的身份不造新映射。历史中的包关系用来源版本语义，不套用当前输入问号、等待门或AND放行；原始成员/来源仍在详情，不改原关系事实。所有这些是源码实现说明，未运行浏览器交互验证。
+- 一次上报给中央的真正接口缺口：经过Core验证的包bind/close/reopen及版本/冲突语义；registry移除后仍可读的用途/Plan版本、交付反馈验收与当时关系记录；当前全图消费者/关系失效状态，供执行留锚点/收拢；冻结只读query/cursor/来源失效契约、exact接口SHA和新写面准入。当前未接这些接口，因此完整持久包历史、自动收尾淡出及重开恢复未完成，不能把这个先行阅读入口称为整链通过。
+- 保留全部既有dirty，不提交/冻结；沿用户禁测，不跑tests/lint/语法/浏览器自动检查，中央43871不动。实际启动结果在本段追加；等待明确体验回馈，不重复提醒未变化内容。
+- 本轮运行停止点：核对自有marker/43872监听/命令PID219688一致后正常重启，新隐藏Python PID508500，fixed作者源仍fe70e5785e1f8628e9550d28abe91d4b76faab64与原cache key/四inputs。health ready，但截至日志17:13:09，graph连续读取仍 `generation=15/status=refreshing/cache_state=cached-stale/reason=source-fingerprint-changed`，尚无新图发布完成。只读查看发现本服务拥有的正常graph provider子进程仍存在，日志未给provider失败原因；不能据此推断根因或称本轮可体验已发布。未反复重启、强制invalidate或修改cache/provider/EXCL。已把发布停滞与后端冻结接口缺口一并回中央，实际新入口用户体验仍未完成。
+- 后续发布与登记维护回执：本服务日志17:13:55.710已记录 `Graph cache refresh completed`；中央独立读取报告 `ready/ready/generation16/atomic-refresh-complete`，因此本轮先行UI已有一次实际发布。随后本任务17:15:04读取为generation16/cached-stale/refreshing，来源变动后正常再刷新，不抹去已发布事实，也不冒称来源永久current。协调在稳定窗口只维护session/participation33，报告HEAD仍b857bb0/Scope21/六dirty hash不变，窗口已释放。没有重启或修改provider。可以继续人工查看先行包记录入口；最终包close持久历史与执行收拢仍未完成，尚无本轮UI体验通过或安全测试结论。
+
+## 2026-09-08 用户体验后两处交互修复（未测试）
+
+- 中央转达用户实际体验43872并认可任务用途详情及对应Plan/ADR打开，仅该体验范围，不是全部Graph或安全验收。本轮仍在dcfd945/Scope21原范围；不改已认可用途及文档阅读实现，不登记新任务/范围，不写批准或状态事实。
+- 源码定位：planned卡片底框 `fill:none` 且文字 `pointer-events:none`，默认SVG命中仅剩边框/个别子图形，卡片内部点击会穿透。因此原详情可停在Q2，不是“未开始”应禁止查看。仅对本图卡片底框设 `pointer-events:all`，保持透明虚线外观；所有状态均走原稳定包节点只读详情，不依赖执行身份。点击同步workSelection；包索引选择立即更新详情，旧异步布局回调不再覆盖后来的选择；失效节点不保留前一个详情。
+- 连线路径/标签具有tabindex却缺专用焦点规则，浏览器可绘制默认包围框。只对本图命中路径及标签抑制默认框，选中/聚焦沿线使用主题accent，键盘焦点加粗沿线且标签保留主题色细轮廓。卡片选中/键盘焦点也保持可见；没有全局移除outline，没有改变状态配色或关系数据。
+- 仅新增修改 `workstream_experience.py` 及本记录，其余旧dirty保留。原43872的runtime marker、监听者与进程命令一致为PID43680后才正常停止；新隐藏Python PID219688（`-X utf8 scripts/docsite/serve_orrery.py --port 43872 --no-browser`），fixed来源仍fe70e5785e1f8628e9550d28abe91d4b76faab64、cache key仍w7-4-rules-preview。中央43871未操作。启动后health ready，首次graph读数generation13/cached-stale/refreshing，正在正常更新投影；这不是新交互验收证据。
+- 未运行tests/lint/语法/浏览器自动检查；源码原因与实现有据，但实际鼠标/键盘效果需用户继续体验。原Plan/ADR认可不扩展为此次修复通过，安全项仍待授权验证。
+- 随后正常发布完成：运行日志16:34:45记录 `Graph cache refresh completed`，实际graph读取为 `status=ready/cache_state=ready/generation=13/reason=atomic-refresh-complete`。本轮新进程与图投影已完成更新，可以继续人工查看，不把发布完成等同点击效果通过。
+
+## 2026-09-08 Plan单一用途与图内阅读候选（未测试）
+
+### 实际交付停止点（复用本轮已知结果）
+
+- 最后已知 HEAD：`b857bb01146f69c2a8ef16e577810f70b23f794e`，分支 `codex/w7-4-recovery-20260908`，工作目录 `D:/coding warehouse/project-orrery-recovery/w7-4-20260908`。未为本回执重新扫描全库 Git；未提交、未冻结本轮候选。
+- 最后已知未提交文件共6个（包含保留的旧修改）：`packages/project-orrery-core/src/project_orrery_core/planning_context.py`、`packages/project-orrery-observatory/src/project_orrery_observatory/workstream_experience.py`、`packages/project-orrery-observatory/src/project_orrery_observatory/unified_observatory.py`、`scripts/docsite/serve_orrery.py`、`skills/project-orrery/assets/project-template/scripts/docsite/serve_orrery.py`、本 Validation。该清单来自本轮编辑记录，不是新的全树 dirty 检查结果。
+- 自有43872最后正常启动已完成：隐藏 Python 进程 PID71380，命令 `scripts/docsite/serve_orrery.py --port 43872 --no-browser`；随后读取原 runtime marker 为 ready，进程仍存在。PID只是本次记录，不是未来可直接停止的授权。入口 `http://127.0.0.1:43872/#workstream-relation-graph`；中央43871未操作。
+- 最后已知实际发布：`/api/v1/workstreams/graph` 返回 `cached-current`，generation 10，reason `validated-cache-hit`；planning status ready，fixed authority `fe70e5785e1f8628e9550d28abe91d4b76faab64`。Q2与K3的 plan_purposes 均为 available，锚点分别 `package-Q2`、`package-K3`。Q2用途为“把任务产生的待处理事项可靠地记下来，避免重复投递，并保留每次投递的结果。”；K3用途为“把用户反馈关联到具体交付版本与范围，保留验收、驳回和返工过程，避免误改其他工作。”。这是本轮服务已发布实际来源数据的证据，不是仅启动成功。
+- 本轮最终代码在上述服务启动前已写入，包括用途来源选择、图内阅读控件及只读源路由；未实际点击调用阅读交互，不能将代码已装载/数据已发布表述为模态阅读、ADR返回、最新版本或安全路径已通过。cache key仍为 `w7-4-rules-preview`；既有四份明确 planning inputs 固定到上述来源，未修改缓存算法。
+- 具体未完成项：用户人工验收用途/编号分层、图内 Plan→ADR→返回、显式最新版本和图状态保留；获准后的安全拒绝路径及功能验证；候选提交/冻结和中央接回。未发现新的正常启动阻塞，但交互及安全行为仍未知，未添加自动链范围。按用户要求未运行 tests/lint/语法/浏览器自动检查，旧段测试记录不覆盖本轮 dirty。
+
+- 已读并merge任务说明dcfd94538148f4c803ac5b65724b1d25e39b8a23，双方历史保留、旧四dirty保留。新Scope20登记10产品路径及本Validation；第一次两个peer participation Unknown阻塞，未写新增产品；协调恢复后fresh findings为空，按exact授权确认L2，Scope21 allowed=true/hard_block=false/findings=[]后实施。
+- planning_context仅识别模板的显式锚点、Package ID及单行Purpose，不概括正文；Plan用途优先，progress.purpose仅兼容且标来源。Q2/K3真实模板段来自fe70e5785e1f8628e9550d28abe91d4b76faab64的对应Plan；该精确Git对象可读。可选导入该来源时命令不支持no-auto-gc参数，未执行合并；未重试或覆盖dirty，预览可直接消费已知committed对象。
+- 新只读/api/v1/docs/source入口位于root/template服务器，保留既有安全及EXCL路径；需本观测台cookie，绑定已发布planning中的plan/package/sha，只允许scope_ref及同版本Plan明确链接的docs/decisions。exact blob按普通文件mode、当前路径symlink/reparse、256KiB/8不同源预算读取，按版本/path/hash缓存；失败保留原因，不截断冒充全文，不外网读取。
+- 图内模态阅读支持绑定版本、显式最新版本、关联ADR及返回Plan；不改变图的选中/焦点/缩放/滚动，不执行原文HTML/script，正文使用textContent和受限标题/代码块。文档用途、来源与进度分层，画布卡片不增加正文。
+- 未运行tests/lint/语法/几何/浏览器自动检查；仅编辑和正常预览构建。上述为实现说明，不是安全全面验证或人工接受。绑定源失效、八源上限、超大文档、缺段落、无Cookie均有拒绝路径，需后续获准验证。中央43871未操作。
+
+## 2026-09-08 详情编号与用途摘要（未测试）
+
+消费be0e17e/1aa2966中央作者输入及只读schema。progress reader改为required必须存在、仅允许资源properties，缺少可选purpose的旧记录兼容；有purpose按长度与非空校验。详情标题后分别列工作包编号和显式映射的执行任务，再展示作者用途摘要，然后进度/前置/下游。无用途不从标题猜测；主图顶行仍主模块、卡片高度不变。fixed来源更新1aa2966，自有43872正常重启，未跑测试/语法检查或浏览器验收。
+
+## 2026-09-08 明确等待/拒绝的作者输入接线（未测试）
+
+消费中央26bcc1d/325a45c/86d4aab作者版本及只读schema更新；导入325a45c时两份安静协调文档出现旧树缺少中央追加段的冲突，保留原内容和中央新增段，未触碰UI dirty。fixed authority更新至86d4aab。recorded-unavailable映射黄Ⅱ等待交付，recorded-rejected映射柔红虚线及×；其余11可用与3Unknown按源分别呈现，不推native runtime，非输入历史来源线不再套当前输入问号。所有确定观察需非空证据引用。仅正常重启自有43872，未测试，尚无本轮真实渲染完成或人工验收结论。
+
+## 2026-09-08 首次进入停留临时壳修复（未测试）
+
+用户报告首次打开简化观测台后需手动刷新。源码中 loading shell 在 health ready 后执行 location.replace('/'+location.hash)，同路径/锚点导航未强制重新取正式文档。改为 location.reload() 保留当前路由并重新获取正式页；移除加载壳中的无效导航、禁用tab和模拟工作图，启动期间仅简短状态。健康请求有超时与连接重试，failed显示明确失败及重试，不循环刷新伪装可用。仅修改统一观测台纯HTML加载壳与本记录，不改服务路由、权限、缓存或正式页。依用户要求未跑测试、浏览器自动操作或语法检查；正常重启自有43872，实际首次进入体验待用户确认。
+
+## 2026-09-08 主模块身份、全局工作与输入规则返工（未测试）
+
+- 用户截图追加暴露画布右侧大片留白：新版Graph收起侧栏后未显式覆盖正文 `.page.wide` 宽度限制与 `.toc` 占位。本轮仅Graph作用域增加全宽article/workspace及隐藏目录规则，其他页面不改；保留用户缩放，不将截图60%视为自动缩放证据。未运行测试或视觉验证，自有43872正常重启，未称截图结果已验收。
+
+- 用户明确要求立即修复，左上主模块而非任务/包编号；中央精确作者版本 `6682208dc8260bda32f0a0efbd5508581c8c774f`，准备/输入来源 `b56db75bf5dedcf368c8c8e554c11f35ba89ec2a`。导入对应作者变更，保留原有未提交UI修改；未修改原生身份、分类、状态或批准记录。
+- 默认增加独立 package-inputs 来源，资源只读，解析器按资源字段/限额与 registry 版本、端点、重复输入绑定；失败保留包并报告来源缺口。K0/C0与原12项由revision3输入提供，不读取或硬编码用户HTML快照为实时事实。
+- 工作条目使用独立稳定包键并保留原task_ids关联，B/C/K3不再压成一张Worker卡；不把一个共享Worker的运行状态复制给多个包。历史记录不再无条件进入当前工作画布，仍在历史视角保留。
+- 卡片顶行改主模块及状态，原编号保留折叠身份来源；采用中央确认的7模块字典，附加模块另行显示。部分交付不再自动涂成交付就绪；已验收单独浅绿，已交付待验收不自动当作预览。
+- 输入线使用具体交付名与状态，不再替换为“计划输入/点击展开”；显式同阶段输入组生成AND，来源为listed-only，不表示全量放行。准备记录用圈勾与“准备依据已取得”；未知用问号而非黄色阻塞。灰点线仅用于相应问题来源，不再表示全部计划输入。聚合保留每项标签、状态和来源。
+- 用户禁止测试仍有效：本段未跑测试、lint、语法/几何脚本、浏览器自动检查，未宣称视觉或功能通过。正常启动自有43872预览，隔离cache key为w7-4-rules-preview，固定作者源6682208；中央43871未操作。新代码与来源未经测试，待用户查看。
+- 剩余事实缺口：中央此次输入只明确K0/C0准备记录，其余当前阶段满足性Unknown；尚无依据的实时进行中/阻塞不能从包完成度或旧静态快照补造。后续需真实对应状态来源，不能以配色“补齐事实”。
+
+## 2026-09-08 用户视觉优先返工（未测试，待用户查看）
+
+本轮用户明确要求“不跑测试，先验收看效果”；按中央作者引用 `69ca1a4ff43e06801136044c0806ecbecc12b6ec`，使用用户指定的 `Orrery-动态演示版.html` 为视觉参考。下面上一轮83项测试不能作为本次修改的验证证据。
+
+- 仅修改 experience 呈现与本记录：画布优先，Graph页侧栏默认收起且有召回按钮，12包入口改成折叠菜单；卡片按动态演示紧凑尺寸、编号/状态同列、较大标题、实心/虚线主副模块和单句进度重排，缩短图例与连线标签。
+- 同一有向任务对聚合成一条显示线，全部原始成员保存在 members，线详情保留不同条件与原始版本依据；混合输入不显示全部就绪，不改写原生关系或条件。可以共同表达的原条件group/stage保留，不把多阶段合成一个阶段。
+- 详情删除“这项工作做什么”与重复任务名、逐条免责/就绪接口长句，直接列进度与上下游输入。来源明细仍可展开。
+- 未运行测试、回归、几何脚本、lint或视觉自动断言；只读取参考/源码、编辑和正常启动自有43872预览。没有声明本轮功能、几何或视觉验收通过。中央43871未操作；待用户看效果后再决定后续修改与验证。
+
 ## 2026-09-08 整合后返工：包进度、预览卡片与可读详情
 
 本节是本轮候选证据，不是人工接受、中央集成或发布结论。以中央整合基线 `ab108f7`、返工授权 `e0de51c` 为起点；正常导入 `b5e5199ead12bfdde1ea0f48f7664f2e1bc9a95a` 与独立包进度资源/输入 `4bd73f92e06e2a4638ecc89458a9a6ea8dfeaf20`，祖先保留后的实现起点 `df523fb391d03bc82676f07fe0ea532ad039f6f5`。旧段的两输入、Plan-only 一律待安排与独立外壳结论不再代表本轮。
