@@ -65,4 +65,16 @@ receipts的record_sha256排除自身和signature；signature覆盖含record_sha2
 
 ## 完整交付
 
+## 2026-09-08 后续：有界多工作树适配
+
+本段扩展首轮standalone/单linked的支持布局，不改变ADR-0052作者信任或原生Scope、overlap、exclusive门。不得简单删除_layout的额外peer拒绝或提高256上限后称完成。
+
+prepare复用已有collaboration.inspect_worktree_overlap、Scope及participation支持接口，核对当前目标reciprocal gitdir/commondir与common身份，以及本次实际依赖的peer身份/claims/冲突；Unknown、Direct和L3等既有阻断照常有效，不用本方旧findings代替新准入。明确列出实际支持的布局和界限，未知定位不忽略；无自身有效Workstream的primary不能凭local-owner获得写权。
+
+输入快照区分成员集合/定位变更哨兵和本次准入确切依赖记录。只保留目标session/index/branch、作者ref/锚/政策、native target及选定review package/现行decisions、所需peer记录和要求来源；不得继续递归整个refs/participation/reviews再称按需。成员/claims相关版本变化要求prepare，无关源码、独立历史追加不无故使写context失效；关联性不能证明时失败关闭。目录成员在枚举过程中限额，普通resume/record/query仍无Git/模型调用，无新scheduler或第二准入器。
+
+本段不扩大消费者覆盖：relation_scope仍bounded-grant-only，Unknown继续保留锚，不从空数组推出none。不启用真实项目锚/grant/key、真实反馈或清理。Graph消费仍待独立exact接口安排。
+
+## 完整交付（续）
+
 在临时本地项目跨独立CLI进程走真实adapter，安全失败与恢复、包close/reopen及历史查询可用，普通路径Git0。Graph随后只读context消费正式query/cursor，不拉旧provider作“刷新”。本机启用、实际用户反馈和Graph运行体验仍独立记录；不能把fixture通过直接写成真实项目已启用。

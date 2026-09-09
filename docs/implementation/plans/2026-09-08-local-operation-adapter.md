@@ -38,6 +38,14 @@ prepare一次定向核对policy/grant、真实session/Scope/participation、显�
 
 ## 验收与下一步
 
+### 2026-09-08 下一完整交付：有界多工作树布局
+
+前序e30b031已本地整合5186f31，总CLI已接线0f00f88。复用原6178、原分支/模型/工作树，不新建managed树；本次写集严格限定Core local_operation_adapter.py、operation_context.py，tests/test_local_operation_adapter.py、tests/fixtures/task-operations/local-adapter.json，以及原docs/validation/2026-09-08-task-operation-recording.md共5路径。只读复用collaboration.py/worktree_participation.py/review.py；若现有支持接口确实缺少所需证据，返回确切缺口而不私改其安全语义或新增helper。
+
+完整结果与边界见[Design多工作树后续](../../design/local-operation-adapter.md)。在临时真实Git项目验证standalone、primary加至少3个linked、错误双向定位、成员增删、相关冲突/Unknown阻断、无关peer源码变化不误失效、相关记录变化失效、超界早停和普通Git0；不重复未变native/来源全部矩阵。需要的linked目录仅为测试自动清理的临时资产，不是新增产品执行树。范围不含消费者schema/新provider/Graph/真实授权/服务/网络/发布，不能把本段通过当完整真实项目链上线。
+
+中央提交本修订与[Pending](../../validation/2026-09-08-multi-worktree-operation-adapter.md)后，原执行者读取版本、登记Scope并真实准入再写。保留前序candidate/stash与验证证据，正常排错至完整候选，不为每个用例另设作者审批。
+
 ### 2026-09-08 独立作者来源补齐
 
 维护者要求补齐原生review版本循环；[ADR-0052](../../decisions/0052-independent-operation-authority-source.md)与[Design独立来源修正](../../design/local-operation-adapter.md)是本次exact增量。中央新增task-operation-authority-anchor-v1及context-v3两个资源，保留旧v2；Worker仅只读导入，原12路径、owner、工作树和隔离权限不变。不修改review.py、collaboration配置schema、Graph或真实项目锚/ref/grant/key。prepare可接expected author_sha而不可用其自选权威。
