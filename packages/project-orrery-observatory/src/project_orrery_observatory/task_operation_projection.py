@@ -323,29 +323,23 @@ def _consumer_visibility(work, node, snapshot):
 
 
 def retain_uncovered_native_consumers(nodes, work_items, snapshot, projection):
-    """Veto local-domain folding when a current native dependency is not covered.
+    """Veto local-domain folding when an active native dependency is not covered.
 
     This cannot establish none or close a consumer. Native edges identify hosts,
     so only unique package mappings and an exact stage/input match cover them.
     """
     domain = snapshot.get('consumer_domain') or {}
     sources = domain.get('source_versions') or {}
-    actual = {n['workstream_id']: n for n in projection.get('nodes', [])}
     documents = (projection.get('planning_context') or {}).get('planning', {}).get('package_inputs', [])
     by_task = {}
     for work in work_items:
         for task_id in work.get('task_ids', []):
             by_task.setdefault(task_id, []).append(work)
     for edge in projection.get('edges', []):
-        evidence = edge.get('evidence') or {}
-        if (edge.get('relation_type') != 'depends_on' or edge.get('lifecycle') != 'active'
-                or evidence.get('status') != 'confirmed' or evidence.get('dependency_status') != 'confirmed'
-                or any(evidence.get(k) != 'current' for k in ('source_head_status', 'target_head_status', 'scope_status'))):
-            continue
-        endpoints = [(actual.get(edge.get(k + '_workstream_id')) or {}, evidence.get(k + '_head_oid'))
-                     for k in ('source', 'target')]
-        if any(not head or node.get('head_oid') != head or any(node.get(k) != 'current'
-               for k in ('session_state', 'evidence_freshness', 'scope_status')) for node, head in endpoints):
+        # Missing freshness/confirmation does not erase an active demand clue.
+        # Conversely, exact current domain coverage need not inherit old native
+        # metadata: this guard can only veto, never establish consumer presence.
+        if edge.get('relation_type') != 'depends_on' or edge.get('lifecycle') != 'active':
             continue
         producers = by_task.get(edge['target_workstream_id'], [])
         consumers = by_task.get(edge['source_workstream_id'], [])

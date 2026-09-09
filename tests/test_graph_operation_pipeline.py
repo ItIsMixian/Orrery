@@ -49,7 +49,8 @@ class GraphOperationPipelineTests(unittest.TestCase):
                 'consumer_status': 'none', 'consumers': [{'input_id': 'input', 'producer_package_id': 'p',
                     'consumer_package_id': 'c', 'status': 'none'}]}]}}
         for case in ('covered', 'unmapped', 'input-missing', 'wrong-stage', 'wrong-source', 'ambiguous',
-                     'derived', 'cancelled', 'completed', 'stale', 'unconfirmed', 'head-drift'):
+                     'derived', 'cancelled', 'completed', 'stale', 'unconfirmed', 'head-drift',
+                     'uncovered-unconfirmed', 'uncovered-head-drift'):
             works, value, operations = copy.deepcopy(([producer, consumer], projection, snapshot))
             if case == 'unmapped': works.pop()
             elif case == 'input-missing': operations['consumer_domain']['packages'][0]['consumers'] = []
@@ -58,13 +59,17 @@ class GraphOperationPipelineTests(unittest.TestCase):
             elif case == 'ambiguous': works.append({**consumer, 'id': 'other', 'package_id': 'other'})
             elif case == 'derived': value['edges'][0]['relation_type'] = 'derived_from'
             elif case in ('cancelled', 'completed', 'stale'): value['edges'][0]['lifecycle'] = case
-            elif case == 'unconfirmed': value['edges'][0]['evidence']['dependency_status'] = 'unknown'
-            elif case == 'head-drift': value['nodes'][0]['head_oid'] = 'new'
+            elif case in ('unconfirmed', 'uncovered-unconfirmed'):
+                value['edges'][0]['evidence']['dependency_status'] = 'unknown'
+            elif case in ('head-drift', 'uncovered-head-drift'): value['nodes'][0]['head_oid'] = 'new'
+            if case.startswith('uncovered-'):
+                operations['consumer_domain']['packages'][0]['consumers'] = []
             nodes = {'producer': {'id': 'producer', 'operation_visibility': copy.deepcopy(producer['operation_visibility'])}}
             before = copy.deepcopy((value, operations))
             with self.subTest(case=case), patch('subprocess.run', side_effect=AssertionError('display guard launched Git')):
                 retain_uncovered_native_consumers(nodes, works, operations, value)
-                blocked = case in ('unmapped', 'input-missing', 'wrong-stage', 'wrong-source', 'ambiguous')
+                blocked = case in ('unmapped', 'input-missing', 'wrong-stage', 'wrong-source', 'ambiguous',
+                                   'uncovered-unconfirmed', 'uncovered-head-drift')
                 self.assertEqual(nodes['producer']['operation_visibility']['can_collapse'], not blocked)
                 self.assertEqual(works[0]['operation_visibility'], nodes['producer']['operation_visibility'])
                 if blocked:

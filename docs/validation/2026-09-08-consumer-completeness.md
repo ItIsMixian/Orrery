@@ -24,6 +24,12 @@ python -B -X utf8 -u -m unittest tests.test_operation_consumer_sources.ConsumerD
 
 ### 同十路径的native依赖来源覆盖补齐
 
+**后续安全收口（取代下述e85cf00初版的新鲜度筛选）**：active depends_on先按当前域输入精确核对覆盖；未覆盖时，即便确认/currentness/head证据不足也仍为Unknown线索并暂留，不能跳过后让局部none成为可收起。已精确覆盖的依赖复用原Core当前消费者结论，不因旧native元数据过期永久保留。只撤销可收起资格，不把未核关系宣布为真实消费者；cancelled/completed/stale生命周期及derived_from仍不当活动需求。显示守卫不再拿native确认/head状态作为忽略线索的条件。
+
+仅重跑同一纯数据用例：chunk4d2c7b / **1 test / 0.003s / PASS**，14组分支；新增“未覆盖+unconfirmed/head漂移”两项暂留，与“已覆盖+完全相同旧元数据”两项仍不阻止收起的对照。没有新真实关系/事件、旧矩阵或UI测试。下文12组初版证据作为历史保留，不能外推本轮修正前已正确处理未核线索。
+
+#### e85cf00初版（历史，按上段修正）
+
 中央同范围复核指出：原 `_consumer_visibility` 仅核显式域/操作记录，未比较图中的native depends_on，因此局部域none可能覆盖另一条已知有效但未登记的依赖。新增显示层 `retain_uncovered_native_consumers` 只撤销可收起资格，不推导none或复制消费者/收尾判断器；在模型完成正式记录关联后、连线聚合前调用。
 
 仅按真实字段识别当前依赖：relation_type=depends_on、lifecycle=active、evidence及dependency_status均confirmed、scope和两端head证据current，且节点current身份/范围/证据及实际head吻合。`effective_active_succession`不能用于此门：Core明确只对derived_from/absorbs接续计算它，depends_on为false不代表无有效依赖。取消/完成/过期边、普通derived_from、旧历史/未核实证据不成为新依赖事实。
