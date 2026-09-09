@@ -14,6 +14,14 @@ Date: 2026-09-08
 
 ### 2026-09-09 续接：E/Q4关键操作后的无损登记同步
 
+**后继接线：显式本机同步入口，不复用记录凭证授权。** 中央已核ADR0053及operation_context.currentness_claims：not-granted表示该记录凭证不授源码/原生执行权，不能将其当授权；也不意味着既有本机原生维护入口被取消。本轮复用公开refresh_workstream_scope、transition_worktree_participation以及已整合完整CAS，提供coordination CLI显式sync/预演入口，沿既有Personal本机owner/member/host/exact root语义与实际检查，不增加HTTP/Team远程能力、后台可信事件或签发新权限。入口接受当前目标、旧完整session版本、Scope revision、已核实际identity及本次维护理由；这些是并发/目标条件，不是权限凭证。不能接受外部对象自己声称owner；实际本机配置/身份/绑定及原生门决定是否可执行。
+
+只刷新可由真实本机来源机械验证的观察，保留原expected、角色、历史、候选、生命周期；缺唯一身份/未授权范围变化/冲突/Unknown拒绝并保全。普通本机提交后显式调用或接续前调用此封装，不承诺自动捕获全部外部Git、宿主事件完成或自动写交付/验收。未验证为current的旧观察不可被当已授权执行依据；原生检查应重新评价，遇到需人工L2确认不自动确认。旧会话停止或HEAD变化不是交付/授权事件。
+
+先Scope条件更新，再participation条件追加，分别返回真实版本/已完成步骤；部分失败可用当前记录与原意图核对后续接余步，不重放Scope或伪造全部成功。最终fresh检查未通过就明确不能产品写入。若既有原生本机语义仍无法支持这一受控维护入口，应以具体门/反例给中央，不再仅用record的not-granted字段推导所有本机维护不可做。
+
+精确产品路径沿原二十：execution_planning.py、CLI coordination.py及原对应tests和Validation；collaboration/participation仅已授权必要同范围修正，schema/服务/Hooks不增写。首轮纯验证，最小临时原生正例受原500子进程上限/串行；不部署或改真实session、不重跑全矩阵。此交付只解决已批准的显式同步封装，日常操作自动调用与真实启动接线仍单列，不借名字声称全部自动化。
+
 #### 本轮接口缺口修订：原生条件更新与共同写入保护
 
 ##### 2026-09-09 审阅续接：旧测试夹具兼容迁移
