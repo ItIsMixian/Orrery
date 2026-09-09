@@ -8,6 +8,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- 2026-09-08后续：AI设置兼容补丁已部署到43872预览，维护者确认读取not-found消失并接受该体验。模型连接/保存/删除未实际验证，未公开发布；见[修复验证](../validation/2026-09-08-ai-settings-route-fix.md)。
+
 - 2026-09-08：统一AI设置旧/api/ai-config被404截断的问题已在root/template补兼容路由，保留Host/mutation和父handler检查；32项隔离路由断言通过，43872预览部署/体验仍待完成。见[修复验证](../validation/2026-09-08-ai-settings-route-fix.md)。
 
 - 2026-09-08：独立操作作者来源ADR-0052及Design/Plan已补齐，修正审阅映射改变candidate/target导致失效的契约循环。中央新增anchor-v1/context-v3资源，实际adapter消费/required-review正向仍Pending；真实项目未建立锚、ref、grant或密钥。见[验证](../validation/2026-09-08-operation-authority-source.md)。

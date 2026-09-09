@@ -1,6 +1,6 @@
 ---
 name: project-orrery
-description: Use in projects that have adopted Orrery to continue design discussions, compare proposed changes with prior decisions and task scope, and maintain traceable project documents. Also use for explicit requests to install, migrate, audit, or upgrade Orrery documentation and its observatory. Do not apply the Orrery discussion workflow to unrelated projects or general conversation merely because the user says "continue".
+description: Use and maintain Orrery's traceable project documentation system and local observatory; also handle explicit requests to install, migrate, audit, or upgrade them. In projects that have adopted Orrery, use it to continue design discussions and compare proposed changes with prior decisions and task scope. Do not apply the discussion workflow to unrelated projects or general conversation.
 ---
 
 # Orrery
@@ -9,11 +9,11 @@ Build a living project observatory without confusing ideas, decisions, plans, im
 
 ## Select the operation
 
-- **Continue discussion in an Orrery-managed project:** use the decision-continuity guidance below; selecting this route does not itself require a file read.
 - **New repository or missing docs system:** scaffold Orrery.
 - **Existing docs system:** audit local instructions and map existing files before installing anything.
 - **Viewer-only refresh:** use the managed tool upgrade; do not replace authored docs.
 - **Documentation maintenance:** follow the target repository's `AGENTS.md`, then update the correct authority layer.
+- **Continue discussion in an Orrery-managed project:** use the decision-continuity guidance below; selecting this route does not itself require a file read.
 - **Architecture explanation or migration:** read [architecture.md](references/architecture.md) and [migration-contract.md](references/migration-contract.md).
 
 ## Continue from known decisions

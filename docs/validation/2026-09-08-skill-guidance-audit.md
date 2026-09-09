@@ -35,6 +35,8 @@ Status: Narrow instruction fixes applied; behavioral forward-testing pending
 
 ### 延续讨论入口（2026-09-08 增量）
 
+后续描述顺序纠正：维护者要求保留文档系统的主定位，并明确授权本轮Ultra斟酌。独立Ultra子代理只读审阅本机project-orrery、dispatch和skill-creator后返回措辞/适用场景建议；中央将description调整为文档系统使用维护→显式安装迁移等→已采用项目的讨论续接，路由表中的讨论项移到文档维护之后。未新增第三Skill、未改Dispatch、UI元数据或正文读取/安全规则。两份quick_validate、description一致性和git diff --check通过；这是措辞复核与结构验证，不是自动选择的行为测试。修改前两份文件备份于本机临时目录orrery-description-2b2740b3ec424b7889b31354df210589，非发布资产。
+
 维护者明确以本机开发副本为修改基准；内容不同不推断漏同步或新旧。本次只在本机与发布源project-orrery/SKILL.md定向修改description、增加讨论路线及短指导，其余差异保留。采用Orrery须由项目指示/已有上下文确认，安装Skill或存在ADR不足以证明；未采用项目不强制读取Orrery文件，也不自动安装迁移。
 
 已有上下文先复用，只有缺失/新范围/明确来源变化才补相关条款；继续讨论不是重复读文件/Git的触发器。既定route preflight和实际写入安全门未删除。不把未正式化讨论提升为权限。两份quick_validate与git diff --check通过；只完成结构检查及条款审阅，自动选择和真实模型行为仍Pending。未运行模型、UI或全项目测试。安装副本备份于本机skill-backups/orrery-discussion-20260908T182418，不进入发布资产。
