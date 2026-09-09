@@ -4,6 +4,30 @@ Date: 2026-09-08
 
 Status: Capacity repair validated in EXCL candidate; prior adapter locally integrated; real project activation pending
 
+## 2026-09-09 协调引用与枚举预算分离：限定修复候选
+
+任务独立author：`362535c93c8e98e8d1e6610e70dbbade632af010`，
+`docs/implementation/plans/2026-09-09-coordination-reference-budget.md`；产品父基线与未移动的integration：
+`279800f513f4acefbd592b9bd58424ddfd78f739`。三路径均已在expected25中，没有追加范围或合并author。
+首写前已核Scope42、participation43 current及scope-gate-clear；此为首写准入，不代表候选提交后仍current。
+
+前次真实partial prepare因协调collector的259 refs超过旧256门而拒绝；当时19成员、枚举212项未越界，
+也未到最终联合512门。本修复仅分离派生引用预算：两个固定哨兵、最多256枚举项、primary加32 linked各最多5引用，
+得到`2 + 256 + 5 * 33 = 423`。参与枚举仍256，固定输入与审阅collector原256门、最终联合512、
+路径/成员安全、签名、currentness、授权和原128 KiB字节门均不变；不删历史、不跳引用、不截断。
+
+纯夹具只模拟成员身份接缝，实际建立临时文件并执行原collector、枚举、去重和指纹计算；Popen及网络入口在新测试中禁用。
+没有实例化issuer或调用prepare。259正例为19成员/162枚举项的可控夹具，不冒充重放真实212项布局。
+423正例为33成员/256项，原publish/read_json完整往返；257枚举与最终513联合仍拒绝，512仍允许。
+源码复核确认_LocalHost.validate逐项读取完整snapshot inventory；签名context引用完整snapshot摘要，
+不是把423项直接塞进schema默认256的数组。未改reader、schema或profile，不外推完整签发链通过。
+
+验证：`python -B -m unittest tests.test_local_operation_adapter.CoordinationReferenceBudgetTests tests.test_local_operation_adapter.InventoryCapacityTests -v`
+可见完整结果为 **12/12 PASS，3.282s，exit0**。前一调用输出在上下文截断中丢失，未计为已观察到的PASS；
+本次仅复跑上述纯测试，不运行原生矩阵。测试内部无Git/子进程；外部Git状态/差异检查不计入该断言。
+`git diff --check`通过。没有真实prepare、新context、registry6 bind、source或delivery写入；
+后继真实流程须先经中央候选审阅、原owner当前Scope核对及中央限定grant更新。全局State/DEVLOG由中央整合同步。
+
 ## 2026-09-09 最终来源联合容量：限定修复候选
 
 任务说明author SHA：`a31fdff5ac43bd5214e91599b9c545b828c38724`，
