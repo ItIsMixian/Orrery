@@ -8,6 +8,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- 后续8765只读API核对已返回generation19/ready/atomic-refresh-complete，规划authority为c1cab8d、registry revision5，实际panel_html含“自动记录与Graph进度”与新同步缺口说明。证明本轮作者登记已被后台消费，不证明正式操作reader启用（仍not-configured），未运行浏览器或视觉测试。
+
 - 2026-09-09全局登记revision5已提交：14个稳定包保留，C/E/Q4明确自动记录与Graph进度线，D/E/Q4补原6178执行映射，进度观察与输入分组同版。原6178已收到c1cab8d范围并由宿主状态确认active；关键操作后无损运行登记同步仍待实现。8765健康API确认正式reader未配置，已检测来源变化但首次读取仍generation18，不能称新登记已在用户图中可见；43872未监听。本次未启用权限或重启服务。
 
 - 只读Graph收拢链已整合427924c：有效完整收尾、同cursor/图代际的完整消费者none、无未覆盖活动依赖线索才给显示收起资格，当前负反馈可使旧close失效；未知暂留且历史不删。中央4项轻量规则/CLI边界PASS0.006s，真实回归证据与UI静态核对分层；真实配置及实际交互体验未完成。长期只读订阅仅Proposed，未接受或启用。

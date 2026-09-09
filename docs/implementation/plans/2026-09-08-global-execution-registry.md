@@ -57,7 +57,7 @@ A/Q1/K0有界准备与C0首段契约已交回，作为前置准备来源保留�
       "package_id": "C",
       "label": "全局工作图与共享读取",
       "line": "自动记录与Graph进度",
-      "scope_ref": "docs/implementation/plans/2026-09-08-graph-operation-reader.md",
+      "scope_ref": "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md",
       "depends_on": [
         {
           "package_id": "B",
@@ -255,3 +255,5 @@ A/Q1/K0有界准备与C0首段契约已交回，作为前置准备来源保留�
 2026-09-08登记revision4：范围验收与短过程记录改由已完成投递切片的原执行者承接，原稳定包身份不变；仅执行映射/安排更新，不宣称开工或完成，旧版本保留在Git历史。
 
 2026-09-09 revision5：保留14个稳定工作包，C/E/Q4显式归“自动记录与Graph进度”线，更新Graph接线和债务续接Plan引用；D/E/Q4映射原6178真实执行身份，映射不代表三个包同时运行或完成。自动记录链是既有包的端到端接线，不重复建立一个重叠Worker/包。未接受的长期订阅提案不冒充已批准实施项。
+
+C保留原包主范围入口；当前接线修订见[Graph正式记录计划](2026-09-08-graph-operation-reader.md)，全链目标见[自动记录链计划](2026-09-08-task-operation-recording.md)。二者沿C/E/Q4既有包定位，不作为额外顶层来源突破有界读取数量。E/Q4本轮续接见[债务收口计划](2026-09-08-debt-closeout.md)。
