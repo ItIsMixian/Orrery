@@ -895,6 +895,31 @@ Date: 2026-09-08
       "primary_subsystem_id": "context-routing-research",
       "affected_subsystem_ids": [],
       "purpose": "按需读取与当前工作有关的变化，发现登记遗漏或过期时通过受支持入口补齐。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 5,
+      "package_id": "Q4",
+      "observation_revision": 11,
+      "delivery_state": "partial",
+      "integration_state": "partial",
+      "acceptance_state": "not-requested",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+        "docs/validation/2026-09-08-graph-operation-reader.md",
+        "docs/PROGRESS.md",
+        "docs/implementation/plans/2026-09-08-debt-closeout.md",
+        "docs/implementation/plans/2026-09-09-real-operation-activation.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": "693bff8ba56ae32e195bfb3c0a51cfd6059532ea",
+      "recorded_at": "2026-09-09T16:30:50Z",
+      "current_note": "进入当前项目最小bind/read接入准备：先由原6178核真实身份/Scope，中央随后建立精确授权并由原入口绑定。正常sync/prepare与HTTP隔离证据已交；真实grant/绑定/服务读源当前尚未创建或启用，不是长期自动更新已上线。",
+      "primary_subsystem_id": "context-routing-research",
+      "affected_subsystem_ids": [],
+      "purpose": "按需读取与当前工作有关的变化，发现登记遗漏或过期时通过受支持入口补齐。"
     }
   ]
 }

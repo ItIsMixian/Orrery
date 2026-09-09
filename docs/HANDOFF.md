@@ -4,6 +4,8 @@ Updated: 2026-09-09
 
 ## 当前控制状态
 
+维护者要求速度开始真实接线；当前转Q4最小bind/read接入，同名2026-09-09-real-operation-activation Plan为边界。先由原6178准备真实当前身份/Scope，中央再发布最窄独立授权；现尚无真实grant/anchor/bind成功，不启用长期订阅。此轮不要再次开发已交prepare/HTTP零件。
+
 最近两后继均本地整合：Graph HTTP2100233→e0d2ac2；prepare组合及真实成功补验c55fa1c→401150d（中央9纯检查）。不重复派这两已交切片，不为收尾刷新peer。真实项目grant/读源/正常启动与长期读取仍未启用，不能因隔离证据宣称上线。
 
 追加入口已整合4cf6058；两后继仍按b2b8bc3 Plan：原6178 prepare组合sync四路径、原Graph隔离HTTP两路径。各owner只追加此前已授权而缺失的路径，保留旧expected/历史并正常fresh，不半截release或真实启用新字段。协调台单线续接，中央此批更新完成后保持基线稳定，不为普通维护重复发消息。

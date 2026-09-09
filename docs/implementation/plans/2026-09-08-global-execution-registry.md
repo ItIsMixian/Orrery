@@ -259,3 +259,5 @@ A/Q1/K0有界准备与C0首段契约已交回，作为前置准备来源保留�
 C保留原包主范围入口；当前接线修订见[Graph正式记录计划](2026-09-08-graph-operation-reader.md)，全链目标见[自动记录链计划](2026-09-08-task-operation-recording.md)。二者沿C/E/Q4既有包定位，不作为额外顶层来源突破有界读取数量。E/Q4本轮续接见[债务收口计划](2026-09-08-debt-closeout.md)。
 
 E/Q4当前修订包括原生session条件更新与participation关联版本保护，精确十五路径仍见同一债务Plan；这是本包既有无损同步要求的接口缺口，不新增工作包或伪造已开工状态。
+
+Q4真实接入后继：[当前项目最小接入Plan](2026-09-09-real-operation-activation.md)，通过债务Plan package-Q4锚点定位；仍复用原Q4及原W8.4身份，先bind/read，不新增第15包或暗示所有任务已启用正式记录。
