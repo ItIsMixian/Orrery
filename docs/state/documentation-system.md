@@ -8,6 +8,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- 2026-09-09全局登记revision5已提交：14个稳定包保留，C/E/Q4明确自动记录与Graph进度线，D/E/Q4补原6178执行映射，进度观察与输入分组同版。原6178已收到c1cab8d范围并由宿主状态确认active；关键操作后无损运行登记同步仍待实现。8765健康API确认正式reader未配置，已检测来源变化但首次读取仍generation18，不能称新登记已在用户图中可见；43872未监听。本次未启用权限或重启服务。
+
 - 只读Graph收拢链已整合427924c：有效完整收尾、同cursor/图代际的完整消费者none、无未覆盖活动依赖线索才给显示收起资格，当前负反馈可使旧close失效；未知暂留且历史不删。中央4项轻量规则/CLI边界PASS0.006s，真实回归证据与UI静态核对分层；真实配置及实际交互体验未完成。长期只读订阅仅Proposed，未接受或启用。
 
 - 当前来源跨提交卡片进度已合流ea5aae9：复用真实read绑定的Plan内容证明，后台准备不持有长Graph/reader锁，普通读取Git0，证明不能跨图代际混用；旧准备晚返回不能覆盖新证明。主体真实Local数据用例与后续token纯并发回归分层记录，中央单项1/1 PASS。该内容证明不是消费者完整性或执行权，真实读取保存/续期/配置未启用。见[Graph管线验证](../validation/2026-09-08-graph-operation-pipeline.md)。
