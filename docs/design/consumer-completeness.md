@@ -42,6 +42,10 @@ query仍以自己的真实Local read能力重读完整前缀，只有对应绑�
 
 ## 2026-09-09 后续Graph只读消费
 
+当前收尾有效性补充：task_operations允许closed之后继续记录feedback，不能单用closed布尔证明当前收尾仍足够。Core在本模块提供共用的只读收尾判定，供消费者判断和Graph producer复用，不改变writer/lifecycle。completed close仍需当前对应完整交付覆盖有效接受；其后有效拒绝/changes-requested/冲突或接受证据被替代时不得解除需要，应保持Unknown/明确原因，直到既有流程形成新的有效收尾。只影响该绑定/当前交付覆盖的反馈，不能因其它旧版本反馈误判。
+
+正式cancelled/superseded也是已有schema支持的停止/替代收尾：在完整覆盖、无remaining且版本等其它门成立时，不仅因reason不是completed就永久留图，也不强加“已验收”假事实；但该stop之后对同一覆盖新增有效负反馈而没有更新收尾时仍保守暂留。部分交付/未完成范围的保守门不放宽，不新增停止/取消执行权。两种调用共享同一Core规则，Graph不另写更宽或更窄的收尾判断。
+
 前述Core阶段已整合；Graph由服务所有者显式传可选consumer-domain-path读取既有域，默认未配置保持Unknown。路径按Core安全docs相对路径核验，复用同一个已签发Local read context；无read context、坏域或过期不签发、补授权或猜完整。健康旧进程不能静默接受新参数，需明确owner重启；本轮不操作真实服务或持久保存设置。
 
 准备沿既有Graph后台生命周期，重用Core prepare/query_consumer_domain，不在HTTP/snapshot调用Git或writer，不新增调度器/常驻服务。证明绑定当前图来源代际、当前integration来源及操作完整cursor；消费者结果与操作快照cursor不同则暂留，不能把更新的消费者结果与旧producer close拼成可收起。失效/缺失恢复Unknown。

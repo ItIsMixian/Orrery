@@ -1,5 +1,9 @@
 # 已登记范围消费者完整性：隔离实现验证
 
+## 收尾后反馈有效性补齐：Pending
+
+中央源码核对task_operations允许closed后的feedback且反馈不清closed，而consumer当前fully_closed未核接受状态变化。新十路径范围补共用的只读收尾有效性判定及真实回归；未验证前不将旧closed布尔外推当前消费者none。cancelled/superseded沿已有停止语义，partial门不放宽，不改变writer/权限。
+
 ## 2026-09-09 Graph只读收拢接线：Pending
 
 Core及跨提交证明已整合，后续八路径按Plan/Design接线：显式可选域、与操作cursor/图代际一致的当前none及完整producer close才可收起，交互暂留和原历史保留。代码/数据验证未完成，真实配置与视觉验收未进行，不由Core PASS外推Graph收拢已实现。

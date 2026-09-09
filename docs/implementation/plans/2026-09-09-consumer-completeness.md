@@ -20,6 +20,8 @@ Design: [消费者范围核验](../../design/consumer-completeness.md)
 
 ### 2026-09-09 Core交付后的Graph接线
 
+定向范围补齐：在下述八路径基础上增加Core operation_consumer_sources.py与tests/test_operation_consumer_sources.py，共十路径，落实Design当前收尾有效性补充；task_operations writer/schema仍只读。先保留现有八路径工作，读取本修订并无损登记/fresh后继续。用真实Local回归完成→close→同覆盖有效负反馈但未rework的情形，证明不再误放consumer none；同时覆盖新的有效收尾、完整cancelled/superseded与partial保留，并让Graph复用同一Core只读规则。只补受影响定向/纯规则用例，不重复旧矩阵、不自动重开或写真实项目事件。
+
 Core ad729b5及跨提交内容证明/乱序保护已整合，复用原Graph恢复树/身份/模型顺序实施Design后续Graph段，不新建Worker/工作树。精确八路径：Observatory task_operation_projection.py、workstream_graph_cache.py、workstream_experience.py；root与skills/project-orrery/assets/project-template下scripts/docsite/serve_orrery.py；tests/test_task_operation_projection.py、tests/test_graph_operation_pipeline.py；docs/validation/2026-09-08-consumer-completeness.md。Core/schema只读，不复制判断器；可增--consumer-domain-path默认None，保持健康旧进程显式新配置拒绝静默采用，不持久化或重启真实服务。
 
 读本提交及Design/ADR0054，保全候选/dirty并无损登记八路径、正常fresh后实施；原Core四路径不授Graph写权。隔离数据/API定向覆盖有效全收尾+none、仍有消费者、缺域/坏域/过期、Plan变化、partial/pending/reopen、多binding和cursor/图代际不一致；确认身份与历史未删、默认无配置不变、普通查询不触发writer/Git。只跑受影响路径，不重复175/411秒旧矩阵或压测。
