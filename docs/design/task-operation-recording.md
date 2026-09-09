@@ -1,5 +1,15 @@
 # 正常任务操作的自动记录与历史投影
 
+## 2026-09-09 当前来源推进时的Plan内容核验
+
+Graph当前实现把绑定authority_sha与当前规划来源commit直接比较；普通无关提交也会令卡片降为待核对。固定SHA测试不能证明正常自动跟随可用。本补齐保持版本校验，但以已核实的绑定Plan内容与当前同一路径/正式anchor的内容相等作为跨提交复用依据；Plan真正变化仍Unknown，不直接删除SHA检查而无替代证据。
+
+Core在既有operation_consumer_sources模块内复用/提炼有界绑定Plan预核能力，供卡片读取单独消费，不要求用户先声明完整consumer-domain才能显示进度。输入只能是已有同ROOT/common/project的真实Local read context；Plan路径和绑定版本来自其完整receipt前缀，不接受调用者版本表、任意路径或complete布尔。当前版本固定为受支持配置integration_ref，历史regular Plan blob与当前内容、正式anchor逐项核验；维持当前文档/历史版本128与256KiB单份等现有界限，未知/新绑定不猜有效。opaque状态和输出明确区分“绑定内容一致证据”与“消费者域完整性”，前者不能授权收拢。
+
+必要Git仅在现有Graph后台启动/来源刷新工作中完成准备，不在HTTP/snapshot/health普通读取中同步执行；复用现有工作队列，不新增常驻服务/轮询器，不为新receipt反复重建整个provider。后台准备期间不持有会阻塞普通快照返回的长锁，失败保留可解释的旧记录/Unknown。普通查询以已核opaque证据复查来源与read能力，Git0；跨版本缓存证据不得与另一代图混用，固定历史预览不能借当前证明冒充当前就绪。
+
+卡片只在原registry revision、任务映射、路径/anchor、来源ready等门仍成立时，使用与本次规划来源SHA及内容指纹匹配的绑定证明。旧绑定SHA和当前来源SHA都保留可追溯，未变内容可沿用，真正变更/撤销/未知/多绑定/冲突仍待核对。原精确同版本路径保持；不更改执行/整合维度、自动收拢、原始文档或记录。不得把本补齐解释成保存locator、自动续签或真实项目授权；这些仍独立待确认。
+
 Status: Approved
 
 Date: 2026-09-08

@@ -1,5 +1,9 @@
 # 正式记录到Graph隔离联调
 
+## 当前来源跨提交：Pending
+
+中央源码复核：_plan_purposes把当前来源commit写入sha；attach_operation_records仍要求它等于旧操作绑定authority_sha，现有六项测试固定ORRERY_PLANNING_AUTHORITY_SHA。无关提交且Plan内容未变的正常跟随尚未验证，不能由固定SHA PASS外推。已在父Design/本Plan限定六路径补内容证明与后台准备；真实负例、修复及Git0/非阻塞数据层证据尚待执行，不涉及真实配置或权限启用。
+
 ## 2026-09-09 中央卡片候选整合
 
 usage中断后确认所有相关旧turn已终止，不再沿用旧稳定窗口等待；中央保全两份自有待提交文档后，将45e2acab5ab786efda28e5b559b717fbf7f48a26合流为7cacae6915c38b122de4500ffbd001e8ecedccb3。协调台与中央已分别审阅限定产品/测试变化；复用Worker会话89094六项411.444s/exit0证据，不重复长批次。未启动/重启服务、配置真实locator、运行UI自动测试或生成用户操作记录。LF测试输入边界与CRLF缺口继续保留，不将源码合流称真实启用。

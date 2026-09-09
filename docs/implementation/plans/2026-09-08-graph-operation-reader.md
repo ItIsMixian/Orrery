@@ -26,6 +26,14 @@ packages/project-orrery-observatory/src/project_orrery_observatory/下新增task
 
 ## 交付与验证
 
+### 2026-09-09 正常来源跨提交进度收口
+
+原卡片与消费者候选已整合；按task-operation-recording Design新增的当前来源内容核验段，原Graph复用原恢复树/身份/模型接续。精确六路径：Core operation_consumer_sources.py；Observatory task_operation_projection.py、workstream_graph_cache.py；tests/test_task_operation_projection.py、tests/test_graph_operation_pipeline.py；docs/validation/2026-09-08-graph-operation-pipeline.md。允许提炼复用已有只读绑定预核，不新增文件/schema/权限或修改CLI/服务配置/consumer-domain作者文档。先读本提交和父Design并正常无损登记/fresh，基线需保留ad729b5、45e2aca及中央CRLF修复，不重建session或丢历史。
+
+先用真实临时Local与正常当前来源复现：无关提交推进integration且Plan内容不变，卡片不应失去已记录进度；随后只改Plan内容且registry/IDs不变，旧记录应待核对。再实现后台有界内容证明及普通读取Git0，覆盖冷启动已存在旧绑定、后台准备失败/在途不阻塞快照、来源代际不匹配、新绑定未预核、固定旧预览不能混用当前证明。测试可用既有内部数据/API方法和后台刷新机制，不运行浏览器/视觉/几何测试，不注入当前用户项目事件或启动其服务。按受影响单项串行，不重跑未变411秒或旧消费者全矩阵；若真实边界缺陷不能在六路径表达，先给精确差异，不另起同义设计或削弱检查。
+
+最终交普通exact候选与已测/未测证据；不宣称已解决一小时read过期、保存配置、真实启用或自动收拢。额度检查点35%停止新步骤，40%上限，不新增第三产品Worker或购买/重置额度。
+
 ### 2026-09-09 并行换行兼容修复（原EXCL接续）
 
 Graph真实管线发现Core _plan_blocks把CRLF中的CR收入Package ID导致合法Plan被拒绝。原EXCL容量交付已结束，复用原6a37分支/工作树/模型，独立修复本输入兼容缺口，不等待Graph重新承担五路径外源码。任务说明为包含本段的提交，基线至少包含容量整合a50f26a；与Graph五路径及6178十一写集无交集，不新建managed树或第四Worker。
