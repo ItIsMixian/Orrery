@@ -1,5 +1,9 @@
 # Graph正式记录只读接线：Pending
 
+## 中央本地源码合流
+
+8b3d42533a5e934478493c29df5ea8c6f8b326c8的精确binding_ref修正已由中央与协调台限定源码复核关闭；普通提交合入693bff8ba56ae32e195bfb3c0a51cfd6059532ea，未补跑tests/lint/自动检查或启动服务，不生成正式freeze/发布PASS。读取locator尚未在真实项目配置，旧预览HTTP不是本次代码或完整自动链验收。自动消费代码本地已接入，受控跨操作验证、真实启用与完整消费者判断仍未完成。
+
 Date: 2026-09-08
 
 Status: Source implementation delivered; automatic validation and new human acceptance pending

@@ -8,6 +8,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- Graph只读操作reader及精确binding_ref修正已本地合流693bff8；服务可接受显式已有read locator，不在请求内prepare/签发。实际来源未配置、受控刷新/安全行为未验证，未知消费者不收拢；未新增自动测试或部署。见[接线记录](../validation/2026-09-08-graph-operation-reader.md)。
+
 - 最新多worktree记录适配已整合44ebdef，整合树6项有界检查通过；记录当前性与源码准入按已确认ADR0053区分，至多16规范linked。未启用真实项目授权/Graph绑定，消费者Unknown保持。见[验证](../validation/2026-09-08-multi-worktree-operation-adapter.md)。
 
 - 2026-09-08最新：维护者已明确接受原恢复树当前Graph体验，包括新线绘制/首入重入修复；原修改尚待中央代码合流。自动归档、后端与发布不在本次接受范围，旧视觉Pending仅历史。见[Graph验收](../validation/2026-09-07-w7-4-graph-planning-preview.md)。

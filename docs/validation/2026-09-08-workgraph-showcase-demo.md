@@ -1,5 +1,11 @@
 # DOC-DEMO · 动态演示验收
 
+## 离线来源收尾完成（最新）
+
+第三Worker完成离线文件更新，中央已读取实际成品校验记录并核SHA-256一致：592f9e2b174950d5ef757107341a2591b461c3b73068cb0bcfb0e50631b8b47b。使用已有Graph缓存generation18/refreshed_at 2026-09-09T03:14:31.776166Z的纯展示投影，68身份含14工作包、8模块、47底层关系/43聚合连接；source_version是快照来源摘要，不冒称Git提交SHA。
+
+历史与模块同源，明确“已记录任务与关系快照”、非实时/非完整历史。ER解释为Orrery自身工作图设计，不是通用绘图能力。Worker检查字段白名单、端点覆盖、内嵌语法、离线依赖及story/runtime字节保真通过；中央仅核实际文件/报告/hash，没有独立浏览器体验。原故事/帧未改，当前最终人工体验待确认；原产品/真实缓存/分享原件未写，没有服务/provider/Git采集或模型调用。生成前保全版本及验证JSON在既定visualizations目录，非发布资产。
+
 Status: Rework pending; first candidate not accepted
 
 Date: 2026-09-08
