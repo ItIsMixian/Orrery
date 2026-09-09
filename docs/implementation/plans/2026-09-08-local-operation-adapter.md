@@ -38,6 +38,16 @@ prepare一次定向核对policy/grant、真实session/Scope/participation、显�
 
 ## 验收与下一步
 
+### 2026-09-09 实际布局容量兼容修复
+
+根项目18个linked元数据目录超过当前16上限，阻断真实布局准备。此为既有多工作树结果的有限容量修复，不新增权限、自动启用或ADR。原6178正在独立D/E范围内工作，本修复由空闲EXCL原执行者在原6a37分支/工作树承接，不新建managed树；中央与两个正在运行的Worker不并写本段产品路径。
+
+任务说明版本为包含本段的提交；以其local_operation_adapter.py与对应测试的已整合版本为修复基线。读取版本并按原生Scope/参与/冲突门正常准入，原分支旧候选和dirty保全，不reset覆盖。若原分支缺少所需已整合基线，先报告精确差异供中央处理，不能拷贝整树或扩大写集。
+
+精确写集三路径：packages/project-orrery-core/src/project_orrery_core/local_operation_adapter.py、tests/test_local_operation_adapter.py、docs/validation/2026-09-08-multi-worktree-operation-adapter.md。将linked成员有限容量从16扩到32；保持每个成员双向身份检查、枚举第33项早停、所有原生准入门及独立256输入总量上限。不得过滤未知成员、删除peer、放宽重定向或跳过完整prepare而声称真实可用。
+
+交付包括：临时文件系统18个规范双向linked布局的primary/linked正例、32/33边界、错误成员/重定向拒绝与既有目录早停回归。布局层测试不必启动Git；只跑所需模块，若必须真实Git由协调台串行安排，不压测或跑完整旧矩阵。明确本次证明布局容量，不外推真实grant/原生准入全部通过。当前项目仅只读检查，不写锚、grant、密钥、真实操作记录或服务配置。普通exact候选与证据只向协调台回一次，中央审阅整合。
+
 ### 2026-09-08 当前性阻塞收口（覆盖前段歧义）
 
 消费[ADR-0053](../../decisions/0053-operation-scoped-currentness.md)及Design记录当前性修正，继续多worktree完整结果；不再等待不存在的实时peer源码generation接口。原5路径增补Core task_operations.py及tests/test_task_operations.py，共7路径，仅为返回声明边界和对应检查。无新增schema/运行服务/平台watcher，不改collaboration.py、review.py或原生执行门。新context签名快照profile与query标识按Design固定，不由调用者自选。
