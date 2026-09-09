@@ -23,7 +23,7 @@ from tests.fixtures.collaboration.git_fixture import CollaborationGitFixture
 
 class LocalProject:
     """Author-controlled disposable repository, using the real local adapter."""
-    def __init__(self):
+    def __init__(self, *, admit=True):
         self.fixture = CollaborationGitFixture()
         self.root = self.fixture.clone
         self.policy_path = "docs/operation-authorizations.md"
@@ -56,7 +56,8 @@ class LocalProject:
             "minimum_authority_sha": self.git("rev-parse", self.author_ref).strip(), "authorization_path": self.policy_path,
             "review_policy_paths": ["docs/review-policy.md"]}
         self.participation_revision = 0
-        self.admit()
+        if admit:
+            self.admit()
         self.write_anchor()
 
     def write(self, ref, text):
@@ -98,10 +99,10 @@ class LocalProject:
         git("update-ref", self.author_ref, revision, previous)
         return revision
 
-    def admit(self, *, native=False):
-        workstream = "native-task" if native else "task-one"
+    def admit(self, *, native=False, workstream=None, writes=None):
+        workstream = workstream or ("native-task" if native else "task-one")
         c.write_workstream_session(self.root, workstream_id=workstream, primary_subsystem_id="project-structure",
-            expected_writes=["README.md"] if native else ["feature.txt"], member_id="agent-one", host_id="host-one", evidence_freshness="current",
+            expected_writes=writes or (["README.md"] if native else ["feature.txt"]), member_id="agent-one", host_id="host-one", evidence_freshness="current",
             lifecycle_phase="validating" if native else "implementing", validation_surfaces=['python -c "print(123)"'] if native else [])
         status = c.inspect_worktree_status(self.root)
         session = status["session"]["record"]
@@ -235,6 +236,7 @@ class LocalAdapterTests(unittest.TestCase):
         common = project.root / ".git"
         baseline = project.git("rev-parse", "HEAD").strip()
         project.git("update-ref", "refs/heads/main", baseline)
+        project.admit()  # The primary's explicit claims must also be current.
         linked = project.fixture.root / "native-candidate"
         project.git("worktree", "add", "-b", "codex/native-candidate", str(linked), baseline)
         project.root = linked
@@ -267,6 +269,15 @@ class LocalAdapterTests(unittest.TestCase):
         self.assertEqual(project.git("rev-parse", "refs/heads/main").strip(), target)
         context = prepared["context"]
         with mock.patch("subprocess.run", side_effect=AssertionError("native ordinary Git")):
+            for path in (common / "refs/heads/main", common / "refs/heads/codex/native-candidate",
+                         common / "orrery/reviews/packages" / (package["package_id"] + ".json")):
+                original = path.read_bytes()
+                try:
+                    path.write_bytes((b"0" * 40 + b"\n") if "refs" in path.relative_to(common).parts else original + b" ")
+                    with self.assertRaises(oc.NeedsRevalidation):
+                        resume_local_context(project.root, prepared["descriptor"]["context_id"])
+                finally:
+                    path.write_bytes(original)
             binding = oc.require_context(context)["host"].catalog["packages"][0]["binding"]
             bound = op.record_operation(context, workstream_id="native-task", kind="bind", payload=binding, idempotency_key="native-bind", expected_revision=0)
             record_source(context, source_type="validation", source_ref="native-validation", payload={**project.validation, "evidence_ref": input_ref})
@@ -526,6 +537,141 @@ class LocalAdapterTests(unittest.TestCase):
         self.assertEqual(op.query_operations(reader)["cursor"]["revision"], 1)
 
 
+class MultiWorktreeTests(unittest.TestCase):
+    def test_legacy_reader_requires_explicit_multiworktree_prepare(self):
+        from project_orrery_core import local_operation_adapter as local
+        project = LocalProject()
+        self.addCleanup(project.close)
+        prepared = project.prepare()
+        state = oc.require_context(prepared["context"])
+        host = state["host"]
+        snapshot = dict(state["snapshot"])
+        snapshot.pop("currentness_profile")
+        snapshot_ref = "orrery/operation-inputs-v1/" + oc.digest(snapshot) + ".json"
+        oc.publish(host.common / snapshot_ref, snapshot)
+        material = local._signed_material(prepared["descriptor"], "context_sha256")
+        material.update(context_id="legacy-history", mode="read",
+            source_fingerprints=[{"ref": "git/" + snapshot_ref, "sha256": oc.digest(snapshot)}])
+        host.archive.store(material, host.catalog)
+        # The historical narrow reader still works before adding linked trees.
+        self.assertEqual(op.query_operations(resume_local_context(project.root, "legacy-history"))["currentness_scope"],
+                         "historical-not-revalidated")
+        for index in range(2):
+            project.git("worktree", "add", "-b", "codex/history-" + str(index),
+                        str(project.fixture.root / ("history-" + str(index))))
+        with mock.patch("subprocess.run", side_effect=AssertionError("historical Git")):
+            with self.assertRaisesRegex(oc.NeedsRevalidation, "legacy currentness"):
+                resume_local_context(project.root, "legacy-history")
+            reader = project.prepare(mode="read", history_ref="legacy-history")
+            query = op.query_operations(reader["context"])
+            self.assertEqual(reader["source_write_authority"], "not-granted")
+            self.assertEqual(query["currentness_scope"], "historical-not-revalidated")
+            self.assertFalse(query["execution_capability"])
+
+    def test_real_multiworktree_metadata_and_fresh_native_rejection(self):
+        from project_orrery_core import local_operation_adapter as local
+        project = LocalProject(admit=False)
+        self.addCleanup(project.close)
+        primary = project.root
+        common = primary / ".git"
+        with self.assertRaisesRegex(oc.NeedsRevalidation, "current Workstream"):
+            project.prepare()  # A primary local-owner is not an admitted worker.
+        baseline = project.git("rev-parse", "HEAD").strip()
+        project.git("update-ref", "refs/heads/main", baseline)
+        linked = [project.fixture.root / ("multi-" + str(i)) for i in range(3)]
+        for i, member in enumerate(linked):
+            project.fixture.git(primary, "worktree", "add", "-b", "codex/multi-" + str(i), str(member), baseline)
+            project.root = member
+            project.participation_revision = 0
+            project.admit(workstream="task-one" if i == 2 else "peer-" + str(i),
+                          writes=["feature.txt"] if i == 2 else ["peer-" + str(i) + ".txt"])
+        prepared = project.prepare()
+        ref = prepared["descriptor"]["context_id"]
+        self.assertEqual(prepared["currentness_scope"], "metadata-recording-v1")
+        self.assertEqual(prepared["source_write_authority"], "not-granted")
+        state = oc.require_context(prepared["context"])
+        host = state["host"]
+        inventory = {row["ref"] for row in state["snapshot"]["inventory"]}
+        self.assertNotIn("git/refs/", inventory)
+        self.assertNotIn("git/orrery/reviews/", inventory)
+        peer_git = next(directory for member, directory in local._members(common) if member == linked[0])
+        with mock.patch("subprocess.run", side_effect=AssertionError("ordinary multiworktree Git")):
+            (linked[0] / "unregistered-unrelated.txt").write_text("No source-write authority implied", encoding="utf-8")
+            unrelated = common / "orrery/reviews/packages/unrelated.json"
+            unrelated.parent.mkdir(parents=True, exist_ok=True)
+            unrelated.write_text("{}", encoding="utf-8")
+            context = resume_local_context(project.root, ref)
+            binding = host.catalog["packages"][0]["binding"]
+            op.record_operation(context, workstream_id="task-one", kind="bind", payload=binding,
+                                idempotency_key="multi-bind", expected_revision=0)
+            query = op.query_operations(context)
+            self.assertEqual(query["currentness_scope"], "metadata-recording-v1")
+            self.assertEqual(query["source_write_authority"], "not-granted")
+            self.assertFalse(query["execution_capability"])
+            self.assertEqual(query["relation_scope"], "bounded-grant-only")
+            self.assertEqual(query["packages"][0]["consumer_status"], "unknown")
+            # Exact input, claims, candidate and participation changes fail closed.
+            peer_id = "local-" + __import__("hashlib").sha256(c._normalized_path(peer_git).encode()).hexdigest()[:24]
+            event = next((common / "orrery/worktree-participation-v1" / peer_id).glob("*.json"))
+            for path in (project.root / "docs/validation-input.json", peer_git / "orrery/worktree.json", event):
+                with self.subTest(related=path.name):
+                    original = path.read_bytes()
+                    try:
+                        path.write_bytes(original + b"\n")
+                        with self.assertRaises(oc.NeedsRevalidation):
+                            resume_local_context(project.root, ref)
+                    finally:
+                        path.write_bytes(original)
+            for path in (peer_git / "commondir", peer_git / "gitdir"):
+                original = path.read_bytes()
+                try:
+                    path.write_text("invalid", encoding="utf-8")
+                    with self.assertRaises((oc.NeedsRevalidation, OperationError, OSError)):
+                        resume_local_context(project.root, ref)
+                finally:
+                    path.write_bytes(original)
+            # Correctly signed legacy material must not silently gain the profile.
+            snapshot = dict(state["snapshot"])
+            snapshot.pop("currentness_profile")
+            snapshot_ref = "orrery/operation-inputs-v1/" + oc.digest(snapshot) + ".json"
+            oc.publish(common / snapshot_ref, snapshot)
+            material = local._signed_material(prepared["descriptor"], "context_sha256")
+            material.update(context_id="legacy-profile", source_fingerprints=[{"ref": "git/" + snapshot_ref, "sha256": oc.digest(snapshot)}])
+            host.archive.store(material, host.catalog)
+            with self.assertRaisesRegex(oc.NeedsRevalidation, "legacy currentness"):
+                resume_local_context(project.root, "legacy-profile")
+        # A genuinely separate process resumes and queries with Git prohibited.
+        runner = "from unittest import mock; mock.patch('subprocess.run',side_effect=AssertionError('ordinary Git')).start(); from project_orrery_cli.operations import main; import sys; raise SystemExit(main(sys.argv[1:]))"
+        result = subprocess.run([sys.executable, "-c", runner, "query", "--project", str(project.root), "--context-ref", ref],
+            capture_output=True, text=True, timeout=30,
+            env={**os.environ, "PYTHONPATH": os.pathsep.join([str(CORE), str(ROOT / 'packages/project-orrery-cli/src')])})
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertEqual(json.loads(result.stdout)["source_write_authority"], "not-granted")
+        extra = project.fixture.root / "multi-extra"
+        project.git("worktree", "add", "-b", "codex/multi-extra", str(extra), baseline)
+        with mock.patch("subprocess.run", side_effect=AssertionError("ordinary membership Git")):
+            with self.assertRaises(oc.NeedsRevalidation):
+                resume_local_context(project.root, ref)
+        project.git("worktree", "remove", str(extra))
+        self.assertEqual(op.query_operations(resume_local_context(project.root, ref))["cursor"]["revision"], 1)
+        project.git("worktree", "remove", str(linked[1]))
+        with mock.patch("subprocess.run", side_effect=AssertionError("ordinary removed-member Git")):
+            with self.assertRaises(oc.NeedsRevalidation):
+                resume_local_context(project.root, ref)
+        # Fresh prepare does not reuse the earlier absence of conflicts. First
+        # stale participation is Unknown; after native registration it is Direct.
+        (linked[0] / "feature.txt").write_text("actual conflicting untracked path", encoding="utf-8")
+        with self.assertRaisesRegex(oc.NeedsRevalidation, "fresh native"):
+            project.prepare()
+        candidate = project.root
+        project.root = linked[0]
+        project.participation_revision = 1
+        project.admit(workstream="peer-0", writes=["peer-0.txt"])
+        project.root = candidate
+        with self.assertRaisesRegex(oc.NeedsRevalidation, "fresh native"):
+            project.prepare()
+
+
 class DirectoryBoundTests(unittest.TestCase):
     """Lazy synthetic entries test enumeration only, not project admission."""
 
@@ -549,16 +695,16 @@ class DirectoryBoundTests(unittest.TestCase):
         scandir.assert_called_once_with(directory)
         scan.__exit__.assert_called_once()
 
-    def test_layout_stops_at_first_extra_peer(self):
+    def test_layout_stops_at_17th_linked_peer(self):
         from project_orrery_core import local_operation_adapter as local
         with tempfile.TemporaryDirectory(prefix="orrery-bound-layout-") as directory:
             root = Path(directory)
             peers = root / ".git/worktrees"
             peers.mkdir(parents=True)
             self.assertEqual(local._layout(root), (root, root / ".git"))
-            self.assert_stops(peers, 1, lambda: local._layout(root))
+            self.assert_stops(peers, 17, lambda: local._layout(root))
 
-    def test_linked_layout_accepts_one_peer_and_stops_at_second(self):
+    def test_linked_layout_accepts_one_peer_and_stops_at_17th(self):
         from project_orrery_core import local_operation_adapter as local
         with tempfile.TemporaryDirectory(prefix="orrery-bound-linked-") as directory:
             base = Path(directory)
@@ -570,7 +716,16 @@ class DirectoryBoundTests(unittest.TestCase):
             (gitdir / "commondir").write_text("../..", encoding="utf-8")
             (gitdir / "gitdir").write_text(str(root / ".git"), encoding="utf-8")
             self.assertEqual(local._layout(root), (root, common))
-            self.assert_stops(gitdir.parent, 2, lambda: local._layout(root))
+            self.assert_stops(gitdir.parent, 17, lambda: local._layout(root))
+
+    def test_participation_preflight_stops_before_native_scan(self):
+        from project_orrery_core import local_operation_adapter as local
+        with tempfile.TemporaryDirectory(prefix="orrery-bound-participation-") as directory:
+            root = Path(directory)
+            common = root / ".git"
+            parent = common / "orrery/worktree-participation-v1"
+            parent.mkdir(parents=True)
+            self.assert_stops(parent, 257, lambda: local._coordination_inputs(root, common))
 
     def test_context_archive_stops_at_512th_entry(self):
         from project_orrery_core import local_operation_adapter as local

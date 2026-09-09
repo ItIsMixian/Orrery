@@ -352,8 +352,40 @@ def _committed(root, revision, ref):
     return raw.decode("utf-8").replace("\r\n", "\n")
 
 
+_MAX_LINKED = 16
+_RECORDING_PROFILE = "metadata-recording-v1"
+
+
+def _members(common):
+    """Bound the registry before dereferencing reciprocal files-backend locators."""
+    if common.name != ".git":
+        raise NeedsRevalidation("needs-revalidation: nonstandard primary locator")
+    members = [(common.parent, common)]
+    peers = common / "worktrees"
+    if os.path.lexists(peers):
+        _safe(peers, directory=True)
+        for gitdir in sorted(_entries(peers, _MAX_LINKED)):
+            _ancestors(gitdir)
+            _safe(gitdir, directory=True)
+            if _bounded_bytes(gitdir / "commondir").strip() != b"../..":
+                raise NeedsRevalidation("needs-revalidation: linked common locator unsupported")
+            raw = _bounded_bytes(gitdir / "gitdir").decode().strip()
+            locator = Path(raw)
+            if len(raw) > 1024 or not locator.is_absolute() or locator.name != ".git":
+                raise NeedsRevalidation("needs-revalidation: unsupported peer locator")
+            _ancestors(locator.parent)
+            back = _bounded_bytes(locator).decode().strip()
+            if not back.startswith("gitdir: ") or Path(back[8:]) != gitdir:
+                raise NeedsRevalidation("needs-revalidation: nonreciprocal peer locator")
+            members.append((locator.parent, gitdir))
+    identities = [tuple(_file_identity(member)) for member, _ in members]
+    if len(set(identities)) != len(identities):
+        raise NeedsRevalidation("needs-revalidation: duplicate worktree identity")
+    return members
+
+
 def _layout(root):
-    """Files backend: standalone or one reciprocal linked candidate + primary."""
+    """Conventional primary plus at most 16 reciprocal linked worktrees."""
     root = Path(root).absolute()
     _ancestors(root)
     _safe(root, directory=True)
@@ -379,12 +411,8 @@ def _layout(root):
     for name in ("commondir", "gitdir", "modules"):
         if os.path.lexists(common / name):
             raise NeedsRevalidation("needs-revalidation: linked/peer Git layout unsupported")
-    peers = common / "worktrees"
-    if peers.exists():
-        _ancestors(peers)
-        allowed = [gitdir] if gitdir != common else []
-        if _entries(peers, len(allowed)) != allowed:
-            raise NeedsRevalidation("needs-revalidation: additional peer layout unsupported")
+    if (root, gitdir) not in _members(common):
+        raise NeedsRevalidation("needs-revalidation: target absent from reciprocal membership")
     return root, common
 
 
@@ -538,43 +566,25 @@ def _file_identity(path):
 
 
 def _fixed_inputs(root, common, session, grant):
+    gitdir = next(directory for member, directory in _members(common) if member == root)
+    gitprefix = "git/" + (gitdir.relative_to(common).as_posix() + "/" if gitdir != common else "")
     files = {"project/.project-orrery.json", "project/AGENTS.md", "project/" + grant["plan_path"],
-             "git/HEAD", "git/index", "git/config", "git/packed-refs", "git/orrery/worktree.json"}
-    directories = {"project/", "git/", "git/orrery/"}
-    if not (root / ".git").is_dir():
-        gitdir = Path(_bounded_bytes(root / ".git").decode().strip()[8:])
-        files.discard("git/orrery/worktree.json")
-        for name in ("HEAD", "index", "commondir", "gitdir", "orrery/worktree.json"):
-            files.add("git/" + (gitdir / name).relative_to(common).as_posix())
-        files.add("project/.git")
-        directories.add("git/worktrees/")
+             "git/config", gitprefix + "HEAD", gitprefix + "index", gitprefix + "orrery/worktree.json"}
+    directories = {"project/"}
+    for name in ("branch", "integration_ref"):
+        reference = session.get(name)
+        if reference:
+            files.add("git-ref/" + _relative(reference))
     for ref in [*grant["input_source_refs"], *session.get("governing_docs", []), *session.get("expected_writes", [])]:
         if ref.startswith("git-private/"):
             _input_path(root, common, ref)
             files.add("git/" + ref[len("git-private/"):])
         else:
             files.add("project/" + _relative(ref))
-    for prefix in ("refs", "orrery/worktree-participation-v1", "orrery/reviews"):
-        pending = [common / prefix]
-        while pending:
-            path = pending.pop()
-            relative = path.relative_to(common).as_posix()
-            if not path.exists():
-                files.add("git/" + relative)
-                continue
-            _ancestors(path)
-            directories.add("git/" + relative + "/")
-            children = _entries(path, 256)
-            if len(children) > 256 or len(files) + len(directories) > 256:
-                raise NeedsRevalidation("needs-revalidation: related source set bound")
-            for child in children:
-                _safe(child, directory=child.is_dir())
-                if child.is_dir():
-                    pending.append(child)
-                else:
-                    files.add("git/" + child.relative_to(common).as_posix())
     for ref in list(files):
         prefix, relative = ref.split("/", 1)
+        if prefix != "project":
+            continue  # Git ancestor membership would watch unrelated histories.
         parent = Path(relative).parent
         while parent.as_posix() != ".":
             directories.add(prefix + "/" + parent.as_posix() + "/")
@@ -584,8 +594,81 @@ def _fixed_inputs(root, common, session, grant):
     return [{"ref": ref, "sha256": _input_hash(root, common, ref)} for ref in sorted(files | directories)]
 
 
+def _coordination_inputs(root, common):
+    """Prepare-only bounded native-reader preflight and selected live records.
+
+    Support canonical worktree-id participation chains, with at most 256 total
+    directory/file entries. The root membership sentinel detects new locators;
+    only live member chains enter the ordinary input inventory. No peer source
+    content is read or treated as continuously conflict-free (ADR-0053).
+    """
+    from . import collaboration as c
+    members = _members(common)
+    live_ids = {"local-" + hashlib.sha256(c._normalized_path(directory).encode()).hexdigest()[:24]
+                for _, directory in members}
+    refs = {"membership/worktrees", "git/orrery/worktree-participation-v1/"}
+    parent = common / "orrery/worktree-participation-v1"
+    budget = 256
+    if parent.exists():
+        chains = _entries(parent, budget)
+        budget -= len(chains)
+        for chain in chains:
+            _safe(chain, directory=True)
+            if chain.name != ".locks" and not re.fullmatch(r"local-[0-9a-f]{24}", chain.name):
+                raise NeedsRevalidation("needs-revalidation: noncanonical participation locator unsupported")
+            entries = _entries(chain, budget)
+            budget -= len(entries)
+            for entry in entries:
+                _safe(entry, directory=False)
+            if chain.name in live_ids:
+                prefix = "git/" + chain.relative_to(common).as_posix()
+                refs.add(prefix + "/")
+                refs.update(prefix + "/" + entry.name for entry in entries)
+    for _, directory in members:
+        prefix = "git/" + (directory.relative_to(common).as_posix() + "/" if directory != common else "")
+        refs.update({prefix + "HEAD", prefix + "orrery/worktree.json"})
+        session_path = directory / "orrery/worktree.json"
+        if os.path.lexists(session_path):
+            session = read_json(session_path)
+            for field in ("branch", "integration_ref"):
+                if session.get(field):
+                    refs.add("git-ref/" + _relative(session[field]))
+            head = session.get("head", "")
+            if not isinstance(head, str) or not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", head):
+                raise NeedsRevalidation("needs-revalidation: unsupported peer version")
+            refs.add(prefix + "orrery/candidate-freeze/" + head + ".json")
+    if len(refs) > 256:
+        raise NeedsRevalidation("needs-revalidation: related source set bound")
+    return [{"ref": ref, "sha256": _input_hash(root, common, ref)} for ref in sorted(refs)]
+
+
 def _input_hash(root, common, ref):
     namespace, relative = ref.split("/", 1)
+    if ref == "membership/worktrees":
+        return digest({"registry_present": os.path.lexists(common / "worktrees"), "members": [
+            [directory.relative_to(common).as_posix(), _file_identity(member), _file_identity(directory),
+             hashlib.sha256(str(member).encode()).hexdigest()]
+            for member, directory in _members(common)]})
+    if namespace == "git-ref":
+        _relative(relative)
+        if not relative.startswith("refs/"):
+            raise NeedsRevalidation("needs-revalidation: full selected ref required")
+        loose = common / relative
+        _ancestors(loose.parent)
+        if os.path.lexists(loose):
+            oid = _bounded_bytes(loose).decode().strip()
+        else:
+            packed = common / "packed-refs"
+            matches = []
+            if os.path.lexists(packed):
+                matches = [line.split(" ", 1)[0] for line in _bounded_bytes(packed).decode().splitlines()
+                           if " " in line and line.split(" ", 1)[1] == relative]
+            if len(matches) != 1:
+                raise NeedsRevalidation("needs-revalidation: selected ref unavailable or ambiguous")
+            oid = matches[0]
+        if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", oid):
+            raise NeedsRevalidation("needs-revalidation: indirect selected ref unsupported")
+        return digest(oid)
     if namespace not in {"project", "git"}:
         raise NeedsRevalidation("needs-revalidation: unsupported input namespace")
     directory = ref.endswith("/")
@@ -641,6 +724,10 @@ class _LocalHost:
         snapshot = read_json(path)
         if digest(snapshot) != snapshot_ref["sha256"] or snapshot != state["snapshot"]:
             raise NeedsRevalidation("needs-revalidation: signed input snapshot changed")
+        if snapshot.get("currentness_profile") != _RECORDING_PROFILE:
+            legacy_limit = 1 if self.root == self.common.parent else 2
+            if record["mode"] == "write" or len(_members(self.common)) > legacy_limit:
+                raise NeedsRevalidation("needs-revalidation: legacy currentness profile requires prepare")
         if (snapshot["root_identity"] != _file_identity(self.root)
                 or snapshot["store_identity"] != _file_identity(self.store)):
             raise NeedsRevalidation("needs-revalidation: target or store identity changed")
@@ -693,6 +780,8 @@ def _review_policy(root, source, anchor, grant):
         raise OperationError("review policy exact package binding mismatch")
     from . import review
     verified = []
+    _, common = _layout(root)
+    before = _review_inputs(root, common, value["mappings"])
     for mapping in value["mappings"]:
         freshness = review.inspect_review_package_freshness(root, mapping["review_package_id"])
         package = freshness["package"]
@@ -707,7 +796,30 @@ def _review_policy(root, source, anchor, grant):
                 or not set(mapping["coverage"]) <= set(grant["required_scope_refs"])):
             raise NeedsRevalidation("needs-revalidation: native review mapping invalid or stale")
         verified.append({"mapping": mapping, "package": package, "decisions": decisions})
-    return value, verified, {"path": path, "sha256": hashlib.sha256(raw.encode()).hexdigest()}
+    if before != _review_inputs(root, common, value["mappings"]):
+        raise NeedsRevalidation("needs-revalidation: native review inputs raced")
+    return value, verified, {"path": path, "sha256": hashlib.sha256(raw.encode()).hexdigest()}, before
+
+
+def _review_inputs(root, common, mappings):
+    refs = set()
+    for mapping in mappings:
+        package_id = _relative(mapping["review_package_id"])
+        package_ref = "orrery/reviews/packages/" + package_id + ".json"
+        package = read_json(common / package_ref)
+        refs.add("git/" + package_ref)
+        refs.add("git-ref/" + _relative(package["binding"]["target_ref"]))
+        prefix = "orrery/reviews/decisions/" + package_id
+        refs.add("git/" + prefix + "/")
+        directory = common / prefix
+        if os.path.lexists(directory):
+            _safe(directory, directory=True)
+            for path in _entries(directory, max(0, 256 - len(refs))):
+                _safe(path, directory=False)
+                refs.add("git/" + prefix + "/" + path.name)
+        if len(refs) > 256:
+            raise NeedsRevalidation("needs-revalidation: selected review input bound")
+    return [{"ref": ref, "sha256": _input_hash(root, common, ref)} for ref in sorted(refs)]
 
 
 def prepare_local_context(project_root, *, policy_path, grant_id, actor_ref, host_ref, mode="write", history_ref=None, author_sha=None):
@@ -724,17 +836,39 @@ def prepare_local_context(project_root, *, policy_path, grant_id, actor_ref, hos
             raise OperationError("historical reader identity mismatch")
         material = _signed_material(original, "context_sha256")
         material["mode"] = "read"
-        snapshot = {"root_identity": _file_identity(root), "store_identity": _file_identity(host.store), "inventory": []}
+        snapshot = {"root_identity": _file_identity(root), "store_identity": _file_identity(host.store),
+                    "currentness_profile": _RECORDING_PROFILE, "inventory": []}
         return _issue_context(root, common, material, catalog, snapshot)
     from . import collaboration as c
     from .worktree_participation import inspect_participation_identity
-    # One complete status/scope observation, reused for both participation and
-    # scope verification. Peer layouts are rejected above rather than ignored.
+    before_coordination = _coordination_inputs(root, common)
     status = c.inspect_worktree_status(root)
     session = status["session"]["record"]
     if status["session"]["state"] != "current" or not session:
         raise NeedsRevalidation("needs-revalidation: current Workstream session required")
-    scope = c.collect_scope_observation(root, session=session, worktree_status=status)
+    primary_scopes = []
+    primary = common.parent
+    if root != primary and os.path.lexists(common / "orrery/worktree.json"):
+        primary_status = c.inspect_worktree_status(primary)
+        primary_session = primary_status["session"]["record"]
+        primary_participation = inspect_participation_identity(root, identity=primary_status["identity"],
+            session=primary_session, session_state=primary_status["session"]["state"])
+        if primary_participation["status"] != "current":
+            raise NeedsRevalidation("needs-revalidation: primary participation unknown")
+        if primary_participation["participant_effect"] != "operational-non-workstream":
+            primary_scopes.append(c.collect_scope_observation(primary, session=primary_session, worktree_status=primary_status))
+    overlap = c.inspect_worktree_overlap(root, peer_scopes=primary_scopes)
+    scope = overlap["current_scope"]
+    expected_peers = {"local-" + hashlib.sha256(c._normalized_path(directory).encode()).hexdigest()[:24]
+                      for member, directory in _members(common) if member not in {root, primary}}
+    diagnostics = {item["worktree_id"]: item for item in overlap["participation_diagnostics"]}
+    findings = c._scope_refresh_findings(overlap["findings"], workstream_id=session["workstream_id"],
+        inherited_frozen_ancestor_ids=overlap["inherited_frozen_ancestor_ids"])
+    expansion = c.evaluate_scope_expansion(scope, session, findings)
+    if (overlap["unavailable_peers"] or expected_peers != set(diagnostics)
+            or any(item["status"] != "current" for item in diagnostics.values())
+            or not expansion["allowed"] or any(item.get("kind") == "unknown" or item.get("review_ready_blocked") for item in findings)):
+        raise NeedsRevalidation("needs-revalidation: fresh native overlap or participation blocked")
     participation = inspect_participation_identity(root, identity=status["identity"], session=session, session_state="current")
     if (participation["status"] != "current" or participation["participant_effect"] != "workstream-peer"
             or not c._session_scope_gate(session)["allowed"] or scope["scope_fingerprint"] != session.get("scope_fingerprint")
@@ -798,7 +932,7 @@ def prepare_local_context(project_root, *, policy_path, grant_id, actor_ref, hos
     purposes = re.findall(r"(?m)^Purpose:\s*([^\r\n]+)$", section)
     if package_ids != [grant["package_id"]] or len(purposes) != 1:
         raise OperationError("Plan package purpose missing or ambiguous")
-    review_policy, reviews, review_blob = _review_policy(root, source, anchor, grant)
+    review_policy, reviews, review_blob, review_inputs = _review_policy(root, source, anchor, grant)
     binding = {k: grant[k] for k in ("plan_id", "package_id", "registry_revision", "plan_path", "anchor", "scope_ref", "scope_revision")}
     binding.update(authority_sha=grant["plan_sha"], purpose=purposes[0].strip(), evidence_refs=[grant["plan_path"]])
     catalog = {"policy": {"ref": policy_path, "actors": [actor_ref], "agent_transcription": "feedback" in grant["permitted_operation_kinds"]},
@@ -820,8 +954,17 @@ def prepare_local_context(project_root, *, policy_path, grant_id, actor_ref, hos
     after_inputs = _fixed_inputs(root, common, session, grant)
     if before_inputs != after_inputs:
         raise NeedsRevalidation("needs-revalidation: related source set raced during prepare")
+    if before_coordination != _coordination_inputs(root, common):
+        raise NeedsRevalidation("needs-revalidation: membership or claims raced during prepare")
+    inventory = {row["ref"]: row for row in [*after_inputs, *before_coordination, *review_inputs]}
+    if len(inventory) > 256:
+        raise NeedsRevalidation("needs-revalidation: related source set bound")
     snapshot = {"root_identity": _file_identity(root), "store_identity": _file_identity(store), "head": head,
-                "inventory": after_inputs, "policy": policy, "grant": grant,
+                "currentness_profile": _RECORDING_PROFILE,
+                "prepare_observation": {"currentness": "prepare-time-only", "captured_at": scope["captured_at"],
+                    "scope_fingerprint": scope["scope_fingerprint"], "peer_scope_fingerprints": [
+                        item["scope_fingerprint"] for item in overlap["scopes"] if item["worktree_id"] != scope["worktree_id"]]},
+                "inventory": [inventory[ref] for ref in sorted(inventory)], "policy": policy, "grant": grant,
                 "review_policy": review_policy, "reviews": reviews, "validation_heads": validation_heads,
                 "author_blobs": [{"path": policy_path, "sha256": hashlib.sha256(policy_raw.encode()).hexdigest()}, review_blob]}
     material = {"schema_version": 3, "contract_type": "task-operation-context", "context_revision": 1,
@@ -871,5 +1014,7 @@ def _issue_context(root, common, material, catalog, snapshot):
         _revoke_issuance(common, identity)
         raise
     return {"status": "ready", "context": context, "descriptor": copy.deepcopy(record),
+            "currentness_scope": _RECORDING_PROFILE if record["mode"] == "write" else "historical-not-revalidated",
+            "source_write_authority": "not-granted",
             "execution_capability": False, "local_write_capability": record["mode"] == "write",
             "git_calls": None, "git_cost_scope": "explicit-prepare-unmetered", "model_calls": 0}

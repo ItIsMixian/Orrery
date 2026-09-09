@@ -292,3 +292,81 @@ scandir退出、不调用publish和本次writer lock移除。只建少量临时�
 feedback_coverage._read的迭代中限额实现，未发现其他先全量list(iterdir/glob)再判限的同类遗漏。
 此结论不覆盖范围外模块或全仓库；不是进程对象/内存泄漏的复现或修复证明。没有重跑native审阅、
 完整CLI链或全suite，也未改变消费者、多peer、真实项目启用、服务、删除或发布边界；旧证据与stash保留。
+
+## 2026-09-08 有界多工作树续接：准入与当前性证据缺口
+
+已读取并导入作者 `106816b0950e3516cf028c877773e5a9c115884b`，登记本段五个精确路径。
+协调台修复 peer currentness 后，本方 fresh findings=[]，L2 confirmation 的 local_work_allowed=true、
+review_ready_blocked=false，participation revision 11。没有豁免 Unknown，未运行本段测试。
+
+源码核查发现普通路径失效范围需要明确：`collaboration.collect_scope_observation` 不只使用声明，
+还读取实际 committed/staged/unstaged/untracked 路径；`inspect_worktree_overlap` 以这些 Scope 计算冲突。
+`worktree_participation.inspect_participation_identity` 将事件中的 dirty_fingerprint 与调用方传入的
+fresh identity 比较，本身不提供无 Git 的实时路径变更版本。peer 在未更新 session/participation 的情况下，
+可以产生新的 unstaged/untracked 路径；这些文件变化也不保证改动 Git index、HEAD 或 ref。
+
+因此只监视选中的私有记录，尚不足以证明普通写路径能发现所有未登记的实际 Scope 漂移。
+本段同时禁止普通 Git/全树扫描/第二准入器，且要求无关 peer 源码变化不误失效；不能未经作者明确，
+把“相关记录变化”自行解释成“只检测显式登记的 claims，实际路径漂移只在下一次 prepare 检测”。
+已提交以上最小缺口与两种契约边界，等待作者明确；这不是原生接口普遍不可用的结论。
+首次按旧 HANDOFF 中的中央 ID 发出后，当前任务元数据却将其标为辅助会话，另有不同 ID 的中央任务。
+已转交既有执行协调台核实唯一整合者并路由，未据标题推定新的作者授权。
+
+开始的布局/选择性快照草稿未接通完整 native 准入，已仅撤回本次自己的该文件改动，保留原有安全拒绝。
+没有冻结多工作树候选、签发真实项目上下文或创建测试资产。当前仅本 Validation 新增上述事实；
+前序候选和验证不重跑，未把多工作树支持或进程对象问题记为通过。
+
+## 2026-09-08 ADR-0053：有界多工作树记录适配完成
+
+本节覆盖上一节停止点。已完整读取并快进导入作者 `266c141976310440146872d38134b78693f86c82`：
+ADR-0053、Design记录当前性边界、Plan七路径修订和中央Pending。作者同时在HANDOFF明确当前中央身份，
+不再以旧标题/preview推断角色。七路径实际登记后，首次fresh因两个peer Unknown停止；协调台与Graph
+自行维护完成后，fresh findings=[]，合法L2准入为local_work_allowed=true/review_ready_blocked=false，
+Scope21、按实际前序事件CAS得到participation14。没有确认Unknown。随后响应Graph稳定窗口时，仅维护
+本方实际dirty观测及participation15；范围、Scope、分类、claims、ack/history保持，未替代新的准入。
+
+当前Worktree实现：
+
+- files backend的常规primary加最多16个双向定位linked；第17个registry条目即拒绝。验证安全路径、
+  commondir、reciprocal gitdir及根/目录身份；不忽略额外peer。裸库、自定义primary定位、重定向及
+  非规范participation链定位不支持，不能外推为任意Git布局兼容。
+- prepare调用实际native overlap/Scope/participation，拒绝Unknown、Direct/L3及既有审阅阻断；
+  补查有显式session的primary，不能凭local-owner获得权限。native所需participation目录在进入其
+  reader前按总256个目录/文件条目早停，支持canonical worktree-id链；这不是实时后台变更监测器。
+- 签名快照采用metadata-recording-v1，分开保存有界成员/定位哨兵、当时的Scope观察、目标相关文件、
+  活跃成员显式session/participation/claims和必要refs，以及选定native package/决定集合/target。
+  不再递归整个refs/reviews保存快照；非成员独立participation历史正文不进入普通快照。
+  新participation链定位仍是保守失效边界；选中链追加、成员变更要求prepare。
+- 普通resume/record/source/query继续验证作者锚/ref/高水位、绑定/相关输入与账本安全，Git0/model0。
+  不读peer源码内容；未登记源码变化不是“当前无冲突”的证据。prepare/query明确返回
+  currentness_scope和source_write_authority=not-granted，execution_capability=false；旧fixture标legacy-isolated，
+  历史read标historical-not-revalidated。新历史prepare也签入profile；旧无profile写context必须重准备，
+  旧read只保持原窄布局，不能直接扩展到多peer。包记录close不关闭原生Workstream或删除工作树。
+
+定向执行记录（每行均为同一次 `python -m unittest ... -v`，不含未执行用例）：
+
+1. `tests.test_local_operation_adapter.DirectoryBoundTests` +
+   `tests.test_task_operations.TaskOperationTests.test_query_never_grants_source_write_authority`：5/5 PASS，0.953s。
+2. `tests.test_local_operation_adapter.MultiWorktreeTests.test_real_multiworktree_metadata_and_fresh_native_rejection` +
+   `tests.test_local_operation_adapter.LocalAdapterTests.test_real_prepare_resume_bind_query_and_read_mode`：2/2 PASS，153.173s。
+3. `tests.test_local_operation_adapter.DirectoryBoundTests.test_participation_preflight_stops_before_native_scan` +
+   上述query声明用例：2/2 PASS，1.049s。
+4. `tests.test_local_operation_adapter.LocalAdapterTests.test_native_required_review_from_independent_author_ref` +
+   上述multiworktree用例（补入成员移除）：2/2 PASS，326.274s。
+5. `tests.test_local_operation_adapter.MultiWorktreeTests.test_legacy_reader_requires_explicit_multiworktree_prepare` +
+   上述query声明用例（补入prepare声明）：2/2 PASS，35.675s。
+
+真实临时primary+3linked正例没有把native准入mock成allowed，覆盖实际prepare、bind/query、独立CLI进程resume，
+普通路径拦截subprocess.run。无关peer新增未登记文件及独立review包不误失效；目标验证输入、peer session/
+participation内容、错误双向定位和成员增删拒绝。随后新增与目标expected path重叠的真实untracked文件，
+先因参与证据过期拒绝，再经原生peer登记仍被fresh overlap门拒绝，不复用旧无冲突结果。
+受影响native链验证精确候选ref/target ref/package变化拒绝，以及实际后续reject决定阻断旧context；
+原生required-review、完整包记录链、独立历史CLI与Git0成功。新增legacy测试用真实已签发历史记录，
+证明旧read扩展布局须显式prepare，重准备后仍只有历史读取权限。
+
+边界测试使用惰性模拟目录项检查精确早停及scandir关闭，不制造大量文件；这些替身仅测试枚举，
+不冒充正向准入。此次仅Windows本机临时仓库证据，未运行全suite或未变来源全部矩阵，未进行新的进程采样。
+上述PASS不证明进程对象或内存泄漏已经排除。真实项目锚/ref/grant/key、用户反馈、原生关闭/清理、
+Graph消费/服务、模型、网络、push/main和发布均未启用；消费者仍bounded-grant-only/Unknown。
+七路径允许范围内实际修改六文件，fixture JSON无需改动。全局State/DEVLOG/PROGRESS/HANDOFF由唯一整合者同步。
+最终五份受影响Python源码内存compile PASS，git diff --check PASS；未生成编译产物作为发布资产。

@@ -90,6 +90,17 @@ class FixtureRun:
 
 
 class TaskOperationTests(unittest.TestCase):
+    def test_query_never_grants_source_write_authority(self):
+        run = FixtureRun()
+        self.addCleanup(run.host.close)
+        self.assertEqual(run.prepared["source_write_authority"], "not-granted")
+        self.assertEqual(run.prepared["currentness_scope"], "legacy-isolated")
+        with patch("subprocess.run", side_effect=AssertionError("query launched Git")):
+            result = op.query_operations(run.context)
+        self.assertEqual(result["source_write_authority"], "not-granted")
+        self.assertEqual(result["currentness_scope"], "legacy-isolated")
+        self.assertFalse(result["execution_capability"])
+
     def setUp(self):
         self.run = FixtureRun()
         self.addCleanup(self.run.host.close)
