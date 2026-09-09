@@ -1,5 +1,9 @@
 # 正式记录到Graph隔离联调
 
+## 2026-09-09 中央卡片候选整合
+
+usage中断后确认所有相关旧turn已终止，不再沿用旧稳定窗口等待；中央保全两份自有待提交文档后，将45e2acab5ab786efda28e5b559b717fbf7f48a26合流为7cacae6915c38b122de4500ffbd001e8ecedccb3。协调台与中央已分别审阅限定产品/测试变化；复用Worker会话89094六项411.444s/exit0证据，不重复长批次。未启动/重启服务、配置真实locator、运行UI自动测试或生成用户操作记录。LF测试输入边界与CRLF缺口继续保留，不将源码合流称真实启用。
+
 Date: 2026-09-08
 
 Status: Isolated data/API verification passed; production activation not performed

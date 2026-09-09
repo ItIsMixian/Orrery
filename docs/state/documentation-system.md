@@ -8,6 +8,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- Graph卡片正式进度候选45e2aca已本地合流7cacae6：唯一精确绑定和ready完整回执驱动status/visual，局部coverage不升整包验收，冲突/过期/错绑定保持待核对；运行/整合轴与Unknown消费者锚不变。Worker六项真实Local数据/API测试411.444s通过，中央核完整产品与测试diff，未重复该批次或运行UI检查。CRLF Plan解析仍待独立修复，真实服务读取配置/长期读取未启用。见[管线验证](../validation/2026-09-08-graph-operation-pipeline.md)。
+
 - Graph只读操作reader及精确binding_ref修正已本地合流693bff8；五项真实Core→reader→Graph的隔离数据/API证据已随33ca6c7合流。服务可接受显式已有read locator，不在请求内prepare/签发。实际来源未配置，HTTP浏览器及真实项目启用未验证；消费者核验正在实施，未知消费者不收拢。见[接线记录](../validation/2026-09-08-graph-operation-reader.md)与[隔离联调](../validation/2026-09-08-graph-operation-pipeline.md)。
 
 - 最新多worktree记录适配已整合44ebdef，容量修复6da1c1d将有限上限扩至32，整合树9项目录/双向身份边界检查通过；记录当前性与源码准入按ADR0053区分。原18个目录超16的容量缺口已修复，不表示其它真实准入门通过；未启用真实项目授权/Graph绑定，消费者Unknown保持。EXCL运行元数据旧准入历史部分丢失，产品测试不替代历史证据。见[验证](../validation/2026-09-08-multi-worktree-operation-adapter.md)。
