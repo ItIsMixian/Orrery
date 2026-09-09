@@ -4,6 +4,8 @@ Updated: 2026-09-09
 
 ## 当前控制状态
 
+最新两候选已接收本地整合：e9e18d完整显式delivery-workflow（真实临时正例+纯检查）及36ea1de运行优先/摘要/名称隔离。不要重新派这两已完成代码切片；当前用户服务/只读引用此前已失效，恢复请求已明确提出尚未获新回复，不擅自恢复或续期。长期订阅新ADR边界已向用户明确询问，仍未收到接受；其它已授权任务不因它停止。Q4整体仍未完成/未验收/未关闭。
+
 确认守卫fcf5963已整合检查：refresh实际重算出现Unknown/Direct/L3时禁止confirm，公开ack也拒绝Unknown。6178及Graph各发生一次旧实现错误Unknown ack，原备份与错误历史保留，未追认/删除；产品未在该错误门下写入。后续都使用修正版公开入口，正常无确认重算可将已消失finding保留为resolved历史，不豁免仍存在的阻塞。A完整workflow与Graph名称冲突返工继续既有范围，不重新等待产品方向批准。
 
 最新真实结果：Q4 partial已写并由8765 HTTP/卡片模型核实cursor3、eligible true、historical/current两绑定。只有容量修复已交；普通记录/长期读取未交，无验收/关闭。服务新PID239088仅作线索，ROOT read截止20:49:41Z，AI只进程临时关闭。不要再重复prepare/bind/delivery、九树维护或重写旧Plan；当前子阶段可交用户看Q4卡，后续整体目标仍未完成。
