@@ -295,6 +295,22 @@ def _explicit_scope_labels(markdown, *, include_ambiguous=False):
     return result if include_ambiguous else {k: v for k, v in result.items() if v is not None}
 
 
+def _package_scope_body(markdown, package_id):
+    """Only an explicitly identified Package block owns its local scope tokens."""
+    if not isinstance(package_id, str) or not re.fullmatch(r'[A-Za-z0-9._-]+', package_id):
+        return None
+    text = re.sub(r'(?ms)^```[^\n]*\n.*?^```[^\n]*$', '', markdown.replace('\r\n', '\n'))
+    escaped = re.escape(package_id)
+    if len(re.findall(r'^<a id="package-' + escaped + r'"></a>[ \t]*$', text, re.M)) != 1:
+        return None
+    blocks = re.findall(r'^<a id="package-' + escaped + r'"></a>[ \t]*\n[ \t]*'
+                        r'### Package ' + escaped + r'(?::[^\n]*)?\n(.*?)'
+                        r'(?=^<a id="package-|^#{1,3} |\Z)', text, re.M | re.S)
+    if len(blocks) != 1 or re.findall(r'^Package ID: ([^\n]+)$', blocks[0], re.M) != [package_id]:
+        return None
+    return blocks[0]
+
+
 def prepare_delivery_scope_labels(root, projection):
     """Background-only, exact committed Plan reads using the existing 8-doc budget."""
     from project_orrery_core.planning_context import PlanDocumentReader, normalize_plan_path
@@ -308,28 +324,35 @@ def prepare_delivery_scope_labels(root, projection):
             doc = reader.document(source['sha'], source['path'])
             if doc['sha256'] != source.get('sha256'):
                 continue
-            marker = '<a id="' + source['anchor'] + '"></a>'
-            if doc['markdown'].count(marker) != 1:
+            package_id = source.get('package_id')
+            if source.get('anchor') != 'package-' + str(package_id):
                 continue
-            body = doc['markdown'].split(marker, 1)[1].split('<a id="package-', 1)[0]
-            documents = [doc]
+            body = _package_scope_body(doc['markdown'], package_id)
+            if body is None:
+                continue
+            documents = [(doc, body)]
             # One hop, only a local Plan link on a line explicitly naming scopes.
             for line in body.splitlines():
                 if not re.search(r'(?<![A-Za-z0-9._-])scope-[A-Za-z0-9._-]+', line):
                     continue
-                for path in re.findall(r'\]\(([^)#]+\.md)(?:#[^)]*)?\)', line):
+                for path, anchor in re.findall(r'\]\(([^)#]+\.md)(?:#([^)]*))?\)', line):
                     if ':' in path or path.startswith(('/', '\\')):
+                        continue
+                    if anchor and anchor != source['anchor']:
                         continue
                     target = normalize_plan_path(posixpath.normpath(posixpath.join(posixpath.dirname(source['path']), path)))
                     if target.startswith('docs/implementation/plans/'):
                         try:
-                            documents.append(reader.document(source['sha'], target))
+                            linked = reader.document(source['sha'], target)
+                            linked_body = _package_scope_body(linked['markdown'], package_id)
+                            if linked_body is not None:
+                                documents.append((linked, linked_body))
                         except (OSError, ValueError):
                             pass
             labels = {}
             ambiguous = set()
-            for document in documents:
-                for token, label in _explicit_scope_labels(document['markdown'], include_ambiguous=True).items():
+            for document, package_body in documents:
+                for token, label in _explicit_scope_labels(package_body, include_ambiguous=True).items():
                     if label is None:
                         ambiguous.add(token)
                         continue

@@ -22,6 +22,18 @@
 
 ## 中央整合与实际服务交付
 
+### 包内范围名称隔离返工 — 2026-09-09
+
+中央实际调用反例确认：虽然已定位当前 anchor，主文档仍整篇提取标签，可能将 Package A 的 scope-shared 名称赋给无名称的 Package B。此次在原六路径内仅修 `task_operation_projection.py`、对应纯测试及本记录。
+
+主文档和一跳链接文档都必须匹配当前 package_id 的唯一明确锚点、Package 标题及 `Package ID`，名称仅从该块提取，在下一个 Package 锚点或同级/更高章节前截止，不读其他包或全局散文中的同 token。链接显式指向其他包锚点、无明确包归属、重复锚点时不提供名称。无法命名仍保留原 scope 引用与数量，不猜测、不要求作者补造新字段；原跨文档 None 歧义标记及合并顺序不敏感保持。
+
+准入：在 `266db0e` 上修正版公开门先前仅6178 Unknown时未首写/确认；定向观察恢复后正常本机门 Scope47 / findings=[] / local_work_allowed=true（chunk2503bc）才开始本次修正，仍保留必要守卫4bcc825、931b4fe、266db0e与旧错误ack历史。
+
+新增实际 prepare 反例：A/B 同 token 两包顺序互换；B无名称不借A名称，B有自己的名称与A隔离；Package之外全局同 token 不污染；链接文档无归属、错包、错锚点、重复锚点拒绝；明确当前包归属的链接仍可提供名称。此前两文档冲突顺序反例调整为显式包归属后仍通过，未删除跨文档歧义保护。
+
+沿原纯命令 `C:/Users/1/anaconda3/python.exe -B -X utf8 -m unittest tests.test_graph_operation_http.RuntimeDeliverySummaryTests -v`，**11 cases PASS，0.008s，chunk c59bcc，exit0**。Popen/run/socket仍禁用，无UI/HTTP/原生矩阵/服务，无Core/schema/权限/真实操作变更。没有明确Package块的范围补充文档会退回未命名展示；这是来源归属不足，不意味着交付范围或历史丢失。实际服务与视觉仍由中央整合后交维护者核对。
+
 ### 跨文档范围名称冲突返工 — 2026-09-09
 
 独立审阅指出：单文档重复 scope 的不同名称被过滤成缺失后，另一文档的第三个名称可重新进入最终映射。此次修正保留内部歧义标记并跨文档累计；任意文档出现明确矛盾，都不能由后续名称恢复为无歧义映射。原单文档调用仍不输出歧义名称，无新增公开 schema 或权限。

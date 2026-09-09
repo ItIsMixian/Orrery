@@ -612,9 +612,9 @@ class RuntimeDeliverySummaryTests(unittest.TestCase):
     def test_plan_name_preparation_is_exact_version_and_bounded_reader_only(self):
         from project_orrery_observatory.task_operation_projection import prepare_delivery_scope_labels
         plan = {'path': 'docs/implementation/plans/one.md', 'sha': 'a' * 40, 'sha256': 'hash',
-                'markdown': '<a id="package-A"></a>\n### Package A\nscope-a（已交名称） [范围](two.md)'}
+                'markdown': '<a id="package-A"></a>\n### Package A\nPackage ID: A\nscope-a（已交名称） [范围](two.md)'}
         linked = {'path': 'docs/implementation/plans/two.md', 'sha256': 'second',
-                  'markdown': 'scope-b（未交名称）'}
+                  'markdown': '<a id="package-A"></a>\n### Package A\nPackage ID: A\nscope-b（未交名称）'}
         class Reader:
             def __init__(self, root):
                 pass
@@ -623,7 +623,7 @@ class RuntimeDeliverySummaryTests(unittest.TestCase):
                 return plan if path == plan['path'] else linked
         self_test = self
         source = {k: plan[k] for k in ('path', 'sha', 'sha256')}
-        source.update(status='available', anchor='package-A')
+        source.update(status='available', anchor='package-A', package_id='A')
         projection = {'planning_context': {'planning': {'plan_purposes': [source]}}}
         with patch('project_orrery_core.planning_context.PlanDocumentReader', Reader):
             prepare_delivery_scope_labels(ROOT, projection)
@@ -639,13 +639,13 @@ class RuntimeDeliverySummaryTests(unittest.TestCase):
         for first, second in ((conflicting, single), (single, conflicting)):
             with self.subTest(first=first):
                 main = {'path': 'docs/implementation/plans/one.md', 'sha256': 'first-hash',
-                        'markdown': '<a id="package-A"></a>\n### Package A\n' + first +
+                        'markdown': '<a id="package-A"></a>\n### Package A\nPackage ID: A\n' + first +
                                     '\nscope-a [范围](two.md)\nscope-safe（无歧义范围）'}
                 linked = {'path': 'docs/implementation/plans/two.md', 'sha256': 'second-hash',
-                          'markdown': second}
+                          'markdown': '<a id="package-A"></a>\n### Package A\nPackage ID: A\n' + second}
                 documents = {main['path']: main, linked['path']: linked}
                 source = {'path': main['path'], 'sha': 'a' * 40, 'sha256': main['sha256'],
-                          'status': 'available', 'anchor': 'package-A'}
+                          'status': 'available', 'anchor': 'package-A', 'package_id': 'A'}
                 projection = {'planning_context': {'planning': {'plan_purposes': [source]}}}
                 reads = []
                 class Reader:
@@ -659,6 +659,52 @@ class RuntimeDeliverySummaryTests(unittest.TestCase):
                 self.assertEqual(reads, [('a' * 40, main['path']), ('a' * 40, linked['path'])])
                 self.assertNotIn('scope-a', source['scope_labels'])
                 self.assertEqual(source['scope_labels']['scope-safe']['label'], '无歧义范围')
+
+    def test_prepare_isolates_package_local_tokens_in_the_same_plan(self):
+        from project_orrery_observatory.task_operation_projection import prepare_delivery_scope_labels
+        a = '<a id="package-A"></a>\n### Package A\nPackage ID: A\nscope-shared（A-only）\n'
+        for b_label in ('', 'scope-shared（B-only）\n'):
+            b = '<a id="package-B"></a>\n### Package B\nPackage ID: B\n' + b_label
+            for markdown in (a + b, b + a):
+                with self.subTest(b_label=b_label, first=markdown[:20]):
+                    doc = {'path': 'docs/implementation/plans/shared.md', 'sha256': 'hash',
+                           'markdown': markdown + '\n## Unscoped\nscope-shared（global-only）'}
+                    sources = [{'path': doc['path'], 'sha': 'a' * 40, 'sha256': 'hash', 'status': 'available',
+                                'anchor': 'package-' + key, 'package_id': key} for key in ('A', 'B')]
+                    class Reader:
+                        def __init__(self, root):
+                            pass
+                        def document(self, sha, path):
+                            return doc
+                    with patch('project_orrery_core.planning_context.PlanDocumentReader', Reader):
+                        prepare_delivery_scope_labels(ROOT, {'planning_context': {'planning': {'plan_purposes': sources}}})
+                    self.assertEqual(sources[0]['scope_labels']['scope-shared']['label'], 'A-only')
+                    if b_label:
+                        self.assertEqual(sources[1]['scope_labels']['scope-shared']['label'], 'B-only')
+                    else:
+                        self.assertNotIn('scope-shared', sources[1]['scope_labels'])
+
+    def test_linked_plan_requires_matching_package_ownership(self):
+        from project_orrery_observatory.task_operation_projection import prepare_delivery_scope_labels
+        root_body = '<a id="package-B"></a>\n### Package B\nPackage ID: B\nscope-shared [范围](two.md{anchor})\n'
+        cases = [('', 'scope-shared（Unowned）', None),
+                 ('', '<a id="package-A"></a>\n### Package A\nPackage ID: A\nscope-shared（A-only）', None),
+                 ('#package-A', '<a id="package-B"></a>\n### Package B\nPackage ID: B\nscope-shared（Wrong-link）', None),
+                 ('', '<a id="package-B"></a>\n### Package B\nPackage ID: B\nscope-shared（Ambiguous）\n<a id="package-B"></a>', None),
+                 ('#package-B', '<a id="package-B"></a>\n### Package B\nPackage ID: B\nscope-shared（B-owned）', 'B-owned')]
+        for anchor, linked_body, expected in cases:
+            with self.subTest(anchor=anchor, expected=expected):
+                source = {'path': 'docs/implementation/plans/one.md', 'sha': 'a' * 40, 'sha256': 'first',
+                          'status': 'available', 'anchor': 'package-B', 'package_id': 'B'}
+                class Reader:
+                    def __init__(self, root):
+                        pass
+                    def document(self, sha, path):
+                        return {'path': path, 'sha256': 'first' if path == source['path'] else 'second',
+                                'markdown': root_body.format(anchor=anchor) if path == source['path'] else linked_body}
+                with patch('project_orrery_core.planning_context.PlanDocumentReader', Reader):
+                    prepare_delivery_scope_labels(ROOT, {'planning_context': {'planning': {'plan_purposes': [source]}}})
+                self.assertEqual(source['scope_labels'].get('scope-shared', {}).get('label'), expected)
 
 
 if __name__ == '__main__':
