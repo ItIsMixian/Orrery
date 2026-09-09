@@ -1,5 +1,12 @@
 # 开发日志
 
+## 2026-09-09 — 当前项目绑定与服务只读接入
+
+- 九旧树公开登记及观察补齐，保护字段/原bytes备份保留；相关维护有3317子进程成本，非Git0，不作为正常高效路径。记录保存在Git-private本次执行资料，未清理旧树。
+- c978a91联合inventory512修复经中央8纯检查PASS0.029s后用于实际prepare；author独立配置仅Q4 bind/Scope41，唯一prepare与bind成功，query回读一致，未写delivery/feedback/close。
+- 用户在账户44%检查暂停后明确继续，未消费reset；中央生成ROOT专用read，旧8765实际无监听，按现有启动器新进程196928启动。只对该进程设置DOCSITE_AI_ENABLED=0，未修改保存配置。HTTP ready/generation28/reader ready/cursor1、14包与单一binding核实，AI关闭/读取到期等边界明确披露。
+- 容量候选已本地合流；长期续期、重启配置、日常交付调用未完成，不称整条自动化上线。
+
 ## 2026-09-09 — 正式准备组合候选整合
 
 - 逐读c55fa1c真实有效grant/current同步/prepare ready/原reader恢复正例后合流401150d，中央OperationPrepareSyncTests 9/9 PASS0.060s，未重跑原生。真实正例35.288s/344子进程与旧拒绝保全34.319s/414子进程分别保留；不外推写维护后成功签发。

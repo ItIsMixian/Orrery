@@ -48,6 +48,8 @@ Graph真实HTTP隔离验证2100233已本地收录：实际UnifiedServer/Handler�
 
 ## 后台当前数据来源
 
+**2026-09-09当前实际接入：** 8765已由中央启动为ROOT专用短期只读来源，HTTP核对reader ready/cursor1、唯一Q4 binding且14包保留。只存在真实bind，无delivery/acceptance/close；其它包仍用作者观察。当前进程AI生成通过DOCSITE_AI_ENABLED=0临时关闭，保存设置未改；read到期2026-09-09T18:15:36Z，不自动续期，重启持久读取未完成。旧段“正式reader未配置”属于此前阶段，不代表此时服务。
+
 默认四份已提交输入仍由程序投影；本次中央在package-progress追加7项新观察，并撤掉C→K6已过时的“体验未通过”，不改native事件、批准或生命周期。正式operation reader未配置时，页面继续显示这些作者记录，不能宣称对话已自动落盘。
 进度：[包观察](implementation/plans/2026-09-08-package-progress-observations.md)；输入：[分组](implementation/plans/2026-09-08-package-input-groups.md)；证据：[Graph接线](validation/2026-09-08-graph-operation-reader.md)、[多工作树](validation/2026-09-08-multi-worktree-operation-adapter.md)。
 
