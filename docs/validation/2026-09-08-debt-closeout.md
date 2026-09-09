@@ -1,5 +1,9 @@
 # D与E/Q4：本地候选验证与保留边界
 
+## 中央整合与释放历史资源（2026-09-09）
+
+已合流16db728及其2f915db/b12b462链，包含共同CAS与五旧夹具兼容迁移。整合后17项纯并发/夹具检查PASS0.402s，未重跑四项原生或整条Graph管线。中央bootstrap可选scope_release_history严格结构并通过Draft202012Validator.check_schema；其入口语义/旧reader拒绝/上限/真实字节与历史保全仍待原owner验证。新格式尚未写入真实session，不冒称旧strict reader可读新字段或已发布。
+
 Date: 2026-09-08
 
 Status: Bounded D/E implementation locally verified; central candidate review pending

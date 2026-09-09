@@ -20,6 +20,10 @@ Date: 2026-09-08
 
 ###### 已完成写面的逐路径释放接口缺口
 
+**中央格式资源补齐（兼容候选已整合后）。** 为实现本段已要求的历史保全，中央唯一bootstrap collaboration-v1.json的可选scope_release_history严格字段；旧无该字段的记录仍合法，不修改lifecycle/角色/权限。每项保存old/new scope revision、released_paths、old_session_version、reason、occurred_at、backup_digest；new必须old+1、释放路径为旧expected严格子集（可全部释放）、实际只删该集合，备份digest绑定真实原bytes，语义等值由原生入口验证。历史最多128项/每次128路径/单路径1024字符/理由512字符，超过上限拒绝不截断历史；session总1MiB保护不变。字段不是授权，不接受调用方构造历史绕过控制。
+
+原6178只读消费中央资源，沿现有collaboration.py、新并发测试及Validation实现正规入口，不扩产品写集或新增writer/schema.py。兼容边界必须显式验证：新reader读旧session；旧strict reader拒绝含新字段记录，不宣称双向兼容。尚不在真实session写入此新格式，也不发布/自动迁移；真实格式启用前须统一相关reader版本，未支持方保持拒绝，不能为兼容丢字段。中央资源结构检查不替代入口语义/安全/当前本机权限与并发测试。
+
 **2026-09-09维护者明确允许一次性自举修正。** 此条仅覆盖下文“禁止直接私写”在本次两路径转交上的例外，不是常规绕门权限。唯一操作owner为原Graph W7.4（恢复树D:/coding warehouse/project-orrery-recovery/w7-4-20260908），目标为其已交付session的expected_writes，仅移除tests/test_task_operation_projection.py与tests/test_operation_consumer_sources.py。原6178仍保留二十路径，修正后通过正常fresh继续兼容迁移及受支持释放入口，不能声称其二十路径已缩三路径。
 
 执行前核实际唯一worktree/session身份、两路径仍为expected且没有dirty成果、完整旧对象/bytes版本；保全原始bytes及hash。允许本次使用已审阅候选b12b462所含完整对象条件原子helper（或等价经核对的同一CAS实现）对显式Graph根执行，不能调用旧无条件helper、重建session或以写前检查冒充锁内CAS。代码装载位置与数据目标根明确分离，不能因此改6178或其它session。持锁版本有变化即拒绝，备份与原候选/Scope/验收历史保留。除expected_writes中两精确项外其余字段逐值不变，不改角色/生命周期/权限、批准或claims来源；后续必要Scope/participation维护走正常入口，不能把旧观察改成已验证的新观察。

@@ -8,6 +8,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- 16db728及条件更新候选链已本地整合，中央17项纯检查PASS0.402s；旧夹具迁移不代表完整原生矩阵通过。正规逐路径释放入口所需可选历史字段由中央bootstrap，结构检查通过，入口尚未实现/新格式未用于真实session；旧strict reader不能消费含新字段记录，非公开发布兼容承诺。
+
 - EXCL E20三项故障验证e0d7f96已本地合流，仅测试/Validation，无产品变更；prepared记录失败、目标替换失败及结果记录失败后新实例观察恢复的证据为Worker3/3 PASS69.851s，非真实掉电/全平台。两路径一次性owner释放及6178后继Scope31准入已由协调回执确认，自动同步仍实施中。
 
 - 后续8765只读API核对已返回generation19/ready/atomic-refresh-complete，规划authority为c1cab8d、registry revision5，实际panel_html含“自动记录与Graph进度”与新同步缺口说明。证明本轮作者登记已被后台消费，不证明正式操作reader启用（仍not-configured），未运行浏览器或视觉测试。
