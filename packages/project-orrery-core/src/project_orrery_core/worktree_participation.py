@@ -226,13 +226,35 @@ def _build_event(*, participation_id: str, revision: int, previous: str | None, 
     return normalize_worktree_participation_event(value)
 
 
-def _append(root: Path, value: dict[str, Any], expected_revision: int, *, apply: bool) -> dict[str, Any]:
+def _append(root: Path, value: dict[str, Any], expected_revision: int, *, apply: bool,
+            project_root: Path, expected_session: Mapping[str, Any] | None,
+            expected_identity: Mapping[str, Any]) -> dict[str, Any]:
+    # One global order: session guard, then participation-chain guard. Existing
+    # session writers obey this same first lock, not a wrapper-only mutex.
+    from .collaboration import _session_update_guard, _check_session_condition, worktree_session_path
+    if not apply:
+        _check_session_condition(project_root, worktree_session_path(project_root),
+                                 expected_session, expected_identity)
+        return _append_participation(root, value, expected_revision, apply=False)
+    with _session_update_guard(project_root, expected_session=expected_session) as (path, before):
+        def before_publish():
+            if _check_session_condition(project_root, path, expected_session, expected_identity) != before:
+                raise WorktreeParticipationError("session bytes changed before participation publication")
+        return _append_participation(root, value, expected_revision, apply=True, before_publish=before_publish)
+
+
+def _append_participation(root: Path, value: dict[str, Any], expected_revision: int, *, apply: bool,
+                          before_publish=None) -> dict[str, Any]:
     if not apply:
         histories = _read_histories(root)
         current = histories.get(value["participation_id"], [])
         _validate_append_cas(current, value, expected_revision)
         return {"event": value, "event_sha256": participation_event_sha256(value), "writes_performed": False,
                 "network_performed": False, "author_documents_written": False}
+    # Serialization and size rejection must not leak an already acquired lock.
+    payload = json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True).encode("utf-8") + b"\n"
+    if len(payload) > MAX_EVENT_BYTES:
+        raise WorktreeParticipationError("participation event exceeds size limit")
     target = root / value["participation_id"]
     lock_root = root / ".locks"
     for ancestor in (root.parent, root, lock_root, target):
@@ -247,12 +269,11 @@ def _append(root: Path, value: dict[str, Any], expected_revision: int, *, apply:
     except OSError as exc:
         raise WorktreeParticipationError("participation chain is locked by another writer") from exc
     destination = target / f"{value['revision']}-{value['event_id']}.json"
-    payload = json.dumps(value, ensure_ascii=False, indent=2, sort_keys=True).encode("utf-8") + b"\n"
-    if len(payload) > MAX_EVENT_BYTES:
-        raise WorktreeParticipationError("participation event exceeds size limit")
     try:
         current = _read_histories(root).get(value["participation_id"], [])
         _validate_append_cas(current, value, expected_revision)
+        if before_publish is not None:
+            before_publish()
         descriptor = os.open(
             destination, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600
         )
@@ -309,13 +330,23 @@ def declare_worktree_participation(project_root: Path, *, participant_kind: str,
         participation_state=participation_state, claim_state=claim_state, recorded_at=recorded_at,
     )
     _validate_lifecycle_against_session(event, session, session_state)
-    return _append(root, event, expected_revision, apply=apply)
+    return _append(root, event, expected_revision, apply=apply, project_root=Path(project_root),
+                   expected_session=session, expected_identity=identity)
 
 
 def transition_worktree_participation(project_root: Path, *, expected_revision: int,
                                       participation_state: str | None = None, claim_state: str | None = None,
-                                      recorded_at: str | None = None, apply: bool = True) -> dict[str, Any]:
+                                      recorded_at: str | None = None, apply: bool = True,
+                                      expected_session_version: str | None = None,
+                                      expected_identity: Mapping[str, Any] | None = None) -> dict[str, Any]:
     identity, session, session_state = _current_identity(Path(project_root))
+    from .collaboration import workstream_session_version, SessionConflictError, _SESSION_IDENTITY_FIELDS
+    if expected_session_version is not None and expected_session_version != workstream_session_version(session):
+        raise SessionConflictError("requested session version changed before participation update")
+    if expected_identity is not None and any(
+            key not in expected_identity or identity[key] != expected_identity[key]
+            for key in _SESSION_IDENTITY_FIELDS):
+        raise SessionConflictError("requested target identity changed before participation update")
     root = participation_storage_root(Path(project_root))
     histories = _read_histories(root)
     matching = [events for events in histories.values() if events and events[-1]["worktree_id"] == identity["worktree_id"]]
@@ -332,7 +363,8 @@ def transition_worktree_participation(project_root: Path, *, expected_revision: 
         claim_state=claim_state or str(current["claim_state"]), recorded_at=recorded_at,
     )
     _validate_lifecycle_against_session(event, session, session_state)
-    return _append(root, event, expected_revision, apply=apply)
+    return _append(root, event, expected_revision, apply=apply, project_root=Path(project_root),
+                   expected_session=session, expected_identity=identity)
 
 
 def _validate_lifecycle_against_session(event: Mapping[str, Any], session: Mapping[str, Any] | None,

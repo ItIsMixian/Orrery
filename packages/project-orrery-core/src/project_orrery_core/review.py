@@ -919,7 +919,8 @@ def generate_review_package(
                 "review_package_content_hash": content_hash,
             }
         )
-        _write_private_session(root, updated_session)
+        _write_private_session(root, updated_session, expected_session=session,
+                               expected_identity=status["identity"])
     return {
         "dry_run_schema_version": INTEGRATION_DRY_RUN_SCHEMA_VERSION,
         "review_package": package,
@@ -1109,7 +1110,8 @@ def record_review_decision(
             },
         }
     )
-    _write_private_session(_repository_root(project_root), updated_session)
+    _write_private_session(_repository_root(project_root), updated_session, expected_session=session,
+                           expected_identity=status["identity"])
     return {
         "decision": decision,
         "decision_path": str(path),
@@ -1348,7 +1350,8 @@ def write_closure_record(
     if existing_closure is None:
         _atomic_json(path, closure)
     try:
-        _write_private_session(root, updated_session)
+        _write_private_session(root, updated_session, expected_session=session,
+                               expected_identity=status["identity"])
     except (OSError, ValueError) as error:
         return {"closure_record": closure, "closure_path": str(path), "writes_performed": True,
                 "integration_ref_updated": False, "network_performed": False,

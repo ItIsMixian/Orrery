@@ -4,6 +4,51 @@ Date: 2026-09-08
 
 Status: Bounded D/E implementation locally verified; central candidate review pending
 
+## 2026-09-09 原生条件更新：独立候选子结果
+
+本节更新下方历史Pending：依据074a2a43118549e2891aa75e89aae0d3797526e8的十五路径修订，
+在4216ad0063ec135d2a66651eba836051867ffeae基础完成共同writer条件更新；不是整包自动同步完成。
+本次实际写集为collaboration.py、review.py、worktree_participation.py、新test_metadata_sync_concurrency.py和本Validation。
+首次实现准入Scope30/allowed、session及participation current、findings=[]，原历史完整保留。
+
+实现：完整session规范化版本CAS、写入前原始bytes内容寻址备份、共同session排他锁和实际目标身份复核；
+collaboration既有writer及review三处writer均传入自己读取的完整旧对象和身份。
+participation以session锁→事件链锁的固定顺序，提交前同时检查session、identity和自身revision/hash。
+锁冲突立即拒绝，不轮询、不回收未知持有者锁；session/单份备份限制1MiB，备份历史不自动删除。
+Scope的L2/Unknown语义不变，没有自动确认或新权限。
+
+兼容边界：write_workstream_session现在只初始化不存在的session；重建既有session明确拒绝。
+私有_write_private_session省略expected_session也仅允许create-only，不再是无条件覆盖入口。
+旧调用方应使用原生更新，或在合法维护中传实际旧完整对象；不能为兼容旧夹具恢复盲写。
+现有测试中直接盲写私有入口的夹具可能需对应迁移，未运行全矩阵，也未声明这些旧调用兼容。
+
+实际执行记录（均为本候选开发过程，非本次恢复后重跑）：
+
+```text
+python -m unittest tests.test_metadata_sync_concurrency -v
+python -m unittest tests.test_metadata_sync_concurrency.NativeMetadataSyncTests.test_commit_then_conditional_scope_and_participation_preserve_binding_history -v
+python -m unittest tests.test_metadata_sync_concurrency.MetadataSyncConcurrencyTests tests.test_workstream_resumption.ResumptionRefusalTests tests.test_coordination_transport -v
+```
+
+- 第一条在尚未加入Native类时两次分别11/11 PASS（0.276s）和13/13 PASS（0.307s），exit0、禁止Popen。
+- 原生单项首次ERROR（0.786s，exit1），临时夹具遗漏.project-orrery.json，未形成正向证据；补夹具后1/1 PASS（39.005s，exit0）。
+  临时Git/linked环境真实提交→条件Scope→participation→绑定漂移拒绝，完整累计295子进程，500全程创建上限；无真实宿主或授权。
+- 最终轻量命令31/31 PASS（0.427s，exit0），15项CAS/13项接续拒绝/3项CLI，均禁止Popen，Git0。
+  覆盖同旧版本双原生writer仅一胜、review与Scope竞争、真实字段/历史保留、未知锁保留、Scope Unknown不确认、
+  锁内身份漂移拒绝、原始bytes备份/replace失败后恢复、Scope成功后participation失败仅补余步、事件落盘后丢回执重试不重复。
+  review权限与部分来源为纯夹具，不称真实人类批准。原生PASS后仅将既有session拒绝移到build前并补纯回归，
+  最终轻量检查覆盖该变动；原生单项没有再跑，不把39.005s倒写为最终所有bytes重跑。
+
+局限：共同锁仅协调更新后的合作writer，不能阻止旧版本程序、任意外部Git/文件写入；最终fresh仍必要。
+多记录不是跨存储事务，review artifact/保全记录可能先落盘后session CAS失败，失败不能称整体成功。
+事件写入的断电/部分物理写入恢复未验证；已验证的是提交前失败和完整落盘后丢回执。
+本轮没有重跑旧D/E原生矩阵、全suite、服务或真实项目自动同步。
+
+整包仍Pending的确切信任入口：operation_context.currentness_claims明确source_write_authority=not-granted；
+prepare_local_context需要已current的原生登记，不能用来证明提交后修复的授权；resume_local_context校验旧签名快照，
+不能把已漂移的旧快照当当前写权。尚无可证明已授权操作完成的可信调用/回执入口，故没有添加自动wrapper、
+JSON local-owner授权、Hooks、新grant或伪造fresh闭环。此条件更新子结果可独立审阅，后续自动接线由中央处理该缺口。
+
 ## 中央有限整合（2026-09-09）
 
 ### 新增未完成项：关键操作登记同步
