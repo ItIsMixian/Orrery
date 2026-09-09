@@ -1,6 +1,36 @@
 # 本机独占通路 Pending Validation
 
-2026-09-09新增续接Pending：按Plan E20有界持久化失败与恢复段，原EXCL补至多三项新故障点及必要关联回归。既有30项隔离证据不重复，也不外推真实掉电/POSIX/用户项目启用；本轮尚无新测试通过。
+## 2026-09-09 E20：三项持久化故障验证
+
+EXCL Worktree 已完成本轮三项限定故障测试，**3/3 PASS，69.851s，exit0**；中央整合仍待候选审阅。
+本轮复用既有Core实现，无产品缺陷修正；不重复此前30项矩阵，不外推完整E20、真实掉电/POSIX或用户项目启用。
+
+任务说明/代码基线为`392ff6eb3a83ff26277bc28ed2cb753baa03bc8c`，原6a37/分支/身份延续，正常FF保留
+此前提交。当前session完整备份后，按既有窄维护方式登记四路径并逐值核对其它字段未变；不重建session，
+不补此前缺失历史。首次两peer participation Unknown阻挡后停写，协调台取得稳定观察后才一次fresh/必要L2，
+最终Scope17、HEAD/integration均为本任务说明SHA，findings=[]、local_work_allowed=true、
+review_ready_blocked=false，participation35。产品/测试写入在该准入之后。
+
+执行命令（协调台分配串行小Git窗口，结束已释放）：
+
+```text
+python -m unittest tests.test_exclusive_resource_ownership.ExclusiveOwnershipTests.test_prepared_record_fsync_failure_preserves_unpublished_evidence tests.test_exclusive_resource_ownership.ExclusiveOwnershipTests.test_target_replace_failure_recovers_old_bytes tests.test_exclusive_resource_ownership.ExclusiveOwnershipTests.test_result_record_fsync_failure_recovers_new_bytes -v
+```
+
+| 场景 | 故障注入位置与实际结果 |
+| --- | --- |
+| prepared记录持久化失败 | 实际`publish_record`已写临时envelope并flush，在fsync注入ENOSPC。apply抛错、不返回成功，目标仍不存在，正式事务前缀不变；未发布的prepared临时文件及artifact保留。新Gateway实例忽略未发布envelope，不将其当有效操作；旧claim跨实例apply被拒绝，recover明确无已发布未决操作，证据未删除。 |
+| prepared后目标替换失败 | prepared正式事务已经发布，在目标`os.replace`注入EIO，记录indeterminate且writes_performed=null；已有目标旧字节不变，目标临时文件保留。未决重试拒绝；新Gateway实例恢复为observed-not-applied，观察hash等于旧字节，恢复不调用apply_file。正式事务前缀、临时证据及artifact保留。 |
+| 目标已写入而结果持久化失败 | 仅对applied及紧随的indeterminate结果事务fsync注入ENOSPC，目标保有预期新字节，返回indeterminate/writes_performed=null；两个未发布结果envelope保留，正式操作仍prepared。未决重试拒绝；新Gateway实例恢复为observed-applied，观察hash等于新字节且不调用apply_file；原prepared事务、临时证据及artifact全部保留。 |
+
+测试复用原Fixture：仅系统临时边界内真实小Git repo、Gateway及平台文件IO；没有用户项目grant/claim/apply、
+服务或额外子进程矩阵。重启证据为同一临时存储上的新Gateway实例，不冒称本轮运行了OS重启/掉电。
+ENOSPC/EIO为定点模拟，不是真实磁盘耗尽；POSIX、目录fsync、任意故障时序与全部设备耐久保证仍Pending。
+第一种未发布prepared不升级为正式记录，后两种已发布prepared绝不删除；失败回执与恢复时观察必须分别解释。
+
+本轮只修改测试owner和本Validation，四路径中两Core文件无需修改。没有新增schema/CLI/服务/协作writer，
+没有弱化持久化门；diff检查通过。全局State/DEVLOG及Graph观察由中央在整合时同步，不由测试回执冒称真实图已更新。
+账户codex周窗口开工检查19%、测试结束20%，未消费reset或购买额度。
 
 ## 中央本地接线收口
 
@@ -102,7 +132,7 @@ HEAD仍 `56b7f731...`、14项写集与平台绑定不变，integration观察为 
 | E17 | 旧 collaboration.py字节未改，Core原scope evaluator保持L3；freeze/lineage真实拓扑复合用例Pending |
 | E18 | replay_never_rewrites、challenge_wrong_session_and_request、HTTP重复challenge拒绝 |
 | E19 | prepared_crash_recovery_old_and_new、actual_process_exit_preserves_prepared：进程崩溃；掉电耐久Pending |
-| E20 | process lock、tail fence与prepared保留；磁盘满/fsync故障注入全面矩阵Pending |
+| E20 | 本文2026-09-09三项定点持久化故障3/3 PASS：prepared fsync、目标replace、结果fsync及新实例恢复；真实磁盘满/掉电/POSIX与全面故障矩阵仍Pending |
 | E21 | lifecycle_renew_release_and_expiry、confirmed_transfer_fences_old_owner、http_explicit_transfer_requires_fresh_page_confirmation均PASS；跨worktree转移unsupported |
 | E22 | new_instance_requires_revalidation、租期到期；时钟回退的完整跨重启矩阵Pending |
 | E23 | team_and_unknown_fail_closed；真实双机/分区unsupported，不宣称本机锁覆盖Team |
