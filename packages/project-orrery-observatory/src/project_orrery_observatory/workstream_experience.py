@@ -276,6 +276,9 @@ def build_experience_model(projection: Mapping[str, Any]) -> dict[str, Any]:
                 node.update(status="各包进度见详情", visual="recorded")
         if node.get("current") and node["visual"] == "running" and any(e["to"] == node["id"] and e.get("readiness") == "waiting" for e in edges):
             node.update(status="部分受阻", visual="partial", current_note="独立工作仍在执行；黄色输入门所示阶段尚未就绪。")
+    from .task_operation_projection import attach_operation_records
+    operation_snapshot = projection.get("task_operations") or {"status": "not-configured"}
+    attach_operation_records(nodes, work_items, operation_snapshot)
     modules = [{"id": key, "code": MODULES.get(key, ("UNMAPPED", "未知模块"))[0],
                 "title": MODULES.get(key, ("UNMAPPED", "未映射模块"))[1],
                 "count": sum(n["module"] == key and not n["auxiliary"] for n in nodes.values())}
@@ -310,6 +313,9 @@ def build_experience_model(projection: Mapping[str, Any]) -> dict[str, Any]:
         displayed.append(bundle)
     edges = displayed
     return {"nodes": list(nodes.values()), "edges": edges, "modules": modules, "work_items": work_items,
+            "task_operations": {k: copy.deepcopy(operation_snapshot.get(k)) for k in
+                                ("status", "currentness_scope", "source_write_authority", "relation_scope",
+                                 "cursor", "pending_operations", "reason")},
             "historical_incident_ids": sorted(historical_incident),
             "groups": copy.deepcopy(conditions.get("groups", [])), "missing_conditions": missing,
             "planning": copy.deepcopy(context.get("planning", {})), "coverage": copy.deepcopy(context.get("coverage", {})),
@@ -325,6 +331,7 @@ def render_workstream_experience(projection: Mapping[str, Any]) -> str:
 <nav class="wx-tabs" aria-label="工作图视图"><button data-wx-tab="execution" aria-pressed="true">执行视图</button><button data-wx-tab="history" aria-pressed="false">历史脉络</button></nav>
 <details class="wx-work-index" data-wx-work-index aria-label="全局执行安排"><summary><strong data-wx-work-count></strong></summary><div data-wx-work-list></div></details>
 <section class="wx-workspace" aria-label="工作图画布">
+<p class="wx-history-note" data-wx-operation-status role="status"></p>
 <div class="wx-toolbar" data-wx-history hidden><div class="wx-subtabs"><button data-wx-sub="lineage" aria-pressed="true">任务演化</button><button data-wx-sub="module" aria-pressed="false">模块结构</button></div><button data-wx-back hidden>返回模块全景</button><label>查找任务 <input data-wx-search type="search" placeholder="编号或名称"></label></div>
 <p class="wx-history-note" data-wx-history-note hidden>任务演化保留已有工作与关系。出现在这里不等于已收尾；没有收尾记录的工作仍保留在执行视图。</p>
 <div class="wx-toolbar" data-wx-isolated-control hidden><button data-wx-isolated></button><span>仅折叠完整来源中无已知关系的身份；搜索、选中及必要上下文仍保留。</span></div>
@@ -642,6 +649,26 @@ q('[data-wx-nav-toggle]').onclick=()=>document.body.classList.toggle('wx-navigat
 const moduleLabel=id=>{const m=model.modules.find(m=>m.id===id);return !m||m.code==='UNMAPPED'?'未标注':state.language==='zh'?m.title:m.code};
 const moduleChips=n=>{const extra=(n.additional||[]).filter(id=>id!==n.module),limit=state.language==='zh'?0:2;return moduleLabel(n.module)+(extra.slice(0,limit).length?' · '+extra.slice(0,limit).map(moduleLabel).join(' / '):'')+(extra.length>limit?' +'+(extra.length-limit):'')};
 const workItems=new Map((model.work_items||[]).map(w=>[w.id,w]));
+const operationStatus=model.task_operations||{},operationStatusText={
+ 'not-configured':'正式操作记录未配置；当前仍显示已有作者与任务来源。',
+ unavailable:'正式操作记录暂不可读；未创建授权或替换现有来源。',
+ stale:'正式操作记录已过期；保留上次可读快照，不作为当前批准。',
+ ready:'正式操作记录 · 历史只读；当前消费者范围仍待核对。'};
+q('[data-wx-operation-status]').textContent=(operationStatusText[operationStatus.status]||operationStatusText.unavailable)+(operationStatus.pending_operations?.length?' '+operationStatus.pending_operations.length+' 项操作尚未完成，不计入交付或收尾。':'');
+function operationDetails(host,item){
+ const entries=item.operation_records||[];if(!entries.length)return;
+ host.append(el('h3',null,'正式操作记录'),el('p','wx-source-caption','历史只读，不授予当前执行或源码写入权限；未知消费者仍保留锚点。'));
+ const names={bind:'绑定',delivery:'交付','technical-review':'技术审阅',feedback:'反馈',rework:'返工',close:'收尾',reopen:'重开','acceptance-carry-forward':'验收沿用'};
+ for(const entry of entries){const r=entry.record,section=el('section','wx-package-detail');
+  section.append(el('p',null,entry.status==='stale'?'上次可读记录 · 已过期':r.closed?'已有包级收尾记录':'包级记录未收尾'),el('p','wx-source-caption','注册版本 '+r.registry_revision+' · Plan '+r.authority_sha.slice(0,12)+' · 完整回执至 '+(entry.cursor?.revision??'?')));
+  if(entry.conflicts.length)section.append(el('p',null,'与当前作者来源有差异，未覆盖当前身份或状态；双方版本见依据。'));
+  if(r.delivery)section.append(el('p',null,'交付：'+r.delivery.delivery_ref+' · '+(r.delivery.head_oid||r.delivery.artifact_sha256)+' · '+(r.delivery.completeness==='complete'?'完整范围':'部分范围')));
+  const decisions=[...new Set((r.acceptance||[]).map(a=>a.decision))];if(decisions.length)section.append(el('p',null,'覆盖范围反馈：'+decisions.map(d=>({accepted:'接受',rejected:'拒绝','changes-requested':'要求修改',conflicted:'存在冲突',unverified:'未核实'}[d]||d)).join(' / ')));
+  const timeline=el('details');timeline.dataset.wxDisclosure='operations:'+r.binding_ref;timeline.append(el('summary',null,'交付、反馈与收尾历史 · '+entry.events.length+' 条'));
+  for(const event of entry.events)timeline.append(el('p',null,'v'+event.revision+' · '+(names[event.kind]||event.kind)+' · '+(event.recorded_at||'')));
+  section.append(timeline);sourceDetails(section,'operation-source:'+r.binding_ref,entry);host.append(section);
+ }
+}
 const sourceDialog=q('[data-wx-source-reader]'),sourceStack=[],sourceCache=new Map();let sourceSerial=0,sourceReturnFocus=null;
 function closeSource(){sourceSerial++;sourceDialog.close();sourceReturnFocus?.focus({preventScroll:true});}
 function paintSource(frame){const doc=frame.doc;q('[data-wx-source-title]').textContent=doc.title;q('[data-wx-source-version]').textContent=doc.kind+' · '+(frame.latest?'最新版本（仅供查看，不替换执行依据）':'任务绑定版本')+' · '+doc.sha.slice(0,12)+' · '+doc.path;
@@ -651,7 +678,7 @@ async function openSource(work,path=work.plan_source.path,latest=false,anchor=''
  try{let doc=sourceCache.get(key);if(!doc){const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),20000);try{const response=await fetch('/api/v1/docs/source?'+query,{cache:'no-store',signal:controller.signal});doc=await response.json();if(!response.ok)throw Error(doc.error||'来源读取失败');sourceCache.set(key,doc)}finally{clearTimeout(timeout)}}if(serial!==sourceSerial||!sourceDialog.open)return;const frame={work,path,latest,anchor,doc,scroll:0};sourceStack.push(frame);paintSource(frame);}catch(error){if(serial!==sourceSerial)return;q('[data-wx-source-title]').textContent='这份来源暂不可读';const messages={'source-session-eight-document-limit':'本次阅读已达到8份不同来源上限。','source-document-256k-limit':'文档超过256 KiB上限，未截断显示。','source-missing-or-nonregular-document':'该绑定版本没有可安全读取的文档。','source-binding-no-longer-published':'图的来源版本已更新，请关闭后重新选择工作项。','source-path-not-authorized':'该文档不在当前工作项授权来源内。'};q('[data-wx-source-body]').append(el('p',null,messages[error.message]||'读取失败：'+error.message));q('[data-wx-source-back]').disabled=!sourceStack.length;}}
 q('[data-wx-source-close]').onclick=closeSource;sourceDialog.addEventListener('keydown',e=>{if(e.key==='Escape')e.stopPropagation()});sourceDialog.addEventListener('cancel',()=>{sourceSerial++;sourceReturnFocus?.focus({preventScroll:true})});q('[data-wx-source-back]').onclick=()=>{sourceSerial++;if(sourceStack.length>1)sourceStack.pop();if(sourceStack.length)paintSource(sourceStack.at(-1));};
 function sourceActions(host,work){if(!work.plan_source)return;const actions=el('div','wx-source-actions'),plan=el('button',null,'查看实施计划');plan.onclick=()=>openSource(work);actions.append(plan);for(const link of work.plan_source.related_decisions||[]){const b=el('button',null,link.label);b.onclick=()=>openSource(work,link.path,false,link.anchor);actions.append(b)}host.append(actions);if(work.purpose_basis==='progress-compatibility')host.append(el('p','wx-source-caption','用途来源：旧进度记录兼容摘要；Plan尚无对应用途段落。'));}
-function packageHistoryDetails(host,item){if(!item.planned_work)return;const history=state.tab==='history',navigation=el('div','wx-source-actions'),link=el('button',null,history?'在执行图定位':'在任务演化中查看');link.onclick=()=>void changeView(history?'execution':'history','lineage',{kind:'node',id:item.id});navigation.append(link);host.append(navigation);if(!history)return;
+function packageHistoryDetails(host,item){if(!item.planned_work)return;operationDetails(host,item);const history=state.tab==='history',navigation=el('div','wx-source-actions'),link=el('button',null,history?'在执行图定位':'在任务演化中查看');link.onclick=()=>void changeView(history?'execution':'history','lineage',{kind:'node',id:item.id});navigation.append(link);host.append(navigation);if(!history||item.operation_records?.length)return;
  host.append(el('h3',null,'收录状态'),el('p',null,'收尾未登记。以下为已有来源记录，不是已关闭快照；已交付或已验收不会自动作为收尾。'));
  for(const id of item.work_items||[]){const work=workItems.get(id);if(!work)continue;const source=work.plan_source||{};host.append(el('p','wx-source-caption','用途/Plan绑定版本：'+(source.sha?.slice(0,12)||'版本缺失')+' · '+(source.path||work.scope_ref)+' · '+(source.anchor||'未提供段落锚点')));const rows=work.progress?.observations||[];if(rows.length){const disclosure=el('details');disclosure.dataset.wxDisclosure='package-observations:'+id;disclosure.append(el('summary',null,'已有交付与验收观察 · '+rows.length+' 条'));for(const row of rows){disclosure.append(el('p',null,'观察 v'+row.observation_revision+' · '+(row.recorded_at||'时间见来源')),el('p',null,(DELIVERY_TEXT[row.delivery_state]||row.delivery_state)+' · '+(ACCEPTANCE_TEXT[row.acceptance_state]||row.acceptance_state)),el('p',null,row.current_note||''));}host.append(disclosure)}}
  for(const id of item.execution_task_ids||[]){const task=nodes.get(id);if(!task)continue;const button=el('button','wx-list-button','追溯执行任务：'+task.code+' · '+task.title);button.onclick=()=>void changeView('history','lineage',{kind:'node',id});host.append(button)}
