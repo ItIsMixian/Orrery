@@ -112,6 +112,8 @@ D与E按上述自然结果顺序提交候选，不为每个机械步骤重开作
 Package ID: Q4
 Purpose: 按需读取相关任务变化并安全核对登记，使正式记录可以进入当前观测台。
 
+registry6具体范围见[真实部分交付Plan](2026-09-09-q4-partial-delivery.md)：已交scope-q4-source-capacity，仅c978a91容量修复；scope-q4-normal-recording和scope-q4-persistent-reading仍未交。首次registry5试绑定不表达此完整范围，保留为历史。
+
 当前原生同步/正规登记入口已收录；真实绑定及读取按[最小接入Plan](2026-09-09-real-operation-activation.md)顺序执行，仅bind/read阶段，不补造交付验收。此锚点为已有Q4范围定位，不新增任务或扩大其它操作权。
 
 ### 后续UI收尾（前一Worker交付后顺序接续，不占第四名额）

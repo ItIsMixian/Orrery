@@ -12,7 +12,7 @@ Date: 2026-09-08
   "schema_version": 1,
   "contract_type": "workstream-package-inputs",
   "plan_id": "global-execution-registry",
-  "registry_revision": 5,
+  "registry_revision": 6,
   "source_class": "author-recorded",
   "groups": [
     {
@@ -341,3 +341,5 @@ Date: 2026-09-08
 2026-09-08登记revision4：范围验收与短过程记录改由已完成投递切片的原执行者承接，原稳定包身份不变；仅执行映射/安排更新，不宣称开工或完成，旧版本保留在Git历史。
 
 2026-09-09：输入分组绑定registry revision5，包身份与原列出的接口条件不变；未提升任何输入就绪、消费者完整性或运行授权。
+
+2026-09-09：绑定registry6，保持既有列出输入及其证据强度；未提升任何消费者完整性或就绪状态。
