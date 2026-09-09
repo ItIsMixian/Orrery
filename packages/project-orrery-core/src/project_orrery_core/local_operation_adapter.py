@@ -24,6 +24,26 @@ from .operation_context import OperationError, NeedsRevalidation, canonical, dig
 from .feedback_coverage import _ancestors, _safe
 from .schema import _read_schema
 
+MAX_MERGED_INPUTS = 512
+
+
+def _merge_input_inventory(*groups):
+    """Merge already-bounded collectors without discarding conflicting evidence.
+
+    This is only the union budget. Collector/path/byte/signature limits remain
+    independent, including the snapshot publisher and reader's 128 KiB bound.
+    """
+    inventory = {}
+    for group in groups:
+        for row in group:
+            reference = row["ref"]
+            if reference in inventory and inventory[reference]["sha256"] != row["sha256"]:
+                raise NeedsRevalidation("needs-revalidation: conflicting source fingerprint")
+            inventory[reference] = dict(row)
+            if len(inventory) > MAX_MERGED_INPUTS:
+                raise NeedsRevalidation("needs-revalidation: related source set bound")
+    return [inventory[reference] for reference in sorted(inventory)]
+
 
 def _windows_security(path, *, create=False):
     """Create/check a private DACL using Win32, without launching a process."""
@@ -956,15 +976,13 @@ def prepare_local_context(project_root, *, policy_path, grant_id, actor_ref, hos
         raise NeedsRevalidation("needs-revalidation: related source set raced during prepare")
     if before_coordination != _coordination_inputs(root, common):
         raise NeedsRevalidation("needs-revalidation: membership or claims raced during prepare")
-    inventory = {row["ref"]: row for row in [*after_inputs, *before_coordination, *review_inputs]}
-    if len(inventory) > 256:
-        raise NeedsRevalidation("needs-revalidation: related source set bound")
+    inventory = _merge_input_inventory(after_inputs, before_coordination, review_inputs)
     snapshot = {"root_identity": _file_identity(root), "store_identity": _file_identity(store), "head": head,
                 "currentness_profile": _RECORDING_PROFILE,
                 "prepare_observation": {"currentness": "prepare-time-only", "captured_at": scope["captured_at"],
                     "scope_fingerprint": scope["scope_fingerprint"], "peer_scope_fingerprints": [
                         item["scope_fingerprint"] for item in overlap["scopes"] if item["worktree_id"] != scope["worktree_id"]]},
-                "inventory": [inventory[ref] for ref in sorted(inventory)], "policy": policy, "grant": grant,
+                "inventory": inventory, "policy": policy, "grant": grant,
                 "review_policy": review_policy, "reviews": reviews, "validation_heads": validation_heads,
                 "author_blobs": [{"path": policy_path, "sha256": hashlib.sha256(policy_raw.encode()).hexdigest()}, review_blob]}
     material = {"schema_version": 3, "contract_type": "task-operation-context", "context_revision": 1,

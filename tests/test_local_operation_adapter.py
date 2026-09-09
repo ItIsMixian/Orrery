@@ -135,6 +135,87 @@ class LocalProject:
         self.fixture.close()
 
 
+class InventoryCapacityTests(unittest.TestCase):
+    """Pure union/serialization checks, no issuer, prepare or native subprocess."""
+    def setUp(self):
+        from project_orrery_core import local_operation_adapter as local
+        self.local = local
+        blocker = mock.patch("subprocess.Popen", side_effect=AssertionError("pure inventory test attempted process"))
+        blocker.start()
+        self.addCleanup(blocker.stop)
+
+    def rows(self, start, stop):
+        return [{"ref": f"project/tests/source-{index:04d}.py", "sha256": "a" * 64}
+                for index in range(start, stop)]
+
+    def test_real_299_union_is_retained_and_sorted(self):
+        groups = [self.rows(0, 253), self.rows(249, 299), []]
+        original = copy.deepcopy(groups)
+        result = self.local._merge_input_inventory(*groups)
+        self.assertEqual(result, self.rows(0, 299))
+        self.assertEqual(groups, original)
+        result[0]["sha256"] = "b" * 64
+        self.assertEqual(groups, original)
+
+    def test_exact_512_union_is_allowed(self):
+        self.assertEqual(self.local._merge_input_inventory(self.rows(0, 256), self.rows(256, 512)), self.rows(0, 512))
+
+    def test_513_union_is_rejected_not_truncated(self):
+        with self.assertRaisesRegex(oc.NeedsRevalidation, "related source set bound"):
+            self.local._merge_input_inventory(self.rows(0, 256), self.rows(256, 512), self.rows(512, 513))
+
+    def test_same_ref_same_hash_deduplicates_across_and_within_collectors(self):
+        rows = self.rows(0, 3)
+        self.assertEqual(self.local._merge_input_inventory([*rows, *rows], list(reversed(rows))), rows)
+
+    def test_same_ref_different_hash_refuses_in_either_order(self):
+        row = self.rows(0, 1)[0]
+        changed = {**row, "sha256": "b" * 64}
+        for groups in (([row], [changed]), ([changed], [row]), ([row, changed], [])):
+            with self.subTest(groups=groups), self.assertRaisesRegex(oc.NeedsRevalidation, "conflicting source fingerprint"):
+                self.local._merge_input_inventory(*groups)
+
+    def test_snapshot_original_writer_reader_preserve_all_512_rows(self):
+        with tempfile.TemporaryDirectory(prefix="orrery-inventory-bytes-") as temporary:
+            for count in (299, 512):
+                rows = self.local._merge_input_inventory(self.rows(0, 256), self.rows(256, count))
+                snapshot = {"currentness_profile": self.local._RECORDING_PROFILE, "inventory": rows}
+                self.assertLess(len(oc.canonical(snapshot)), oc.MAX_BYTES)
+                path = Path(temporary) / f"{count}.json"
+                oc.publish(path, snapshot)
+                self.assertEqual(oc.read_json(path), snapshot)
+
+    def test_snapshot_128k_byte_bound_is_not_relaxed_by_512_count(self):
+        rows = [{"ref": "project/" + "x" * 490 + f"/{index:04d}.py", "sha256": "a" * 64} for index in range(512)]
+        snapshot = {"inventory": self.local._merge_input_inventory(rows[:256], rows[256:])}
+        self.assertGreater(len(oc.canonical(snapshot)), oc.MAX_BYTES)
+        with tempfile.TemporaryDirectory(prefix="orrery-inventory-bound-") as temporary:
+            path = Path(temporary) / "oversized.json"
+            with self.assertRaisesRegex(oc.OperationError, "byte limit"):
+                oc.publish(path, snapshot)
+            self.assertFalse(path.exists())
+            self.assertEqual(list(Path(temporary).iterdir()), [])
+            path.write_bytes(oc.canonical(snapshot))  # Oversized disposable reader input only.
+            with self.assertRaisesRegex(oc.OperationError, "invalid stored JSON") as raised:
+                oc.read_json(path)
+            self.assertEqual(str(raised.exception.__cause__), "record byte limit")
+
+    def test_prepare_wires_real_union_and_reader_has_no_256_truncation(self):
+        import ast
+        import inspect
+        tree = ast.parse(inspect.getsource(self.local.prepare_local_context))
+        calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)
+                 and isinstance(node.func, ast.Name) and node.func.id == "_merge_input_inventory"]
+        self.assertEqual(len(calls), 1)
+        self.assertEqual([arg.id for arg in calls[0].args], ["after_inputs", "before_coordination", "review_inputs"])
+        # Existing read paths use the unchanged byte-bounded JSON reader and
+        # iterate snapshot inventory directly; no new snapshot/schema format.
+        reader = inspect.getsource(self.local._LocalHost.validate)
+        self.assertIn('read_json(path)', reader)
+        self.assertIn('for row in snapshot["inventory"]', reader)
+        self.assertEqual(oc.MAX_BYTES, 128 * 1024)
+
+
 class LocalAdapterTests(unittest.TestCase):
     def test_author_anchor_and_observed_rollback_matrix(self):
         project = LocalProject()

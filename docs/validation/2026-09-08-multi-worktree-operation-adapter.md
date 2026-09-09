@@ -4,6 +4,30 @@ Date: 2026-09-08
 
 Status: Capacity repair validated in EXCL candidate; prior adapter locally integrated; real project activation pending
 
+## 2026-09-09 最终来源联合容量：限定修复候选
+
+任务说明author SHA：`a31fdff5ac43bd5214e91599b9c545b828c38724`，
+`docs/implementation/plans/2026-09-09-operation-inventory-capacity.md`；产品父基线：`98e11a6936b30fc56000ff4de351c25bac2122f7`。
+二者分列，未合并独立author或移动integration。实际公开append只增加Core local_operation_adapter.py及本Validation；
+既有测试已登记，旧expected/历史保留，合计25。追加与后继fresh均findings=[]，L2各自明确本机确认后Scope40、participation41 current、local_work_allowed=true。
+这是首写准入快照，不声称候选提交后的HEAD仍current；旧Scope38 bind grant未改，后续由中央独立更新。
+
+只将prepare最终联合清单上限定为512，用同一真实_merge_input_inventory合并三个collector；稳定排序、同ref同hash去重、
+同ref异hash拒绝而非覆盖，513拒绝不截断。各collector原256预算、参与目录/链/路径上限、签名、原生currentness与授权门均不变。
+未改snapshot结构/currentness profile/序列化/schema或reader；原read_json与publish仍执行128 KiB字节门。
+签名输入仍是原完整snapshot摘要，reader沿原inventory逐条验证，无256条截断。因此512只是数量上限，并不保证512个最长路径能通过原字节门。
+
+仅执行纯测试，setUp禁止Popen、无issuer/prepare/真实凭证：
+
+- `python -B -m unittest tests.test_local_operation_adapter.InventoryCapacityTests -v`：首轮8项中7 PASS/1 FAIL，0.031s。
+  原reader将内部record byte limit包装为invalid stored JSON，测试期待未包装文本；修正为同时断言外层错误与原cause，未放松产品行为。
+- 同命令复核：**8/8 PASS，0.030s，Git0/子进程0**。覆盖真实合并299、512、513、同值去重、异值双顺序/同组拒绝、输入不变、
+  prepare接入真实合并函数、299/512元素经原publish/read_json完整往返、长路径512集合仍被原128 KiB读写限制拒绝且不留pending文件。
+- `git diff --check`：PASS。
+
+未运行真实prepare、原生旧矩阵、重新维护九树、sync全局finding修复、服务或授权签发；未改grant/anchor或删除历史。
+当前仅候选修复证据，实际299来源准备能否通过后续门仍待中央审阅后明确续接，不把纯测试当真实bind完成。
+
 ## 中央整合与证据限制（2026-09-09）
 
 后续中央在当前实际项目调用只读_layout/_members（未实例化issuer或prepare）：返回layout=supported、member_count_including_primary=19、prepare_performed=false、writes_performed=false，exit0。证明本次实际18个linked目录通过布局层；不调用真实grant/key、原生Scope或用户操作记录，不外推可写准入。
