@@ -4,6 +4,8 @@ Date: 2026-09-09
 
 Status: Implemented; ordinary source delivery; visual acceptance pending
 
+中央收录：14c03c7eebc1fee9160da611d50c8ef2349d7702的四路径普通提交经协调台及中央限定源码复核，未见阻止本轮体验的具体问题，已合流03bf76198557931b88d403f5b38d664da9afb553。未独立跑tests/lint/自动浏览器，未重启用户根服务或调用模型。功能体验与正常模式正例仍待确认，不把固定预览或源码合流称为全部验证通过。
+
 作者依据：9da6934b5e6f22fc322bc1649a97c11e0a736d43，debt-closeout Plan「后续UI收尾」。原 W7.4 owner 在 recovery 工作树接续，仅修改获准的三个展示文件和本 Validation。
 
 ## 展示改动

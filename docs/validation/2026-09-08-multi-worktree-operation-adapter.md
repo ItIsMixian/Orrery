@@ -4,6 +4,12 @@ Date: 2026-09-08
 
 Status: Reviewed and locally integrated; real project activation pending
 
+## 2026-09-09 实际布局容量检查
+
+容量修复Pending：local-operation-adapter Plan新增三路径，拟由空闲EXCL原执行者承接；18个规范布局及32/33边界尚未验证。当前仍是16上限，不能将派发当修复完成。
+
+中央只读`Get-ChildItem -LiteralPath '.git/worktrees' -Directory | Measure-Object`得到18；现有local_operation_adapter.py:355仍为`_MAX_LINKED = 16`，tests/test_local_operation_adapter.py:698/707明确覆盖第17项拒绝。由代码与实际目录数可确认真实布局超过当前支持容量；未调用真实prepare或读取授权/密钥，不声称已完成真实原生准入测试。后续需有界容量修复、18项规范双向布局正例及新边界早停负例，保留其它身份/Scope/审阅和输入总量门；不能删除或忽略peer使测试看似通过。
+
 候选0d17ca01b78976a42464bee6d8186571e5e121c6经协调台独立限定源码复核未发现阻塞；维护者已明确确认ADR0053，中央读取完整产品diff后在干净integration树合流为44ebdef116f5896deda282d5896dba644256ab01。整合树DirectoryBoundTests五项及query不授源码权限一项共6/6 PASS 0.960s，diff检查通过。真实多linked/原生review耗时矩阵复用Worker逐阶段证据，中央未重复运行，不称跨平台或整个真实项目通过。
 
 支持至多16规范linked与有界显式记录，metadata-recording-v1不授源码权限；消费者仍bounded-grant-only/Unknown，真实grant/key及Graph绑定未启用，无发布。

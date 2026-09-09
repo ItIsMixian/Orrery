@@ -36,3 +36,6 @@ python -X utf8 -m unittest tests.test_task_operation_projection tests.test_graph
 首轮5项中3项通过，2项夹具错误：修改grant scope_revision未同步临时Scope登记；反馈note非空被Core“仅规范化决定”规则拒绝。修正夹具后，完整链路通过；第二次绑定仍携带旧binding_ref被Core正确拒绝，修正bind调用后单项通过。最终使用修正后的完整两文件重跑5项全通过；未放宽任何产品批准或strict schema门。
 
 这里验证的是API交付数据方法与其生成的browser_delivery内容，不是HTTP路由覆盖、JavaScript执行、浏览器视觉或真实用户反馈验收。没有运行旧UI/几何/全suite/lint或自动浏览器检查；没有启动loopback测试服务，未操作8765/43872/43871，未调用模型/雷达/外网。真实项目grant/key/反馈/close与生产启用仍未执行、未授权；普通源码提交不是正式跨平台Candidate Freeze或发布。
+# 2026-09-09 卡片进度覆盖复核
+
+中央读取task_operation_projection.py的attach_operation_records与GraphOperationPipelineTests：前者附正式记录和说明但未投影卡片status/visual；后者验证receipt数据、hash、历史与Unknown锚点，未断言卡片交付/验收进度自动变化。原五项PASS仍有效，但不能证明当前卡片自动进度完整结果。graph-operation-reader Plan追加后续五路径收口范围；待原Graph当前消费者候选交付后顺序执行，本段尚未实现/测试，也未修改真实来源配置。
