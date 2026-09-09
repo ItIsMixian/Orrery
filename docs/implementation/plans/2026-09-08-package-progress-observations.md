@@ -338,6 +338,31 @@ Status: Author-recorded observations; not runtime or approval authority
         "test-coverage"
       ],
       "purpose": "用可单文件分享的动态工作图和模块探索，向朋友或项目访客解释Orrery的工作方式。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 6,
+      "package_id": "Q4",
+      "observation_revision": 2,
+      "delivery_state": "partial",
+      "integration_state": "partial",
+      "acceptance_state": "not-requested",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+        "docs/validation/2026-09-08-graph-operation-reader.md",
+        "docs/PROGRESS.md",
+        "docs/implementation/plans/2026-09-08-debt-closeout.md",
+        "docs/implementation/plans/2026-09-09-real-operation-activation.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": "693bff8ba56ae32e195bfb3c0a51cfd6059532ea",
+      "recorded_at": "2026-09-09T20:05:18Z",
+      "current_note": "真实partial/cursor3已写且8765实际卡片可见：仅来源容量修复已交，正常记录与长期读取两项未交；旧5绑定保留，新6唯一当前。验收未核实、未关闭；读引用20:49:41Z到期，非全部自动更新上线。",
+      "primary_subsystem_id": "context-routing-research",
+      "affected_subsystem_ids": [],
+      "purpose": "按需读取与当前工作有关的变化，发现登记遗漏或过期时通过受支持入口补齐。"
     }
   ]
 }

@@ -1,5 +1,11 @@
 # 开发日志
 
+## 2026-09-09 — Q4真实partial正式记录显示完成
+
+- 用户限定授权后原6178实际写registry6 bind/source/partial，cursor3读回一致，未写技术审阅/验收/close。容量scope已交、另两项remaining明确，旧绑定保留。
+- 真实卡片暴露中央Plan标题无冒号与producer/consumer解析差异；5b7488c兼容保留原字节/身份/strict负例，中央10纯检查PASS0.004s。c01ee4e引用预算区分也已整合，非删历史或放宽枚举门。
+- 第一次重启因旧实例退出期被安全拒绝，待旧进程退出后重新启动239088；实际HTTP generation48/current6/reader ready/cursor3，卡片partial且eligible true，非模拟或手改HTML。来源期限/AI临时关闭及总体未完成边界保持。
+
 ## 2026-09-09 — 会话/工作线实际服务交付
 
 - 经原控制cookie/same-origin停止旧服务，隐藏启动新实例40860；同8765与原只读范围、AI进程临时禁用不变。HTTP generation42/ready、真实6178会话映射available及工作线markup已核，无浏览器/UI测试，不声称标题/跳转可用。

@@ -4,6 +4,8 @@ Updated: 2026-09-09
 
 ## 当前控制状态
 
+最新真实结果：Q4 partial已写并由8765 HTTP/卡片模型核实cursor3、eligible true、historical/current两绑定。只有容量修复已交；普通记录/长期读取未交，无验收/关闭。服务新PID239088仅作线索，ROOT read截止20:49:41Z，AI只进程临时关闭。不要再重复prepare/bind/delivery、九树维护或重写旧Plan；当前子阶段可交用户看Q4卡，后续整体目标仍未完成。
+
 会话/line新版已实际部署8765（启动PID40860，仅线索需重核），HTTP generation42/ready/reader ready，原6178绑定available、navigation unsupported。用户可验收主详情“关联会话”与执行页工作线按钮；未做UI自动验收。当前ROOT read引用到19:30:11Z，AI仅进程临时关闭；不要称长期续期或真实partial交付已完成。
 
 **最新停止点已解除：** 用户明确“没事，继续推进”，不再按旧40%阈值暂停本次接入；未消费reset。阶段3 Q4仅bind已成功；阶段4 ROOT专用read已由中央接入8765，启动PID196928（后续必须重核，勿盲复用），generation28/ready、reader ready/cursor1、14包；无交付/验收/close。引用只在Git-private控制资料，过期2026-09-09T18:15:36Z；不自动续期。当前服务进程AI生成临时关闭，保存AI配置未改。后续目标为正常交付记录调用与长期读取，未接受长期订阅；不要再重复做九树登记/首次bind或发普通维护消息。

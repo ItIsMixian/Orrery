@@ -8,6 +8,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- Q4正式部分交付已由实际服务消费：cursor3/current registry6，只有来源容量scope已交，两个remaining未交，卡片eligible true/部分交付·验收未核实。旧5绑定历史保留；无技术审阅/feedback/close记录。无标题Package heading兼容已整合且10纯检查通过，不改变已签Plan原字节；当前短期读取到20:49:41Z，不代表长期自动更新。
+
 - 44570e2会话与line可见入口已本地整合，后台复用registry做有界私有绑定映射，错身份/缺失/过期/歧义分开；前端不拿W8.4当会话名，旧编号折叠。中央5纯数据检查通过，未做浏览器/UI自动验证，导航能力仍unsupported。
 
 - 当前/历史绑定选择0892e68已本地合流，保留全部历史/事件，消除有效旧registry绑定对唯一当前记录的无条件干扰；同版多绑定等未知门保持。consumer多entry保守门未变，未部署新服务或新delivery。
