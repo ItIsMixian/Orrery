@@ -334,6 +334,7 @@ def render_workstream_experience(projection: Mapping[str, Any]) -> str:
 <p class="wx-history-note" data-wx-operation-status role="status"></p>
 <div class="wx-toolbar" data-wx-history hidden><div class="wx-subtabs"><button data-wx-sub="lineage" aria-pressed="true">任务演化</button><button data-wx-sub="module" aria-pressed="false">模块结构</button></div><button data-wx-back hidden>返回模块全景</button><label>查找任务 <input data-wx-search type="search" placeholder="编号或名称"></label></div>
 <p class="wx-history-note" data-wx-history-note hidden>任务演化保留已有工作与关系。出现在这里不等于已收尾；没有收尾记录的工作仍保留在执行视图。</p>
+<p class="wx-history-note" data-wx-module-scope hidden role="status"></p>
 <div class="wx-toolbar" data-wx-isolated-control hidden><button data-wx-isolated></button><span>仅折叠完整来源中无已知关系的身份；搜索、选中及必要上下文仍保留。</span></div>
 <div class="wx-toolbar"><label data-wx-chain-label>聚焦链路 <select data-wx-chain aria-label="聚焦链路"><option value="">全局工作</option></select></label><button data-wx-global>返回全局</button><span class="wx-spacer"></span><label><select data-wx-language aria-label="模块标签语言"><option value="en">模块：English</option><option value="zh">模块：中文</option></select></label><button data-wx-zoom="out" aria-label="缩小画布">−</button><span data-wx-zoom-label>100%</span><button data-wx-zoom="in" aria-label="放大画布">＋</button><button data-wx-fit>适合宽度</button></div>
 <div class="wx-summary"><strong data-wx-title>当前工作与交付</strong><p data-wx-summary></p></div>
@@ -460,8 +461,18 @@ function experienceView(model,state){
  if(history&&state.sub==='module'&&!state.module&&!state.query){const modules=model.modules.map(m=>({...m,module:m.id,code:m.code,status:m.count+' 个图中条目',visual:'module',overview:true}));const byPair=new Map();for(const e of allEdges.filter(e=>e.kind!=='unresolved-reference')){const a=lookup.get(e.from)?.module,b=lookup.get(e.to)?.module;if(a&&b&&a!==b){const key=JSON.stringify([a,b]);if(!byPair.has(key))byPair.set(key,{id:'module:'+key,from:a,to:b,kind:'module',label:'跨模块记录',stage:'',status:'',members:[]});byPair.get(key).members.push(e.id)}}return{nodes:modules,edges:[...byPair.values()],outside:[],overview:true}}
  let ids=new Set(history?model.nodes.map(n=>n.id):model.nodes.filter(n=>n.current&&!n.historical&&!n.hosted_work_items?.length||n.work_items?.length).map(n=>n.id));
  let edges=history?allEdges.map(e=>e.kind==='planned-condition'?{...e,kind:'package-history-reference',historical_view:true,group:null}:e):allEdges.filter(e=>['condition','depends_on','planned-condition'].includes(e.kind));
- const outside=new Set();
- if(history&&state.sub==='module'&&state.module){ids=new Set(model.nodes.filter(n=>n.module===state.module).map(n=>n.id));for(const e of edges){if(ids.has(e.from)||ids.has(e.to)){if(!ids.has(e.from))outside.add(e.from);if(!ids.has(e.to))outside.add(e.to)}}for(const id of outside)ids.add(id)}
+ const moduleFocused=history&&state.sub==='module'&&Boolean(state.module);
+ if(moduleFocused){
+  // Only primary-module identities seed the default view. Context never seeds another hop.
+  const seeds=new Set(model.nodes.filter(n=>n.module===state.module).map(n=>n.id)),baseEdges=edges.filter(e=>seeds.has(e.from)||seeds.has(e.to)),baseIds=new Set([...seeds,...baseEdges.flatMap(e=>[e.from,e.to])]);
+  const extraSeeds=new Set(),query=state.query.toLowerCase();
+  if(query)for(const n of model.nodes)if((n.id+' '+n.code+' '+n.title).toLowerCase().includes(query))extraSeeds.add(n.id);
+  if(state.selection?.kind==='node'&&lookup.has(state.selection.id))extraSeeds.add(state.selection.id);
+  const visibleEdges=edges.filter(e=>seeds.has(e.from)||seeds.has(e.to)||extraSeeds.has(e.from)||extraSeeds.has(e.to)||state.selection?.kind==='edge'&&state.selection.id===e.id);
+  ids=new Set([...baseIds,...extraSeeds,...visibleEdges.flatMap(e=>[e.from,e.to])]);
+  const visibleNodes=model.nodes.filter(n=>ids.has(n.id));
+  return{nodes:visibleNodes,edges:visibleEdges.filter(e=>lookup.has(e.from)&&lookup.has(e.to)),outside:visibleNodes.filter(n=>!seeds.has(n.id)).map(n=>n.id),overview:false,moduleFocused:true,moduleCount:seeds.size,extraCount:visibleNodes.filter(n=>!baseIds.has(n.id)).length,extraEdgeCount:visibleEdges.filter(e=>!seeds.has(e.from)&&!seeds.has(e.to)).length,isolatedIds:[],collapsed:[]};
+ }
  if(state.query){const q=state.query.toLowerCase(),hits=model.nodes.filter(n=>(n.id+' '+n.code+' '+n.title).toLowerCase().includes(q)).map(n=>n.id);ids=new Set(hits);for(const e of edges)if(hits.includes(e.from)||hits.includes(e.to)){ids.add(e.from);ids.add(e.to)}}
  if(!history){const consumers=new Set(ids);for(const e of edges)if(consumers.has(e.to))ids.add(e.from);if(state.showCheck)for(const n of model.nodes)if(!n.current&&!n.historical)ids.add(n.id)}
  if(state.focus?.kind==='chain')for(const id of state.focus.ids||[])if(lookup.has(id))ids.add(id);
@@ -470,11 +481,11 @@ function experienceView(model,state){
  const isolatedIds=[...ids].filter(id=>isolated.has(id)),collapsed=[];
  if(history&&!state.showIsolated&&!state.query){const preserve=new Set(state.focus?.kind==='chain'?state.focus.ids:state.focus?.kind==='node'?[state.focus.id]:[]);if(state.selection?.kind==='node')preserve.add(state.selection.id);for(const id of isolatedIds)if(!preserve.has(id)){ids.delete(id);collapsed.push(id)}}
  const visibleNodes=model.nodes.filter(n=>ids.has(n.id));
- return{nodes:visibleNodes,edges:edges.filter(e=>ids.has(e.from)&&ids.has(e.to)),outside:history&&state.sub==='module'&&state.module?visibleNodes.filter(n=>n.module!==state.module).map(n=>n.id):[],overview:false,isolatedIds,collapsed};
+ return{nodes:visibleNodes,edges:edges.filter(e=>ids.has(e.from)&&ids.has(e.to)),outside:[],overview:false,isolatedIds,collapsed};
 }
 function experienceLayoutInput(view){
  const wrap=(text,max)=>{const result=[];let line='',width=0;for(const c of String(text)){const w=c.charCodeAt(0)>255?2:1;if(width+w>max){result.push(line);line='';width=0}line+=c;width+=w}if(line)result.push(line);return result};
- const cards=view.nodes.map(n=>{const note=wrap(n.current_note||(n.overview?'点击展开任务与关系':'已有记录；当前进度见详情。'),34);return{...n,lines:wrap(n.title,view.overview?20:22),notes:note.length>1?[note[0].slice(0,-1)+'…']:note}});const children=cards.map(n=>({id:n.id,width:view.overview?220:248,height:96+n.lines.length*24,ports:[],layoutOptions:{'elk.portConstraints':'FIXED_SIDE'}}));
+ const cards=view.nodes.map(n=>{const note=wrap((view.outside.includes(n.id)?'外部上下文 · ':'')+(n.current_note||(n.overview?'点击展开任务与关系':'已有记录；当前进度见详情。')),34);return{...n,lines:wrap(n.title,view.overview?20:22),notes:note.length>1?[note[0].slice(0,-1)+'…']:note}});const children=cards.map(n=>({id:n.id,width:view.overview?220:248,height:96+n.lines.length*24,ports:[],layoutOptions:{'elk.portConstraints':'FIXED_SIDE'}}));
  const operators=[],groups=new Map();for(const e of view.edges)if(e.group){if(!groups.has(e.group))groups.set(e.group,[]);groups.get(e.group).push(e)}
  for(const [key,edges]of groups){if(edges.length<2||edges.some(e=>e.to!==edges[0].to||e.stage!==edges[0].stage))continue;const id='__and__:'+key;operators.push({id,group:key,to:edges[0].to});children.push({id,width:8,height:Math.max(64,edges.length*28),ports:[],layoutOptions:{'elk.portConstraints':'FIXED_SIDE'}})}
  const lookup=new Map(children.map(n=>[n.id,n])),edges=[];
@@ -500,7 +511,8 @@ let motionPaused=false,motionVisible=false,motionLeaving=false,motionCount=0;
 // Structural drawing is not evidence of activity. Only a finite transition owns RAF.
 let structure=null,structureFrame=null,structureRaf=null,structureLast=null,structureFallback=false;
 const inheritedEntry=document.getElementById('workstream-relation-graph-previous')?.__orreryGraphRuntime?.captureStructure?.();
-let entrySeen=Boolean(inheritedEntry?.entered),entryPending=entrySeen?Boolean(inheritedEntry?.pendingEntry):true,entryPageVisible=Boolean(inheritedEntry?.shown),entryTab=state.tab;
+const entryViewKey=()=>JSON.stringify([state.tab,state.tab==='history'?state.sub:null,state.tab==='history'&&state.sub==='module'?state.module:null]);
+let entrySeen=Boolean(inheritedEntry?.entered),entryPending=entrySeen?Boolean(inheritedEntry?.pendingEntry):true,entryPageVisible=Boolean(inheritedEntry?.shown),entryView=inheritedEntry?.view||entryViewKey();
 const clamp=t=>Math.max(0,Math.min(1,t)),smooth=t=>{t=clamp(t);return t*t*(3-2*t)},mix=(a,b,t)=>a+(b-a)*t;
 const sceneKey=()=>JSON.stringify([state.tab,state.sub,state.module,state.query,state.language,state.showCheck]);
 function scene(result){
@@ -541,7 +553,7 @@ function drawStructure(frame,final=false){
 function finishStructure(){if(!structure)return;stopStructure();drawStructure(structure.to,true);structure=null;}
 function syncStructure(){
  if(!structure)return;
- if(motionMedia.matches||state.tab!=='execution'){finishStructure();return}
+ if(motionMedia.matches){finishStructure();return}
  if(!motionVisible||motionLeaving||document.hidden||motionPaused||!page.isConnected||page.dataset.wgLayoutReady!=='true'){stopStructure();return}
  if(structureRaf===null)structureRaf=requestAnimationFrame(structureTick);
 }
@@ -553,13 +565,13 @@ function structureTick(now){
 }
 function beginStructure(result){
  const previous=document.getElementById('workstream-relation-graph-previous')?.__orreryGraphRuntime?.captureStructure?.();
- if(entryTab!==state.tab){entryTab=state.tab;if(state.tab==='execution')entryPending=true}
- const entering=state.tab==='execution'&&entryPending;
+ if(entryView!==entryViewKey()){entryView=entryViewKey();entryPending=true}
+ const entering=entryPending;
  // Rebuilding offscreen is not a played entrance. Keep pending until visible RAF.
- const from=entering?(structure?.entry?structureFrame:null):(previous?.frame||structureFrame),to=scene(result),same=from?.key===to.key;
+ const from=entering?(structure?.entry&&structure.to.key===sceneKey()?structureFrame:null):(previous?.frame||structureFrame),to=scene(result),same=from?.key===to.key;
  const added=same&&(to.modelIds.some(id=>!from.modelIds.includes(id))||to.modelEdges.some(id=>!from.modelEdges.includes(id)));
  stopStructure();structure=null;structureFallback=false;
- if(state.tab!=='execution'||motionMedia.matches||!entering&&from&&!added){structureFrame=to;return}
+ if(motionMedia.matches||!entering&&from&&!added){structureFrame=to;if(motionMedia.matches){entrySeen=true;entryPending=false}return}
  if(previous)motionPaused=Boolean(previous.paused);
  let morph=true;
  for(const [id,n]of Object.entries(to.nodes)){const old=from?.nodes[id];if(old&&(old.w!==n.w||old.h!==n.h))morph=false}
@@ -576,9 +588,9 @@ function observeEntry(){
  const shown=page.isConnected&&page.getClientRects().length>0&&getComputedStyle(page).visibility!=='hidden';
  if(shown&&!entryPageVisible)entryPending=true;
  entryPageVisible=shown;
- if(shown&&entryPending&&state.tab==='execution'&&layout&&page.dataset.wgLayoutReady==='true'&&!structure?.entry){beginStructure(layout);paintMotion()}
+ if(shown&&entryPending&&layout&&page.dataset.wgLayoutReady==='true'&&!structure?.entry){beginStructure(layout);paintMotion()}
 }
-function replayEntry(){if(!layout||motionMedia.matches||state.tab!=='execution')return;finishStructure();entryPending=true;motionPaused=false;beginStructure(layout);paintMotion()}
+function replayEntry(){if(!layout||motionMedia.matches||page.dataset.wgLayoutReady!=='true')return;finishStructure();entryPending=true;motionPaused=false;beginStructure(layout);paintMotion()}
 function commitScene(fragment){
  // Retain keyed interactive groups and line paths, including their focus/listeners.
  const key=e=>e.dataset?.wxLayoutNode?'n:'+e.dataset.wxLayoutNode:e.dataset?.wxLayoutEdge?'e:'+e.dataset.wxLayoutEdge:e.dataset?.wxInputGate?'g:'+e.dataset.wxInputGate:null;
@@ -610,10 +622,10 @@ function motionReady(e){return Boolean(e&&['condition','planned-condition'].incl
 function updateMotion(){
  syncStructure();
  motionReplay.disabled=motionMedia.matches||!layout||page.dataset.wgLayoutReady!=='true';
- const execution=state.tab==='execution';motionControls.hidden=!execution;
+ const execution=state.tab==='execution';motionControls.hidden=false;
  page.dataset.wxMotion=execution&&motionVisible&&!motionLeaving&&!document.hidden&&!motionPaused&&!motionMedia.matches&&!structure?'running':'stopped';
  motionButton.disabled=motionMedia.matches||motionCount===0&&!structure;motionButton.textContent=motionPaused?'继续动效':'暂停动效';motionButton.setAttribute('aria-pressed',String(motionPaused));
- motionNote.textContent=structure?'入场绘制 · 不表示任务运行或输入就绪'+(motionPaused?' · 已暂停':''):'状态示意，非实时数据传输 · '+(motionMedia.matches?'已遵循系统低动效':!motionCount?'无可靠当前推进依据，保持静态':motionPaused?'已暂停':motionCount+' 处当前活动');
+ motionNote.textContent=structure?'入场绘制 · 不表示任务运行或输入就绪'+(motionPaused?' · 已暂停':''):!execution?'历史视图呈现 · 非实时运行，不表示新增任务'+(motionMedia.matches?' · 已遵循系统低动效':''):'状态示意，非实时数据传输 · '+(motionMedia.matches?'已遵循系统低动效':!motionCount?'无可靠当前推进依据，保持静态':motionPaused?'已暂停':motionCount+' 处当前活动');
  if(structureFallback)motionNote.textContent+=' · 拓扑变化采用最终正交线路';
 }
 function paintMotion(){
@@ -684,7 +696,7 @@ function packageHistoryDetails(host,item){if(!item.planned_work)return;operation
  for(const id of item.execution_task_ids||[]){const task=nodes.get(id);if(!task)continue;const button=el('button','wx-list-button','追溯执行任务：'+task.code+' · '+task.title);button.onclick=()=>void changeView('history','lineage',{kind:'node',id});host.append(button)}
 }
 const DELIVERY_TEXT={'not-started':'尚未开始',partial:'部分交付',delivered:'已交付',unknown:'交付待核对'},ACCEPTANCE_TEXT={'not-requested':'尚未提请验收',pending:'待验收','rework-requested':'体验未通过 · 待返工',accepted:'已有接受记录',unknown:'验收待核对'};
-async function changeView(tab,sub=state.sub,target=null){const key=state.tab==='history'?'history:'+state.sub:'execution',next=tab==='history'?'history:'+sub:'execution';if(key===next&&!target){if(tab==='execution')replayEntry();return}
+async function changeView(tab,sub=state.sub,target=null){const key=state.tab==='history'?'history:'+state.sub:'execution',next=tab==='history'?'history:'+sub:'execution';if(key===next&&!target){replayEntry();return}
  const savedState={module:state.module,query:state.query,zoom:state.zoom,focus:state.focus?JSON.parse(JSON.stringify(state.focus)):null,selection:state.selection?{...state.selection}:null,workSelection:state.workSelection};viewPositions.set(key,{state:savedState,x:viewport.scrollLeft,y:viewport.scrollTop});
  const carry=target||(tab==='history'&&sub==='lineage'&&state.selection?.kind==='node'&&nodes.get(state.selection.id)?.planned_work?{...state.selection}:null),saved=viewPositions.get(next);close();state.tab=tab;state.sub=sub;Object.assign(state,saved?.state||{module:null,query:'',focus:null,selection:null,workSelection:null});if(carry){state.query='';state.selection=carry;state.focus={...carry};state.workSelection=carry.kind==='node'?nodes.get(carry.id)?.work_items?.[0]||null:null;}
  const pending=render(()=>{if(saved&&!carry){viewport.scrollLeft=saved.x;viewport.scrollTop=saved.y}else anchorFocus()}),serial=revision;await pending;if(serial!==revision)return;if(state.selection)detail(state.selection.kind,state.selection.id);
@@ -704,13 +716,16 @@ function detail(kind,id){const item=kind==='node'?nodes.get(id):edges.get(id);if
  inspector.hidden=false;focusPaint();return true;
 }
 function close(){state.selection=null;state.workSelection=null;inspector.hidden=true;q('[data-wx-detail]').replaceChildren();focusPaint()}
-function selectNode(id){state.workSelection=null;if(currentView?.overview){state.module=id;state.selection=null;state.focus=null;void render();return}const item=nodes.get(id);state.workSelection=item?.work_items?.length===1?item.work_items[0]:null;state.focus={kind:'node',id};detail('node',id);focusPaint()}
-function selectEdge(id){state.workSelection=null;const e=edges.get(id);if(!e){const aggregate=currentView?.edges.find(e=>e.id===id);if(aggregate?.kind==='module'){state.module=aggregate.to;void render()}return}state.focus={kind:'edge',id};detail('edge',id);focusPaint()}
-function focusPaint(){if(!currentView)return;let seed=[];if(state.focus?.kind==='node')seed=[state.focus.id];else if(state.focus?.kind==='edge'){const e=edges.get(state.focus.id);seed=e?[e.from,e.to]:[]}else if(state.focus?.kind==='chain')seed=state.focus.ids||[];const keep=connected(currentView.nodes.map(n=>n.id),currentView.edges,seed),has=seed.length>0;all('[data-wg-node-id]').forEach(e=>{const id=e.dataset.wgNodeId;e.classList.toggle('is-muted',has&&!keep.has(id));e.classList.toggle('is-selected',state.selection?.kind==='node'&&state.selection.id===id)});all('[data-wg-edge-group]').forEach(e=>{const edge=currentView.edges.find(v=>v.id===e.dataset.wgEdgeGroup);e.classList.toggle('is-muted',has&&edge&&!keep.has(edge.from)&&!keep.has(edge.to));e.classList.toggle('is-selected',state.selection?.kind==='edge'&&state.selection.id===edge?.id)});q('[data-wx-global]').disabled=!state.focus&&!state.selection&&!state.query}
+function renderModuleSelection(){if(!currentView?.moduleFocused)return;const x=viewport.scrollLeft,y=viewport.scrollTop;void render(()=>{viewport.scrollLeft=x;viewport.scrollTop=y})}
+function closeSelection(){close();if(currentView?.moduleFocused){state.focus=null;renderModuleSelection()}}
+function selectNode(id){state.workSelection=null;if(currentView?.overview){state.module=id;state.selection=null;state.focus=null;void render();return}const item=nodes.get(id);state.workSelection=item?.work_items?.length===1?item.work_items[0]:null;state.focus={kind:'node',id};detail('node',id);renderModuleSelection();focusPaint()}
+function selectEdge(id){state.workSelection=null;const e=edges.get(id);if(!e){const aggregate=currentView?.edges.find(e=>e.id===id);if(aggregate?.kind==='module'){state.module=aggregate.to;void render()}return}state.focus={kind:'edge',id};detail('edge',id);renderModuleSelection();focusPaint()}
+function focusPaint(){if(!currentView)return;let seed=[];if(state.focus?.kind==='node')seed=[state.focus.id];else if(state.focus?.kind==='edge'){const e=edges.get(state.focus.id);seed=e?[e.from,e.to]:[]}else if(state.focus?.kind==='chain')seed=state.focus.ids||[];const direct=e=>seed.includes(e.from)||seed.includes(e.to),keep=currentView.moduleFocused?new Set([...seed,...currentView.edges.filter(direct).flatMap(e=>[e.from,e.to])]):connected(currentView.nodes.map(n=>n.id),currentView.edges,seed),has=seed.length>0;all('[data-wg-node-id]').forEach(e=>{const id=e.dataset.wgNodeId;e.classList.toggle('is-muted',has&&!keep.has(id));e.classList.toggle('is-selected',state.selection?.kind==='node'&&state.selection.id===id)});all('[data-wg-edge-group]').forEach(e=>{const edge=currentView.edges.find(v=>v.id===e.dataset.wgEdgeGroup);e.classList.toggle('is-muted',has&&edge&&(currentView.moduleFocused?!direct(edge):!keep.has(edge.from)&&!keep.has(edge.to)));e.classList.toggle('is-selected',state.selection?.kind==='edge'&&state.selection.id===edge?.id)});q('[data-wx-global]').disabled=!state.focus&&!state.selection&&!state.query}
 function scale(){if(!layout)return;svg.setAttribute('width',Math.max(1,layout.width)*state.zoom);svg.setAttribute('height',Math.max(1,layout.height)*state.zoom);q('[data-wx-zoom-label]').textContent=Math.round(state.zoom*100)+'%'}
 function anchorFocus(){if(!layout||!state.focus)return;const f=state.focus,e=f.kind==='edge'?edges.get(f.id):null,ids=f.kind==='chain'?f.ids:f.kind==='node'?[f.id]:e?[e.from,e.to]:[],boxes=layout.children.filter(n=>ids.includes(n.id));if(!boxes.length)return;viewport.scrollLeft=Math.max(0,Math.min(...boxes.map(n=>n.x))*state.zoom-24);viewport.scrollTop=Math.max(0,Math.min(...boxes.map(n=>n.y))*state.zoom-24)}
 function list(view){const host=q('[data-wx-list]');host.replaceChildren();for(const n of view.nodes){const b=el('button','wx-list-button',n.code+' · '+n.title+' · '+n.status);b.type='button';b.onclick=()=>selectNode(n.id);host.append(b)}for(const e of view.edges){const b=el('button','wx-list-button',e.label+'：'+(nodes.get(e.from)?.code||e.from)+' → '+(nodes.get(e.to)?.code||e.to)+' · '+e.stage);b.type='button';b.onclick=()=>selectEdge(e.id);host.append(b)}}
 async function render(){const serial=++revision;page.dataset.wgLayoutReady='false';viewport.hidden=false;q('[data-wg-layout-failure]').hidden=true;currentView=experienceView(model,state);q('[data-wx-history-note]').hidden=state.tab!=='history'||!currentView.nodes.some(n=>n.planned_work);refreshChains();list(currentView);all('[data-wx-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wxTab===state.tab)));all('[data-wx-sub]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wxSub===state.sub)));q('[data-wx-history]').hidden=state.tab!=='history';q('[data-wx-back]').hidden=!(state.tab==='history'&&state.sub==='module'&&state.module);q('[data-wx-search]').value=state.query;q('[data-wx-language]').value=state.language;
+ const scopeNote=q('[data-wx-module-scope]');scopeNote.hidden=!currentView.moduleFocused;scopeNote.textContent=currentView.moduleFocused?moduleLabel(state.module)+' · 本模块 '+currentView.moduleCount+' 项 · 外部上下文 '+currentView.outside.length+' 项。默认仅内部与一跳关系；'+(state.query||state.selection?'搜索/选中按需一跳：额外 '+currentView.extraCount+' 项、'+currentView.extraEdgeCount+' 条外部关系。':'点击任务查看直接上下游。')+'完整脉络见「任务演化」。':'';q('[data-wx-global]').textContent=currentView.moduleFocused?'清除局部聚焦':'返回全局';
  q('[data-wx-isolated-control]').hidden=state.tab!=='history'||currentView.overview||!(currentView.isolatedIds||[]).length;q('[data-wx-isolated]').textContent=(state.showIsolated?'折叠':'展开')+'无已知关系的身份 · '+(currentView.isolatedIds||[]).length;q('[data-wx-title]').textContent=state.tab==='execution'?'当前工作与交付':state.sub==='module'?(state.module?moduleLabel(state.module)+' · 任务关系':'项目的模块结构'):'工作的来源与演化';q('[data-wx-summary]').textContent=currentView.nodes.length+' 个可读'+(currentView.overview?'模块':'图中条目')+' · '+currentView.edges.length+' 组关系'+(currentView.outside.length?' · '+currentView.outside.length+' 个跨模块上下文':'')+(state.tab==='execution'?'。缺少当前依据的工作保留在下方待核对。':'。历史依据不等于当前执行状态。');
  updateMotion();page.dataset.wxMotion='stopped';
  const referenceCount=currentView.edges.filter(e=>e.kind==='unresolved-reference').length;
@@ -749,13 +764,14 @@ async function restore(saved){let missing=false;close();viewPositions.clear();fo
 }
 all('[data-wx-tab]').forEach(b=>b.onclick=()=>void changeView(b.dataset.wxTab));all('[data-wx-sub]').forEach(b=>b.onclick=()=>void changeView('history',b.dataset.wxSub));q('[data-wx-back]').onclick=()=>{state.module=null;state.query='';state.focus=null;close();void render()};q('[data-wx-global]').onclick=()=>{state.focus=null;state.query='';q('[data-wx-chain]').value='';close();void render()};q('[data-wx-close]').onclick=close;q('[data-wx-search]').oninput=e=>{state.query=e.target.value;void render()};q('[data-wx-language]').onchange=e=>{state.language=e.target.value;void render();if(state.selection)detail(state.selection.kind,state.selection.id)};q('[data-wx-retry]').onclick=()=>void render();all('[data-wx-zoom]').forEach(b=>b.onclick=()=>{state.zoom=Math.max(.3,Math.min(2,state.zoom+(b.dataset.wxZoom==='in'?.1:-.1)));scale()});q('[data-wx-fit]').onclick=()=>{if(layout){state.zoom=Math.max(.3,Math.min(1,(viewport.clientWidth-32)/layout.width));scale()}};
 viewport.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();state.zoom=Math.max(.3,Math.min(2,state.zoom+(e.deltaY<0?.1:-.1)));scale()},{passive:false});viewport.addEventListener('pointerdown',e=>{if(e.target.closest('[role=button],button'))return;drag={x:e.clientX,y:e.clientY,left:viewport.scrollLeft,top:viewport.scrollTop};viewport.setPointerCapture(e.pointerId)});viewport.addEventListener('pointermove',e=>{if(drag){viewport.scrollLeft=drag.left+drag.x-e.clientX;viewport.scrollTop=drag.top+drag.y-e.clientY}});viewport.addEventListener('pointerup',()=>{drag=null});page.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
-function refreshChains(){q('[data-wx-work-index]').hidden=state.tab!=='execution';all('[data-wx-work-id]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wxWorkId===state.workSelection)));const select=q('[data-wx-chain]'),used=new Set(),links=state.tab==='history'?model.edges:model.edges.filter(e=>['condition','planned-condition'].includes(e.kind));select.replaceChildren(el('option',null,'全局工作'));select.firstElementChild.value='';for(const edge of links){if(used.has(edge.from))continue;const ids=[...connected(model.nodes.map(n=>n.id),links,[edge.from])].sort();ids.forEach(id=>used.add(id));const names=ids.map(id=>nodes.get(id).code),option=el('option',null,names.slice(0,5).join(' / ')+(names.length>5?' … 共 '+names.length+' 项':''));option.value=JSON.stringify(ids);select.append(option)}if(state.focus?.kind==='chain'){const value=JSON.stringify(state.focus.ids);if(![...select.options].some(o=>o.value===value)){const option=el('option',null,'保留的聚焦身份');option.value=value;select.append(option)}select.value=value}q('[data-wx-chain-label]').hidden=Boolean(currentView?.overview)}
+function refreshChains(){q('[data-wx-work-index]').hidden=state.tab!=='execution';all('[data-wx-work-id]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wxWorkId===state.workSelection)));const select=q('[data-wx-chain]'),used=new Set(),links=state.tab==='history'?model.edges:model.edges.filter(e=>['condition','planned-condition'].includes(e.kind));q('[data-wx-chain-label]').hidden=Boolean(currentView?.overview||currentView?.moduleFocused);select.replaceChildren(el('option',null,'全局工作'));select.firstElementChild.value='';if(currentView?.overview||currentView?.moduleFocused)return;for(const edge of links){if(used.has(edge.from))continue;const ids=[...connected(model.nodes.map(n=>n.id),links,[edge.from])].sort();ids.forEach(id=>used.add(id));const names=ids.map(id=>nodes.get(id).code),option=el('option',null,names.slice(0,5).join(' / ')+(names.length>5?' … 共 '+names.length+' 项':''));option.value=JSON.stringify(ids);select.append(option)}if(state.focus?.kind==='chain'){const value=JSON.stringify(state.focus.ids);if(![...select.options].some(o=>o.value===value)){const option=el('option',null,'保留的聚焦身份');option.value=value;select.append(option)}select.value=value}}
 q('[data-wx-chain]').onchange=e=>{state.focus=e.target.value?{kind:'chain',ids:JSON.parse(e.target.value)}:null;close();void render().then(anchorFocus)};
 q('[data-wx-isolated]').onclick=()=>{state.showIsolated=!state.showIsolated;void render()};
+q('[data-wx-close]').onclick=closeSelection;page.addEventListener('keydown',e=>{if(e.key==='Escape'&&currentView?.moduleFocused){state.focus=null;renderModuleSelection()}});
 q('[data-wx-work-count]').textContent='全局执行安排 · '+workItems.size+' 项';for(const w of workItems.values()){const b=el('button',null,w.package_id+' · '+w.label);b.dataset.wxWorkId=w.id;b.setAttribute('aria-pressed','false');b.onclick=()=>selectWork(w.id);q('[data-wx-work-list]').append(b)}
 const uncertain=model.nodes.filter(n=>!n.current&&!n.historical&&!n.planned_work);q('[data-wx-check-title]').textContent='待核对 · '+uncertain.length+' 个工作身份';for(const n of uncertain){const b=el('button','wx-list-button',n.code+' · '+n.title+' · '+n.status);b.onclick=()=>{state.workSelection=null;state.selection={kind:'node',id:n.id};state.focus={kind:'node',id:n.id};void render().then(()=>detail('node',n.id))};q('[data-wx-check-list]').append(b)}
 const plans=q('[data-wx-plans]');for(const plan of model.planning.plans||[])if(plan.source_context){const context=el('details');context.append(el('summary',null,'已做准备、暂停与未放行范围 · 原文'),el('pre',null,plan.source_context));plans.append(context)}plans.append(el('p',null,'只覆盖显式配置来源；尚未发现全部有效计划。'));for(const source of model.planning.source_coverage||[])plans.append(el('p',null,source.path+' · '+({loaded:'已加载','annotation-missing':'缺少版本化注解'}[source.status]||'待核对')));for(const plan of model.planning.plans||[])for(const pack of plan.packages||[])plans.append(el('p',null,pack.label+' · '+(pack.task_ids?.length?'已关联 '+pack.task_ids.map(id=>nodes.get(id)?.code||id).join(' / '):'未映射任务身份')));if(model.missing_conditions.length)plans.append(el('p',null,model.missing_conditions.length+' 条条件缺少端点，未补造身份。'));sourceDetails(plans,'planning',{source_version:model.source_version,coverage:model.coverage,planning:model.planning});
-page.__orreryGraphRuntime={state,model,remember,restore,captureStructure:()=>({frame:structureFrame?JSON.parse(JSON.stringify(structureFrame)):null,paused:motionPaused,entered:entrySeen,pendingEntry:entryPending,shown:entryPageVisible})};window.__orreryWorkstreamGraph=page.__orreryGraphRuntime;void render();
+page.__orreryGraphRuntime={state,model,remember,restore,captureStructure:()=>({frame:structureFrame?JSON.parse(JSON.stringify(structureFrame)):null,paused:motionPaused,entered:entrySeen,pendingEntry:entryPending,shown:entryPageVisible,view:entryView})};window.__orreryWorkstreamGraph=page.__orreryGraphRuntime;void render();
 })();
 '''
 
