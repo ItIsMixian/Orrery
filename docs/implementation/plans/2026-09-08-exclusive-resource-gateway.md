@@ -56,6 +56,14 @@ CLI总入口的最小注册由中央在独立模块候选到达后、核对W7.5�
 
 ## 安全与验证
 
+### 2026-09-09 续接：E20受控持久化失败与恢复
+
+维护者要求其它可推进任务并行安排。复用原6a37/原EXCL身份、分支和模型，仅补既有E20验证债务，不重做已交付基础、不授权真实启用。与6178的十五路径无交集；中央提交本修订、同步现有EXCL图观察后派发，不新增工作包或Worker。
+
+本轮写集限定四文件：Core exclusive_resource_ownership.py、exclusive_resource_platform.py；tests/test_exclusive_resource_ownership.py；docs/validation/2026-09-08-exclusive-resource-gateway.md。先复用既有测试与实现证据，补记录持久化/flush或fsync失败、prepared后目标写入失败及重启恢复的有界故障注入，验证失败不报成功、不盲重写、不删除未决prepared、旧/新目标字节与回执相符；原测试已覆盖者不重复跑矩阵。发现同范围缺陷可修这两Core文件，其它schema/CLI/服务/协作writer只读，不能削弱持久化门以得到通过。具体故障点须由现有调用顺序决定，文件系统模拟不称真实掉电或跨平台证明。
+
+最多选择三项新故障场景及必要关联回归，先纯临时文件，确需Git时由协调台与6178串行，禁止全suite/压力/模型/真实grant、claim、用户文件写入、服务重启和发布。正常读取exact范围、无损登记且fresh门允许后实施，不重建已有session或补造旧历史；真实准入阻塞一次报协调台。结果交exact候选、故障点/最终字节与恢复证据和仍未覆盖边界，未完成不标整包验收；仅完成/实质阻塞回报，不逐项抄送。
+
 人类确认来自本机页面的受支持会话/请求，actor字段不是认证；测试使用明确fixture确认上下文，实际项目默认off。正确身份、版本、原路径字节及peer无真实冲突才可在锁内apply；撤销、过期、未知、重放、并发、路径别名/重解析、未决prepared均不允许盲写或接管。授权/claim/文件状态分离，不能用UI批准绕过旧review/release门。
 
 允许仅上述两个新owner的隔离测试、相关导入/语法、template parity、diff、临时loopback fixture路由测试；正常排错和重跑已修改失败用例在范围内。无全项目/性能压力测试，不扫描所有工作树。真实平台不支持的场景标unsupported/Pending，不造PASS；E01–E30按实际覆盖映射。测试目录必须临时独立且边界已验证，保留失败证据，不删除用户工作树。

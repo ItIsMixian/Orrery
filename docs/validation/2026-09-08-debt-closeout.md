@@ -78,6 +78,8 @@ JSON local-owner授权、Hooks、新grant或伪造fresh闭环。此条件更新�
 
 ### 新增未完成项：关键操作登记同步
 
+2026-09-09中央候选审阅：2f915db纯并发15项PASS0.382s；b12b462的reparse产品diff已核，Worker16项纯检查证据待随最终候选整合。五个旧夹具文件迁移按Plan新段续接，Pending：初始化/更新区分、历史保留、真实门与capture/series幂等断言不弱化。尚无整合或旧管线兼容全通过声明。
+
 原6178及中央定向检查发现公开Scope无完整session CAS、participation缺关联session版本条件、review.py存在同对象writer。十五路径修订已列Plan；并发无损/关联CAS/恢复证据仍Pending。准入当前仅两个已识别peer participation Unknown，协调台在稳定基线内定向处理；不称已准入或已产品写入。
 
 只读审计确认现有reconcile_execution_records仅重放已有pending操作；提交/绑定后的session、Scope、participation自动同步尚未实现，旧D/E通过不覆盖此结果。原6178按本轮Plan续接，Pending：合法同步、可信授权/唯一目标、完整历史保留、并发版本拒绝、部分失败恢复、幂等及Unknown不自动确认。无真实项目写入或新增通过声明。

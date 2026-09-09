@@ -16,6 +16,14 @@ Date: 2026-09-08
 
 #### 本轮接口缺口修订：原生条件更新与共同写入保护
 
+##### 2026-09-09 审阅续接：旧测试夹具兼容迁移
+
+条件更新候选2f915db及reparse修正b12b462已交回，中央核对产品diff，前版纯并发15项PASS0.382s；尚未合流。原生writer禁止重建后，旧夹具的覆盖/重复初始化已定位，不能以注释宣称回归兼容。本轮只追加五个测试文件：tests/test_local_operation_adapter.py、tests/test_operation_consumer_sources.py、tests/test_task_operation_projection.py、tests/test_workstream_relations.py、tests/test_workstream_relation_capture.py。总允许写集二十路径；新增的只有测试，不增加产品权限或schema/CLI/Hook写面。test_workstream_history.py的首次初始化仍合法，不改。
+
+原6178保留两个候选并在原分支续接。区分第一次创建与后续更新，后者使用真实原生更新或明确旧完整对象与真实身份条件的测试夹具写入；不得删除历史/冲突/版本断言或恢复盲写。capture/series重复调用测试改调用对应幂等API，不以session重建替代被测动作。fixture修改仅修调用兼容，不伪造fresh、权限或真实平台结果。
+
+先静态核对所有受影响调用，运行原纯并发及可无Git执行的受影响测试。确需原生回归时选择每种变更调用路径最小代表单项，与EXCL经协调台串行，单项全程最多500个子进程、超限明确失败，不反复重跑长矩阵/全suite；未运行项如实列出。交完整exact候选及兼容矩阵，整包自动同步可信入口仍未解决，不外推已交付。此次无需新Worker或ADR，正常exact范围准入、不重建真实session，保留全部dirty/历史。
+
 中央定向源码核对确认：collaboration.refresh_workstream_scope从完整session读取到_write_private_session无条件replace存在并发覆盖窗口；participation只CAS自己的事件链；review.py还有三处session写入消费者。现有Design5.1已经要求revision/CAS、无损与部分失败恢复，本修订落实该既有条件，不改变权限来源、生命周期或文档架构，不新增ADR。旧十一路径不足以修此缺陷，扩大为十五路径：原十一加Core collaboration.py、worktree_participation.py、review.py，以及新tests/test_metadata_sync_concurrency.py。仍为原6178唯一产品writer，Graph/EXCL不写这些文件。
 
 只允许给现有原生登记边界补完整session版本条件、共同写入保护与目标身份核验，并将已有session写入消费者接入同一约束；不能只在新wrapper加不被旧writer遵守的锁。锁顺序统一、有界占用/错误返回，不自动删除未知持有者锁；不在未检查版本时覆盖别人的字段。read-modify-write必须以实际读取的旧完整对象/版本为依据，候选/验证等历史保持，旧CLI调用的安全拒绝语义明确。participation提交核对预期session及目标身份，同时保持自身链CAS，部分失败可检查且不虚报成功。普通inspect依旧无副作用；不可声称合作锁能阻止任意外部Git/恶意文件写入，外部漂移通过真实复核拒绝，只有最终fresh通过才允许继续。
