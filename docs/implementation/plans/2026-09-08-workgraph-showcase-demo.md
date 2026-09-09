@@ -74,6 +74,14 @@ Stable identity: `global-execution-registry/DOC-DEMO`
 
 ## 验收与结束
 
+### 2026-09-08 离线来源更新续接
+
+维护者已认可动态故事主体，要求仅将逻辑ER明确为Orrery工作图自身的数据/关系设计说明（非通用绘图产品能力），并把本HTML内旧真实历史快照与现有Graph对齐。动态故事和原件不重做。源数据仅只读根项目已发布Graph缓存；可从root当前build_experience_model纯投影提取现有任务/工作包与关系，禁止调用provider、刷新真实缓存、启动/重启服务或写真实记录。
+
+缓存定位为root Git-private cache/workstream-graph-v1/current.json；只读其projection、refreshed_at、generation及作者版本，提取公开展示必需字段（稳定ID、标题、主/附加模块、显式关系端点/类型、快照状态/来源时间），禁止复制完整私有payload、路径、凭据、完整对话或原始执行参数进入离线资产。无法核实来源则保留缺口，不造关系让图连通。模块总览和历史任务必须同源，包括原Graph已补入的工作包；标记为“已记录任务与关系快照”、实际来源时间、非实时/非完整历史，不暗示图已自动归档。
+
+本轮第三Worker可复用同一文件系统中的离线资产，不创建新native任务身份/执行树。写入仍仅既定visualizations目录内Orrery-动态演示版.html及orrery-showcase-*源/导出/检查资产，根Git/产品/真实缓存/原微信文件不写。旧orrery-history-snapshot.js等非showcase原始资产只读；新提取数据使用orrery-showcase-*。修改用apply_patch，生成产物沿原build脚本；修改前保全当前输出。生成器内语法/离线依赖一致性检查与有界数据核对允许，不执行真实Graph/UI自动测试、不架服务绕file策略、不调用模型或联网。给最终文件及具体更新来源/数量/限制；不把产物生成当用户体验通过。
+
 沿用黄色Ⅱ输入闸门、绿色✓/黄色○状态、AND竖汇合、部分受阻蓝色卡片与REC/VAL式模块短标签。自动与手动控制有用、低动效可用、桌面/窄屏可读、无外部加载依赖；保留来源与模拟说明。交回完整HTML和源文件路径、验证证据及明确限制，中央审阅后给维护者体验。用户接受、发布GitHub和后续资产入库分别记录，不自动发生。
 
 验证记录：[Pending](../../validation/2026-09-08-workgraph-showcase-demo.md)。本登记不等待产品Graph修复，也不创建二者执行依赖。
