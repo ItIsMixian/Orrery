@@ -1,5 +1,10 @@
 # 开发日志
 
+## 2026-09-09 — Graph HTTP限定证据整合
+
+- 逐读2100233新测试，实际HTTP路由/正式记录、精确cursor/binding和无效来源检查成立，隔离清理断言保留；已合流，不重跑33.683s/402子进程证据。无UI或产品代码改动。
+- prepare组合候选47f1612仍待真实成功签发正例，Graph HTTP通过不替代该正例或用户项目启用。
+
 ## 2026-09-09 — 安全追加兼容修复整合
 
 - 逐读9d8429a实际范围评价/CAS及后继revision门后合流4cf6058；中央MetadataSyncConcurrencyTests 32/32 PASS1.005s，未重跑Worker17.463s原生或旧矩阵。新追加无schema新字段，仍需当前本机与正常fresh。

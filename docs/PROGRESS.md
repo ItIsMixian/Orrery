@@ -6,6 +6,8 @@ Updated: 2026-09-09
 
 ## 已实现并本地合流
 
+Graph真实HTTP隔离验证2100233已本地收录：实际UnifiedServer/Handler读取正式bind/delivery增量与拒绝missing/write locator；Worker单项两场景PASS33.683s/402子进程，HTTP请求线程0。无产品改动，中央源码审阅未重跑；不代表正常启动器/完整AI页面/浏览器体验或当前用户服务启用。
+
 范围追加兼容修复9d8429a已整合4cf6058，中央32项纯检查PASS1.005s；保留既有记录形状，正常追加后仍需fresh。原prepare-sync四路径与Graph HTTP两路径可经新公开入口登记后继续，不先释放旧expected、不部署release历史字段；未称已准入或开工。
 
 显式本机同步ea339be/01f825d已合流ebd92e2：coordination sync预演/显式apply串联条件Scope、必要participation及最终原生检查；写后失去回执返回indeterminate/null并禁自动重试。中央8项LocalExecutionSyncTests PASS0.354s，Worker主体原生证据不冒称修正版重跑。仍未接宿主自动调用、正常启动正式读取或真实启用。
