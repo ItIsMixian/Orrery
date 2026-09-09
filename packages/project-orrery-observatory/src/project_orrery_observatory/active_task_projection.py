@@ -11,6 +11,7 @@ import hashlib
 import html
 import json
 import os
+import stat
 import subprocess
 import time
 from collections.abc import Callable, Mapping, Sequence
@@ -69,7 +70,14 @@ def discover_worktree_registry(project_root: Path) -> dict[str, Any]:
     if not common.is_absolute():
         common = root / common
     common = common.resolve()
-    primary_path = _normalized(records[0]["worktree"]) if records else _normalized(root)
+    return _registered_session_paths(common, records)
+
+
+def _registered_session_paths(common: Path, records: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Reuse an already-read Git registry; no child process or source-tree scan."""
+    if len(records) > WORKTREE_LIMIT:
+        raise ValueError("Git worktree registry exceeds the bounded task projection limit")
+    primary_path = _normalized(records[0]["worktree"]) if records else ""
     admin_by_path: dict[str, Path] = {}
     linked_root = common / "worktrees"
     if linked_root.is_dir():
@@ -109,7 +117,11 @@ def _bounded_session(path_value: object, common_dir: Path) -> tuple[dict[str, An
         size = path.stat().st_size
         if size > SESSION_LIMIT:
             return None, "broken", 0
-        value = json.loads(path.read_text(encoding="utf-8"))
+        with path.open("rb") as stream:
+            raw = stream.read(SESSION_LIMIT + 1)
+        if len(raw) > SESSION_LIMIT:
+            return None, "broken", 0
+        value = json.loads(raw.decode("utf-8"))
     except (OSError, UnicodeError, json.JSONDecodeError, ValueError):
         return None, "broken", 0
     if not isinstance(value, dict) or value.get("contract_type") != "workstream-session":
@@ -135,6 +147,73 @@ def _candidate_status(record: Mapping[str, Any], session: Mapping[str, Any] | No
         lifecycle_phase=str(session.get("lifecycle_phase", "unknown")),
         closure_reason=str(session["closure_reason"]) if session.get("closure_reason") else None,
     )
+
+
+def _graph_session_row(record: Mapping[str, Any], session: Mapping[str, Any]) -> dict[str, Any]:
+    """Whitelist a private binding after registry identity checks; never infer activity."""
+    admin = Path(str(record["session_path"])).parent.parent
+    normalized = os.path.normcase(os.path.realpath(os.path.abspath(admin)))
+    expected_id = "local-" + hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:24]
+    row = {"workstream_id": session.get("workstream_id"), "status": "missing"}
+    if session.get("worktree_id") != expected_id:
+        return {**row, "status": "wrong-identity"}
+    if (not record.get("worktree_exists") or session.get("head") != record.get("HEAD")
+            or session.get("branch") != record.get("branch")
+            or session.get("lifecycle_phase") in FINISHED_PHASES):
+        return {**row, "status": "stale"}
+    binding = session.get("platform_session")
+    if binding is None:
+        return row
+    if (not isinstance(binding, Mapping) or set(binding) != {"adapter", "session_id"}
+            or any(not isinstance(binding.get(k), str) or not binding[k].strip()
+                   or len(binding[k]) > 256 or any(ord(c) < 32 for c in binding[k])
+                   for k in ("adapter", "session_id"))):
+        return {**row, "status": "ambiguous"}
+    # This existing contract has no trusted title or navigation capability.
+    return {**row, "status": "available", "adapter": binding["adapter"],
+            "session_id": binding["session_id"], "navigation": "unsupported"}
+
+
+def graph_session_associations(registry: Mapping[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    """Background-only read of registry-owned private files, never a caller locator."""
+    common = Path(registry["common_dir"]).resolve()
+    result: dict[str, list[dict[str, Any]]] = {}
+    records = registry.get("records", [])
+    if len(records) > WORKTREE_LIMIT:
+        return result
+    for record in records:
+        if not record.get("session_path"):
+            continue
+        path = Path(record["session_path"])
+        try:
+            relative = path.relative_to(common)
+            parts = relative.parts
+            if not (parts == ("orrery", "worktree.json") or
+                    len(parts) == 4 and parts[0] == "worktrees" and parts[2:] == ("orrery", "worktree.json")):
+                continue
+            # Reject parent junctions as well as leaf symlinks before bounded reads.
+            if any(p.is_symlink() or getattr(p.lstat(), "st_file_attributes", 0)
+                   & stat.FILE_ATTRIBUTE_REPARSE_POINT for p in [path, *path.parents]
+                   if p != common and common in p.parents):
+                continue
+            session, _, _ = _bounded_session(path, common)
+            if not session or not isinstance(session.get("workstream_id"), str) or not session["workstream_id"]:
+                continue
+            row = _graph_session_row(record, session)
+            result.setdefault(session["workstream_id"], []).append(row)
+        except (OSError, ValueError, TypeError):
+            continue
+    # A platform session attached to different workstreams is not a unique mapping.
+    owners: dict[tuple[str, str], set[str]] = {}
+    for identity, rows in result.items():
+        for row in rows:
+            if row["status"] == "available":
+                owners.setdefault((row["adapter"], row["session_id"]), set()).add(identity)
+    for rows in result.values():
+        for row in rows:
+            if row["status"] == "available" and len(owners[(row["adapter"], row["session_id"])]) > 1:
+                row["status"] = "ambiguous"
+    return result
 
 
 def candidate_lifecycle_by_workstream(

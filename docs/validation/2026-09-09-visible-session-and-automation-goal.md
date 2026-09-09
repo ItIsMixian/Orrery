@@ -1,5 +1,29 @@
 # 会话与工作线入口验证
 
-Status: Pending
+Status: Candidate implemented; pure mapping checks passed; visual acceptance pending
 
 按同名Plan验证实际会话映射与line聚合；只有纯数据/源码审阅授权，没有自动UI验收。旧编号不充当会话，新任务编码不编造；未支持跳转明确说明。未修改真实记录或启动服务，界面体验待实际交付。
+
+## 2026-09-09 候选实现
+
+权威/父基线：`56c2257f6a776805c032c1f479225fe1a99fce2f`。原 W7.4 恢复树、原身份，公开追加两条缺失写路径后 fresh Scope 43；共保留 12 条 expected paths，findings 为空，local_work_allowed=true。此次产品/验证修改仅同名 Plan 的五文件，不回收旧写集、不修改其他成员。
+
+- 主详情保留工作包编号和用途；移除“无独立运行身份”和“执行任务：旧编号”的误导文案。旧编号/历史关联留在默认折叠来源中。
+- “关联会话”仅消费后台实际 Git 登记绑定的 Git-private session：common 下限定路径、父目录 reparse 排除、512 KiB 文件读取上限，核对实际 admin 派生 worktree_id、HEAD、branch 和结束状态。失败区分缺失、过期、错误身份、歧义；同一会话跨身份关联不当作唯一映射。
+- 现有 platform_session 契约只提供 adapter/session_id，没有可信标题或已验证宿主跳转能力，因此显示平台+短 ID、完整可复制定位信息和“未支持跳转”。不读取聊天、标题搜索、prompt、凭据或 diff；不推导运行/完成状态。
+- Graph manifest 复用原有有界 `git worktree list --porcelain -z` 结果和已解析 common；新增映射不增加 Git 子进程。关联纳入输入指纹与前后 currentness 检查。provider JSON 不提供绑定权限；缓存命中也重新采用 manifest 读取结果，非 current 快照不显示为可用绑定。浏览器请求/逐帧不做这些读取。
+- 执行页增加 Plan line 驱动的工作线按钮；同 Plan/line 聚合已有工作包及直接输入上下文，不硬编码 C/E/Q4，不新增节点/边/百分比。缺失用途/总体验收边界不推断。
+
+## 纯数据证据
+
+命令：`C:/Users/1/anaconda3/python.exe -B -X utf8 -m unittest tests.test_graph_operation_http.VisibleSessionMappingTests -v`。
+
+5 cases PASS（0.065s，chunk 37ca0a，exit 0）：一对一及多会话、缺失/过期/错误身份/异常绑定、同会话跨身份歧义、后台复用登记且无额外 Git、真实 line 聚合及任意名称且节点/边不增加。测试禁止 subprocess.Popen/subprocess.run 和 socket connect；只有临时本地 JSON 与作者 Plan 读取，没有启动 HTTP 类测试。
+
+初次 4-case 检查中，工作线 fixture 缺少投影应有 source 字段而报 KeyError；补齐测试输入后 PASS。后续增加第五项后台登记复用检查，5 cases PASS（0.077s，chunk 39b3b8）。未修改产品语义以迁就 fixture。
+
+## 静态审阅与限制
+
+复用 frontend-design-codex 的现有界面约束：保留已验收暗色图、节点/连线视觉及动效；新增入口沿用原 toolbar/button/focus 样式，历史隐藏规则、键盘按钮和只读复制回退继续有效。按本轮明确禁令不执行该 Skill 的浏览器验收步骤。
+
+未跑浏览器、UI、几何、lint、编译、旧 HTTP 或旧 Local 矩阵；未启动/重启服务，未修改真实平台绑定、操作、授权或 locator，未 push/main/release。因此本记录不是“真实页面已更新”或“用户体验通过”；待整合/交付后由维护者查看。
