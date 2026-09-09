@@ -26,6 +26,14 @@ packages/project-orrery-observatory/src/project_orrery_observatory/下新增task
 
 ## 交付与验证
 
+### 2026-09-09 并行换行兼容修复（原EXCL接续）
+
+Graph真实管线发现Core _plan_blocks把CRLF中的CR收入Package ID导致合法Plan被拒绝。原EXCL容量交付已结束，复用原6a37分支/工作树/模型，独立修复本输入兼容缺口，不等待Graph重新承担五路径外源码。任务说明为包含本段的提交，基线至少包含容量整合a50f26a；与Graph五路径及6178十一写集无交集，不新建managed树或第四Worker。
+
+精确写集：packages/project-orrery-core/src/project_orrery_core/planning_context.py、新增tests/test_plan_package_line_endings.py、docs/validation/2026-09-08-graph-operation-reader.md三路径。仅在用途块解析边界规范化CRLF以等价支持LF，不改原始文档字节/commit/blob指纹、来源版本比较、权限或其它解析语义；重复/错ID/错anchor/缺Purpose仍拒绝。覆盖LF/CRLF等价、混合换行、围栏代码伪块、重复/错误ID及anchor负例，普通纯解析测试不启动Git或服务；不得仅把fixture改LF而留下真实用户输入缺口。
+
+读取exact范围后登记新Scope并走原生准入；本任务不恢复已经丢失的旧metadata历史，也不能将新准入当旧历史保全。禁止用write_workstream_session重建已有session作currentness维护，保全当前已存字段，不能从摘要补回旧ack/findings。若支持入口不能无损维护当前session，报告具体门，不私写覆盖。仅必要支持的参与/Scope更新，不改真实grant/key/操作/服务/网络；测试通过交普通exact候选供中央审阅，协调台只处理真实阻塞及结果，一条回执，不逐项抄送。
+
 ### 2026-09-09 未完成结果：卡片进度的正式来源投影
 
 维护者随后明确要求优先完成真实正式记录驱动的Graph进度。当前消费者四路径在安全边界保全，运行中的有界测试可结束，不丢弃工作；本段卡片进度优先切入，消费者自动收拢后移，不再等待其整包完成。原Graph继续原恢复树/身份/模型，登记本段五路径并完成fresh准入后写入，不将旧消费者Scope当本段授权。中央负责既有正式只读来源的真实启用准备与入口整合，18/16容量修复由第三Worker独立继续；实际grant/key和用户项目事件仍不得在准备中偷写，最后启用前明确必要权限和影响。此优先级不要求先完成自动归档，亦不把只读详情接线冒充完整自动进度。
