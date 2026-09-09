@@ -51,6 +51,62 @@ def _condition_readiness(item: Mapping[str, Any]) -> str:
     return {"satisfied": "ready", "unsatisfied": "waiting"}.get(item.get("state"), "unknown")
 
 
+def _runtime_observation(node):
+    raw = node.get('source', {})
+    unknown = {'reliable': False, 'label': '运行待核对', 'visual': 'unknown'}
+    if (node.get('historical') or not node.get('current') or raw.get('session_state') != 'current'
+            or raw.get('evidence_freshness') != 'current' or raw.get('scope_status') != 'current'
+            or node.get('observations', {}).get('source_conflicts')):
+        return unknown
+    phase, runtime = raw.get('lifecycle_phase'), raw.get('runtime_condition')
+    labels = {'paused': ('已暂停', 'paused'), 'blocked-by-conflict': ('受阻', 'waiting'),
+              'waiting-for-user': ('等待反馈', 'waiting'), 'failed': ('执行异常', 'waiting'),
+              'offline': ('当前离线', 'paused'), 'idle': ('当前未在执行', 'paused')}
+    if runtime == 'active':
+        labels['active'] = {'implementing': ('正在实现', 'running'),
+                            'investigating': ('正在调查', 'running'),
+                            'validating': ('正在验证', 'running'),
+                            'review-ready': ('等待审阅', 'review'),
+                            'created': ('尚未开始', 'planned')}.get(phase, ('运行待核对', 'unknown'))
+    if runtime not in labels or labels[runtime][1] == 'unknown':
+        return unknown
+    label, visual = labels[runtime]
+    return {'reliable': True, 'label': label, 'visual': visual}
+
+
+def apply_runtime_display(nodes, work_items):
+    """Compose independent display axes without changing runtime or delivery facts."""
+    observations = {key: _runtime_observation(node) for key, node in nodes.items() if not node.get('planned_work')}
+    for key, node in nodes.items():
+        if node.get('historical'):
+            continue
+        runtime = observations.get(key, {'reliable': False, 'label': '运行待核对', 'visual': 'unknown'})
+        if node.get('planned_work'):
+            hosts = node.get('execution_task_ids', [])
+            # Shared actor activity alone cannot identify which package it is doing.
+            if len(hosts) == 1 and len(nodes[hosts[0]].get('hosted_work_items', [])) == 1:
+                runtime = observations[hosts[0]]
+            elif hosts:
+                runtime = {**runtime, 'reason': '关联执行者承接多个工作包，当前包运行状态待核对。'}
+        node['runtime_display'] = copy.deepcopy(runtime)
+        delivery = node.get('operation_progress')
+        delivery_label = (delivery['axes'].get('delivery', '交付待核对') if delivery.get('eligible') else '交付待核对') if delivery else node.get('axes', {}).get('delivery')
+        node['delivery_display'] = {'label': delivery_label, 'visual': node.get('visual')}
+        node['status'] = runtime['label'] + (' · ' + delivery_label if delivery_label else '')
+        # Unknown runtime does not erase an evidenced delivery, but never looks active.
+        node['visual'] = runtime['visual'] if runtime['reliable'] else node.get('visual', 'unknown')
+        if not runtime['reliable'] and node['visual'] in {'running', 'partial'}:
+            node['visual'] = 'unknown'
+        if node.get('planned_work'):
+            summary = node.get('delivery_summary') or {}
+            if summary.get('available'):
+                node['current_note'] = '已交 ' + str(len(summary['delivered'])) + ' 项；仍未交 ' + str(len(summary['remaining'])) + ' 项。'
+    for work in work_items:
+        node = nodes.get(work['id'])
+        if node and node.get('runtime_display'):
+            work.update({k: copy.deepcopy(node.get(k)) for k in ('status', 'visual', 'runtime_display', 'delivery_display')})
+
+
 def build_experience_model(projection: Mapping[str, Any]) -> dict[str, Any]:
     """Preserve exact source objects while deriving display-only classifications."""
     context = projection.get("planning_context") or {}
@@ -281,6 +337,7 @@ def build_experience_model(projection: Mapping[str, Any]) -> dict[str, Any]:
     operation_snapshot = projection.get("task_operations") or {"status": "not-configured"}
     attach_operation_records(nodes, work_items, operation_snapshot)
     retain_uncovered_native_consumers(nodes, work_items, operation_snapshot, projection)
+    apply_runtime_display(nodes, work_items)
     modules = [{"id": key, "code": MODULES.get(key, ("UNMAPPED", "未知模块"))[0],
                 "title": MODULES.get(key, ("UNMAPPED", "未映射模块"))[1],
                 "count": sum(n["module"] == key and not n["auxiliary"] for n in nodes.values())}
@@ -696,8 +753,9 @@ const operationStatus=model.task_operations||{},operationStatusText={
  stale:'正式操作记录已过期；保留上次可读快照，不作为当前批准。',
  ready:'正式操作记录 · 历史只读；当前消费者范围仍待核对。'};
 q('[data-wx-operation-status]').textContent=(operationStatus.status==='ready'&&operationStatus.consumer_domain?.completeness==='complete'?'正式操作记录 · 历史只读；当前已登记消费者域已核对，收起资格另按完整收尾判断。':operationStatusText[operationStatus.status]||operationStatusText.unavailable)+(operationStatus.pending_operations?.length?' '+operationStatus.pending_operations.length+' 项操作尚未完成，不计入交付或收尾。':'');
-function operationDetails(host,item){
+function operationDetails(parent,item){
  const entries=item.operation_records||[];if(!entries.length)return;
+ const host=el('details');host.dataset.wxDisclosure='technical-operations:'+item.id;host.append(el('summary',null,'技术详情 · 交付证据与历史'));parent.append(host);
  host.append(el('h3',null,'正式操作记录'),el('p','wx-source-caption','历史只读，不授予当前执行或源码写入权限；未知消费者仍保留锚点。'));
  const progress=item.operation_progress;if(progress){host.append(el('p',null,'记录中的进度：'+Object.values(progress.axes).join(' · ')));if(!progress.eligible)host.append(el('p',null,'当前绑定或来源待核对；以上仅保留记录内容，不作为完成结论。'));}
  const visibility=item.operation_visibility;if(visibility)host.append(el('p','wx-source-caption',visibility.can_collapse?'已完整收尾，当前已登记域没有仍需的消费者；查看期间暂留，退出查看后可收起，身份与关系保留在任务演化。':visibility.consumer_status==='present'?'当前仍有消费者需要此交付，保留锚点。':'尚无完整收起依据，继续保留。'));
@@ -723,7 +781,8 @@ async function openSource(work,path=work.plan_source.path,latest=false,anchor=''
  try{let doc=sourceCache.get(key);if(!doc){const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),20000);try{const response=await fetch('/api/v1/docs/source?'+query,{cache:'no-store',signal:controller.signal});doc=await response.json();if(!response.ok)throw Error(doc.error||'来源读取失败');sourceCache.set(key,doc)}finally{clearTimeout(timeout)}}if(serial!==sourceSerial||!sourceDialog.open)return;const frame={work,path,latest,anchor,doc,scroll:0};sourceStack.push(frame);paintSource(frame);}catch(error){if(serial!==sourceSerial)return;q('[data-wx-source-title]').textContent='这份来源暂不可读';const messages={'source-session-eight-document-limit':'本次阅读已达到8份不同来源上限。','source-document-256k-limit':'文档超过256 KiB上限，未截断显示。','source-missing-or-nonregular-document':'该绑定版本没有可安全读取的文档。','source-binding-no-longer-published':'图的来源版本已更新，请关闭后重新选择工作项。','source-path-not-authorized':'该文档不在当前工作项授权来源内。'};q('[data-wx-source-body]').append(el('p',null,messages[error.message]||'读取失败：'+error.message));q('[data-wx-source-back]').disabled=!sourceStack.length;}}
 q('[data-wx-source-close]').onclick=closeSource;sourceDialog.addEventListener('keydown',e=>{if(e.key==='Escape')e.stopPropagation()});sourceDialog.addEventListener('cancel',()=>{sourceSerial++;sourceReturnFocus?.focus({preventScroll:true})});q('[data-wx-source-back]').onclick=()=>{sourceSerial++;if(sourceStack.length>1)sourceStack.pop();if(sourceStack.length)paintSource(sourceStack.at(-1));};
 function sourceActions(host,work){if(!work.plan_source)return;const actions=el('div','wx-source-actions'),plan=el('button',null,'查看实施计划');plan.onclick=()=>openSource(work);actions.append(plan);for(const link of work.plan_source.related_decisions||[]){const b=el('button',null,link.label);b.onclick=()=>openSource(work,link.path,false,link.anchor);actions.append(b)}host.append(actions);if(work.purpose_basis==='progress-compatibility')host.append(el('p','wx-source-caption','用途来源：旧进度记录兼容摘要；Plan尚无对应用途段落。'));}
-function packageHistoryDetails(host,item){if(!item.planned_work)return;operationDetails(host,item);const history=state.tab==='history',navigation=el('div','wx-source-actions'),link=el('button',null,history?'在执行图定位':'在任务演化中查看');link.onclick=()=>void changeView(history?'execution':'history','lineage',{kind:'node',id:item.id});navigation.append(link);host.append(navigation);if(!history||item.operation_records?.length)return;
+function packageHistoryDetails(parent,item){let host=parent;if(!item.planned_work)return;operationDetails(host,item);const history=state.tab==='history',navigation=el('div','wx-source-actions'),link=el('button',null,history?'在执行图定位':'在任务演化中查看');link.onclick=()=>void changeView(history?'execution':'history','lineage',{kind:'node',id:item.id});navigation.append(link);host.append(navigation);if(!history||item.operation_records?.length)return;
+ host=el('details');host.dataset.wxDisclosure='historical-sources:'+item.id;host.append(el('summary',null,'技术详情 · 历史来源与收录依据'));parent.append(host);
  host.append(el('h3',null,'收录状态'),el('p',null,'收尾未登记。以下为已有来源记录，不是已关闭快照；已交付或已验收不会自动作为收尾。'));
  for(const id of item.work_items||[]){const work=workItems.get(id);if(!work)continue;const source=work.plan_source||{};host.append(el('p','wx-source-caption','用途/Plan绑定版本：'+(source.sha?.slice(0,12)||'版本缺失')+' · '+(source.path||work.scope_ref)+' · '+(source.anchor||'未提供段落锚点')));const rows=work.progress?.observations||[];if(rows.length){const disclosure=el('details');disclosure.dataset.wxDisclosure='package-observations:'+id;disclosure.append(el('summary',null,'已有交付与验收观察 · '+rows.length+' 条'));for(const row of rows){disclosure.append(el('p',null,'观察 v'+row.observation_revision+' · '+(row.recorded_at||'时间见来源')),el('p',null,(DELIVERY_TEXT[row.delivery_state]||row.delivery_state)+' · '+(ACCEPTANCE_TEXT[row.acceptance_state]||row.acceptance_state)),el('p',null,row.current_note||''));}host.append(disclosure)}}
  const legacyIds=item.execution_task_ids||[];if(legacyIds.length){const legacy=el('details');legacy.append(el('summary',null,'身份与来源 · 历史关联'));for(const id of legacyIds){const task=nodes.get(id);if(!task)continue;const button=el('button','wx-list-button','旧编号：'+task.code+' · '+task.title);button.onclick=()=>void changeView('history','lineage',{kind:'node',id});legacy.append(button)}host.append(legacy)}
@@ -746,11 +805,19 @@ function sessionDetails(host,item){
   const input=el('input');input.readOnly=true;input.value=row.adapter+' / '+row.session_id;input.setAttribute('aria-label','会话定位信息');input.style.maxWidth='100%';const copy=el('button',null,'复制定位信息');copy.onclick=async()=>{try{await navigator.clipboard.writeText(input.value);copy.textContent='已复制'}catch{input.focus();input.select();copy.textContent='请复制选中的定位信息'}};section.append(input,copy);host.append(section);
  }}
 }
-function workDetails(host,item){for(const key of item.work_items||[]){const w=workItems.get(key);if(!w)continue;const section=el('section','wx-package-detail'+(w.progress?.observation?.acceptance_state==='rework-requested'?' rework':''));section.dataset.wxPackage=key;if((item.work_items||[]).length>1)section.append(el('h3',null,w.package_id+' · '+w.label));section.append(el('p',null,w.axes?Object.values(w.axes).join(' · '):w.status));if(w.current_note)section.append(el('p',null,w.current_note));if(w.progress){if(w.progress.status!=='recorded')for(const r of w.progress.observations||[])section.append(el('p',null,'保留观察 v'+r.observation_revision+'：'+r.current_note))}sourceDetails(section,'work:'+key,w);host.append(section)}}
+function scopeSummary(host,title,rows,empty){host.append(el('h3',null,title));if(!rows.length){host.append(el('p','wx-source-caption',empty));return}const names=rows.filter(r=>r.label),unknown=rows.length-names.length;for(const row of names.slice(0,3))host.append(el('p',null,row.label));if(unknown)host.append(el('p','wx-source-caption',unknown+' 项范围尚无明确名称，精确引用见技术详情。'));if(names.length>3){const more=el('details');more.append(el('summary',null,'其余 '+(names.length-3)+' 项'));for(const row of names.slice(3))more.append(el('p',null,row.label));host.append(more)}}
+function workDetails(host,item){
+ host.append(el('p',null,item.status));if(item.runtime_display?.reason)host.append(el('p','wx-source-caption',item.runtime_display.reason));
+ const summary=item.delivery_summary,progress=item.operation_progress;
+ if(summary?.available){scopeSummary(host,'已交范围',summary.delivered,'尚无已交范围');scopeSummary(host,'仍未交范围',summary.remaining,progress?.delivery==='delivered'?'本次绑定范围已交齐；不代替验收或收尾。':'剩余范围待核对。');if(progress?.axes?.acceptance)host.append(el('p','wx-source-caption',progress.axes.acceptance));}
+ else if(summary)host.append(el('p','wx-source-caption',summary.note));
+ else if(item.planned_work)host.append(el('p','wx-source-caption','尚无可核对的分范围交付清单；已有包级观察保留在技术详情。'));
+ for(const key of item.work_items||[]){const w=workItems.get(key);if(!w)continue;const section=el('details');section.dataset.wxPackage=key;section.dataset.wxDisclosure='work:'+key;section.append(el('summary',null,'技术详情 · 工作包来源与原始观察'),el('pre',null,JSON.stringify(w,null,2)));host.append(section)}
+}
 function selectWork(id){const w=workItems.get(id);if(!w)return;state.tab='execution';state.query='';state.workSelection=id;const node=w.display_ids[0];state.focus={kind:'node',id:node};detail('node',node);void render().then(()=>{if(state.workSelection!==id||state.selection?.kind!=='node'||state.selection.id!==node)return;anchorFocus();q('[data-wx-detail]').querySelector('[data-wx-package="'+CSS.escape(id)+'"]')?.scrollIntoView({block:'nearest'})})}
 function sourceDetails(parent,key,value){const details=el('details');details.dataset.wxDisclosure=key;details.append(el('summary',null,'身份与来源'),el('pre',null,JSON.stringify(value,null,2)));parent.append(details)}
 function dependencies(host,id,outgoing){const groups=new Map();for(const link of model.edges.filter(e=>outgoing?e.from===id:e.to===id)){const other=outgoing?link.to:link.from;if(!groups.has(other))groups.set(other,[]);groups.get(other).push(...(link.members||[link]))}if(!groups.size){host.append(el('p','wx-source-caption',outgoing?'暂无已知下游':'暂无已列前置'));return}for(const[other,items]of groups){const n=nodes.get(other),section=el('section','wx-dependency'),button=el('button',null,(n?.title||'未命名工作'));button.onclick=()=>selectNode(other);section.append(button);const descriptions=new Set();for(const e of items){const w=e.kind==='planned-condition'?workItems.get(e.source.producer_package):null;const description=e.label+' — '+(state.tab==='history'?'来源记录 · '+(e.stage||'原阶段见依据'):experienceInputStatus(e));if(descriptions.has(description))continue;descriptions.add(description);section.append(el('p',null,description))}host.append(section)}}
-function taskDeliveryDetails(host,item){for(const delivery of item.deliveries||[]){const d=delivery.payload||{},section=el('section','wx-package-detail'+(d.result==='failed'?' rework':'')),name={preview:'预览',validation:'验证',integration:'整合'}[d.kind]||'任务';section.append(el('p',null,name+'交付记录 · '+({available:'已提供',passed:'已通过',failed:'未通过',observed:'已有观察',unknown:'结果待核对'}[d.result]||'结果见依据')),el('p','wx-source-caption','任务级交付，不自动覆盖关联的所有工作包。'));sourceDetails(section,'delivery:'+delivery.event_id,delivery);host.append(section)}}
+function taskDeliveryDetails(parent,item){if(!item.deliveries?.length)return;const host=el('details');host.dataset.wxDisclosure='task-deliveries:'+item.id;host.append(el('summary',null,'技术详情 · '+item.deliveries.length+' 条任务级交付'));parent.append(host);for(const delivery of item.deliveries||[]){const d=delivery.payload||{},section=el('section','wx-package-detail'+(d.result==='failed'?' rework':'')),name={preview:'预览',validation:'验证',integration:'整合'}[d.kind]||'任务';section.append(el('p',null,name+'交付记录 · '+({available:'已提供',passed:'已通过',failed:'未通过',observed:'已有观察',unknown:'结果待核对'}[d.result]||'结果见依据')),el('p','wx-source-caption','任务级交付，不自动覆盖关联的所有工作包。'));sourceDetails(section,'delivery:'+delivery.event_id,delivery);host.append(section)}}
 function moduleRelation(id){return experienceView(model,{...state,tab:'history',sub:'module',module:null,query:''}).edges.find(e=>e.id===id)}
 function readableIdentity(kind,id){return kind==='module-edge'?moduleRelation(id):kind==='node'?nodes.get(id):edges.get(id)}
 function moduleRelationCard(id){
@@ -764,7 +831,7 @@ function moduleRelationCard(id){
  const actions=el('div','wx-source-actions');for(const module of [relation.from,relation.to]){const button=el('button',null,'查看'+name(module));button.type='button';button.onclick=()=>{close();state.focus=null;state.module=module;void render()};actions.append(button)}host.append(actions);inspector.hidden=false;focusPaint();return true;
 }
 function detail(kind,id){if(kind==='module-edge')return moduleRelationCard(id);const item=kind==='node'?nodes.get(id):edges.get(id);if(!item){close();return false}state.selection={kind,id};const host=q('[data-wx-detail]');host.replaceChildren();host.append(el('small',null,kind==='node'?(item.planned_work?'工作包 · 只读记录':'任务 · 只读记录'):'交付与关系 · 只读依据'));
- if(kind==='node'){host.append(el('h2',null,item.title),el('p','wx-source-caption',moduleChips(item)+(item.planned_work?' · 工作包':'')));workPurpose(host,item);sessionDetails(host,item);packageHistoryDetails(host,item);host.append(el('h3',null,'进度'));if(!item.work_items?.length){host.append(el('p',null,item.status));if(item.current_note)host.append(el('p',null,item.current_note))}if(!item.planned_work)host.append(el('p','wx-source-caption',item.current?item.runtime_status:'暂无实时运行观察'));workDetails(host,item);taskDeliveryDetails(host,item);host.append(el('h3',null,'前置输入'));dependencies(host,id,false);host.append(el('h3',null,'下游工作'));dependencies(host,id,true);sourceDetails(host,'node:'+id,{旧编号:item.planned_work?null:item.code,历史关联:item.execution_task_ids||[id],source:item.source,observations:item.observations})}
+ if(kind==='node'){host.append(el('h2',null,item.title),el('p','wx-source-caption',moduleChips(item)+(item.planned_work?' · 工作包':'')));workPurpose(host,item);host.append(el('h3',null,'当前推进与交付'));workDetails(host,item);sessionDetails(host,item);packageHistoryDetails(host,item);taskDeliveryDetails(host,item);host.append(el('h3',null,'前置输入'));dependencies(host,id,false);host.append(el('h3',null,'下游工作'));dependencies(host,id,true);sourceDetails(host,'node:'+id,{旧编号:item.planned_work?null:item.code,历史关联:item.execution_task_ids||[id],source:item.source,observations:item.observations})}
  else if(state.tab==='history'&&item.kind==='planned-condition'){host.append(el('h2',null,item.label),el('p',null,'来源版本中的计划输入关系；不是当前执行门或收尾证明。'));for(const member of item.members||[item]){host.append(el('p',null,member.label+' · '+(member.stage||'阶段见来源')));sourceDetails(host,'package-edge:'+member.id,member.source)}}
  else{const producer=nodes.get(item.from),consumer=nodes.get(item.to);host.append(el('h2',null,item.label),el('h3',null,'谁需要这份交付'),el('p',null,(consumer?.title||item.to)+' 需要 '+(producer?.title||item.from)+' 的输入。'),el('p',null,item.stage+' · '+item.status));if(item.kind==='condition'){if(item.group)host.append(el('p',null,'AND：这些已列出的输入需要共同满足；未知输入仍待核对。'))}if(item.members){for(const e of item.members){const w=workItems.get(e.source?.producer_package);host.append(el('p',null,w?w.package_id+' · '+w.label+' — '+w.status:e.label+' · '+e.stage+' · '+e.status))}}sourceDetails(host,'edge:'+id,item.members||item.source)}
  if(kind==='edge'&&item.kind==='unresolved-reference'){host.querySelector('h3').textContent='原记录中的父级引用';host.querySelector('p').textContent=item.source.source_workstream_id+' 引用 '+item.source.target_workstream_id}

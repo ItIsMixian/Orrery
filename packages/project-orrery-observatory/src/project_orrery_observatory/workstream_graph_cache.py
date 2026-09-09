@@ -337,6 +337,7 @@ def build_input_manifest(project_root: Path) -> dict[str, Any]:
         "live_worktrees": live_worktrees,
         "planning_inputs": planning,
         "planning_projection_version": 1,
+        "human_summary_version": 1,
         "entries": entries,
         "currentness": currentness,
         "reason_codes": sorted(set(reason_codes)),
@@ -601,6 +602,8 @@ class WorkstreamGraphDelivery:
             # Only the background's registry-bound read supplies session identity;
             # provider JSON and browser requests cannot nominate a private locator.
             projection["session_associations"] = manifest.get("live_worktrees", {}).get("session_associations", {})
+            from .task_operation_projection import prepare_delivery_scope_labels
+            prepare_delivery_scope_labels(self.project_root, projection)
             if projection.get("status") != "ready":
                 raise ValueError("Graph provider did not produce a complete ready projection")
             if self._cancel.is_set():

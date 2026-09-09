@@ -2,6 +2,24 @@
 
 运行优先/人类摘要后继Pending：可靠运行+部分交付应蓝色且明确仍在实现，暂停/受阻/未知分开；技术长字段默认折叠、范围摘要有来源；不自动完成前置包。仅纯数据/静态审阅，不替代用户UI体验，旧会话映射交付保持。
 
+## 运行优先与人类摘要后继候选 — 2026-09-09
+
+该后继已实现，等待中央整合与维护者一次整体视觉验收。基线/权限来源 `8297d4fbcaee55cfb4e824e43e1456d91b1b1387`，原恢复树正常 FF 保全 `44570e2`。实际准入经历 11 Unknown、单独 6178 Unknown，均未确认；协调者完成对应维护后，本任务公开 fresh/正常本机 L2 确认得到 Scope 44、findings=[]、local_work_allowed=true（chunk ce603d）。复用原 expected 12，六路径已覆盖，无追加/释放。
+
+实现范围为六路径中的五文件：`workstream_experience.py`、`task_operation_projection.py`、`workstream_graph_cache.py`、`tests/test_graph_operation_http.py`、本记录；原 `active_task_projection.py` 无需变动。
+
+- 运行/交付分维合成：可靠 current session + current evidence/scope + 无冲突，并有 implementing/active 时显示蓝色“正在实现 · 部分交付”。paused、blocked、idle、stale 分别处理；已完整交付也不能重写底层 runtime。新显示字段与原 source/runtime_status/正式事件/历史分离。
+- 包级活动不由会话绑定推断。一个执行者承接多个包时，原来源没有说明当前正在做哪个包，保留“关联执行者承接多个工作包，当前包运行状态待核对”。因此不承诺 D/E/Q4 因共享 active 执行者而全部变蓝；没有新增包级活动事件或权限。
+- 详情主层是目标、当前推进/交付、已交范围、仍未交范围及真实关联会话。原 ID、SHA、游标、旧版本、原始事件/来源进入默认折叠技术详情，不删除证据。已有会话定位与工作线入口保留。
+- 分范围名称仅从 exact-version Plan 的字面 token/说明映射取得；使用现有 `PlanDocumentReader` 的 8-document、256 KiB/document 边界。只允许包锚点内明确列 scope 的行中直接链接到本地 implementation Plan，一跳读取，同 SHA；没有 token 翻译、路径猜中文或新依赖。后台刷新读取，原 source sha256 必须匹配；映射附原 path/SHA/hash，缺失/冲突/预算不足只显示范围数量与待核对。
+- 完整交付同时要求没有 remaining_scope；仍有两项未交时不伪完整。下游交付不修改上游 coverage/remaining，接口与整包条件仍用原来源。
+
+纯命令：`C:/Users/1/anaconda3/python.exe -B -X utf8 -m unittest tests.test_graph_operation_http.RuntimeDeliverySummaryTests -v`。
+
+最终 **8 cases PASS，0.014s，chunk 8a12d8，exit 0**。包括 active+partial、paused/blocked+partial、stale/idle/shared 不冒 active、complete 不覆盖各 runtime、两个 remaining 不伪完整、下游完成不完成上游、明确名称/无名/冲突、同版本有界 Plan reader。测试屏蔽 Popen/run/socket connect；不执行旧测试类、HTTP/服务。初次明确名称用 Unicode `\b` 遗漏紧跟中文“及”的 token；改为仅排除 Latin ID 前缀后通过，不新增事实。
+
+静态界面审阅：继续已验收暗色图及字体系，保留原布局、节点/边、入场和 reduced-motion；技术长块是真正 details 默认折叠，非改标题；状态文本不只靠颜色；按钮/键盘/复制回退沿用既有组件。没有执行 frontend-design-codex 的浏览器步骤，因为本轮明确禁止。没有 UI/浏览器/几何/lint/编译/旧 HTTP/旧 Local 矩阵，没有服务/模型/真实操作/权限/schema/writer变更，没有 push/main/release。此候选不等于已部署或用户体验已通过。
+
 ## 中央整合与实际服务交付
 
 44570e2已合流6fde64b，中央VisibleSessionMappingTests 5/5 PASS0.058s，未重跑HTTP/浏览器/UI矩阵。中央经原same-origin控制入口停止旧实例，再以原ROOT/8765/仍有效ROOT read引用启动新进程40860；进程AI仍临时关闭、保存配置未改。实际HTTP返回ready/generation42/reader ready，W8.4关联为available且session_id与原6178实际会话一致，navigation unsupported；panel包含data-wx-lines。证明数据/脚本已由实际服务交付，不冒称浏览器视觉或跳转通过。只读到期仍UTC19:30:11，不自动续期。
