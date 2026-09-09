@@ -8,6 +8,7 @@ from project_orrery_core.local_operation_adapter import resume_local_context
 from project_orrery_core.operation_source_evidence import record_source
 from project_orrery_core.task_operations import record_operation, query_operations
 from project_orrery_core.execution_planning import prepare_operation_with_native_sync
+from project_orrery_core.delivery_workflow import deliver_workflow
 
 
 def execute(context, action, **arguments):
@@ -19,7 +20,7 @@ def execute(context, action, **arguments):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Task operations require a supported prepared context")
-    parser.add_argument("action", choices=["prepare", "source", "bind", "delivery", "technical-review", "feedback", "rework",
+    parser.add_argument("action", choices=["prepare", "source", "bind", "delivery", "delivery-workflow", "technical-review", "feedback", "rework",
                                          "acceptance-carry-forward", "close", "reopen", "query"])
     parser.add_argument("--context-ref")
     parser.add_argument("--project")
@@ -53,7 +54,10 @@ def main(argv=None):
         elif args.project and args.context_ref:
             context = resume_local_context(Path(args.project), args.context_ref)
             arguments = read_json(Path(args.request).absolute()) if args.request else {}
-            result = record_source(context, **arguments) if args.action == "source" else execute(context, args.action, **arguments)
+            if args.action == "delivery-workflow":
+                result = deliver_workflow(context, **arguments)
+            else:
+                result = record_source(context, **arguments) if args.action == "source" else execute(context, args.action, **arguments)
         else:
             raise NeedsRevalidation("needs-revalidation: explicit project and controlled context reference required")
     except (ValueError, OSError, TypeError) as exc:
@@ -61,7 +65,7 @@ def main(argv=None):
                   "reason": str(exc) if isinstance(exc, OperationError) else "local source, arguments or storage unavailable",
                   "execution_capability": False, "model_calls": 0}
     print(json.dumps(result))
-    return 2 if result.get("status") in {"unsupported", "needs-revalidation", "rejected"} else 0
+    return 2 if result.get("status") in {"unsupported", "needs-revalidation", "rejected", "indeterminate"} else 0
 
 
 if __name__ == "__main__":
