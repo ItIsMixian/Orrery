@@ -1,0 +1,33 @@
+# 已批准工作债务收口与执行安排
+
+Status: Approved implementation and isolated integration verification
+
+Date: 2026-09-08
+
+维护者要求按逐包核对顺序处理全部债务。依据既有durable-task-retention-and-resumption Design第7/10节、对应Plan的B/D/E、quiet-coordination Plan的Q4及Graph-operation-reader Plan；不新增架构决定、真实授权或发布权。
+
+## 先结清已有范围
+
+中央/协调台以已有证据核对B、Q2、K3与EXCL的当前承诺，逐条标已交付、已验证、明确不在本包的真实启用、确实缺失；不因下游没完成让上游永远partial。只读结项审阅不重跑旧suite，不自动接受新范围。中央同步包观察，不由协调台写根入口。
+
+## 实施线一：原6178顺序交付D，再E/Q4
+
+基线906b555（已含后端多worktree和Graph reader）；原目录/分支/模型/stash保持。D完整结果：回收后同一任务与交付/验证引用仍可查询，从保全记录建立恢复方案，经既有受支持恢复/绑定/Scope入口接续，旧授权不复活，不重新创建任务身份；提供CLI查询/预演/受控执行结果及失败保全。只使用临时Git/linked环境与显式受控宿主adapter验证，实际Codex任务创建、用户目录清理不授权；宿主不支持如实标限，不以裸Git动作假称宿主回执。复用workstream_history、maintenance和collaboration既有接口，不改原strict schema或原生批准门。
+
+E/Q4完整结果：统一规划入口实际消费已有身份/记录/关系/Scope来源，输出有界安排依据与缺失/过期原因；接入既有coordination CLI的规划/派发前复核路径。复用同一来源，不复制规划器或真相库；输入版本未变复用，相关变化重核；漏登记补齐通过既有正式操作/支持入口，拒绝无授权推断。覆盖复用、等待依赖、缺失输入条件式安排、原先可行但派发前冲突四例，以及D恢复后同一身份进入规划。完整消费者否定判断尚无已接受完备声明，不在本轮私造complete:true；Unknown保守。
+
+精确写集11路径：Core新增workstream_resumption.py、execution_planning.py，修改control_snapshot.py、coordination_transport.py；CLI新增resumption.py、修改coordination.py；tests新增test_workstream_resumption.py、test_execution_planning.py，修改test_control_snapshot.py、test_coordination_transport.py；docs/validation/2026-09-08-debt-closeout.md。__main__总入口由中央后续接入；其它Core/history/review/maintenance/schema只读复用。已有接口确实不能表达时给最小证据与所需变更，不能新增ADR或修改原门。
+
+D与E按上述自然结果顺序提交候选，不为每个机械步骤重开作者修订；都归同一原owner，协调台不能再把“待准备”作为最终交付。测试仅受影响新模块和必要回归，串行有界，不全项目/Git压测/模型调用，不真实派任务/清理/批准。
+
+## 实施线二：原Graph完成正式记录隔离联调
+
+基线906b555，保留其fc71b42/f16169f模块展示交付，不重做已验收页面。结果为临时受控项目正式prepare/read签发→真实task-operation记录→TaskOperationReader→Graph交付projection/browser_delivery变化，含delivery/feedback/close/reopen、pending不提前完成、幂等重放、来源失效保留stale、拒绝write locator与异项目，完整关联binding_ref。
+
+本次维护者明确要求处理全链验证债务，授权上述隔离数据/API定向测试；不解除视觉tests/lint/自动浏览器禁令，不重跑UI/几何/全suite。使用实际Core与reader，不mock来源为ready或人为改图状态；服务层需要短时loopback时仅模块临时项目、禁外网/模型/雷达，结束后停止自身进程。不得使用当前真实项目grant/key/反馈/close做测试，不启动或重启用户8765/原43872/43871来试验。
+
+精确写集5路径：Observatory task_operation_projection.py、workstream_graph_cache.py；tests新增test_graph_operation_pipeline.py、test_task_operation_projection.py；docs/validation/2026-09-08-graph-operation-pipeline.md。只允许联调发现的同范围修复，不动正在交付的experience.py/服务配置/Core/schema；跨边界缺陷交中央具体处理，不掩盖。完成交ordinary exact候选和已测/未测边界，不伪造全平台freeze或生产启用。
+
+## 中央保留事项
+
+更新离线演示旧快照、正常入口/固定预览的明确标识、个人工作台精简分别按已讨论范围收尾，不吞进D/E。Q3真实quiet能力缺口、全图消费者完备声明若需要新的架构选择，先显式告知维护者再接受ADR。真实启用/发布、危险操作仍单独授权。两执行线不并写同路径，重Git验证串行协调，保留所有dirty/锁/stash；不新增managed执行树。
