@@ -8,6 +8,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- 2026-09-08最新：自动记录链窄本机适配及枚举修正已合入本地5186f31，总CLI task-operations已接线；整合树7项有界检查通过。签名context-v3/独立作者来源和原生审阅链的候选证据可追溯，但多peer真实项目仍unsupported、消费者Unknown、Graph尚未接通，未启用真实grant/key。见[整合证据](../validation/2026-09-08-operation-authority-source.md)。
+
 - 2026-09-08后续：AI设置兼容补丁已部署到43872预览，维护者确认读取not-found消失并接受该体验。模型连接/保存/删除未实际验证，未公开发布；见[修复验证](../validation/2026-09-08-ai-settings-route-fix.md)。
 
 - 2026-09-08：统一AI设置旧/api/ai-config被404截断的问题已在root/template补兼容路由，保留Host/mutation和父handler检查；32项隔离路由断言通过，43872预览部署/体验仍待完成。见[修复验证](../validation/2026-09-08-ai-settings-route-fix.md)。

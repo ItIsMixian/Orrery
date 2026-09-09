@@ -4,7 +4,7 @@ Updated: 2026-09-08
 
 ## 正在实施
 
-- **自动记录链候选复审中**：重启续接已完成，完整候选4ee6eba及早停修正版266ff23已交。中央核对三处枚举缺陷修复通过，协调台继续签名存储/历史权限/Graph边界的有界独立复核；尚未整合或真实启用。原12路径不扩展，Graph待最小接口验收后接线。参见[本机适配](implementation/plans/2026-09-08-local-operation-adapter.md)与[来源验证](validation/2026-09-08-operation-authority-source.md)。
+- **自动记录链窄适配已本地整合**：最终e30b031通过限定源码复核，合流5186f31，task-operations总入口已接线；整合树7项有界检查PASS。当前多worktree根不在窄支持布局内，消费者信息仍Unknown，不能宣称真实项目已自动更新。下一步明确多peer/完整消费者来源及Graph受控读取安排，不重做已完成writer基础。参见[本机适配](implementation/plans/2026-09-08-local-operation-adapter.md)与[来源验证](validation/2026-09-08-operation-authority-source.md)。
 
 - **Graph**：独立历史展示/返回交互已交付，自动归档、消费者锚点和重开恢复等待后端接口；不为保持并行重复改界面。AI设置读取修复已由维护者通过，模型连接/保存/删除未代为验证。重启前PID/health失效，不自动启动服务或模型。
 

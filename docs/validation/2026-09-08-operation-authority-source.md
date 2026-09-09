@@ -2,7 +2,13 @@
 
 Date: 2026-09-08
 
-Status: Pending implementation
+Status: Narrow local adapter integrated; real project activation and Graph pending
+
+## 本地整合与检查
+
+最终修正版e30b031d1f3a59f57ad1962f2eebe62c23817ce0的两处source早停和两个新增lazy用例已由中央及协调台独立源码复核，关闭本轮五处枚举finding。中央在原本干净integration树合流为5186f313b3a1bbeb233e26754e6d0be9a24292cc，无冲突。之后补总CLI task-operations路由；在整合树运行DirectoryBoundTests四项、source早停两项及codec回归一项，共7/7 PASS 0.194s；总CLI --help和diff空白检查通过。仅模块临时文件/密钥，没有真实项目授权或模型请求。未重跑native耗时矩阵，沿用候选逐项证据。
+
+整合的是窄支持Local adapter，不是当前多worktree项目已经可启用；完整消费者/实际Graph绑定仍待后续明确来源与范围。未push/main/release，不能宣称Git进程对象内存问题已定位或修复。
 
 ## 完整候选中央初审
 
