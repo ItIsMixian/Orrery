@@ -8,6 +8,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- 最新多worktree记录适配已整合44ebdef，整合树6项有界检查通过；记录当前性与源码准入按已确认ADR0053区分，至多16规范linked。未启用真实项目授权/Graph绑定，消费者Unknown保持。见[验证](../validation/2026-09-08-multi-worktree-operation-adapter.md)。
+
 - 2026-09-08最新：维护者已明确接受原恢复树当前Graph体验，包括新线绘制/首入重入修复；原修改尚待中央代码合流。自动归档、后端与发布不在本次接受范围，旧视觉Pending仅历史。见[Graph验收](../validation/2026-09-07-w7-4-graph-planning-preview.md)。
 
 - 2026-09-08最新：自动记录链窄本机适配及枚举修正已合入本地5186f31，总CLI task-operations已接线；整合树7项有界检查通过。签名context-v3/独立作者来源和原生审阅链的候选证据可追溯，但多peer真实项目仍unsupported、消费者Unknown、Graph尚未接通，未启用真实grant/key。见[整合证据](../validation/2026-09-08-operation-authority-source.md)。
