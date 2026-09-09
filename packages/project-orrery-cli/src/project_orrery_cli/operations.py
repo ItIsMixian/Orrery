@@ -1,0 +1,58 @@
+"""Explicit local prepare, controlled resume and bounded operation commands."""
+import argparse
+import json
+from pathlib import Path
+
+from project_orrery_core.operation_context import OperationError, NeedsRevalidation, prepare_operation_context, read_json
+from project_orrery_core.local_operation_adapter import resume_local_context
+from project_orrery_core.operation_source_evidence import record_source
+from project_orrery_core.task_operations import record_operation, query_operations
+
+
+def execute(context, action, **arguments):
+    """Shared entry for a supported single-session or multi-agent adapter."""
+    if action == "query":
+        return query_operations(context, **arguments)
+    return record_operation(context, kind=action, **arguments)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Task operations require a supported prepared context")
+    parser.add_argument("action", choices=["prepare", "source", "bind", "delivery", "technical-review", "feedback", "rework",
+                                         "acceptance-carry-forward", "close", "reopen", "query"])
+    parser.add_argument("--context-ref")
+    parser.add_argument("--project")
+    parser.add_argument("--policy-path", default="docs/implementation/plans/2026-09-08-operation-authorizations.md")
+    parser.add_argument("--grant-id")
+    parser.add_argument("--actor-ref")
+    parser.add_argument("--host-ref")
+    parser.add_argument("--mode", choices=["read", "write"], default="write")
+    parser.add_argument("--history-ref")
+    parser.add_argument("--author-sha", help="Expected configured author revision, never an authority selector")
+    parser.add_argument("--request", help="Bounded JSON arguments, never a descriptor or grant")
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args(argv)
+    try:
+        if args.action == "prepare" and args.project is None:
+            result = prepare_operation_context(context_ref=args.context_ref)
+        elif args.action == "prepare":
+            result = prepare_operation_context(project_root=Path(args.project), policy_path=args.policy_path,
+                grant_id=args.grant_id, actor_ref=args.actor_ref, host_ref=args.host_ref, mode=args.mode,
+                history_ref=args.history_ref, context_ref=args.context_ref, author_sha=args.author_sha)
+            result.pop("context", None)
+        elif args.project and args.context_ref:
+            context = resume_local_context(Path(args.project), args.context_ref)
+            arguments = read_json(Path(args.request).absolute()) if args.request else {}
+            result = record_source(context, **arguments) if args.action == "source" else execute(context, args.action, **arguments)
+        else:
+            raise NeedsRevalidation("needs-revalidation: explicit project and controlled context reference required")
+    except (ValueError, OSError, TypeError) as exc:
+        result = {"status": "needs-revalidation" if isinstance(exc, NeedsRevalidation) else "rejected",
+                  "reason": str(exc) if isinstance(exc, OperationError) else "local source, arguments or storage unavailable",
+                  "execution_capability": False, "model_calls": 0}
+    print(json.dumps(result))
+    return 2 if result.get("status") in {"unsupported", "needs-revalidation", "rejected"} else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

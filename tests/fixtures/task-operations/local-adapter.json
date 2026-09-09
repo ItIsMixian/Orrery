@@ -1,0 +1,20 @@
+{
+  "description": "Codec-only receipt material, never an authorization or admitted context",
+  "payload": {"delivery_ref": "delivery:one", "result": "passed"},
+  "material": {
+    "schema_version": 1,
+    "contract_type": "task-operation-source",
+    "source_ref": "source:codec-one",
+    "source_type": "validation",
+    "source_class": "verified-local-record",
+    "actor_ref": "agent-one",
+    "policy_ref": "docs/policy.md",
+    "policy_revision": 1,
+    "grant_ref": "grant-one",
+    "grant_revision": 1,
+    "grant_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "authority_sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "user_feedback_ref": null,
+    "recorded_at": "2026-09-08T00:00:00Z"
+  }
+}

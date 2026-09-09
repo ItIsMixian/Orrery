@@ -308,15 +308,32 @@ def isolated_feedback_fixture(deliveries: list[dict[str, str]]) -> FeedbackFixtu
 
 
 def append_feedback(project_root: Path, record: Mapping[str, Any], *, expected_revision: int,
-                    fixture: FeedbackFixture | None = None, apply: bool = True) -> dict[str, Any]:
+                    fixture: FeedbackFixture | None = None, apply: bool = True,
+                    operation_context=None) -> dict[str, Any]:
     validate_feedback(record)
     if type(expected_revision) is not int or expected_revision < 0:
         raise FeedbackCoverageError("invalid expected revision")
-    if type(fixture) is not FeedbackFixture:
-        raise FeedbackCoverageError("feedback writer supports owned isolated fixtures only")
-    fixture._check(project_root)
+    if operation_context is not None:
+        from .operation_context import controlled_feedback_root
+        if fixture is not None:
+            raise FeedbackCoverageError("conflicting controlled contexts")
+        root = controlled_feedback_root(operation_context, project_root)
+        from .operation_context import require_context
+        if require_context(operation_context)["record"].get("mode") == "read":
+            # Read-only exact replay must not create a directory or writer lock.
+            for existing in _read(root):
+                if existing["idempotency_key"] == record["idempotency_key"]:
+                    if _semantic_hash(existing) != _semantic_hash(record):
+                        raise FeedbackCoverageError("idempotency key conflicts with another payload")
+                    return {"record": existing, "deduplicated": True, "writes_performed": False,
+                            "execution_capability": False, "network_performed": False}
+            raise FeedbackCoverageError("read context cannot append feedback")
+    else:
+        if type(fixture) is not FeedbackFixture:
+            raise FeedbackCoverageError("feedback writer supports owned isolated fixtures only")
+        fixture._check(project_root)
+        root = feedback_storage_root(project_root)
     value = copy.deepcopy(record)
-    root = feedback_storage_root(project_root)
     if apply:
         root.mkdir(parents=True, exist_ok=True)
     lock = root / ".writer.lock"
@@ -341,8 +358,14 @@ def append_feedback(project_root: Path, record: Mapping[str, Any], *, expected_r
         if len(records) >= MAX_RECORDS:
             raise FeedbackCoverageError("feedback record limit exceeded")
         _validate_history(sorted([*records, value], key=lambda r: (r["feedback_id"], r["revision"])))
+        if operation_context is not None:
+            from .task_operations import authorize_feedback_append
+            authorize_feedback_append(operation_context, value)
         if apply:
-            fixture._check(project_root)
+            if operation_context is not None:
+                controlled_feedback_root(operation_context, project_root)
+            else:
+                fixture._check(project_root)
             import uuid
             temporary = root / f".pending-{uuid.uuid4().hex}.tmp"
             with temporary.open("xb") as stream:
@@ -366,7 +389,17 @@ def append_feedback(project_root: Path, record: Mapping[str, Any], *, expected_r
 
 
 def inspect_feedback(project_root: Path, *, fixture: FeedbackFixture | None = None,
-                     coverage: list[dict[str, str]] | None = None) -> dict[str, Any]:
+                     coverage: list[dict[str, str]] | None = None, operation_context=None) -> dict[str, Any]:
+    controlled_sources, controlled_deliveries = set(), set()
+    if operation_context is not None:
+        from .operation_context import controlled_feedback_root
+        from .task_operations import feedback_projection
+        if fixture is not None:
+            raise FeedbackCoverageError("conflicting controlled contexts")
+        root = controlled_feedback_root(operation_context, project_root)
+        controlled_sources, controlled_deliveries = feedback_projection(operation_context)
+    else:
+        root = feedback_storage_root(project_root)
     if fixture is not None:
         if type(fixture) is not FeedbackFixture:
             raise FeedbackCoverageError("invalid fixture context")
@@ -376,7 +409,7 @@ def inspect_feedback(project_root: Path, *, fixture: FeedbackFixture | None = No
             raise FeedbackCoverageError("query coverage limit exceeded")
         for item in coverage:
             _shape({**item, "decision": "accepted"}, SCHEMA["properties"]["coverage"]["items"], "query coverage")
-    records = _read(feedback_storage_root(project_root))
+    records = _read(root)
     claims: dict[tuple[str, ...], list[dict[str, Any]]] = {}
     unresolved = []
     verified = {}
@@ -384,15 +417,17 @@ def inspect_feedback(project_root: Path, *, fixture: FeedbackFixture | None = No
         source = record["source"]
         trusted = fixture is not None and source["kind"] == "fixture-confirmed" and (
             source["evidence_ref"], source["member_id"], _semantic_hash(record)) in fixture._confirmed
+        controlled = record["event_sha256"] in controlled_sources
+        trusted = trusted or controlled
         ref = (record["feedback_id"], record["revision"])
         verified[ref] = trusted
         for item in record["coverage"]:
             key = _key(item)
-            resolved = fixture is not None and key in fixture._deliveries
+            resolved = (fixture is not None and key in fixture._deliveries) or key in controlled_deliveries
             if not resolved:
                 unresolved.append({**dict(zip(_IDENTITY, key)), "feedback_id": ref[0], "revision": ref[1]})
             claims.setdefault(key, []).append({"feedback_id": ref[0], "revision": ref[1],
-                "decision": item["decision"], "source_status": "fixture-confirmed" if trusted else "unverified",
+                "decision": item["decision"], "source_status": "agent-transcribed" if controlled else "fixture-confirmed" if trusted else "unverified",
                 "delivery_resolved": resolved, "active": True, "superseded_by": []})
     for record in records:
         ref = (record["feedback_id"], record["revision"])
@@ -401,7 +436,7 @@ def inspect_feedback(project_root: Path, *, fixture: FeedbackFixture | None = No
         targets = {(item["feedback_id"], item["revision"]) for item in record["supersedes"]}
         for item in record["coverage"]:
             key = _key(item)
-            if fixture is None or key not in fixture._deliveries:
+            if not ((fixture is not None and key in fixture._deliveries) or key in controlled_deliveries):
                 continue
             for claim in claims[key]:
                 if (claim["feedback_id"], claim["revision"]) in targets:
@@ -411,17 +446,17 @@ def inspect_feedback(project_root: Path, *, fixture: FeedbackFixture | None = No
     results = []
     for key in selected:
         rows = claims.get(key, [])
-        decisions = {r["decision"] for r in rows if r["active"] and r["source_status"] == "fixture-confirmed"
+        decisions = {r["decision"] for r in rows if r["active"] and r["source_status"] in {"fixture-confirmed", "agent-transcribed"}
                      and r["delivery_resolved"]}
         status = "conflicted" if len(decisions) > 1 else next(iter(decisions)) if decisions else "unverified" if rows else "pending"
         reported_conflict = len({r["decision"] for r in rows if r["active"]}) > 1
         requires_reconciliation = reported_conflict or not rows or any(
-            r["active"] and (r["source_status"] != "fixture-confirmed" or not r["delivery_resolved"]) for r in rows)
+            r["active"] and (r["source_status"] not in {"fixture-confirmed", "agent-transcribed"} or not r["delivery_resolved"]) for r in rows)
         results.append({**dict(zip(_IDENTITY, key)), "status": status, "claims": rows,
                         "reported_conflict": reported_conflict, "requires_reconciliation": requires_reconciliation})
     return {"schema_version": 1, "contract_type": "feedback-coverage-inspection", "records": records,
             "coverage": results, "unresolved_references": unresolved, "record_count": len(records),
-            "source_capability": "isolated-fixture" if fixture else "unsupported",
+            "source_capability": "isolated-operation-context" if operation_context is not None else "isolated-fixture" if fixture else "unsupported",
             "references_complete": not unresolved,
             "coverage_complete": bool(results) and all(not r["requires_reconciliation"]
                                                        and r["status"] in {"accepted", "changes-requested", "rejected"}
