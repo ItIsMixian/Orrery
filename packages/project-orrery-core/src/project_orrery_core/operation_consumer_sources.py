@@ -1,0 +1,366 @@
+"""Explicit committed consumer domains; read-only evidence, never execution authority.
+
+Preparation may use targeted Git reads. Queries accept only an in-process prepared
+object and a genuine same-project Local read capability, and launch no Git.
+"""
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import os
+import re
+import threading
+import weakref
+from pathlib import Path
+
+from . import local_operation_adapter as local
+from . import task_operations
+from .collaboration import CollaborationConfig
+from .feedback_coverage import _ancestors, _no_duplicates, _safe
+from .operation_context import NeedsRevalidation, OperationError, digest, require_context
+from .planning_context import _parse_annotation, _plan_blocks
+from .schema import _read_schema
+
+MAX_DOCUMENT_BYTES = 256 * 1024
+MAX_DOCUMENTS = 130
+MAX_PACKAGES = 128
+MAX_INPUTS = 1024
+MAX_HISTORICAL_PLAN_VERSIONS = 128
+DOMAIN_MARKER = '<!-- orrery:consumer-domain:v1 -->'
+COVERAGE_MARKER = '<!-- orrery:consumer-input-coverage:v1 -->'
+INPUTS_MARKER = '<!-- orrery:package-inputs:v1 -->'
+_PREPARED = weakref.WeakKeyDictionary()
+_LOCK = threading.RLock()
+
+
+class PreparedConsumerDomain:
+    __slots__ = ('__weakref__',)
+
+
+def _bytes(path, limit=MAX_DOCUMENT_BYTES):
+    _ancestors(path.parent)
+    _safe(path, directory=False)
+    with path.open('rb') as stream:
+        before = os.fstat(stream.fileno())
+        raw = stream.read(limit + 1)
+        after = os.fstat(stream.fileno())
+    _ancestors(path.parent)
+    _safe(path, directory=False)
+    current = path.stat()
+    if (len(raw) > limit or (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns)
+            != (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns)
+            or (after.st_dev, after.st_ino) != (current.st_dev, current.st_ino)):
+        raise NeedsRevalidation('source-size-or-read-race')
+    return raw
+
+
+def _hash(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _document_path(value):
+    local._relative(value)
+    if (not value.startswith('docs/') or not value.endswith('.md')
+            or not re.fullmatch(r'docs/[A-Za-z0-9_./-]+\.md', value)):
+        raise OperationError('consumer-source-must-be-project-docs')
+    return value
+
+
+def _ref_oid(common, reference):
+    local._relative(reference)
+    if (not reference.startswith('refs/heads/') or '..' in reference
+            or any(p.startswith('.') or p.endswith(('.', '.lock')) for p in reference.split('/'))):
+        raise NeedsRevalidation('unsupported-integration-ref')
+    raw = _bytes(common / reference, 128)
+    if not re.fullmatch(rb'(?:[0-9a-f]{40}|[0-9a-f]{64})\n?', raw):
+        raise NeedsRevalidation('direct-loose-integration-ref-required')
+    return raw.decode().strip()
+
+
+def _committed_document(root, sha, path):
+    """Size and regular-tree-entry checks precede reading any blob body."""
+    entry = local._git(root, 'ls-tree', '-z', sha, '--', path)
+    match = re.fullmatch(rb'(100644|100755) blob ([0-9a-f]{40}|[0-9a-f]{64})\t([^\x00]+)\x00', entry)
+    if not match or match[3].decode() != path:
+        raise NeedsRevalidation('committed-regular-document-unavailable')
+    blob = match[2].decode()
+    size = int(local._git(root, 'cat-file', '-s', blob).strip())
+    if not 0 <= size <= MAX_DOCUMENT_BYTES:
+        raise NeedsRevalidation('committed-document-byte-limit')
+    raw = local._git(root, 'cat-file', 'blob', blob)
+    working = _bytes(root / path)
+    if len(raw) != size or raw.replace(b'\r\n', b'\n') != working.replace(b'\r\n', b'\n'):
+        raise NeedsRevalidation('working-source-differs-from-commit')
+    return raw.decode('utf-8').replace('\r\n', '\n'), _hash(working), blob
+
+
+def _annotation(raw, marker, resource):
+    return local._annotation(raw, marker, _read_schema(resource))
+
+
+def _read_operations(root, common, project_ref, context):
+    capability = require_context(context)
+    host, record = capability['host'], capability['record']
+    if (type(host) is not local._LocalHost or record['mode'] != 'read'
+            or (host.root, host.common) != (root, common) or record['project_ref'] != project_ref):
+        raise NeedsRevalidation('same-project-local-read-required')
+    return task_operations.query_operations(context)
+
+
+def _historical_plan_blob(root, sha, path):
+    """Only explicit preparation reads immutable bound-version Git metadata."""
+    _document_path(path)
+    if not isinstance(sha, str) or not re.fullmatch(r'[0-9a-f]{40}|[0-9a-f]{64}', sha):
+        raise NeedsRevalidation('invalid-bound-plan-version')
+    if local._git(root, 'cat-file', '-t', sha).strip() != b'commit':
+        raise NeedsRevalidation('bound-plan-commit-unavailable')
+    entry = local._git(root, 'ls-tree', '-z', sha, '--', path)
+    match = re.fullmatch(rb'(100644|100755) blob ([0-9a-f]{40}|[0-9a-f]{64})\t([^\x00]+)\x00', entry)
+    if not match or match[3].decode() != path:
+        raise NeedsRevalidation('bound-regular-plan-unavailable')
+    blob = match[2].decode()
+    if not 0 <= int(local._git(root, 'cat-file', '-s', blob).strip()) <= MAX_DOCUMENT_BYTES:
+        raise NeedsRevalidation('bound-plan-byte-limit')
+    return blob
+
+
+def _mapped_binding(state, event):
+    binding = event['payload']
+    package = state['packages'].get(binding['package_id'])
+    return bool(package and binding['plan_id'] == state['registry']['plan_id']
+                and binding['registry_revision'] == state['registry']['revision']
+                and event['workstream_id'] in package['task_ids']
+                and binding['plan_path'] == package['scope_ref'])
+
+
+def _plan_anchor_valid(raw, binding):
+    try:
+        block = _plan_blocks(raw).get(binding['package_id'])
+    except ValueError:
+        return False
+    return bool(block and block['anchor'] == binding['anchor']
+                and raw.count('<a id="' + binding['anchor'] + '"></a>') == 1)
+
+
+def _prepare_binding_versions(state, documents, read_context):
+    records = _read_operations(state['root'], state['common'], state['domain']['project_ref'], read_context)
+    versions = {}
+    for event in records['events'][:records['cursor']['revision']]:
+        if event['kind'] != 'bind' or not _mapped_binding(state, event):
+            continue
+        binding = event['payload']
+        version = (binding['authority_sha'], binding['plan_path'])
+        if version not in versions:
+            if len(versions) >= MAX_HISTORICAL_PLAN_VERSIONS:
+                raise NeedsRevalidation('historical-plan-version-count-limit')
+            try:
+                versions[version] = _historical_plan_blob(state['root'], *version)
+            except (ValueError, OSError):
+                versions[version] = None  # Missing proof cannot clear this consumer.
+        anchor_valid = _plan_anchor_valid(documents[binding['plan_path']], binding)
+        ref = task_operations.binding_reference(event['workstream_id'], binding)
+        state['binding_versions'][ref] = {'authority_sha': version[0], 'plan_path': version[1],
+                                         'anchor': binding['anchor'], 'anchor_valid': anchor_valid,
+                                         'blob': versions[version]}
+    state['prepared_operation_cursor'] = copy.deepcopy(records['cursor'])
+    # Revalidate the supplied capability after all potentially slow Git reads.
+    require_context(read_context)
+
+
+def _current(state):
+    if state['invalidated']:
+        raise NeedsRevalidation('prepared-domain-invalidated')
+    try:
+        root, common = local._layout(state['root'])
+        if (root, common) != (state['root'], state['common']):
+            raise NeedsRevalidation('project-layout-changed')
+        if tuple(local._file_identity(p) for p in (root, common)) != state['identities']:
+            raise NeedsRevalidation('project-identity-changed')
+        if _hash(_bytes(root / '.project-orrery.json')) != state['config_hash']:
+            raise NeedsRevalidation('project-config-changed')
+        if _ref_oid(common, state['integration_ref']) != state['authority_sha']:
+            raise NeedsRevalidation('integration-version-changed')
+        for path, record in state['sources'].items():
+            if _hash(_bytes(root / path)) != record['sha256']:
+                raise NeedsRevalidation('consumer-source-changed')
+    except (OSError, ValueError) as exc:
+        state['invalidated'] = True
+        raise NeedsRevalidation('consumer-sources-need-revalidation') from exc
+
+
+def prepare_consumer_domain(project_root, domain_path, *, read_context=None):
+    """Prepare an explicit domain; no grants, journals, caches or services written.
+
+    Unsupported/unsafe source locators fail closed. Well-formed but incomplete
+    declarations produce an opaque domain whose negative results remain unknown.
+    """
+    root, common = local._layout(Path(project_root))
+    config_raw = _bytes(root / '.project-orrery.json')
+    config = json.loads(config_raw, object_pairs_hook=_no_duplicates)
+    reference = CollaborationConfig.from_manifest(config).integration_ref
+    sha = _ref_oid(common, reference)
+    if local._git(root, 'rev-parse', '--verify', reference + '^{commit}').decode().strip() != sha:
+        raise NeedsRevalidation('integration-ref-raced')
+    state = {'root': root, 'common': common, 'integration_ref': reference,
+             'authority_sha': sha, 'config_hash': _hash(config_raw), 'sources': {},
+             'identities': tuple(local._file_identity(p) for p in (root, common)),
+             'invalidated': False, 'reasons': [], 'binding_versions': {}, 'prepared_operation_cursor': None}
+    documents = {}
+
+    def read(path):
+        path = _document_path(path)
+        if path not in documents:
+            if len(documents) >= MAX_DOCUMENTS:
+                raise NeedsRevalidation('consumer-document-count-limit')
+            raw, fingerprint, blob = _committed_document(root, sha, path)
+            documents[path] = raw
+            state['sources'][path] = {'sha256': fingerprint, 'blob': blob}
+        return documents[path]
+
+    domain = _annotation(read(domain_path), DOMAIN_MARKER, 'consumer-domain-v1.json')
+    if domain['project_ref'] != config.get('name'):
+        raise OperationError('consumer-domain-project-mismatch')
+    registry = _parse_annotation(read(domain['registry_path']))
+    if registry is None or len(registry['packages']) > MAX_PACKAGES:
+        raise OperationError('consumer-registry-missing-or-over-limit')
+    inputs = _annotation(read(domain['input_groups_path']), INPUTS_MARKER, 'workstream-package-inputs-v1.json')
+    packages = {p['package_id']: p for p in registry['packages']}
+    reasons, edges, declared = state['reasons'], [], {}
+    if (inputs['plan_id'], inputs['registry_revision']) != (registry['plan_id'], registry['revision']):
+        reasons.append('input-registry-version-mismatch')
+    seen_groups, seen_inputs = set(), set()
+    by_consumer = {key: set() for key in packages}
+    for group in inputs['groups']:
+        consumer = group['consumer_package_id']
+        if group['group_id'] in seen_groups or consumer not in packages:
+            reasons.append('duplicate-group-or-unregistered-consumer')
+        seen_groups.add(group['group_id'])
+        for item in group['inputs']:
+            if len(edges) >= MAX_INPUTS:
+                raise NeedsRevalidation('consumer-input-count-limit')
+            identifier, producer = item['input_id'], item['producer_package_id']
+            if identifier in seen_inputs or producer not in packages:
+                reasons.append('duplicate-input-or-unregistered-producer')
+            seen_inputs.add(identifier)
+            if consumer in packages:
+                by_consumer[consumer].add(identifier)
+            edges.append({'input_id': identifier, 'producer_package_id': producer,
+                          'consumer_package_id': consumer})
+    for path in dict.fromkeys(p['scope_ref'] for p in packages.values()):
+        raw = read(path)
+        try:
+            coverage = _annotation(raw, COVERAGE_MARKER, 'consumer-input-coverage-v1.json')
+        except (ValueError, RecursionError):
+            reasons.append('coverage-missing-or-invalid')
+            continue
+        for declaration in coverage['declarations']:
+            key = declaration['package_id']
+            if (key not in packages or key in declared or packages[key]['scope_ref'] != path
+                    or declaration['plan_id'] != registry['plan_id']
+                    or declaration['registry_revision'] != registry['revision']):
+                reasons.append('coverage-package-or-version-conflict')
+                continue
+            declared[key] = set(declaration['input_ids'])
+    for key, package in packages.items():
+        if key not in declared or declared[key] != by_consumer[key]:
+            reasons.append('coverage-input-set-incomplete')
+        producers = {e['producer_package_id'] for e in edges if e['consumer_package_id'] == key}
+        if any(dep['package_id'] not in producers for dep in package['depends_on']):
+            reasons.append('registry-dependency-input-missing')
+    state.update(domain=domain, registry=registry, packages=packages, edges=edges,
+                 reasons=sorted(set(reasons)))
+    if read_context is not None:
+        _prepare_binding_versions(state, documents, read_context)
+    state['source_fingerprint'] = digest({'domain': domain, 'authority_sha': sha,
+                                        'sources': state['sources'], 'config_hash': state['config_hash'],
+                                        'binding_versions': state['binding_versions'],
+                                        'prepared_operation_cursor': state['prepared_operation_cursor']})
+    _current(state)
+    prepared = PreparedConsumerDomain()
+    with _LOCK:
+        _PREPARED[prepared] = state
+    return prepared
+
+
+def _result(state=None, *, reasons=(), records=None, packages=()):
+    return {'domain_id': state['domain']['domain_id'] if state else None,
+            'revision': state['domain']['revision'] if state else None,
+            'registry_revision': state['registry']['revision'] if state else None,
+            'authority_sha': state['authority_sha'] if state else None,
+            'source_fingerprint': state['source_fingerprint'] if state else None,
+            'source_versions': copy.deepcopy(state['sources']) if state else {},
+            'binding_plan_versions': copy.deepcopy(state['binding_versions']) if state else {},
+            'prepared_operation_cursor': copy.deepcopy(state['prepared_operation_cursor']) if state else None,
+            'cursor': records['cursor'] if records else None,
+            'completeness': 'unknown' if reasons else 'complete',
+            'currentness_scope': 'needs-revalidation' if records is None else 'current-consumer-domain',
+            'operation_authority_currentness': records.get('authority_currentness') if records else None,
+            'reason_codes': sorted(set(reasons)), 'packages': list(packages),
+            'execution_capability': False, 'source_write_authority': 'not-granted',
+            'writes_performed': False, 'git_calls': 0, 'model_calls': 0}
+
+
+def query_consumer_domain(prepared, read_context):
+    """Fresh receipt-prefix query, with independent source checks on both sides."""
+    with _LOCK:
+        state = _PREPARED.get(prepared) if type(prepared) is PreparedConsumerDomain else None
+        if state is None:
+            return _result(reasons=['opaque-prepared-domain-required'])
+        try:
+            _current(state)
+            records = _read_operations(state['root'], state['common'], state['domain']['project_ref'], read_context)
+            _current(state)
+            require_context(read_context)
+        except (OSError, ValueError, RecursionError):
+            return _result(state, reasons=['source-or-read-context-needs-revalidation'], packages=[
+                {'plan_id': state['registry']['plan_id'], 'package_id': key, 'consumer_status': 'unknown',
+                 'consumers': [], 'reason_codes': ['source-or-read-context-needs-revalidation']}
+                for key in state['packages']])
+        reasons = list(state['reasons'])
+        if records['pending_operations']:
+            reasons.append('operation-prefix-pending')
+        plan_id, revision = state['registry']['plan_id'], state['registry']['revision']
+        bindings = {}
+        for event in records['events'][:records['cursor']['revision']]:
+            if event['kind'] == 'bind':
+                bindings[task_operations.binding_reference(event['workstream_id'], event['payload'])] = event['payload']
+        consumer_state, consumer_reasons = {}, {}
+        if any(row['plan_id'] != plan_id or row['package_id'] not in state['packages']
+               for row in records['packages']):
+            reasons.append('unregistered-operation-package')
+        for key, package in state['packages'].items():
+            rows = [row for row in records['packages'] if (row['plan_id'], row['package_id']) == (plan_id, key)]
+            if len(rows) != 1:
+                consumer_state[key] = 'unknown'
+                continue
+            row = rows[0]
+            binding = bindings.get(row['binding_ref'], {})
+            proof = state['binding_versions'].get(row['binding_ref'])
+            if (row['registry_revision'] != revision or row['workstream_id'] not in package['task_ids']
+                    or binding.get('plan_path') != package['scope_ref']
+                    or not proof or not proof['anchor_valid'] or not proof['blob']
+                    or proof['authority_sha'] != binding.get('authority_sha')
+                    or proof['anchor'] != binding.get('anchor')
+                    or proof['plan_path'] != package['scope_ref']
+                    or proof['blob'] != state['sources'][package['scope_ref']]['blob']):
+                consumer_state[key] = 'unknown'
+                consumer_reasons[key] = ['consumer-binding-plan-needs-revalidation']
+                continue
+            delivery = row['delivery']
+            fully_closed = (row['closed'] and delivery and delivery['completeness'] == 'complete'
+                            and not delivery['remaining_scope'] and delivery['coverage']
+                            and row['closed_coverage'] == delivery['coverage'])
+            consumer_state[key] = 'none' if fully_closed else 'present'
+        results = []
+        for producer in state['packages']:
+            consumers = [{**edge, 'status': consumer_state.get(edge['consumer_package_id'], 'unknown')}
+                         for edge in state['edges'] if edge['producer_package_id'] == producer]
+            binding_reasons = sorted({reason for edge in consumers
+                                      for reason in consumer_reasons.get(edge['consumer_package_id'], [])})
+            status = ('present' if any(c['status'] == 'present' for c in consumers) else
+                      'unknown' if reasons or any(c['status'] == 'unknown' for c in consumers) else 'none')
+            results.append({'plan_id': plan_id, 'package_id': producer, 'consumer_status': status,
+                            'consumers': consumers, 'reason_codes': reasons + binding_reasons + (
+                                ['consumer-binding-or-state-unknown'] if any(c['status'] == 'unknown' for c in consumers) else [])})
+        return _result(state, reasons=reasons, records=records, packages=results)
