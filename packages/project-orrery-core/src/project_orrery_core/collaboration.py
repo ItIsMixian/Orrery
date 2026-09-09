@@ -772,6 +772,8 @@ def _session_scope_gate(session: Mapping[str, Any]) -> dict[str, Any]:
     if releases and observation.get("scope_revision", 0) < releases[-1]["new_scope_revision"]:
         return {"allowed": False, "reason": "scope-release-requires-fresh"}
     expansion = session.get("last_scope_expansion")
+    if isinstance(expansion, Mapping) and observation.get("scope_revision", 0) < session["scope_revision"]:
+        return {"allowed": False, "reason": "scope-revision-requires-fresh"}
     if isinstance(expansion, Mapping) and expansion.get("decision") == "blocked":
         level = expansion.get("level")
         return {
@@ -3013,6 +3015,102 @@ def release_workstream_scope(
                                     expected_backup_digest=digest)
     return {**result, "release": event, "fresh_required": True, "local_work_allowed": False,
             "network_performed": False, "author_documents_written": False}
+
+
+def append_workstream_scope(
+    project_root: Path, *, added_paths: Sequence[str], expected_session_version: str,
+    expected_scope_revision: int, expected_identity: Mapping[str, Any], reason: str,
+    confirm_l2: bool = False, confirmation_source: str = "member-local",
+) -> dict[str, Any]:
+    """Explicit local append of already-authorized, exact expected paths.
+
+    Conditions and the caller's reason are not approval credentials. The caller
+    must have the governing Plan's authorization. No peer-disabling option is
+    exposed. Scope Expansion B evaluates the proposed scope before publication;
+    successful registration still requires an ordinary fresh (and its gates).
+    Existing fields plus the full preimage backup retain the revision evidence,
+    without rebuilding the session or enabling a new history format.
+    """
+    root = Path(project_root).expanduser().absolute()
+    if not isinstance(reason, str) or not reason.strip() or len(reason) > 512:
+        raise ValueError("scope append requires a nonempty reason of at most 512 characters")
+    if type(confirm_l2) is not bool or confirmation_source != "member-local":
+        raise ValueError("scope append requires explicit local member confirmation semantics")
+    if (not isinstance(added_paths, (list, tuple)) or not 1 <= len(added_paths) <= 128 or
+            any(not isinstance(path, str) or len(path) > 1024 for path in added_paths)):
+        raise ValueError("scope append requires 1..128 bounded literal paths")
+    paths = list(added_paths)
+    comparable = [os.path.normcase(path).replace("\\", "/") for path in paths]
+    if len(set(comparable)) != len(paths):
+        raise ValueError("duplicate append paths")
+    for path in paths:
+        if (_normalize_scope_path(path) != path or ":" in path or
+                any(ord(character) < 32 for character in path) or
+                any(part.casefold() == ".git" or part.rstrip(" .") != part or
+                    part.split(".")[0].casefold() in {"con", "prn", "aux", "nul", *(
+                        prefix + str(index) for prefix in ("com", "lpt") for index in range(1, 10))}
+                    for part in path.split("/"))):
+            raise ValueError("unsafe or noncanonical append path")
+        target = root
+        for part in ("", *path.split("/")):
+            target = target / part
+            if os.path.lexists(target) and _session_path_is_reparse(target.lstat()):
+                raise ValueError("append path traverses a symlink or reparse point")
+        if not target.resolve().is_relative_to(root.resolve()):
+            raise ValueError("append path escapes the target worktree")
+    status = inspect_worktree_status(root)
+    identity, old = status["identity"], status["session"]["record"]
+    config = load_collaboration_config(root)
+    if (status["session"]["state"] != "current" or not isinstance(old, Mapping) or
+            identity["is_primary"] or config.project_mode != "personal" or old["project_mode"] != "personal" or
+            old["member_id"] != identity.get("member_id") or old["host_id"] != identity.get("host_id") or
+            old["active_host_id"] != identity.get("host_id") or old["observability"] != "local" or
+            old["lifecycle_phase"] in {"closed", "integrated"} or
+            Path(identity["worktree_path"]).resolve() != root.resolve()):
+        raise ValueError("scope append requires a current local Personal owner and exact non-primary target")
+    if (type(expected_scope_revision) is not int or old["scope_revision"] != expected_scope_revision or
+            workstream_session_version(old) != expected_session_version or not isinstance(expected_identity, Mapping) or
+            any(key not in expected_identity or expected_identity[key] != identity[key]
+                for key in _SESSION_IDENTITY_FIELDS)):
+        raise SessionConflictError("scope append version or target identity changed")
+    existing = {os.path.normcase(path).replace("\\", "/") for path in old["expected_writes"]}
+    if existing.intersection(comparable):
+        raise ValueError("scope append requires new paths, not an existing expected path")
+
+    timestamp = _utc_timestamp(None)
+    proposed = dict(old)
+    proposed.update(expected_writes=[*old["expected_writes"], *paths],
+                    scope_revision=expected_scope_revision + 1, captured_at=timestamp)
+    overlap = inspect_worktree_overlap(root)
+    observation = collect_scope_observation(root, session=proposed, worktree_status=status,
+                                          captured_at=timestamp)
+    scopes = [observation, *[scope for scope in overlap["scopes"]
+                             if scope["workstream_id"] != old["workstream_id"]]]
+    computed = compute_overlap_findings(scopes, unavailable_peers=overlap["unavailable_peers"],
+        lineage_ancestry_proofs=collect_lineage_ancestry_proofs(root, scopes))
+    findings = reconcile_overlap_findings(_scope_refresh_findings(computed["findings"],
+        workstream_id=str(old["workstream_id"]),
+        inherited_frozen_ancestor_ids=overlap["inherited_frozen_ancestor_ids"]), old.get("findings", []))["active"]
+    decision = evaluate_scope_expansion(observation, old, findings)
+    hard = decision["level"] == "l3" or any(finding["kind"] in {"unknown", "direct"} or
+                                          finding["severity"] == "l3" for finding in findings)
+    if confirm_l2 and decision["level"] != "l2":
+        raise ValueError("confirm_l2 is valid only for an L2 scope expansion")
+    accepted = not hard and (decision["level"] in {"l0", "l1"} or confirm_l2)
+    response = {"expansion": {**decision, "allowed": accepted}, "findings": findings,
+                "added_paths": paths, "fresh_required": True, "local_work_allowed": False,
+                "network_performed": False, "writes_performed": False}
+    if not accepted:
+        return response
+    # Keep the old observation/fingerprint and findings intact. Their older
+    # revision cannot cover these paths; fresh must recompute/confirm them.
+    proposed["last_scope_expansion"] = {
+        "level": decision["level"],
+        "decision": "confirmed-local" if decision["level"] == "l2" else "auto-revised",
+        "reason": reason.strip(), "member_id": str(old["member_id"]), "occurred_at": timestamp,
+    }
+    result = _write_private_session(root, proposed, expected_session=old, expected_identity=identity)
+    return {**response, **result}
 
 
 def refresh_workstream_scope(
