@@ -9,7 +9,7 @@ from __future__ import annotations
 import os
 import datetime as dt
 
-from .local_operation_adapter import _seal, _verify
+from .local_operation_adapter import _entries, _seal, _verify
 from .operation_context import OperationError, digest, privacy, publish, read_json, shape, require_context, issuance
 from .feedback_coverage import _ancestors
 from .schema import _read_schema
@@ -65,15 +65,17 @@ class _SourceArchive:
                     != {k: v for k, v in record.items() if k not in ignored} or previous_payload != payload):
                 raise OperationError("source reference idempotency conflict")
             return previous
-        if self.directory.exists() and len(list(self.directory.iterdir())) >= 257:
-            raise OperationError("source archive bound reached")
+        if self.directory.exists():
+            # Preserve the rejecting 257th total entry, including the active
+            # writer lock and payloads directory, without collecting all names.
+            _entries(self.directory, 256)
         payload_path = self.directory / "payloads" / (payload_hash + ".json")
         if os.path.lexists(payload_path):
             if read_json(payload_path) != payload:
                 raise OperationError("source payload content conflict")
         else:
-            if payload_path.parent.exists() and len(list(payload_path.parent.iterdir())) >= 256:
-                raise OperationError("source payload archive bound reached")
+            if payload_path.parent.exists():
+                _entries(payload_path.parent, 255)
             publish(payload_path, payload)
         if verify_current:
             verify_current()

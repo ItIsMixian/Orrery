@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
 import unittest
 from unittest import mock
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "packages/project-orrery-core/src"))
@@ -17,6 +19,48 @@ from tests.test_local_operation_adapter import LocalProject
 
 
 class SourceEvidenceTests(unittest.TestCase):
+    def _assert_archive_limit(self, *, payload_directory):
+        from project_orrery_core import operation_source_evidence as source
+        fixture = json.loads((ROOT / "tests/fixtures/task-operations/local-adapter.json").read_text())
+        payload = fixture["payload"]
+        material = {**fixture["material"], "payload_ref": "payload:" + digest(payload), "payload_sha256": digest(payload)}
+        with tempfile.TemporaryDirectory(prefix="orrery-source-bound-") as directory:
+            common = Path(directory) / ".git"
+            common.mkdir()
+            archive = _SourceArchive(_LocalIssuer(common, create=True))
+            payloads = archive.directory / "payloads"
+            payloads.mkdir(parents=True)
+            target = payloads if payload_directory else archive.directory
+            rejecting_entry = 256 if payload_directory else 257
+            consumed = 0
+            def entries():
+                nonlocal consumed
+                for index in range(rejecting_entry):
+                    consumed += 1
+                    name = (".writer.lock", "payloads")[index] if index < 2 else ".unknown-" + str(index)
+                    yield SimpleNamespace(path=str(target / name))
+                raise AssertionError("source enumeration continued beyond rejection threshold")
+            stream = mock.MagicMock()
+            stream.__enter__.return_value = entries()
+            original_scandir = os.scandir
+            def scandir(path):
+                return stream if Path(path) == target else original_scandir(path)
+            with mock.patch("os.scandir", side_effect=scandir), \
+                    mock.patch.object(source, "publish") as publish, \
+                    mock.patch("subprocess.run", side_effect=AssertionError("source bound test launched process")):
+                with self.assertRaisesRegex(OperationError, "directory entry bound"):
+                    archive.store(material, payload)
+                publish.assert_not_called()
+            self.assertEqual(consumed, rejecting_entry)
+            stream.__exit__.assert_called_once()
+            self.assertFalse((archive.directory / ".writer.lock").exists())
+
+    def test_source_root_stops_at_257th_total_entry_without_publish(self):
+        self._assert_archive_limit(payload_directory=False)
+
+    def test_payload_directory_stops_at_256th_entry_without_publish(self):
+        self._assert_archive_limit(payload_directory=True)
+
     def test_signed_persistent_codec_stable_retry_and_tampering(self):
         fixture = json.loads((ROOT / "tests/fixtures/task-operations/local-adapter.json").read_text())
         payload = fixture["payload"]

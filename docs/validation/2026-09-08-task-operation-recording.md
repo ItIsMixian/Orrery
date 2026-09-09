@@ -264,3 +264,31 @@ tests.test_local_operation_adapter.LocalAdapterTests.test_independent_cli_comple
 （同一命令行），5/5 PASS，44.037s。独立CLI真实Local完整链再次覆盖prepare/source/bind/delivery、
 授权代录owner故障恢复、close/reopen、撤销与历史只读及普通路径Git0；未重跑全suite、native审阅完整链
 或无变化issuer矩阵。前候选证据保留，不扩大消费者/多peer支持，不进行真实项目启用、服务或发布。
+
+## 2026-09-08 来源收据库两处枚举遗漏修正
+
+中央复核`266ff23e9dfb314e0830507c47f587daab3ac6f6`指出`_SourceArchive._store`的source根目录与
+payload目录仍先`list(iterdir())`再判限。用户恢复正常工作后沿原author
+`218f0af02c9c746565f73497dc1d4a88b5a43681`和12路径修正。恢复准入曾出现两个peer participation Unknown；
+产品写入前停止，协调台机械修复后fresh findings为空，再按原范围完成L2确认，
+local_work_allowed=true、review_ready_blocked=false、findings=[]，没有确认或豁免Unknown。
+
+两处复用`_entries`：source根目录使用limit 256，在第257个总目录项拒绝，计入本次`.writer.lock`、
+payloads目录及隐藏/未知项；payload目录使用limit 255，在第256项拒绝。原拒绝阈值未放宽，
+幂等已存在收据/payload逻辑未重写。只修改来源模块、对应测试和本Validation。
+
+定向执行下列三项（同一次`python -m unittest ... -v`）：
+
+- `tests.test_operation_source_evidence.SourceEvidenceTests.test_source_root_stops_at_257th_total_entry_without_publish`
+- `tests.test_operation_source_evidence.SourceEvidenceTests.test_payload_directory_stops_at_256th_entry_without_publish`
+- `tests.test_operation_source_evidence.SourceEvidenceTests.test_signed_persistent_codec_stable_retry_and_tampering`
+
+结果3/3 PASS，0.137s。新增两项使用惰性模拟目录项，消费超过拒绝项即AssertionError；核对精确消费数、
+scandir退出、不调用publish和本次writer lock移除。只建少量临时目录，不生成海量文件；三项的受测存储
+调用均拦截subprocess.run，不执行Git。既有codec回归继续验证签名、稳定重放、篡改拒绝及不抢占原锁。
+两份受影响Python源码内存compile PASS，git diff --check PASS。
+
+原12路径内定向检索iterdir/glob/scandir：产品相关枚举只剩`_entries`、task_operations._load和
+feedback_coverage._read的迭代中限额实现，未发现其他先全量list(iterdir/glob)再判限的同类遗漏。
+此结论不覆盖范围外模块或全仓库；不是进程对象/内存泄漏的复现或修复证明。没有重跑native审阅、
+完整CLI链或全suite，也未改变消费者、多peer、真实项目启用、服务、删除或发布边界；旧证据与stash保留。
