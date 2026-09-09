@@ -8,6 +8,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- 当前来源跨提交卡片进度已合流ea5aae9：复用真实read绑定的Plan内容证明，后台准备不持有长Graph/reader锁，普通读取Git0，证明不能跨图代际混用；旧准备晚返回不能覆盖新证明。主体真实Local数据用例与后续token纯并发回归分层记录，中央单项1/1 PASS。该内容证明不是消费者完整性或执行权，真实读取保存/续期/配置未启用。见[Graph管线验证](../validation/2026-09-08-graph-operation-pipeline.md)。
+
 - 消费者完整性只读模块已整合d8eb13b，准备阶段可用显式同项目read能力预核绑定Plan blob，query Git0核当前域/完整前缀；Plan变更、新绑定或缺证据保持Unknown。最终Worker三项定向证据与整合树9项纯检查分开记录；没有真实域配置、读能力续签、Graph自动收拢或生产启用。见[消费者验证](../validation/2026-09-08-consumer-completeness.md)。
 
 - D/E有限实现已合流8b82443并补总CLI resumption入口。受控host临时原生恢复/绑定/保全与真实派发前冲突检查有Worker定向正向证据；整合树16项轻量回归及入口路由/help通过，未复跑长原生矩阵。E复用投影但仍读取共享源，collector跨Plan同名包限制保留；真实宿主launch/restore、自动授权、生产启用未实现或放行。详见[债务收口验证](../validation/2026-09-08-debt-closeout.md)。

@@ -1,5 +1,9 @@
 # 正式记录到Graph隔离联调
 
+## 当前来源与乱序保护中央整合（2026-09-09）
+
+中央核对2d89971主体和d40026b后续乱序修正，整合为ea5aae928c6b9b146436ec03952bae0170c7d4a5；产品与文档均无合并冲突。中央实际运行乱序调度单项（四子例），1项PASS/0.019s，未重跑106/94秒真实Local用例或旧矩阵。真实数据证据仍绑定2d89971主体，后续token保护由纯并发回归覆盖，不混称整套同版重跑。未配置/续签真实read能力、启用服务或自动收拢。
+
 ## 2026-09-09 当前来源跨提交：限定实现与定向证据
 
 Exact author：`505fdda1353d4f998ea2eeb67e67f86ef2f9dddb`，父Design的绑定内容证明与graph-operation-reader Plan六路径。恢复树FF到该版本，保留ad729b5/45e2aca/CRLF基线。完整Git-private session字节备份后仅维护准入字段、六路径与定向验证登记，非相关字段逐值保留；初次fresh因两peer participation Unknown阻塞，没有确认Unknown。原owner维护后会话68210正常fresh返回L0 allowed=true、findings=[]、local_work_allowed=true、review_ready_blocked=false。未重建session、写旧历史或更改真实操作授权。
