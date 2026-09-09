@@ -164,6 +164,7 @@ def capability_document(
 
 
 SHELL_CSS = r"""
+.uo-source-notice{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:12px 18px;margin:0 0 14px;border:1px solid var(--line,#35474c);border-radius:8px;font-size:13px;line-height:1.6}.uo-source-notice b{white-space:nowrap}.uo-source-notice span{color:var(--mut,#a5b6b9);overflow-wrap:anywhere}.uo-source-notice[data-source-mode="fixed-authority"]{border-color:#ad8b4b;background:#ad8b4b14}.uo-source-notice[data-source-mode="fixed-authority"] b{color:#d7b779}
 .uo-topline{display:flex;align-items:center;gap:8px;color:var(--mut);font:700 10px/1.2 "Cascadia Code",Consolas,monospace}
 .uo-live{width:7px;height:7px;border-radius:50%;background:var(--accepted)}.uo-live.static{background:var(--deferred)}
 .uo-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(260px,.7fr);gap:14px;margin-top:18px}
@@ -234,6 +235,26 @@ SHELL_STATIC_JS = r"""
 
 def _esc(value: object) -> str:
     return html.escape(str(value), quote=True)
+
+
+def render_source_notice(context: Mapping[str, Any], delivery: Mapping[str, Any] | None = None) -> str:
+    """Label existing source metadata without inferring freshness from a port or clock."""
+    mode = context.get("source_mode", "unknown")
+    version = str(context.get("planning", {}).get("authority_sha") or "")[:12]
+    if mode == "fixed-authority":
+        title, detail = "固定版本预览", "计划来源固定，不代表最新项目状态。"
+    elif mode == "committed-integration-ref":
+        title, detail = "正常来源", "使用已提交来源；当前快照与更新状态分开显示。"
+        if delivery and delivery.get("cache_state") in {"ready", "cached-current"}:
+            detail = "最新已发布来源；未发布的改动不在本快照内。"
+    else:
+        title, detail = "来源待核对", "尚未提供可靠的来源模式，不据此判断为最新。"
+    if version:
+        detail += " 计划版本 " + version
+    if delivery and delivery.get("cache_state") not in {"ready", "cached-current"}:
+        detail += " · 正在更新，当前保留上次快照。" if delivery.get("status") == "refreshing" else " · 更新尚未核实，保留已有快照。"
+    return ('<div class="uo-source-notice" data-source-mode="' + _esc(mode) + '" role="status">'
+            '<b>' + _esc(title) + '</b><span>' + _esc(detail) + '</span></div>')
 
 
 def _status_page(identity: str, label: str, reason: str) -> str:

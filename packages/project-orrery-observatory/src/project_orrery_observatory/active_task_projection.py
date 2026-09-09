@@ -20,6 +20,7 @@ from typing import Any
 from project_orrery_core.candidate_freeze import inspect_candidate_lifecycle
 from project_orrery_core.subprocess_policy import no_window_options
 from project_orrery_core.planning_context import planning_input_paths
+from .unified_observatory import render_source_notice
 
 
 PROJECTION_CONTRACT = "orrery-active-task-projection-v1"
@@ -527,7 +528,7 @@ def _render_shared_fragment(projection: Mapping[str, Any]) -> str:
     delivery = projection.get("graph_delivery")
     if delivery:
         warning += '<p data-active-snapshot-note>%s · 更新于 %s UTC</p>' % (
-            "当前已发布快照" if delivery.get("cache_state") in {"ready", "cached-current"} else "上次快照，尚未核实更新",
+            ("固定版本预览" if context.get("source_mode") == "fixed-authority" else "快照已载入") if delivery.get("cache_state") in {"ready", "cached-current"} else "上次快照，尚未核实更新",
             _esc(str(delivery.get("captured_at") or "未知")[:16].replace("T", " ")))
     summary = (
         '<section class="at-plan-summary" aria-label="本轮计划与实际任务" data-planning-source-version="%s">'
@@ -594,7 +595,7 @@ def _render_shared_fragment(projection: Mapping[str, Any]) -> str:
     return summary + focused + "".join(sections) + sources
 
 
-def render_task_fragment(projection: Mapping[str, Any]) -> str:
+def _render_task_records(projection: Mapping[str, Any]) -> str:
     if projection.get("status") == "loading":
         delivery = projection.get("graph_delivery") or {}
         return '<p class="at-empty">正在等待后台发布任务快照；尚不能判断任务为空。其他页面仍可使用。</p><details><summary>来源技术详情</summary><pre>%s</pre></details>' % _esc(json.dumps(delivery, ensure_ascii=False, indent=2))
@@ -642,16 +643,48 @@ def render_task_fragment(projection: Mapping[str, Any]) -> str:
     return current_html + history_panel
 
 
-def render_active_task_panel(projection: Mapping[str, Any], *, dynamic: bool) -> str:
-    counts = projection.get("counts", {})
-    shared = isinstance(projection.get("planning_context"), Mapping) or bool(planning_input_paths())
-    statistics = (
-        (("projected_workstreams", "任务记录（去重）"), ("planning_mapped", "本轮关联"),
-         ("refresh_needed", "记录待核对"), ("local_environment_tasks", "有可用本机位置"))
-        if shared else
-        (("current", "当前任务"), ("history", "历史任务"), ("refresh_needed", "状态待刷新"), ("registry_worktrees", "Registry 工作区"))
+def render_task_fragment(projection: Mapping[str, Any]) -> str:
+    context = projection.get("planning_context") or {}
+    delivery = projection.get("graph_delivery") or {}
+    reliable = (
+        context.get("source_mode") == "committed-integration-ref"
+        and context.get("status") == "ready"
+        and delivery.get("cache_state") in {"ready", "cached-current"}
     )
-    stats_html = "".join('<div><b data-active-count="%s">%s</b><span>%s</span></div>' % (_esc(key), "—" if projection.get("status") == "loading" else _esc(counts.get(key, 0)), label) for key, label in statistics)
+    pending = []
+    for item in projection.get("tasks", []) if reliable else []:
+        observation = item.get("shared_observation") or {}
+        local_wait = any(location.get("workstream_id") == item.get("workstream_id")
+                         and location.get("runtime_condition") == "waiting-for-user"
+                         and location.get("phase") == item.get("phase")
+                         and location.get("technical_detail_available")
+                         for location in item.get("local_locations", []))
+        if (item.get("category") in {"current", "primary"}
+                and item.get("phase") in PHASE_LABELS
+                and item.get("phase") not in FINISHED_PHASES
+                and item.get("runtime_condition") == "waiting-for-user"
+                and item.get("evidence_freshness") == "current"
+                and not observation.get("source_conflicts")
+                and local_wait):
+            pending.append('<article class="at-action"><b>%s</b><p>当前任务记录明确等待你的确认；具体事项请查看任务记录。</p>'
+                           '<details><summary>查看等待记录</summary><pre>%s</pre></details></article>' % (
+                               _esc(item.get("display_name") or item.get("workstream_id")),
+                               _esc(json.dumps({key: item.get(key) for key in
+                                               ("workstream_id", "runtime_condition", "evidence_freshness", "shared_observation", "local_locations")}, ensure_ascii=False, indent=2))))
+    needs = "".join(pending) or '<p>当前未提供可确认的待处理事项；不代表所有工作已完成。状态待核对与计划待验收保留在下方记录。</p>'
+    return (render_source_notice(context, delivery or None)
+            + '<section class="at-home"><h3>工作入口</h3><nav aria-label="本机工作入口">'
+            '<a href="#workstream-relation-graph">任务与关系图 →</a>'
+            '<a href="#workspace-maintenance">本机工作区 →</a></nav>'
+            '<h3>需要你处理</h3>' + needs + '</section>'
+            '<details class="at-history" data-personal-records><summary>任务与技术记录（按需展开）</summary>'
+            + _render_task_records(projection)
+            + '<details class="at-history"><summary>统计口径与数量</summary><pre>'
+            + _esc(json.dumps(projection.get("counts", {}), ensure_ascii=False, indent=2))
+            + '</pre></details></details>')
+
+
+def render_active_task_panel(projection: Mapping[str, Any], *, dynamic: bool) -> str:
     refresh = (
         '<button class="at-refresh" type="button" data-active-task-refresh>刷新任务状态</button>'
         if dynamic else '<span class="at-static">静态快照</span>'
@@ -662,22 +695,20 @@ def render_active_task_panel(projection: Mapping[str, Any], *, dynamic: bool) ->
         '<section class="at-shell" data-active-task-projection data-endpoint="/api/v1/personal/tasks">'
         '<header class="at-head"><div><span class="at-kicker">PERSONAL / LOCAL EVIDENCE</span>'
         '<h2>%s</h2><p>%s</p></div>%s</header>'
-        '<div class="at-stats">%s</div>'
-        '%s'
         '<div class="at-list" data-active-task-list>%s</div>'
         '<footer><span data-active-task-status aria-live="polite">采集于 %s</span>'
         '<span>Personal zero-network · 主工作区受保护 · Unknown 不推断</span></footer></section></article>'
         % (
-            "本轮任务与保留记录" if shared else "谁在推进什么",
-            "与任务关系图使用同一Core来源；历史观察、任务身份和本机执行位置分别保留。" if shared else "来自 Git worktree registry、Git-private 任务登记与 Maintenance cache；不读取对话或源码正文。",
-            refresh, stats_html,
-            "" if shared else '<div class="at-list-head"><span>任务</span><span>阶段与运行</span><span>影响范围</span><span>证据新鲜度</span></div>',
+            "个人工作台",
+            "从本机工作入口继续；这里只列可靠记录明确要求你处理的事项。",
+            refresh,
             render_task_fragment(projection), _esc(projection.get("captured_at", "Unknown")),
         )
     )
 
 
 ACTIVE_TASK_CSS = r"""
+.at-home{padding:16px 24px 24px}.at-home h3{font-size:17px;margin:12px 0}.at-home nav{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:30px}.at-home a{display:block;padding:14px 18px;border:1px solid var(--line);border-radius:8px;color:var(--acc);text-decoration:none}.at-home a:hover,.at-home a:focus-visible{border-color:var(--acc)}.at-home p{font-size:14px;line-height:1.8;color:var(--mut);max-width:760px}.at-action{padding:14px 0;border-bottom:1px solid var(--line)}.at-action summary{cursor:pointer;font-size:13px}.at-action pre{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}.at-list>.uo-source-notice{margin:16px 24px 0}
 .at-plan-summary{padding:18px 24px;border-bottom:1px solid var(--line)}.at-plan-summary h3{margin:0 0 8px;font-size:19px}.at-plan-summary p{color:var(--mut);font-size:12px;line-height:1.7}.at-plan-summary a{color:var(--acc)}.at-notice{color:var(--warn)!important}.at-observations{grid-column:1/-1;font-size:11px;color:var(--mut)}.at-observations>summary{cursor:pointer}.at-observations pre,.at-history pre{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px 24px;font-size:11px}.at-observations p{line-height:1.7}
 .at-shell{background:var(--bg2);border:1px solid var(--line);border-radius:13px;overflow:hidden;box-shadow:0 18px 45px rgba(0,0,0,.13)}
 .at-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;padding:22px 24px;border-bottom:1px solid var(--line)}.at-head h2{margin:4px 0 5px;font-size:24px}.at-head p{margin:0;color:var(--mut);font-size:12px;max-width:720px}.at-kicker{color:var(--acc);font:700 10px/1.3 "Cascadia Code",Consolas,monospace;letter-spacing:.13em}.at-refresh{border:1px solid var(--line);border-radius:8px;background:var(--bg3);color:var(--fg);padding:9px 12px;font:700 11px/1.2 inherit;cursor:pointer}.at-refresh:hover,.at-refresh:focus-visible{border-color:var(--acc);color:var(--acc);outline:none}.at-refresh[disabled]{opacity:.55;cursor:wait}.at-static{color:var(--mut);font-size:11px}
@@ -734,7 +765,8 @@ ACTIVE_TASK_JS = r"""
    replaceFragment(value.fragment,nextEvidenceKey);appliedKey=requestedKey;nextAttempt=0;failures=0;
    shell.querySelectorAll('[data-active-count]').forEach(node=>{node.textContent=String(projection.counts[node.dataset.activeCount]??'—')});
    shell.dataset.snapshotGeneration=delivery?.generation??'';
-   status.textContent=projection.status==='loading'?'后台快照尚未就绪；尚不能判断为空。':delivery?((['ready','cached-current'].includes(delivery.cache_state)?'当前已发布快照':'上次快照，尚未核实更新')+' · '+String(delivery.captured_at||'').slice(11,16)+' UTC'):(projection.status==='degraded'?'部分来源待核对':'已刷新');
+   const sourceLabel=projection.planning_context?.source_mode==='fixed-authority'?'固定版本预览':projection.planning_context?.source_mode==='committed-integration-ref'?'最新已发布来源':'来源待核对';
+   status.textContent=projection.status==='loading'?'后台快照尚未就绪；尚不能判断为空。':delivery?((['ready','cached-current'].includes(delivery.cache_state)?sourceLabel:sourceLabel+' · 上次快照，尚未核实更新')+' · '+String(delivery.captured_at||'').slice(11,16)+' UTC'):(projection.status==='degraded'?'部分来源待核对':'已刷新');
    bindDetails();
    if(!window.__orrerySharedGraphHealth&&projection.retry_after_ms&&retry<delays.length){timer=setTimeout(()=>button.click(),Math.max(projection.retry_after_ms,delays[retry++]));}
   }catch(error){nextAttempt=Date.now()+Math.min(120000,20000*2**Math.min(++failures,3));unverified();}finally{button.disabled=false}
