@@ -4,6 +4,12 @@ Date: 2026-09-08
 
 Status: Capacity repair validated in EXCL candidate; prior adapter locally integrated; real project activation pending
 
+## 中央整合与证据限制（2026-09-09）
+
+候选3e29e03ad5c0fcbc42c8ab614a8eb0552d5cdbfc经协调台及中央完整三路径源码复核，在dad21b4准入窗口明确释放后合流6da1c1d45145d8655904af9f841eca0c7642d55c。整合树实际执行`python -B -m unittest tests.test_local_operation_adapter.DirectoryBoundTests -v`，9/9 PASS，8.631s，exit0；未运行真实prepare或写真实授权。容量32已本地整合，不等于本项目所有原生门或Graph实际启用通过。
+
+必须更正下方“旧字段保留”的范围：候选提交后的currentness维护中，EXCL owner用write_workstream_session重建session，丢失旧scope_observation、last_scope_expansion和finding_history。协调台报告已禁止继续改metadata，原进程内对象未找到精确备份；中央补查现有retired目录仅到2026-09-01、临时目录及maintenance顶层也未发现该次旧对象。不能称穷尽全盘恢复，也不能从聊天/摘要重建为原始证据。当前Scope/身份有效性与旧历史完整性分开；产品候选及本次测试可独立复核，不据其恢复缺失批准历史。此为本地协调证据损失，尚未恢复。
+
 ## 2026-09-09 实际布局容量检查
 
 容量修复已在 EXCL Worktree 完成，尚未中央整合。任务说明版本
