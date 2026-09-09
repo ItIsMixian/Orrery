@@ -673,6 +673,80 @@ Date: 2026-09-08
       "primary_subsystem_id": "context-routing-research",
       "affected_subsystem_ids": [],
       "purpose": "按需读取与当前工作有关的变化，发现登记遗漏或过期时通过受支持入口补齐。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 5,
+      "package_id": "C",
+      "observation_revision": 2,
+      "delivery_state": "partial",
+      "integration_state": "partial",
+      "acceptance_state": "pending",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/validation/2026-09-07-task-model-graph-and-coordination.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+        "docs/validation/2026-09-08-graph-operation-reader.md",
+        "docs/validation/2026-09-07-w7-4-graph-planning-preview.md",
+        "docs/validation/2026-09-08-module-focus-and-shared-entry-motion.md",
+        "docs/PROGRESS.md",
+        "docs/implementation/plans/2026-09-08-graph-operation-reader.md"
+      ],
+      "candidate_oid": "fc71b42df2e6cfc4afe13fad947358d3650693ec",
+      "integration_oid": "693bff8ba56ae32e195bfb3c0a51cfd6059532ea",
+      "recorded_at": "2026-09-09T15:34:06Z",
+      "current_note": "既有Graph及正式记录投影已交；原Graph现安排独立临时HTTP服务读取/交付增量与引用拒绝验证（两路径），不重做页面、不触用户服务。真实读取配置仍未启用。",
+      "primary_subsystem_id": "documentation-system",
+      "affected_subsystem_ids": [],
+      "purpose": "把工作安排、当前进度和历史关系画在同一观测台里，帮助理解谁在推进、需要什么输入。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 5,
+      "package_id": "E",
+      "observation_revision": 8,
+      "delivery_state": "partial",
+      "integration_state": "partial",
+      "acceptance_state": "pending",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+        "docs/validation/2026-09-08-multi-worktree-operation-adapter.md",
+        "docs/PROGRESS.md",
+        "docs/implementation/plans/2026-09-08-debt-closeout.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": "44ebdef116f5896deda282d5896dba644256ab01",
+      "recorded_at": "2026-09-09T15:34:06Z",
+      "current_note": "CAS/释放/显式sync已整合；原6178现安排将sync组合到正式prepare的显式选项（四路径），避免另造维护JSON和手串命令。默认权限不变，真实授权/自动宿主调用仍未上线。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": [],
+      "purpose": "让规划和执行复用同一套项目事实，只核对相关变化，减少重复扫描和重复安排。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 5,
+      "package_id": "Q4",
+      "observation_revision": 8,
+      "delivery_state": "partial",
+      "integration_state": "partial",
+      "acceptance_state": "not-requested",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+        "docs/validation/2026-09-08-graph-operation-reader.md",
+        "docs/PROGRESS.md",
+        "docs/implementation/plans/2026-09-08-debt-closeout.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": "693bff8ba56ae32e195bfb3c0a51cfd6059532ea",
+      "recorded_at": "2026-09-09T15:34:06Z",
+      "current_note": "CAS/释放/显式sync已整合；原6178现安排将sync组合到正式prepare的显式选项（四路径），避免另造维护JSON和手串命令。默认权限不变，真实授权/自动宿主调用仍未上线。",
+      "primary_subsystem_id": "context-routing-research",
+      "affected_subsystem_ids": [],
+      "purpose": "按需读取与当前工作有关的变化，发现登记遗漏或过期时通过受支持入口补齐。"
     }
   ]
 }

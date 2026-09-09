@@ -26,6 +26,14 @@ packages/project-orrery-observatory/src/project_orrery_observatory/下新增task
 
 ## 交付与验证
 
+### 2026-09-09 后继：真实HTTP读取闭环
+
+原Graph在原恢复树/分支/模型续接已有缺少的HTTP证据，不重做已交源码。临时受控项目经真实Local prepare/read与正式操作写入，再由真正统一服务HTTP路由返回Graph，证明同绑定的一次交付增量到HTTP payload，不只直接调UnifiedState方法。既有隔离loopback授权内实施，不代表当前用户项目上线。
+
+精确两路径：新tests/test_graph_operation_http.py、docs/validation/2026-09-08-graph-operation-pipeline.md。产品接口只读，具体缺陷报中央，不重新占已转给6178的两旧测试。最多两个场景覆盖真实读取增量及无效/write引用拒绝，可同临时服务复用；不伪造ready、不跑browser/UI/几何/lint、不改用户8765/43872/43871，不外网/模型/雷达/真实grant。测试own临时端口/进程并可靠结束，不新增常驻服务。无法禁用不受控网络/任务时停止启动并报缺口。
+
+阶段actual expected仅两路径；用正规入口无损维护且相关reader版本统一后才引入新字段，不删字段兼容旧程序。与6178四路径无交集，重Git准备由协调台串行，单场景500子进程上限，不重跑旧矩阵。交实际请求/响应来源与结果、候选及未覆盖边界，HTTP通过不冒充浏览器体验或真实部署。
+
 ### 2026-09-09 正常来源跨提交进度收口
 
 原卡片与消费者候选已整合；按task-operation-recording Design新增的当前来源内容核验段，原Graph复用原恢复树/身份/模型接续。精确六路径：Core operation_consumer_sources.py；Observatory task_operation_projection.py、workstream_graph_cache.py；tests/test_task_operation_projection.py、tests/test_graph_operation_pipeline.py；docs/validation/2026-09-08-graph-operation-pipeline.md。允许提炼复用已有只读绑定预核，不新增文件/schema/权限或修改CLI/服务配置/consumer-domain作者文档。先读本提交和父Design并正常无损登记/fresh，基线需保留ad729b5、45e2aca及中央CRLF修复，不重建session或丢历史。

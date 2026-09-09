@@ -10,6 +10,14 @@ Validation: [Pending](../../validation/2026-09-08-task-operation-recording.md)
 
 ## 执行归属与已有成果
 
+### 2026-09-09 后继：准备入口组合本机同步
+
+显式sync已整合b864bb0，维护者要求继续完整接线。原6178沿原分支/模型/目录，将正式task-operations prepare入口加入显式opt-in先同步选项（如--sync-native），无需调用者另造七字段JSON串两命令。程序从实际目标取得完整旧session/Scope/identity条件，沿sync_local_execution本机owner/冲突门，不把条件当权限、不自动confirm L2；保留默认prepare及普通record/query行为。只接受原有显式--project/--policy等受支持输入，不把fixture/read路径升级成write。
+
+同步拒绝/未知则不prepare；同步成功而prepare失败明确保留维护成果并报告准备未完成，不回滚、不伪造context。既有prepare仍核实际授权，不创建新grant/信任来源或绕门。实际已current不重复写入，未承诺后台捕获任意Git/宿主事件。此为现有正式操作准备的组合，不新增持久协议或权限。
+
+精确四路径：CLI operations.py、Core execution_planning.py、新tests/test_operation_prepare_sync.py、docs/validation/2026-09-08-task-operation-recording.md。包源码前缀沿本Plan。其它旧二十路径不作为本阶段实际占用，正常无损登记/fresh，不声明却写入或重新占Graph测试均禁止。先纯测默认不维护/参数拒绝/真实条件采集/调用顺序/失败保全/幂等，最多一个临时原生组合例、500子进程上限，与Graph重Git串行。无真实session/grant/key/反馈、服务/模型/发布。交exact及最短调用示例，不称opt-in封装等于无人干预自动化。
+
 维护者明确要求立即推进。后端复用原6178任务01a0671b-3759-7d40-a9f1-0ef6231c2c4e、原分支/模型/工作树；原反馈候选ff7b73b/Q2候选及stash不动，导入中央已整合反馈/接口基线并保留双边历史。Graph原W7.4先完成当前用户交互小修，待后端接口冻结后由原Graph owner接线；不能两个执行者同时改Graph文件。中央承担全链整合，不能把后端局部候选当全部完成。
 
 这项归现有E/Q4/K3与C的接线结果，不新建任务系列、调度器、数据库、managed树或额外Agent。人类称呼“自动记录链”，具体派发按下方路径而非泛称整个Core。

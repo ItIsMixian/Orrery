@@ -1,5 +1,7 @@
 # 自动记录链与包历史：Pending
 
+2026-09-09后继Pending：正式prepare显式组合本机sync，四路径Plan内实现默认不改、失败不prepare/不丢维护成果、真实条件采集、顺序与最小临时原生组合。尚无该组合交付，原入口通过不外推。
+
 Status: Isolated backend implemented and verified; frozen Candidate review and Graph/real-host integration pending
 
 本机适配续段：中央813ca4d仅bootstrap authorization-v1/context-v2/source-v1及禁用示例，未运行资源测试/未生成真实签发密钥或grant；按local-operation-adapter Plan实际派发原6178。旧17方法/P1修正是隔离Host阶段证据，不覆盖新Local adapter、跨CLI恢复或Graph实际消费。
