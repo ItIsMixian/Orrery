@@ -34,7 +34,8 @@ class MetadataSyncConcurrencyTests(unittest.TestCase):
         self.part = self.root / "private/participation"
         self.identity = dict(worktree_id="local-fixture", branch="refs/heads/codex/fixture",
             head="a" * 40, integration_ref="refs/heads/main", integration_oid="a" * 40,
-            merge_base="a" * 40, dirty_fingerprint="b" * 64, is_primary=False, dirty=False)
+            merge_base="a" * 40, dirty_fingerprint="b" * 64, is_primary=False, dirty=False,
+            member_id="local-owner", host_id="local-host", worktree_path=str(self.root))
         self.mock("subprocess.Popen", side_effect=AssertionError("pure test attempted subprocess"))
         self.mock(c, "worktree_session_path", return_value=self.path)
         self.mock(c, "load_collaboration_config", return_value=SimpleNamespace(project_mode="personal"))
@@ -126,7 +127,7 @@ class MetadataSyncConcurrencyTests(unittest.TestCase):
             tree = ast.parse(Path(module.__file__).read_text(encoding="utf-8"))
             calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call) and
                      isinstance(node.func, ast.Name) and node.func.id == "_write_private_session"]
-            self.assertEqual(len(calls), 6 if module is c else 3)
+            self.assertEqual(len(calls), 7 if module is c else 3)
             self.assertEqual(sum("expected_session" not in {k.arg for k in call.keywords}
                                  for call in calls), 1 if module is c else 0)
             for call in calls:
@@ -169,6 +170,132 @@ class MetadataSyncConcurrencyTests(unittest.TestCase):
         backups = self.path.parent / "session-backups"
         self.assertTrue(any(json.loads(path.read_bytes()) == old for path in backups.iterdir()))
         self.assertTrue(any(json.loads(path.read_bytes()) == first for path in backups.iterdir()))
+
+    def release(self, **overrides):
+        old = self.read()
+        arguments = dict(released_paths=["code.py"], expected_session_version=c.workstream_session_version(old),
+            expected_scope_revision=old["scope_revision"], expected_identity=copy.deepcopy(self.identity),
+            reason="finished bounded fixture work")
+        arguments.update(overrides)
+        with patch.object(c, "_git_changed_paths", return_value=[]), \
+             patch.object(c, "_git_untracked_paths", return_value=[]):
+            return c.release_workstream_scope(self.root, **arguments)
+
+    def test_release_preserves_bytes_history_and_requires_fresh(self):
+        old, raw = self.read(), self.path.read_bytes()
+        result = self.release()
+        new = self.read()
+        self.assertEqual(new["expected_writes"], [])
+        self.assertEqual(new["scope_revision"], old["scope_revision"] + 1)
+        self.assertEqual(new["scope_release_history"], [result["release"]])
+        self.assertEqual(result["release"]["backup_digest"], c.hashlib.sha256(raw).hexdigest())
+        self.assertEqual(Path(result["backup_path"]).read_bytes(), raw)
+        for key in old:
+            if key not in ("expected_writes", "scope_revision", "captured_at"):
+                self.assertEqual(new[key], old[key], key)
+        self.assertFalse(c._session_scope_gate(new)["allowed"])
+        self.assertFalse(result["local_work_allowed"])
+        self.assertTrue(result["fresh_required"])
+        fresh = c.refresh_workstream_scope(self.root)
+        self.assertTrue(c._session_scope_gate(fresh["session"])["allowed"])
+
+    def test_release_refuses_addition_replay_and_unsafe_paths(self):
+        raw = self.path.read_bytes()
+        for paths in ([], ["new.py"], ["code.py", "code.py"], ["../code.py"], ["code.py:stream"],
+                      ["./code.py"], [".git/config"], ["*.py"], ["x" * 1025], ["code.py."],
+                      ["NUL.txt"], ["code\x00.py"], ["code.py"] * 129):
+            with self.subTest(paths=paths), self.assertRaises(ValueError):
+                self.release(released_paths=paths)
+            self.assertEqual(self.path.read_bytes(), raw)
+        with self.assertRaises(ValueError):
+            self.release(reason="x" * 513)
+        token = c.workstream_session_version(self.read())
+        self.release()
+        with self.assertRaises(c.SessionConflictError):
+            self.release(expected_session_version=token)
+
+    def test_release_refuses_dirty_rename_endpoints_and_unknown_owner(self):
+        old = self.read()
+        args = dict(released_paths=["code.py"], expected_session_version=c.workstream_session_version(old),
+            expected_scope_revision=old["scope_revision"], expected_identity=self.identity, reason="fixture")
+        with patch.object(c, "_git_changed_paths", return_value=["code.py"]), \
+             patch.object(c, "_git_untracked_paths", return_value=[]):
+            with self.assertRaisesRegex(ValueError, "dirty"):
+                c.release_workstream_scope(self.root, **args)
+        for key, value in (("member_id", "foreign"), ("host_id", "foreign")):
+            with self.subTest(key=key), patch.dict(self.identity, {key: value}):
+                with self.assertRaisesRegex(ValueError, "Personal owner"):
+                    self.release()
+        with patch.object(c, "load_collaboration_config", return_value=SimpleNamespace(project_mode="team")):
+            with self.assertRaisesRegex(ValueError, "Personal owner"):
+                self.release()
+        self.assertEqual(self.read(), old)
+
+    def test_release_cas_refuses_identity_and_byte_format_races(self):
+        old = self.read()
+        with self.assertRaises(c.SessionConflictError):
+            self.release(expected_scope_revision=old["scope_revision"] + 1)
+        with self.assertRaises(c.SessionConflictError):
+            self.release(expected_identity={})
+        writer = c._write_private_session
+        def reformat(*args, **kwargs):
+            self.path.write_text(json.dumps(old), encoding="utf-8")
+            return writer(*args, **kwargs)
+        with patch.object(c, "_write_private_session", side_effect=reformat):
+            with self.assertRaisesRegex(c.SessionConflictError, "bytes changed"):
+                self.release()
+        self.assertEqual(self.read(), old)
+        self.assertFalse((self.path.parent / ".worktree-session.lock").exists())
+
+    def test_release_history_limit_and_legacy_reader_compatibility(self):
+        from jsonschema import Draft202012Validator
+        from project_orrery_core.schema import COLLABORATION_SCHEMA
+        legacy_schema = copy.deepcopy(COLLABORATION_SCHEMA)
+        del legacy_schema["$defs"]["workstream_session"]["properties"]["scope_release_history"]
+        legacy = Draft202012Validator(legacy_schema)
+        old = self.read()
+        self.assertTrue(legacy.is_valid(old))
+        c.validate_collaboration_contract(old)
+        result = self.release()
+        self.assertFalse(legacy.is_valid(self.read()))
+        c.validate_collaboration_contract(self.read())
+        # Bounded fixture input only: no history truncation or record publication.
+        full = {**old, "scope_release_history": [result["release"]] * 128}
+        with patch.object(c, "inspect_worktree_status", return_value={**self.status(), "session": {
+                "state": "current", "record": full}}):
+            with self.assertRaisesRegex(ValueError, "history limit"):
+                self.release(expected_scope_revision=full["scope_revision"],
+                             expected_session_version=c.workstream_session_version(full))
+
+    def test_release_retains_ordered_remaining_paths_and_history_prefix(self):
+        old = self.read()
+        c._write_private_session(self.root, {**old, "expected_writes": ["code.py", "later.py", "keep.py"]},
+                                 expected_session=old)
+        first = self.release()
+        second = self.release(released_paths=["later.py"])
+        self.assertEqual(self.read()["expected_writes"], ["keep.py"])
+        self.assertEqual(self.read()["scope_release_history"], [first["release"], second["release"]])
+        self.assertEqual(second["release"]["old_scope_revision"], first["release"]["new_scope_revision"])
+
+    def test_release_refuses_reparse_and_concurrent_writer(self):
+        old = self.read()
+        target = self.root / "code.py"
+        target.write_text("fixture", encoding="utf-8")
+        original = Path.lstat
+        def reparse(path, *args, **kwargs):
+            metadata = original(path, *args, **kwargs)
+            return SimpleNamespace(st_mode=metadata.st_mode, st_file_attributes=0x400) if path == target else metadata
+        with patch.object(Path, "lstat", reparse), self.assertRaisesRegex(ValueError, "reparse"):
+            self.release()
+        writer = c._write_private_session
+        def race(*args, **kwargs):
+            writer(self.root, {**old, "runtime_condition": "paused"}, expected_session=old)
+            return writer(*args, **kwargs)
+        with patch.object(c, "_write_private_session", side_effect=race), self.assertRaises(c.SessionConflictError):
+            self.release()
+        self.assertEqual(self.read()["runtime_condition"], "paused")
+        self.assertEqual(self.read()["expected_writes"], ["code.py"])
+        self.assertNotIn("scope_release_history", self.read())
 
     def test_scope_rejects_stale_requested_version_before_overlap(self):
         with patch.object(c, "inspect_worktree_overlap", side_effect=AssertionError("unexpected overlap")):
@@ -329,6 +456,36 @@ class MetadataSyncConcurrencyTests(unittest.TestCase):
 
 
 class NativeMetadataSyncTests(unittest.TestCase):
+    def test_native_scope_release_is_backed_up_and_removed_from_observation(self):
+        from tests.fixtures.collaboration.git_fixture import CollaborationGitFixture
+        native_popen, calls = subprocess.Popen, []
+        def counted(*args, **kwargs):
+            if len(calls) >= 500:
+                raise AssertionError("native release 500-process total budget exceeded")
+            calls.append(args[0])
+            return native_popen(*args, **kwargs)
+        with patch("subprocess.Popen", side_effect=counted), CollaborationGitFixture() as fixture:
+            root = fixture.worktree_a
+            c.write_workstream_session(root, workstream_id="release-native", primary_subsystem_id="project-structure",
+                                       expected_writes=["README.md", "keep.py"], lifecycle_phase="implementing")
+            status = c.inspect_worktree_status(root)
+            old = status["session"]["record"]
+            raw = c.worktree_session_path(root).read_bytes()
+            result = c.release_workstream_scope(root, released_paths=["README.md"],
+                expected_session_version=c.workstream_session_version(old), expected_scope_revision=old["scope_revision"],
+                expected_identity=status["identity"], reason="temporary completed path")
+            self.assertEqual(Path(result["backup_path"]).read_bytes(), raw)
+            self.assertFalse(c._session_scope_gate(result["session"])["allowed"])
+            observation = c.collect_scope_observation(root)
+            self.assertFalse(any(entry["path"] == "README.md" and "expected" in entry["sources"]
+                                 for entry in observation["path_entries"]))
+            self.assertTrue(any(entry["path"] == "keep.py" and "expected" in entry["sources"]
+                                for entry in observation["path_entries"]))
+            fresh = c.refresh_workstream_scope(root, include_local_worktrees=False)
+            self.assertTrue(fresh["local_work_allowed"])
+            self.assertEqual(fresh["session"]["scope_release_history"], [result["release"]])
+        print("native release total subprocesses:", len(calls), flush=True)
+
     def test_local_fixture_readmission_and_second_scope_use_real_prepare(self):
         from tests.test_local_operation_adapter import LocalProject
         native_popen, calls = subprocess.Popen, []
