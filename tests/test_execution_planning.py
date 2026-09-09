@@ -1,0 +1,279 @@
+"""Focused planning projection and real isolated operation-replay checks."""
+from __future__ import annotations
+
+import copy
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+for name in ("core", "cli"):
+    sys.path.insert(0, str(ROOT / f"packages/project-orrery-{name}/src"))
+from project_orrery_core import execution_planning as ep
+from project_orrery_core import task_operations as operations
+from project_orrery_core import worktree_participation
+from project_orrery_core import workstream_relation_capture
+from tests.test_task_operations import FixtureRun
+
+
+class NativeExecutionPreflightTests(unittest.TestCase):
+    def test_actual_allowed_binding_is_refused_after_a_peer_claims_the_same_path(self):
+        from project_orrery_core import workstream_history as history
+        with tempfile.TemporaryDirectory(prefix="orrery-native-preflight-") as temporary:
+            base = Path(temporary)
+            root, target, peer = base / "project", base / "target", base / "peer"
+            root.mkdir()
+            environment = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}
+            environment.update(GIT_AUTHOR_NAME="Fixture", GIT_AUTHOR_EMAIL="fixture@example.invalid",
+                GIT_COMMITTER_NAME="Fixture", GIT_COMMITTER_EMAIL="fixture@example.invalid",
+                GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+            isolated = patch.dict(os.environ, environment, clear=True)
+            isolated.start()
+            self.addCleanup(isolated.stop)
+            native_popen, calls = subprocess.Popen, []
+            def counted(*args, **kwargs):
+                calls.append(args[0])
+                if len(calls) > 500:
+                    raise AssertionError("native preflight process budget exceeded")
+                return native_popen(*args, **kwargs)
+            processes = patch("subprocess.Popen", side_effect=counted)
+            processes.start()
+            self.addCleanup(processes.stop)
+            def git(*args):
+                return subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True,
+                    text=True, timeout=15, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.strip()
+            git("-c", "init.templateDir=", "init", "-q", "-b", "main")
+            (root / "docs/state").mkdir(parents=True)
+            (root / "tests").mkdir()
+            (root / "tests/task.py").write_text("# fixture\n", encoding="utf-8")
+            (root / ".project-orrery.json").write_text('{"name":"fixture","manifest_format":1}', encoding="utf-8")
+            (root / "docs/state/test-coverage.md").write_text("# Fixture state\n", encoding="utf-8")
+            (root / "AGENTS.md").write_text("# Fixture\n\n## test coverage\n\n**ID**: `test-coverage`\n\n"
+                "**Truth**: `tests/`.\n\n**Dig**: [State](docs/state/test-coverage.md).\n", encoding="utf-8")
+            plan = {"schema_version": 1, "plan_id": "one", "revision": 1, "packages": [{"package_id": "A",
+                "label": "原任务", "line": "实施", "scope_ref": "docs/plan.md", "depends_on": [], "task_ids": ["task-one"]}]}
+            (root / "docs/plan.md").write_text("<!-- orrery:plan-packages:v1 -->\n```json\n" +
+                json.dumps(plan, ensure_ascii=False) + "\n```\n", encoding="utf-8")
+            git("add", ".")
+            git("-c", "core.hooksPath=", "commit", "-q", "-m", "native preflight fixture")
+            head = git("rev-parse", "HEAD")
+            history.append_workstream_identity_event(root, workstream_id="task-one", expected_revision=0,
+                expected_previous_event_sha256=None, idempotency_key="register", occurred_at="2026-09-09T00:00:00Z",
+                event_type="registration", source_class="tool-derived", evidence_refs=["docs/plan.md"],
+                payload={"label": "原任务", "authority_ref": "authority:" + head, "primary_subsystem_id": "test-coverage",
+                         "organization_refs": [], "organization_absence_reason": "classification-pending"})
+            # E tests admission, not the create orchestration already exercised
+            # by D. Bootstrap only new temporary directories, then use every
+            # original session/participation/Scope check without stubbing it.
+            git("worktree", "add", "-b", "codex/target", str(target), "main")
+            ep.collaboration.write_workstream_session(target, workstream_id="task-one",
+                primary_subsystem_id="test-coverage", expected_writes=["tests/task.py"], governing_docs=["docs/plan.md"])
+            worktree_participation.declare_worktree_participation(target, participant_kind="workstream",
+                workstream_id="task-one", workstream_role="primary")
+            fresh = ep.collaboration.refresh_workstream_scope(target)
+            self.assertTrue(fresh["local_work_allowed"], fresh)
+            self.assertEqual(fresh["findings"], [])
+            manifest = base / "adapter.json"
+            definition = json.loads((ROOT / "adapters/codex/adapter-manifest.json").read_text(encoding="utf-8"))
+            definition["workstream_capabilities"]["adapter_id"] = "controlled-fixture"
+            manifest.write_text(json.dumps(definition), encoding="utf-8")
+            ep.collaboration.attach_platform_session(target, adapter_manifest=manifest, platform_session_id="same-session")
+            ep.collaboration.transition_workstream_session(target, evidence_freshness="current",
+                                                          reason="fixture baseline and native scope verified")
+            worktree_participation.transition_worktree_participation(target, expected_revision=1)
+            with patch.dict(os.environ, {"ORRERY_PLANNING_INPUTS": "docs/plan.md", "ORRERY_PLANNING_AUTHORITY_SHA": head}):
+                planner = ep.ExecutionPlanner()
+                planning = planner.collect(target, workstream_ids=["task-one"])
+                arguments = dict(workstream_id="task-one", previous_source_fingerprint=planning["source_fingerprint"],
+                    expected_head=head, expected_scope_revision=fresh["session"]["scope_revision"], planner=planner)
+                first = ep.preflight_execution(target, **arguments)
+                print("native initial preflight:", first["status"], "processes:", len(calls), flush=True)
+                self.assertEqual(first["status"], "checked-within-scope", first)
+                session_file = ep.collaboration.worktree_session_path(target)
+                before = session_file.read_bytes()
+                git("worktree", "add", "-b", "codex/peer", str(peer), "main")
+                ep.collaboration.write_workstream_session(peer, workstream_id="peer-task",
+                    primary_subsystem_id="test-coverage", expected_writes=["tests/task.py"])
+                worktree_participation.declare_worktree_participation(peer, participant_kind="workstream",
+                    workstream_id="peer-task", workstream_role="primary")
+                blocked = ep.preflight_execution(target, **arguments)
+                print("native conflicting preflight:", blocked["status"], "processes:", len(calls), flush=True)
+                self.assertEqual(blocked["status"], "needs-review", blocked)
+                self.assertFalse(blocked["native_gate"]["allowed"], blocked)
+                self.assertIn("native-overlap-not-cleared", blocked["reason_codes"])
+                self.assertFalse(blocked["native_checks_complete"])
+                self.assertFalse(blocked["dispatch_performed"])
+                self.assertEqual(before, session_file.read_bytes())
+
+
+def source():
+    return {"planning": {"status": "ready", "authority_sha": "a" * 40, "sources": [],
+        "plans": [{"packages": [{"package_id": "A", "task_ids": ["task-one"], "depends_on": []}]}]},
+        "actual_tasks": [{"workstream_id": "task-one", "record_present": True,
+            "graph_observation": {"lifecycle_phase": "implementing", "evidence_freshness": "current"},
+            "candidate_bindings": [{"session_id": "old-session", "binding_state": "released"}]}],
+        "blocking_dependencies": [], "source_statuses": {"graph": "ready"}, "diagnostics": []}
+
+
+class ExecutionPlanningTests(unittest.TestCase):
+    def setUp(self):
+        self.no_process = patch("subprocess.Popen", side_effect=AssertionError("unexpected subprocess"))
+        self.no_process.start()
+        self.addCleanup(self.no_process.stop)
+
+    def fixture_run(self):
+        # The existing isolated fixture initializes Git and resolves its private
+        # store during preparation. Operations below must not spawn processes.
+        self.no_process.stop()
+        try:
+            run = FixtureRun()
+            self.addCleanup(run.host.close)
+            return run
+        finally:
+            self.no_process.start()
+
+    def test_reuse_and_unchanged_projection_do_not_create_identity(self):
+        planner = ep.ExecutionPlanner()
+        with patch.object(ep.planning_context, "collect_project_planning_context", return_value=source()) as reader:
+            first = planner.collect(ROOT, workstream_ids=["task-one"])
+            first["arrangements"][0]["arrangement"] = "tampered"
+            second = planner.collect(ROOT, workstream_ids=["task-one"])
+        self.assertTrue(second["projection_reused"])
+        self.assertEqual(second["arrangements"][0]["arrangement"], "reuse")
+        self.assertFalse(second["execution_capability"])
+        self.assertEqual(reader.call_count, 2)  # Reuse is not stale-source permission.
+
+    def test_explicit_dependency_expands_endpoint_and_waits(self):
+        facts = source()
+        packages = facts["planning"]["plans"][0]["packages"]
+        packages[0]["depends_on"] = [{"package_id": "B", "condition": "interface-ready"}]
+        packages.append({"package_id": "B", "task_ids": ["upstream"], "depends_on": []})
+        facts["actual_tasks"].append({"workstream_id": "upstream", "record_present": True})
+        with patch.object(ep.planning_context, "collect_project_planning_context", return_value=facts):
+            result = ep.collect_execution_planning(ROOT, workstream_ids=["task-one"])
+        self.assertEqual(result["arrangements"][0]["arrangement"], "wait-for-input")
+        self.assertIn("upstream", result["related_workstream_ids"])
+        self.assertEqual(result["coverage"]["consumer_completeness"], "unknown")
+
+    def test_proposed_dependency_and_unknown_shared_source_stay_conditional(self):
+        facts = source()
+        facts["blocking_dependencies"] = [{"relation_id": "proposed", "source_workstream_id": "task-one",
+            "target_workstream_id": "upstream", "evidence_status": "unknown"}]
+        with patch.object(ep.planning_context, "collect_project_planning_context", return_value=facts):
+            result = ep.collect_execution_planning(ROOT, workstream_ids=["task-one"])
+        row = result["arrangements"][0]
+        self.assertEqual(row["arrangement"], "conditional")
+        self.assertIn("native-dependency-confirmation-required", row["reason_codes"])
+        self.assertIn("related-task-source-incomplete", row["reason_codes"])
+
+    def test_missing_inputs_only_allow_conditional_arrangement(self):
+        for change in ("identity", "planning", "shared"):
+            facts = source()
+            if change == "identity":
+                facts["actual_tasks"] = []
+            elif change == "planning":
+                facts["planning"]["status"] = "unavailable"
+            else:
+                facts["diagnostics"] = ["catalog-source-unavailable"]
+            with self.subTest(change=change), patch.object(ep.planning_context, "collect_project_planning_context", return_value=facts):
+                result = ep.collect_execution_planning(ROOT, workstream_ids=["task-one"])
+            self.assertEqual(result["arrangements"][0]["arrangement"], "conditional")
+
+    def test_unrelated_task_change_reuses_but_relevant_change_invalidates(self):
+        facts = source()
+        planner = ep.ExecutionPlanner()
+        with patch.object(ep.planning_context, "collect_project_planning_context", side_effect=lambda _: facts):
+            planner.collect(ROOT, workstream_ids=["task-one"])
+            facts["actual_tasks"].append({"workstream_id": "other", "record_present": True})
+            self.assertTrue(planner.collect(ROOT, workstream_ids=["task-one"])["projection_reused"])
+            facts["actual_tasks"][0]["candidate_bindings"].append({"session_id": "new-session", "binding_state": "active"})
+            result = planner.collect(ROOT, workstream_ids=["task-one"])
+            self.assertFalse(result["projection_reused"])
+            self.assertEqual(result["selected_workstream_ids"], ["task-one"])
+
+    def test_native_conflict_before_dispatch_is_not_hidden_by_cached_planning(self):
+        facts = source()
+        session = {"workstream_id": "task-one", "scope_revision": 2, "lifecycle_phase": "implementing",
+                   "expected_writes": ["file.py"], "platform_session": {"session_id": "same-session"}}
+        status = {"identity": {"is_primary": False, "head": "b" * 40},
+                  "session": {"state": "current", "record": session}}
+        with patch.object(ep.planning_context, "collect_project_planning_context", return_value=facts), \
+             patch.object(ep.collaboration, "inspect_worktree_status", return_value=status), \
+             patch.object(ep.collaboration, "_session_scope_gate", return_value={"allowed": True}), \
+             patch.object(ep.collaboration, "inspect_worktree_overlap", return_value={"current_scope": {},
+                 "findings": [{"kind": "direct", "severity": "l3"}]}), \
+             patch.object(ep.collaboration, "evaluate_scope_expansion", return_value={"allowed": False, "reason": "direct-conflict"}), \
+             patch.object(worktree_participation, "inspect_participation_identity", return_value={"status": "current",
+                 "event": {"claim_state": "active", "participation_state": "active"}}), \
+             patch.object(workstream_relation_capture, "relation_gate_eligibility", return_value={"eligible": True}):
+            planner = ep.ExecutionPlanner()
+            plan = planner.collect(ROOT, workstream_ids=["task-one"])
+            result = ep.preflight_execution(ROOT, workstream_id="task-one", expected_head="b" * 40,
+                expected_scope_revision=2, previous_source_fingerprint=plan["source_fingerprint"], planner=planner)
+        self.assertTrue(result["current"]["projection_reused"])
+        self.assertEqual(result["status"], "needs-review")
+        self.assertIn("native-overlap-not-cleared", result["reason_codes"])
+        self.assertFalse(result["dispatch_performed"])
+
+    def test_real_pending_replay_uses_original_writer_and_cursor(self):
+        run = self.fixture_run()
+        original = operations._finish
+        with patch.object(operations, "_finish", side_effect=OSError("isolated receipt interruption")):
+            with self.assertRaises(OSError):
+                run.bind()
+        pending = operations.query_operations(run.context)
+        self.assertEqual(pending["cursor"]["revision"], 0)
+        event = pending["events"][0]
+        request = {key: copy.deepcopy(event[key]) for key in
+                   ("workstream_id", "kind", "payload", "idempotency_key", "binding_ref")}
+        request["expected_revision"] = 0
+        preview = ep.reconcile_execution_records(run.context, requests=[request])
+        self.assertEqual(preview["planned_replay_count"], 1)
+        self.assertFalse(preview["writes_performed"])
+        for requests in ([request, request], [{**request, "expected_revision": False}],
+                         [{**request, "idempotency_key": []}], None):
+            with self.assertRaises(ValueError):
+                ep.reconcile_execution_records(run.context, requests=requests, apply=True)
+        self.assertEqual(operations.query_operations(run.context)["cursor"]["revision"], 0)
+        with patch.object(operations, "_finish", wraps=original) as writer:
+            result = ep.reconcile_execution_records(run.context, requests=[request], apply=True)
+        self.assertEqual(result["status"], "caught-up")
+        self.assertEqual(result["cursor"]["revision"], 1)
+        self.assertEqual(writer.call_count, 1)
+        self.assertEqual(ep.reconcile_execution_records(run.context, cursor=result["cursor"])["status"], "caught-up")
+        self.assertEqual(operations.query_operations(run.context)["packages"][0]["workstream_id"], "task-one")
+
+    def test_pending_replay_does_not_infer_authority_after_grant_removal(self):
+        run = self.fixture_run()
+        with patch.object(operations, "_finish", side_effect=OSError("isolated interruption")):
+            with self.assertRaises(OSError):
+                run.bind()
+        event = operations.query_operations(run.context)["events"][0]
+        request = {key: event[key] for key in ("workstream_id", "kind", "payload", "idempotency_key", "binding_ref")}
+        request["expected_revision"] = 0
+        run.host.catalog["packages"].pop(0)
+        from project_orrery_core.operation_context import prepare_operation_context
+        self.no_process.stop()
+        try:
+            context = prepare_operation_context(fixture=run.host, actor_ref="agent-one")["context"]
+        finally:
+            self.no_process.start()
+        with self.assertRaises(ValueError):
+            ep.reconcile_execution_records(context, requests=[request], apply=True)
+
+    def test_limits_and_unknown_operations_fail_without_writes(self):
+        for ids in ([], "task", ["../task"], ["same", "same"], [str(i) for i in range(33)]):
+            with self.assertRaises(ValueError):
+                ep.collect_execution_planning(ROOT, workstream_ids=ids)
+        run = self.fixture_run()
+        with self.assertRaises(ValueError):
+            ep.reconcile_execution_records(run.context, requests=[{"kind": "bind"}], apply=True)
+
+
+if __name__ == "__main__":
+    unittest.main()

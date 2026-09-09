@@ -1,7 +1,171 @@
-# D与E/Q4完整结果：Pending
+# D与E/Q4：本地候选验证与保留边界
 
 Date: 2026-09-08
 
-Status: Pending implementation
+Status: Bounded D/E implementation locally verified; central candidate review pending
+
+## 2026-09-09 最终版本定向收口
+
+本节为当前结论，下文保留各历史失败/修复与当时停点，不作为当前阻塞。
+沿原6178/分支及755adb6、9da6934、a438437对应Plan，写集仍为11路径。
+两peer恢复currentness后，一次fresh无findings但原授权范围需L2确认；在协调稳定窗口
+明确确认同一11路径后Scope28、session current、participation28 current、findings=[]、
+local_work_allowed=true、review_ready_blocked=false；HEAD9da6934，integration
+`90695dd0c9178297b1e85a79381c3754defb5b67`。没有重建session或确认Unknown。
+
+本轮串行实际执行，均取得进程exit0：
+
+- `python -m unittest tests.test_execution_planning.NativeExecutionPreflightTests.test_actual_allowed_binding_is_refused_after_a_peer_claims_the_same_path -v`
+  — 1/1 PASS，24.601s。修正版夹具与硬冲突早拒绝在真实原生门下完成
+  checked-within-scope→needs-review；初始累计318、完整累计466子进程，未触500全程上限。
+  拒绝明确native_checks_complete=false、dispatch_performed=false，目标session bytes不变。
+- `python -m unittest tests.test_workstream_resumption.NativeResumptionTests.test_new_environment_preserves_identity_and_enters_real_planning -v`
+  — 1/1 PASS，36.137s。本次确实运行删除自动L2、增加回执worktree ID/branch/binding后缀及
+  manifest复核后的最终产品版本，不复用旧108.800s PASS冒充覆盖。
+  restore ready累计245、重建host后replay ready累计368、同身份planning reuse累计420子进程；
+  600上限仅覆盖恢复/重放/规划阶段，不含前置准备和末端保全reader，不能称全程420。
+  尾部单registration、active/released/active绑定链、保全与交付bytes不变、重建host不重复create均通过。
+- `python -m unittest tests.test_workstream_resumption.ResumptionRefusalTests tests.test_execution_planning.ExecutionPlanningTests tests.test_coordination_transport -v`
+  — 25/25 PASS，1.373s。仅必要拒绝/投影/CLI及真实pending writer轻量回归；
+  操作阶段禁止子进程，既有FixtureRun准备允许Git，不将整条命令称Git0。
+
+提交前10个受影响Python文件AST解析通过（不导入模块、不创建子进程），
+`git diff --check`通过。测试后的唯一测试文件变化是修正模块说明文字，未改变测试逻辑；
+产品代码在上述正向验证后未修改。
+
+本线交付：受控host组合真实Core新环境创建、fresh Scope/attach/route与v2 binding CAS；
+保留身份/成果查询与exact预演，失败保全及幂等重放；共享来源有界规划、相关版本复核、
+派发前原生拒绝与原正式pending意图对账。复用、等待依赖、缺失输入条件式、派发前冲突及
+恢复同身份规划均有分层证据；单元输入不冒充真实所有来源的端到端覆盖。
+
+保留边界：默认CLI execute无宿主仍unsupported，真实Codex restore/launch未实现；
+host按身份串行及durable intent/outcome为受信embedding责任，临时host不是生产宿主。
+legacy-only迁移未做；消费者完整性Unknown；投影缓存不减少共享来源/Git重新读取。
+总CLI __main__接线和State/DEVLOG/全局入口由中央负责，本线不修改。
+未做全项目/旧矩阵、跨平台/exact-SHA发布验证、真实任务/授权/清理、服务或模型调用。
+本地普通候选供中央审阅，不称冻结、main、生产启用或发布；内存调查不在本次结论内。
+
+## 2026-09-09 恢复实施：E源码与有界验证
+
+沿用基础author `755adb628e908cab9bcbb04eb00027a9a95cce90`、独立推进修订
+`9da6934b5e6f22fc322bc1649a97c11e0a736d43` 与D合法新环境组合补充
+`a438437e7c9aecdbb8bff98e7ac2fe18d6d708bb`，仍为原11路径。
+下方“旧closed不能attach”的接口调查仅为历史停点，已由新目录/new created session组合澄清，
+不再作为等待设计的当前阻塞。内存调查配合已结束，不表示排除其缺陷或证明内存问题解决。
+
+Worktree现有E模块实际接入共享`collect_project_planning_context`，提供有界身份/依赖投影、
+相关来源fingerprint缓存、原生派发前只读复核和通过原`record_operation`重放已有pending意图；
+control_snapshot/coordination_transport/coordination CLI已接线。仅投影缓存复用，
+每次仍重新读取共享来源；没有声称减少源读取/Git调用。缺失相关身份、来源冲突、
+未确认native依赖保持条件式；legacy空历史不等同读取失败，participation的read-only状态按真实接口处理。
+消费者完整性Unknown，无自动派发/批准或新真相库。重复pending请求、布尔revision、
+非字符串幂等键和重复CLI JSON键拒绝；CLI在恢复context前先检查输入。
+
+实际定向命令及结果：
+
+- `python -m unittest tests.test_execution_planning.ExecutionPlanningTests -v` 首轮8项中5 PASS/3 FAIL，
+  原因是测试把已有隔离夹具的Git初始化一并禁用，未进入重放逻辑；未将失败隐藏或算产品通过。
+  修正为允许夹具准备、正式操作阶段继续禁止子进程后8/8 PASS（1.163s）。
+  加入缺失依赖/未确认关系和严格重放参数检查后9/9 PASS（1.313s）。
+- `python -m unittest tests.test_execution_planning tests.test_coordination_transport -v`：12/12 PASS（1.433s）。
+  规划和冲突用例为单元/接线证据，未mock原生门来宣称实际准入成功；pending重放调用真实
+  IsolatedOperationHost、正式writer与cursor，fixture prepare使用Git，重放阶段无子进程。
+- `python -m unittest tests.test_control_snapshot.PlanningSnapshotSourceTests -v`：首轮FAIL（13.954s），
+  实际新登记身份无当前执行观察，原“reuse”预期不成立。保留产品条件式拒绝，修正预期后
+  1/1 PASS（12.936s）。临时Git内提交Plan、原生v2登记、真实全部source readers到snapshot wrapper，
+  三次读取捕获117个子进程（不含夹具准备），160上限；私有记录前后逐文件bytes不变，缓存fingerprint复用。
+  此为真实来源/缺失观察的负向闭环，不能冒充实际派发前冲突或可写准入的正向闭环。
+
+当时剩余（最终定向结果见上节）：D合法新环境host组合/保全恢复及绑定CAS的原生验证；E真实可行→冲突的完整原生
+闭环、D恢复同身份进入规划；候选提交与中央审阅。当前仅Worktree实现，不是D/E完整交付、
+冻结、真实宿主支持或发布。未运行全suite、模型、服务或真实项目操作。
+
+### D新环境组合源码及拒绝边界（同日续接）
+
+定向currentness维护后本任务Scope25、participation24、HEAD仍9da6934，integration03bf761；
+当次fresh findings=[]、local_work_allowed=true、review_ready_blocked=false，原11路径/lifecycle/6条finding历史保持。
+Graph一次fresh通过后稳定窗口已释放。此为当时准入证据，不声明后续编辑永远current。
+
+D新增`create_resumption_environment`供显式受控host在持久intent与按身份串行边界内调用；
+重建exact预演、拒绝现存目标/未知live session/同身份未结束位置，要求配置integration exact等于
+显式recovery-baseline且包含authority和保留HEAD；通过原`create_worktree`初始化新created session，
+再声明participation，绝不覆盖旧closed session。CLI preview新增必需recovery-baseline/branch；
+CLI execute仍无host/unsupported。当前要求已有可读v2登记，legacy-only迁移不偷偷完成。
+
+execute以确认的精确新Scope走原生门、attach/route、
+更新自身participation并按history-v2 CAS追加旧binding released/new binding active；
+幂等重放只接受本次exact预演对应的binding后缀，不接受其它身份/结果漂移。host持久化与
+按身份串行仍是显式embedding协议责任，不声称安装的Codex支持restore或自动恢复。
+
+`python -m unittest tests.test_workstream_resumption.ResumptionRefusalTests -v`：新增篡改创建拒绝、
+binding后缀校验及真实严格schema检查后11/11 PASS（0.033s）；加入真实临时host intent/lock
+中断保全、重建host对象不重复create后12/12 PASS（0.048s），全程禁子进程，Git0。
+该host测试用故障注入替代create，仅证明持久未知意图不重试，不是原生恢复成功。
+追加E末端binding漂移/原生进程超时处理后，
+`python -m unittest tests.test_execution_planning.ExecutionPlanningTests.test_native_conflict_before_dispatch_is_not_hidden_by_cached_planning -v`
+1/1 PASS（0.002s），仍为负向单元证据。
+
+真实临时原生测试`NativeResumptionTests.test_new_environment_preserves_identity_and_enters_real_planning`
+已在Scope26/participation26、integration dad21b4那次fresh通过并由协调台释放稳定窗口后运行：
+`python -m unittest tests.test_workstream_resumption.NativeResumptionTests.test_new_environment_preserves_identity_and_enters_real_planning -v`
+首轮FAIL（99.010s，进程exit1）。原生restore ready及重建host后replay ready、未重复create断言通过，
+最终同身份进入规划却为conditional/task-observation-stale。尾部完整保全/单一registration断言未执行到，
+不能将该轮称完整成功；阶段计数未在失败前输出，实际Git总数Unknown，未触发600恢复阶段上限。
+
+静态定位：原`create_worktree`默认新session evidence_freshness=unknown，原Scope刷新与attach
+保留该字段，共享Graph正确投影Unknown。D仅在exact恢复基线与fresh Scope已检查通过后调用公开
+`transition_workstream_session`，同一新session/同lifecycle记录current观察；不改旧closed记录、
+不mock原生门、不硬改Graph状态或宣称验收完成。隔离测试补充全阶段环境屏蔽Git全局配置和阶段计数。
+此修复后由协调台重新分配窗口，同一精确单项1/1 PASS（108.800s，进程exit0）。
+恢复ready时累计245、重建host后的显式重放ready时368、同身份规划reuse时420子进程，
+计数不含前置夹具准备，未触600恢复阶段上限。保全记录逐值不变、交付文件bytes不变、
+原目录已回收、registration恰好1个、binding序列active/released/active等尾部断言均通过。
+测试退出即把窗口释放给Graph，没有再跑D同组。
+
+**108.800s通过后的收紧未外推为同一受测版本**：静态审阅发现自动L2二次refresh存在
+首查无findings、确认时新增Unknown的竞态风险，故删除该自动确认分支；需要额外确认就返回
+native-scope-admission-required，不替宿主确认。补充负向单元明确只refresh一次、不得attach。
+另加入host回执worktree ID/branch与实际目标比对、本次binding后缀实际位置比对、attach前manifest复核。
+`python -m unittest tests.test_workstream_resumption.ResumptionRefusalTests -v`：前项收紧后13/13 PASS（0.045s），
+后续exact环境比对收紧后13/13 PASS（0.044s），Git0；该负向补充不冒充最终版本原生正向重跑。
+最终exact-SHA/跨平台/真实宿主验证未做，按协调要求不重复未变D组。
+
+E原生可行→实际peer相同路径冲突的单项
+`NativeExecutionPreflightTests.test_actual_allowed_binding_is_refused_after_a_peer_claims_the_same_path`
+首轮按协调窗口运行：
+`python -m unittest tests.test_execution_planning.NativeExecutionPreflightTests.test_actual_allowed_binding_is_refused_after_a_peer_claims_the_same_path -v`
+FAIL（87.113s，exit1）。初始真实preflight checked-within-scope通过（累计344子进程）；
+第二次peer overlap检查触500全程上限，第501次在创建前拒绝，冲突断言尚未完成。
+不是产品放行冲突，不计原生闭环通过；窗口已即时释放。
+
+未提高或拆分预算：E夹具改为标准临时linked目录加原公开write_workstream_session登记新目录，
+不重验D负责的create orchestration，所有Scope/participation/attach/实际preflight仍为原接口。
+产品对已观察到的硬冲突直接拒绝并明确native_checks_complete=false，停止后续无助于放行的
+依赖/末端读取，而非跳过门后称ready。相关负向/CLI命令
+`python -m unittest tests.test_execution_planning.ExecutionPlanningTests.test_native_conflict_before_dispatch_is_not_hidden_by_cached_planning tests.test_coordination_transport -v`
+4/4 PASS（0.015s），Git0。已修正单项重新申请500全程上限窗口，尚未运行；没有mock原生门为allow或扩大旧矩阵。
+测试中的临时目录回收只是fixture刺激，不冒充Maintenance/原生Codex清理回执。
+
+## 历史：2026-09-09 原6178实施中的精确接口阻塞
+
+已在原分支快进导入exact author `755adb628e908cab9bcbb04eb00027a9a95cce90`；11路径Scope22登记后发现两项participation Unknown。协调修复对应来源后fresh findings=[]，仅确认该作者允许的L2范围，Scope23 `local_work_allowed=true`、`review_ready_blocked=false`；integration为`69133b57f5bddac855ebd6744dfd218e04b24f72`，本任务participation22。不是因测试窗口或宿主命令不可执行而暂停。
+
+Worktree-only未提交`workstream_resumption.py`已包含持久身份/保全查询、exact预演及受控宿主结果接线骨架；后续补充CLI查询/预演/明确unsupported返回与轻量拒绝检查，仍无可交付Candidate，不能称D完成，也未开始E/Q4。没有真实环境恢复、旧session重写或服务启动。
+
+D必需的正常接续被现有只读接口交集阻断：
+
+- `schema/workstream-preservation-v1.json`的snapshot.lifecycle_phase只允许integrated/closed。
+- `collaboration.py`的`_LIFECYCLE_TRANSITIONS`中integrated只能到closed，closed无后继；`transition_workstream_session`强制该表。
+- 同模块`attach_platform_session`拒绝integrated/closed session；恢复旧session后不能直接attach。
+- `task_operations.py`的reopen只更新包级closed_coverage/closed/history，不执行原生session恢复；不能把包级重开回执当原生写入准入。
+- Codex adapter manifest只有attach=true、launch/rebind=false，且没有可复用的restore执行入口。受控fixture adapter可以模拟环境恢复，但不能靠mock native gate为allow或直接把closed session改成implementing来证明闭环。
+
+需中央明确并提供最小受支持接口：以同一Workstream ID、exact保全引用、显式当前接续授权和新执行绑定建立fresh原生session（保留旧关闭记录，旧Scope/批准不复活），然后走现有Scope/绑定门；或者指出已有等价入口及其合法调用序列。当前11路径不允许改collaboration/maintenance/schema，未自行扩写或新增ADR。已完成的查询/预演骨架保留，重Git窗口释放。失败与成功恢复及幂等验收仍Pending。
+
+### 不依赖新原生入口的进展
+
+新增CLI模块`project_orrery_cli.resumption`提供query、preview、execute；总`__main__`仍由中央接线。预演必须显式给出保全hash、当前authority SHA、精确写集与目标，CLI不会从JSON导入宿主代码或自动创建环境；缺少受支持宿主时execute返回unsupported/非零退出，不冒充成功。输入上限64KiB，拒绝重复JSON键。保全/身份/交付引用只通过既有reader取得。
+
+实际命令`python -m unittest tests.test_workstream_resumption.ResumptionRefusalTests -v`首轮7/7 PASS，0.023s；进程内mock禁止`subprocess.Popen`，Git/宿主调用0。仅验证CLI reader路由、拒绝篡改预演/来源漂移、默认unsupported、未知回执不重试、超时保留引用及有界输入，不把mock reader或host当真实原生正向证据。追加`python -m unittest tests.test_workstream_resumption.ResumptionRefusalTests.test_preview_rejects_scope_patterns_before_any_git_read -v`，1/1 PASS，0.003s；拒绝路径穿越、glob、控制字符、字符串冒充路径数组与空写集。两轮不是整套原生验证；`git diff --check`通过。成功回收→同身份fresh接续、真实保全reader闭环、宿主适配/跨平台仍Pending；旧权限未复活。
 
 Plan: [债务收口](../implementation/plans/2026-09-08-debt-closeout.md)。已有B/Q2/K3成果与D/E余项分开，不以真实启用未做否定已有交付。D验回收后同身份、成果引用与受控接续/拒绝旧权限；E/Q4验真实共享输入、四类安排、相关漂移复核和漏登记安全补齐。仅临时项目与有界模块验证，无真实删除/派发/模型/发布。
