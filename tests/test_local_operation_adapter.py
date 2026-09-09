@@ -216,6 +216,92 @@ class InventoryCapacityTests(unittest.TestCase):
         self.assertEqual(oc.MAX_BYTES, 128 * 1024)
 
 
+class CoordinationReferenceBudgetTests(unittest.TestCase):
+    """Real collector/files/hashes; only reciprocal member identity is supplied."""
+    def setUp(self):
+        from project_orrery_core import local_operation_adapter as local
+        self.local = local
+        for target in ("subprocess.Popen", "socket.socket", "socket.create_connection"):
+            blocker = mock.patch(target, side_effect=AssertionError("pure collector attempted process/network"))
+            blocker.start()
+            self.addCleanup(blocker.stop)
+        self.temp = tempfile.TemporaryDirectory(prefix="orrery-coordination-refs-")
+        self.addCleanup(self.temp.cleanup)
+        self.base = Path(self.temp.name)
+        self.root = self.base / "primary"
+        self.common = self.root / ".git"
+        self.common.mkdir(parents=True)
+
+    def fixture_members(self, count, entry_count):
+        import hashlib
+        members = []
+        for index in range(count):
+            member = self.root if index == 0 else self.base / f"worker-{index}"
+            directory = self.common if index == 0 else self.common / "worktrees" / f"worker-{index}"
+            member.mkdir(parents=True, exist_ok=True)
+            directory.mkdir(parents=True, exist_ok=True)
+            branch, integration = f"refs/heads/branch-{index}", f"refs/heads/integration-{index}"
+            for ref in (branch, integration):
+                path = self.common / ref
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("a" * 40 + "\n", encoding="ascii")
+            (directory / "HEAD").write_text("ref: " + branch + "\n", encoding="ascii")
+            (directory / "orrery").mkdir(exist_ok=True)
+            (directory / "orrery/worktree.json").write_text(json.dumps({
+                "branch": branch, "integration_ref": integration, "head": "a" * 40}), encoding="utf-8")
+            identity = "local-" + hashlib.sha256(c._normalized_path(directory).encode()).hexdigest()[:24]
+            chain = self.common / "orrery/worktree-participation-v1" / identity
+            chain.mkdir(parents=True)
+            if index == 0:
+                for revision in range(entry_count - count):
+                    (chain / f"{revision:010d}.json").write_text("{}", encoding="ascii")
+            members.append((member, directory))
+        return members
+
+    def collect(self, members):
+        with mock.patch.object(self.local, "_members", return_value=members):
+            return self.local._coordination_inputs(self.root, self.common)
+
+    def test_real_collector_retains_259_refs_without_enlarging_enumeration(self):
+        members = self.fixture_members(19, 162)
+        rows = self.collect(members)
+        self.assertEqual(len(rows), 2 + 162 + 5 * 19)
+        self.assertEqual(len(rows), 259)
+        self.assertEqual(len({row["ref"] for row in rows}), 259)
+        self.assertTrue(all(len(row["sha256"]) == 64 for row in rows))
+        with mock.patch.object(self.local, "_members", return_value=members):
+            self.assertEqual(rows, [{"ref": row["ref"], "sha256": self.local._input_hash(
+                self.root, self.common, row["ref"])} for row in rows])
+
+    def test_33_members_plus_256_entries_reach_exact_423_derived_bound(self):
+        members = self.fixture_members(33, 256)
+        rows = self.collect(members)
+        self.assertEqual(self.local._MAX_LINKED, 32)
+        self.assertEqual(self.local._MAX_PARTICIPATION_ENTRIES, 256)
+        self.assertEqual(self.local._MAX_COORDINATION_REFS, 423)
+        self.assertEqual(len(rows), 423)
+        # Same unchanged JSON publisher/reader preserves the full collector
+        # result; no 256-row slice, new schema, issuer or signed-context fixture.
+        snapshot = {"currentness_profile": self.local._RECORDING_PROFILE, "inventory": rows}
+        path = self.base / "snapshot.json"
+        self.assertLess(len(oc.canonical(snapshot)), oc.MAX_BYTES)
+        oc.publish(path, snapshot)
+        self.assertEqual(oc.read_json(path), snapshot)
+
+    def test_real_collector_still_refuses_257_enumerated_entries(self):
+        members = self.fixture_members(33, 257)
+        with self.assertRaisesRegex(oc.NeedsRevalidation, "directory entry bound"):
+            self.collect(members)
+
+    def test_real_collector_remains_subject_to_final_512_union(self):
+        members = self.fixture_members(19, 162)
+        rows = self.collect(members)
+        extra = [{"ref": f"project/tests/extra-{i}.py", "sha256": "b" * 64} for i in range(254)]
+        self.assertEqual(len(self.local._merge_input_inventory(rows, extra[:-1])), 512)
+        with self.assertRaisesRegex(oc.NeedsRevalidation, "related source set bound"):
+            self.local._merge_input_inventory(rows, extra)
+
+
 class LocalAdapterTests(unittest.TestCase):
     def test_author_anchor_and_observed_rollback_matrix(self):
         project = LocalProject()

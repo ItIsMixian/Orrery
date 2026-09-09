@@ -373,6 +373,10 @@ def _committed(root, revision, ref):
 
 
 _MAX_LINKED = 32
+_MAX_PARTICIPATION_ENTRIES = 256
+# Two fixed sentinels, at most one reference per enumerated entry, and
+# HEAD/session/branch/integration/candidate-freeze per primary or linked member.
+_MAX_COORDINATION_REFS = 2 + _MAX_PARTICIPATION_ENTRIES + 5 * (_MAX_LINKED + 1)
 _RECORDING_PROFILE = "metadata-recording-v1"
 
 
@@ -618,7 +622,9 @@ def _coordination_inputs(root, common):
     """Prepare-only bounded native-reader preflight and selected live records.
 
     Support canonical worktree-id participation chains, with at most 256 total
-    directory/file entries. The root membership sentinel detects new locators;
+    directory/file entries. Derived refs have their own 423 bound, including
+    member locators; they do not consume or enlarge that enumeration budget.
+    The root membership sentinel detects new locators;
     only live member chains enter the ordinary input inventory. No peer source
     content is read or treated as continuously conflict-free (ADR-0053).
     """
@@ -628,7 +634,7 @@ def _coordination_inputs(root, common):
                 for _, directory in members}
     refs = {"membership/worktrees", "git/orrery/worktree-participation-v1/"}
     parent = common / "orrery/worktree-participation-v1"
-    budget = 256
+    budget = _MAX_PARTICIPATION_ENTRIES
     if parent.exists():
         chains = _entries(parent, budget)
         budget -= len(chains)
@@ -657,7 +663,7 @@ def _coordination_inputs(root, common):
             if not isinstance(head, str) or not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", head):
                 raise NeedsRevalidation("needs-revalidation: unsupported peer version")
             refs.add(prefix + "orrery/candidate-freeze/" + head + ".json")
-    if len(refs) > 256:
+    if len(refs) > _MAX_COORDINATION_REFS:
         raise NeedsRevalidation("needs-revalidation: related source set bound")
     return [{"ref": ref, "sha256": _input_hash(root, common, ref)} for ref in sorted(refs)]
 
