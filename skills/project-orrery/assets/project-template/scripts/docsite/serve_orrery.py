@@ -449,6 +449,7 @@ class UnifiedState:
         if page is not None:
             _load_runtime_components()
         self.state_lock = threading.RLock()
+        self.source_documents = None
         self.lifecycle_status = "ready" if page is not None else "starting"
         self.page = (
             legacy_serve.inject_qa(page).encode("utf-8")
@@ -1064,6 +1065,29 @@ class UnifiedHandler(LegacyCompatibleHandler):
                 return
             if path == "/api/v1/docs/search":
                 self._send_json(HTTPStatus.OK, self._search())
+                return
+            if path == "/api/v1/docs/source":
+                if not self._cookie_authorized():
+                    self._send_json(HTTPStatus.FORBIDDEN, {"error": "Open this Observatory before reading its sources"})
+                    return
+                query = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
+                required = {"plan_id", "package_id", "bound_sha", "path", "version"}
+                if len(self.path) > 2048 or set(query) != required or any(len(v) != 1 for v in query.values()):
+                    raise ValueError("source-invalid-request")
+                values = {key: value[0] for key, value in query.items()}
+                if values["version"] not in {"bound", "latest"}:
+                    raise ValueError("source-invalid-version-mode")
+                delivery = self.server.state.graph_delivery
+                snapshot = delivery.snapshot() if delivery is not None else {}
+                planning = (snapshot.get("projection") or {}).get("planning_context", {}).get("planning", {})
+                from project_orrery_core.planning_context import PlanDocumentReader
+                with self.server.state.state_lock:
+                    if self.server.state.source_documents is None:
+                        self.server.state.source_documents = PlanDocumentReader(ROOT)
+                    reader = self.server.state.source_documents
+                result = reader.read(planning, plan_id=values["plan_id"], package_id=values["package_id"],
+                                     bound_sha=values["bound_sha"], path=values["path"], latest=values["version"] == "latest")
+                self._send_json(HTTPStatus.OK, result)
                 return
             if path == "/api/v1/authority/status":
                 self._send_json(HTTPStatus.OK, self.server.state.authority_status_response())

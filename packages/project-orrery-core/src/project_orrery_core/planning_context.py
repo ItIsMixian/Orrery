@@ -9,6 +9,8 @@ import hashlib
 import os
 import re
 import subprocess
+import posixpath
+import threading
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Mapping, Sequence
@@ -23,8 +25,229 @@ DEFAULT_PLANNING_INPUTS = (
     "docs/implementation/plans/2026-09-08-global-execution-registry.md",
     "docs/implementation/plans/2026-09-08-recovered-delivery-conditions.md",
     "docs/implementation/plans/2026-09-08-package-progress-observations.md",
+    "docs/implementation/plans/2026-09-08-package-input-groups.md",
 )
 PROGRESS_MARKER = "<!-- orrery:package-progress:v1 -->"
+INPUTS_MARKER = "<!-- orrery:package-inputs:v1 -->"
+
+
+def _plan_blocks(raw: str) -> dict[str, dict[str, Any]]:
+    """Only the documented, anchored Package block is a purpose declaration."""
+    text = re.sub(r"(?ms)^```[^\n]*\n.*?^```[^\n]*$", "", raw)
+    pattern = re.compile(r'<a id="(package-[A-Za-z0-9._-]+)"></a>\s*\n### Package ([A-Za-z0-9._-]+): ([^\n]+)\n(.*?)(?=^#{1,3} |\Z)', re.M | re.S)
+    result = {}
+    for match in pattern.finditer(text):
+        anchor, identity, title, body = match.groups()
+        ids = re.findall(r"^Package ID: ([^\n]+)$", body, re.M)
+        purposes = re.findall(r"^Purpose: ([^\n]+)$", body, re.M)
+        decisions = re.findall(r"^Related decisions: ([^\n]+)$", body, re.M)
+        if identity in result or ids != [identity] or len(purposes) != 1 or anchor != "package-" + identity:
+            raise ValueError("plan-purpose-ambiguous-block")
+        purpose = purposes[0].strip()
+        if not 1 <= len(purpose) <= 240:
+            raise ValueError("plan-purpose-length")
+        result[identity] = {"purpose": purpose, "anchor": anchor, "title": title.strip(),
+                            "decision_links": decisions[0] if len(decisions) == 1 else ""}
+    return result
+
+
+def _decision_links(text: str, path: str) -> list[dict[str, str]]:
+    result = []
+    for label, target in re.findall(r"\[([^\]\n]{1,160})\]\(([^\s)]+)\)", text):
+        if any(c in target for c in (":", "\\", "%", "?")) or target.startswith("/"):
+            continue
+        relative, _, anchor = target.partition("#")
+        resolved = posixpath.normpath(posixpath.join(posixpath.dirname(path), relative))
+        try:
+            normalize_plan_path(resolved)
+        except ValueError:
+            continue
+        if resolved.startswith("docs/decisions/") and re.fullmatch(r"[A-Za-z0-9._-]*", anchor):
+            result.append({"label": label, "path": resolved, "anchor": anchor})
+    return result
+
+
+class PlanDocumentReader:
+    """Bounded exact-version docs reader; raw Markdown is inert display data."""
+
+    def __init__(self, root: Path):
+        self.root = root
+        self.documents: dict[tuple[str, str], dict[str, Any]] = {}
+        self.failures: dict[tuple[str, str], str] = {}
+        self.requested: set[tuple[str, str]] = set()
+        self.allowed: set[tuple[str, str]] = set()
+        self.latest: dict[str, str] = {}
+        self.lock = threading.RLock()
+
+    def document(self, sha: str, path: str) -> dict[str, Any]:
+        with self.lock:
+            normalize_plan_path(path)
+            if not OID.fullmatch(sha):
+                raise ValueError("source-invalid-version")
+            key = (sha, path)
+            if key in self.documents:
+                return self.documents[key]
+            if key in self.failures:
+                raise ValueError(self.failures[key])
+            if key not in self.requested and len(self.requested) >= 8:
+                raise ValueError("source-session-eight-document-limit")
+            self.requested.add(key)
+            try:
+                current = self.root
+                for part in path.split("/"):
+                    current = current / part
+                    if current.exists() or current.is_symlink():
+                        info = current.lstat()
+                        if current.is_symlink() or getattr(info, "st_file_attributes", 0) & 0x400:
+                            raise ValueError("source-link-path-rejected")
+                entry = _git(self.root, "ls-tree", "-z", sha, "--", path).rstrip("\0")
+                metadata, separator, entry_path = entry.partition("\t")
+                fields = metadata.split()
+                if not separator or entry_path != path or len(fields) != 3 or fields[:2] not in (["100644", "blob"], ["100755", "blob"]):
+                    raise ValueError("source-missing-or-nonregular-document")
+                blob = fields[2]
+                size = int(_git(self.root, "cat-file", "-s", blob))
+                if size > MAX_DOCUMENT_BYTES:
+                    raise ValueError("source-document-256k-limit")
+                raw = _git(self.root, "cat-file", "blob", blob)
+                if len(raw.encode("utf-8")) != size:
+                    raise ValueError("source-byte-count-mismatch")
+                result = {"sha": sha, "path": path, "blob": blob, "bytes": size,
+                          "sha256": hashlib.sha256(raw.encode("utf-8")).hexdigest(), "markdown": raw,
+                          "title": next((line.lstrip("# ") for line in raw.splitlines() if line.startswith("# ")), path),
+                          "kind": "决定" if path.startswith("docs/decisions/") else "实施计划"}
+                self.documents[key] = result
+                return result
+            except (ValueError, OSError, UnicodeError, subprocess.SubprocessError) as error:
+                self.failures[key] = str(error)
+                raise ValueError(str(error)) from error
+
+    def read(self, planning: Mapping[str, Any], *, plan_id: str, package_id: str, bound_sha: str,
+             path: str, latest: bool = False) -> dict[str, Any]:
+        with self.lock:
+            plan = next((p for p in planning.get("plans", []) if p["plan_id"] == plan_id and p["source"]["sha"] == bound_sha), None)
+            package = next((p for p in plan["packages"] if p["package_id"] == package_id), None) if plan else None
+            if package is None:
+                raise ValueError("source-binding-no-longer-published")
+            root_path = normalize_plan_path(package["scope_ref"])
+            self.allowed.add((bound_sha, root_path))
+            sha = bound_sha
+            if latest:
+                if bound_sha not in self.latest:
+                    config_path = self.root / ".project-orrery.json"
+                    if config_path.stat().st_size > 512 * 1024:
+                        raise ValueError("source-config-limit")
+                    config = json.loads(config_path.read_text(encoding="utf-8"))
+                    ref = config.get("collaboration", {}).get("integration_ref", "refs/heads/main")
+                    if not isinstance(ref, str) or not re.fullmatch(r"refs/(heads|remotes)/[A-Za-z0-9._/-]+", ref):
+                        raise ValueError("source-invalid-latest-ref")
+                    self.latest[bound_sha] = _git(self.root, "rev-parse", "--verify", ref + "^{commit}")
+                sha = self.latest[bound_sha]
+                self.allowed.add((sha, root_path))
+            # Resolve relationships from the Plan at the same version, never another revision.
+            source = self.document(sha, root_path)
+            decisions = _decision_links(source["markdown"], root_path)
+            self.allowed.update((sha, item["path"]) for item in decisions)
+            if (sha, path) not in self.allowed or path not in {root_path, *(d["path"] for d in decisions)}:
+                raise ValueError("source-path-not-authorized")
+            doc = self.document(sha, path)
+            block = _plan_blocks(source["markdown"]).get(package_id)
+            return {**doc, "version_mode": "latest" if latest else "bound", "bound_sha": bound_sha,
+                    "anchor": block["anchor"] if block and path == root_path else "",
+                    "related_decisions": decisions if path == root_path else [], "execution_capability": False}
+
+
+def _plan_purposes(root: Path, plans: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    reader, result = PlanDocumentReader(root), []
+    for plan in plans:
+        for package in plan["packages"]:
+            item = {"plan_id": plan["plan_id"], "package_id": package["package_id"],
+                    "path": package["scope_ref"], "sha": plan["source"]["sha"]}
+            try:
+                doc = reader.document(item["sha"], item["path"])
+                block = _plan_blocks(doc["markdown"]).get(package["package_id"])
+                result.append({**item, "status": "available" if block else "purpose-block-missing",
+                               "purpose": block["purpose"] if block else None, "anchor": block["anchor"] if block else "",
+                               "sha256": doc["sha256"], "related_decisions": _decision_links(block["decision_links"], item["path"]) if block else []})
+            except (ValueError, OSError) as error:
+                result.append({**item, "status": str(error), "purpose": None, "anchor": ""})
+    return result
+
+
+def _parse_package_inputs(raw: str) -> dict[str, Any] | None:
+    """Read the independent authored input contract, never runtime gate state."""
+    if INPUTS_MARKER not in raw:
+        return None
+    if raw.count(INPUTS_MARKER) != 1:
+        raise ValueError("package-inputs-duplicate-marker")
+    match = re.match(r"\s*```json\s*\n(.*?)\n```", raw.split(INPUTS_MARKER, 1)[1], re.S)
+    if not match:
+        raise ValueError("package-inputs-invalid-fence")
+    value = json.loads(match.group(1), object_pairs_hook=_object)
+    schema = json.loads((Path(__file__).parent / "schema/workstream-package-inputs-v1.json").read_text(encoding="utf-8"))
+
+    def validate(item: Any, spec: Mapping[str, Any]) -> None:
+        if "const" in spec and (type(item) is not type(spec["const"]) or item != spec["const"]):
+            raise ValueError("package-inputs-invalid-constant")
+        if "enum" in spec and item not in spec["enum"]:
+            raise ValueError("package-inputs-invalid-enum")
+        kind = spec.get("type")
+        if kind == "object":
+            _fields(item, " ".join(spec["required"]))
+            for key, part in spec["properties"].items():
+                validate(item[key], part)
+        elif kind == "array":
+            if not isinstance(item, list) or not spec.get("minItems", 0) <= len(item) <= spec["maxItems"]:
+                raise ValueError("package-inputs-array-limit")
+            for part in item:
+                validate(part, spec["items"])
+        elif kind == "integer":
+            if type(item) is not int or item < spec["minimum"]:
+                raise ValueError("package-inputs-invalid-integer")
+        elif kind == "string":
+            if (not isinstance(item, str) or not spec.get("minLength", 0) <= len(item) <= spec.get("maxLength", 512)
+                    or any(ord(c) < 32 or 127 <= ord(c) <= 159 for c in item)
+                    or ("pattern" in spec and re.fullmatch(spec["pattern"], item) is None)):
+                raise ValueError("package-inputs-invalid-string")
+
+    validate(value, schema)
+    for group in value["groups"]:
+        for entry in group["inputs"]:
+            for ref in entry["evidence_refs"]:
+                normalize_plan_path(ref)
+            if entry["observation"] != "unknown" and not entry["evidence_refs"]:
+                raise ValueError("package-inputs-missing-evidence")
+    return value
+
+
+def _bind_package_inputs(documents: Sequence[Mapping[str, Any]], plans: Sequence[Mapping[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
+    result, diagnostics = [], []
+    for document in documents:
+        try:
+            plan = next((p for p in plans if p["plan_id"] == document["plan_id"]), None)
+            if plan is None or plan["revision"] != document["registry_revision"]:
+                raise ValueError("package-inputs-registry-mismatch")
+            if sum(d["plan_id"] == document["plan_id"] for d in documents) != 1:
+                raise ValueError("package-inputs-conflicting-documents")
+            packages = {p["package_id"]: p for p in plan["packages"]}
+            group_ids, input_ids, stage_inputs, consumer_stages = set(), set(), set(), set()
+            for group in document["groups"]:
+                consumer = group["consumer_package_id"]
+                stage_key = (consumer, group["stage"])
+                if consumer not in packages or group["group_id"] in group_ids or stage_key in consumer_stages:
+                    raise ValueError("package-inputs-invalid-group")
+                group_ids.add(group["group_id"]); consumer_stages.add(stage_key)
+                dependencies = {d["package_id"] for d in packages[consumer]["depends_on"]}
+                for entry in group["inputs"]:
+                    producer = entry["producer_package_id"]
+                    key = (*stage_key, producer)
+                    if producer not in dependencies or producer == consumer or entry["input_id"] in input_ids or key in stage_inputs:
+                        raise ValueError("package-inputs-invalid-endpoint-or-duplicate")
+                    input_ids.add(entry["input_id"]); stage_inputs.add(key)
+            result.append(dict(document))
+        except ValueError as error:
+            diagnostics.append({"path": document["source"]["path"], "reason": str(error)})
+    return result, diagnostics
 
 
 def _parse_progress(raw: str) -> dict[str, Any] | None:
@@ -46,8 +269,12 @@ def _parse_progress(raw: str) -> dict[str, Any] | None:
         raise ValueError("package-progress-observation-limit")
     item_schema = schema["properties"]["observations"]["items"]
     for row in rows:
-        _fields(row, " ".join(item_schema["required"]))
+        if (not isinstance(row, dict) or not set(item_schema["required"]) <= set(row)
+                or not set(row) <= set(item_schema["properties"])):
+            raise ValueError("package-progress-invalid-fields")
         for key, spec in item_schema["properties"].items():
+            if key not in row:
+                continue
             item = row[key]
             if "enum" in spec:
                 valid = item in spec["enum"]
@@ -72,6 +299,8 @@ def _parse_progress(raw: str) -> dict[str, Any] | None:
             raise ValueError("package-progress-fixture-source-rejected")
         if not row["current_note"].strip():
             raise ValueError("package-progress-empty-note")
+        if "purpose" in row and not row["purpose"].strip():
+            raise ValueError("package-progress-empty-purpose")
         try:
             if not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})", row["recorded_at"]):
                 raise ValueError()
@@ -265,6 +494,8 @@ def read_planning_inputs(project_root: Path, *, inputs: Sequence[str] | None = N
     condition_diagnostics: list[dict[str, str]] = []
     progress_documents: list[dict[str, Any]] = []
     progress_diagnostics: list[dict[str, str]] = []
+    input_documents: list[dict[str, Any]] = []
+    input_diagnostics: list[dict[str, str]] = []
     try:
         paths = planning_input_paths(inputs)
         if paths:
@@ -273,9 +504,15 @@ def read_planning_inputs(project_root: Path, *, inputs: Sequence[str] | None = N
                                   [(sha, path) for path in paths])
         for path in paths:
             source, raw = reader.document(sha, path)
-            if (MARKER in raw or PROGRESS_MARKER in raw) and source["bytes"] > MAX_DOCUMENT_BYTES:
+            if (MARKER in raw or PROGRESS_MARKER in raw or INPUTS_MARKER in raw) and source["bytes"] > MAX_DOCUMENT_BYTES:
                 raise ValueError("planning-document-limit")
             sources.append(source)
+            try:
+                package_input = _parse_package_inputs(raw)
+                if package_input is not None:
+                    input_documents.append({**package_input, "source": source})
+            except (ValueError, OSError, TypeError, UnicodeError, RecursionError) as error:
+                input_diagnostics.append({"path": path, "reason": str(error)})
             try:
                 progress = _parse_progress(raw)
                 if progress is not None:
@@ -290,7 +527,7 @@ def read_planning_inputs(project_root: Path, *, inputs: Sequence[str] | None = N
                 condition_diagnostics.append({"path": path, "reason": str(error)})
             annotation = _parse_annotation(raw)
             if annotation is None:
-                if PROGRESS_MARKER not in raw and not any(item["source"]["path"] == path for item in conditions):
+                if PROGRESS_MARKER not in raw and INPUTS_MARKER not in raw and not any(item["source"]["path"] == path for item in conditions):
                     diagnostics.append("planning-marker-absent")
             else:
                 plans.append({**annotation, "source": source,
@@ -312,16 +549,21 @@ def read_planning_inputs(project_root: Path, *, inputs: Sequence[str] | None = N
     loaded_paths = {plan["source"]["path"] for plan in plans} | {item["source"]["path"] for item in conditions}
     loaded_paths.update(item["source"]["path"] for item in progress_documents)
     progress = _bind_progress(progress_documents, plans)
+    package_inputs, binding_diagnostics = _bind_package_inputs(input_documents, plans)
+    input_diagnostics.extend(binding_diagnostics)
+    loaded_paths.update(item["source"]["path"] for item in package_inputs)
     progress_degraded = bool(progress_diagnostics or any(item["diagnostics"] for item in progress))
     read_paths = {source["path"] for source in sources}
     source_coverage = [{"path": path, "status": "loaded" if path in loaded_paths else
-                       "rejected-or-unread" if degraded or any(d["path"] == path for d in progress_diagnostics) else
+                       "rejected-or-unread" if degraded or any(d["path"] == path for d in progress_diagnostics + input_diagnostics) else
                        "annotation-missing" if path in read_paths else "unread"}
                       for path in paths]
-    return {"status": "degraded" if degraded or condition_diagnostics or progress_degraded else "ready" if (plans or conditions) and not diagnostics else "unavailable",
+    return {"status": "degraded" if degraded or condition_diagnostics or progress_degraded or input_diagnostics else "ready" if (plans or conditions) and not diagnostics else "unavailable",
             "authority_sha": sha, "sources": sources, "plans": plans,
             "delivery_conditions": conditions, "delivery_condition_diagnostics": condition_diagnostics,
             "package_progress": progress, "package_progress_diagnostics": progress_diagnostics,
+            "package_inputs": package_inputs, "package_input_diagnostics": input_diagnostics,
+            "plan_purposes": _plan_purposes(Path(project_root), plans),
             "configured_input_count": len(paths), "diagnostics": diagnostics,
             "source_coverage": source_coverage, "discovery_scope": "explicit-config-only",
             "all_effective_plans_discovered": False,
