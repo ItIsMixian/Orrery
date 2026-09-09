@@ -10,7 +10,7 @@ Updated: 2026-09-08
 
 | 执行线 | 位置与身份 | 当前范围/停点 |
 | --- | --- | --- |
-| D与E/Q4 | 原6178；任务01a0671b-3759-7d40-a9f1-0ef6231c2c4e | debt-closeout十一路径；9da6934明确E不等待D，a438437明确D新执行环境组合；已核实任务仍在运行，不做真实清理 |
+| D与E/Q4本地交付 | 原6178；任务01a0671b-3759-7d40-a9f1-0ef6231c2c4e | d9b936d/c6917b9已审阅并合流8b82443，总CLI入口已补；原生及轻量证据分层记录。保持idle，不为收尾补跑矩阵；真实host/迁移/生产启用仍独立 |
 | Graph正式卡片进度（最高优先级） | 恢复树D:/coding warehouse/project-orrery-recovery/w7-4-20260908；任务01a05d61-c0fb-7de1-b9ab-867a38ec3b58 | dad21b4与graph-operation-reader Plan卡片五路径；消费者四路径及通过的临时验证保全后移，不作进度更新前置；卡片实际实现/隔离复验进行中 |
 | CRLF兼容修复已交 | 原6a37；任务01a07e62-62d0-75e3-919c-b68ead2138f1 | 候选4e657df已合流b7ea155，中央8项纯解析回归通过，保持idle；不为收口刷新旧session或补历史 |
 | 离线演示 | 本会话子代理offline_showcase_closeout，仅既定visualizations | author69133b5，已完成并停止写入；generation18、68身份含14包，最终HTML hash592f9e2b174950d5ef757107341a2591b461c3b73068cb0bcfb0e50631b8b47b；中央已核成品，人工体验不外推 |

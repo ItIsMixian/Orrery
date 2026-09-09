@@ -4,6 +4,12 @@ Date: 2026-09-08
 
 Status: Bounded D/E implementation locally verified; central candidate review pending
 
+## 中央有限整合（2026-09-09）
+
+中央及协调台分别审阅d9b936d和c6917b9后，将最终候选合流为8b824437daf8e88e48aba3188e065fd21deb92a5。中央按Plan保留项补总CLI的resumption路由；整合树coordination_transport与ResumptionRefusalTests共16项PASS（0.058s），不重跑D/E原生矩阵。直接入口检查最初因未设置源码PYTHONPATH而失败，第二次补Core/CLI后仍缺Observatory导入；最终以三包src路径设置临时PYTHONPATH，delegate参数/退出码断言及resumption --help均exit0。未安装包、启动服务或执行真实恢复，入口检查不冒充wheel安装验证。
+
+真实原生正向证据仍归属d9版本，选择器修正归属c691版本及其11项纯单元。collector仍拒绝跨Plan重名package，选择器健壮性不提升该输入契约；默认execute无受信host仍unsupported。主工作树本地整合不等于发布、真实宿主支持、消费者收拢或实际自动启用。
+
 ## 2026-09-09 中央审阅修复：Plan局部包身份
 
 保留原候选`d9b936dbf59d9f0313f89c7a7db8483bdee47012`，本次仅修改原11路径内的
