@@ -292,3 +292,140 @@ def reconcile_execution_records(context: Any, *, cursor: Mapping[str, Any] | Non
             "replayed_count": len(results), "planned_replay_count": len(checked),
             "writes_performed": bool(results), "execution_capability": False,
             "git_calls": 0, "model_calls": 0, "source": after["source"]}
+
+
+def sync_local_execution(project_root: Path, *, expected_session_version: str,
+                         expected_scope_revision: int, expected_identity: Mapping[str, Any],
+                         reason: str, apply: bool = False,
+                         resume: Mapping[str, Any] | None = None) -> dict[str, Any]:
+    """Explicit local Personal maintenance, independent of operation credentials.
+
+    Request versions/checkpoints are concurrency conditions, never permission.
+    No background events, source writes, automatic confirmation or task records.
+    """
+    from . import worktree_participation as participation
+    from .workstream_relation_capture import relation_gate_eligibility
+    c = collaboration
+    root = Path(project_root).expanduser().absolute()
+    if (not isinstance(reason, str) or not reason.strip() or len(reason) > 512 or
+            type(apply) is not bool or type(expected_scope_revision) is not int or expected_scope_revision < 1 or
+            not isinstance(expected_session_version, str) or not re.fullmatch(r"[0-9a-f]{64}", expected_session_version) or
+            not isinstance(expected_identity, Mapping)):
+        raise ExecutionPlanningError("bounded reason and exact version/Scope/identity conditions required")
+    result = {"status": "refused", "steps_completed": [], "writes_performed": False,
+              "local_work_allowed": False, "execution_capability": False, "automatic": False,
+              "network_performed": False, "model_calls": 0, "resume": None, "reason_codes": [],
+              "maintenance_reason": reason}
+    try:
+        status = c.inspect_worktree_status(root)
+        identity, session = status["identity"], status["session"]["record"]
+        if (not isinstance(session, Mapping) or c.load_collaboration_config(root).project_mode != "personal" or
+                session["project_mode"] != "personal" or identity["is_primary"] or
+                Path(identity["worktree_path"]).resolve() != root.resolve() or
+                session["worktree_id"] != identity["worktree_id"] or session["branch"] != identity["branch"] or
+                session["member_id"] != identity["member_id"] or session["host_id"] != identity["host_id"] or
+                session["active_host_id"] != identity["host_id"] or session["observability"] != "local" or
+                session["lifecycle_phase"] in {"closed", "integrated"} or not session.get("platform_session")):
+            raise ExecutionPlanningError("current local isolated Personal owner and explicit binding required")
+        if any(key not in expected_identity or identity[key] != expected_identity[key] for key in c._SESSION_IDENTITY_FIELDS):
+            raise ExecutionPlanningError("actual target identity changed")
+        version = c.workstream_session_version(session)
+        part = participation.inspect_participation_identity(root, identity=identity, session=session,
+                                                           session_state=status["session"]["state"])
+        event = part.get("event") or {}
+        if (event.get("participant_kind") != "workstream" or event.get("workstream_role") != "primary" or
+                event.get("worktree_id") != identity["worktree_id"] or event.get("workstream_id") != session["workstream_id"] or
+                event.get("claim_state") != "active" or event.get("participation_state") != "active" or
+                any(f["code"] not in {"participation-identity-stale", "workstream-participation-session-unavailable"}
+                    for f in part.get("findings", []))):
+            raise ExecutionPlanningError("existing active primary participation required; cannot infer or recreate")
+        scope_done = resume is not None
+        if scope_done:
+            if (not isinstance(resume, Mapping) or set(resume) != {
+                    "scope_session_version", "backup_digest", "participation_revision"} or
+                    resume["scope_session_version"] != version or
+                    not isinstance(resume["backup_digest"], str) or not re.fullmatch(r"[0-9a-f]{64}", resume["backup_digest"]) or
+                    type(resume["participation_revision"]) is not int):
+                raise ExecutionPlanningError("resume conditions changed")
+            backup = c.worktree_session_path(root).parent / "session-backups" / (resume["backup_digest"] + ".json")
+            if c._session_path_is_reparse(backup.parent.lstat()) or not backup.parent.is_dir():
+                raise ExecutionPlanningError("original local backup directory is unsafe")
+            raw = c._session_bytes(backup)
+            if raw is None or hashlib.sha256(raw).hexdigest() != resume["backup_digest"]:
+                raise ExecutionPlanningError("original local backup is unavailable")
+            original = json.loads(raw)
+            c.validate_collaboration_contract(original)
+            observed_fields = {*c._SESSION_IDENTITY_FIELDS, "captured_at", "scope_revision", "scope_observation",
+                               "scope_fingerprint", "last_scope_expansion", "affected_subsystem_ids", "findings",
+                               "finding_history", "runtime_condition"}
+            if (c.workstream_session_version(original) != expected_session_version or
+                    original["scope_revision"] != expected_scope_revision or
+                    session["scope_revision"] not in {expected_scope_revision, expected_scope_revision + 1} or
+                    any(session.get(key) != original.get(key) for key in set(original) | set(session) if key not in observed_fields) or
+                    session.get("finding_history", [])[:len(original.get("finding_history", []))] != original.get("finding_history", []) or
+                    status["session"]["state"] != "current" or
+                    event["revision"] not in {resume["participation_revision"], resume["participation_revision"] + 1}):
+                raise ExecutionPlanningError("resume no longer matches the original local intent")
+            if event["revision"] != resume["participation_revision"] and part["status"] != "current":
+                raise ExecutionPlanningError("participation changed independently")
+            result["resume"] = dict(resume)
+            result["steps_completed"] = ["scope"]
+        elif version != expected_session_version or session["scope_revision"] != expected_scope_revision:
+            raise ExecutionPlanningError("original session or Scope version changed")
+        overlap = c.inspect_worktree_overlap(root)
+        expansion = c.evaluate_scope_expansion(overlap["current_scope"], session, overlap["findings"])
+        result["expansion"] = expansion
+        if (not expansion["allowed"] or any(f.get("kind") in {"unknown", "direct"} or f.get("severity") == "l3" or
+                not f.get("acknowledgement_complete", False) for f in overlap["findings"])):
+            result.update(status="needs-review", reason_codes=["native-scope-needs-review"], findings=overlap["findings"])
+            return result
+        already_current = (status["session"]["state"] == "current" and part["status"] == "current" and
+                           session.get("scope_fingerprint") == overlap["current_scope"]["scope_fingerprint"] and
+                           c._session_scope_gate(session)["allowed"])
+        if not apply:
+            result.update(status="preview", planned_steps=[] if already_current else
+                          (["participation", "fresh"] if scope_done else ["scope", "participation", "fresh"]),
+                          current_session_version=version, current_scope_revision=session["scope_revision"])
+            return result
+        if not scope_done and not already_current:
+            refreshed = c.refresh_workstream_scope(root, expected_session_version=version,
+                                                   expected_identity=identity, reason=reason)
+            result["steps_completed"].append("scope")
+            result["writes_performed"] = True
+            session, version = refreshed["session"], refreshed["session_version"]
+            result["resume"] = {"scope_session_version": version,
+                                "backup_digest": Path(refreshed["backup_path"]).stem,
+                                "participation_revision": event["revision"]}
+            if not refreshed["local_work_allowed"] or refreshed["review_ready_blocked"]:
+                result.update(status="needs-review", reason_codes=["scope-updated-but-not-allowed"])
+                return result
+            status = c.inspect_worktree_status(root)
+            part = participation.inspect_participation_identity(root, identity=status["identity"],
+                session=status["session"]["record"], session_state=status["session"]["state"])
+        if not already_current and part["status"] != "current":
+            participation.transition_worktree_participation(root, expected_revision=event["revision"],
+                expected_session_version=version, expected_identity=identity)
+            result["writes_performed"] = True
+            result["steps_completed"].append("participation")
+        end = c.inspect_worktree_status(root)
+        end_session = end["session"]["record"]
+        final_overlap = c.inspect_worktree_overlap(root)
+        final_gate = c.evaluate_scope_expansion(final_overlap["current_scope"], end_session, final_overlap["findings"])
+        final_part = participation.inspect_participation_identity(root, identity=end["identity"],
+            session=end_session, session_state=end["session"]["state"])
+        dependencies = relation_gate_eligibility(root, source_workstream_id=session["workstream_id"], required_for="implementation")
+        last = c.inspect_worktree_status(root)
+        allowed = (end["session"]["state"] == last["session"]["state"] == "current" and c.workstream_session_version(end_session) == version and
+            c.workstream_session_version(last["session"]["record"]) == version and
+            all(last["identity"][key] == identity[key] == end["identity"][key] for key in c._SESSION_IDENTITY_FIELDS) and
+            final_part["status"] == "current" and final_gate["allowed"] and c._session_scope_gate(end_session)["allowed"] and
+            dependencies["eligible"] and not final_overlap["findings"])
+        result.update(status="synchronized" if allowed else "needs-review", local_work_allowed=bool(allowed),
+            final_session_version=c.workstream_session_version(end_session), final_scope_revision=end_session["scope_revision"],
+            final_participation_revision=(final_part.get("event") or {}).get("revision"),
+            reason_codes=[] if allowed else ["final-native-check-not-cleared"])
+        result["steps_completed"].append("fresh")
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        result.update(status="partial" if result["steps_completed"] else "refused",
+                      reason_codes=[str(error)[:512]], error_type=type(error).__name__)
+    return result
