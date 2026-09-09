@@ -219,8 +219,9 @@ def _integration_identity(project_root: Path) -> tuple[str, str]:
     return integration_ref, oid
 
 
-def _live_worktree_identity(project_root: Path) -> dict[str, Any]:
+def _live_worktree_identity(project_root: Path, common: Path | None = None) -> dict[str, Any]:
     """Bind cache currentness to every registered live worktree HEAD/ref identity."""
+    from .active_task_projection import _registered_session_paths, graph_session_associations
     raw = _git(project_root, "worktree", "list", "--porcelain", "-z")
     records = [record for record in raw.split("\0\0") if record]
     if not records or len(records) > 256:
@@ -238,9 +239,12 @@ def _live_worktree_identity(project_root: Path) -> dict[str, Any]:
             or not re.fullmatch(r"refs/heads/[A-Za-z0-9._/-]+", branches[0])
         ):
             raise ValueError("Graph manifest live worktree ref is invalid")
+    parsed = [dict(field.partition(" ")[::2] for field in record.split("\0") if field) for record in records]
+    registry = _registered_session_paths(common if common is not None else _git_common_dir(project_root), parsed)
     return {
         "count": len(records),
         "registry_sha256": hashlib.sha256(raw.encode("utf-8")).hexdigest(),
+        "session_associations": graph_session_associations(registry),
     }
 
 
@@ -320,7 +324,7 @@ def build_input_manifest(project_root: Path) -> dict[str, Any]:
                 "sha256": hashlib.sha256(candidate.read_bytes()).hexdigest(),
             })
     generation = _read_generation(_ensure_private_root(root))
-    live_worktrees = _live_worktree_identity(root)
+    live_worktrees = _live_worktree_identity(root, common)
     from project_orrery_core.planning_context import read_planning_inputs
     planning = read_planning_inputs(root)
     fingerprint_input = {
@@ -425,6 +429,7 @@ class WorkstreamGraphDelivery:
                 return self.snapshot()
             if cached is not None:
                 self._projection = dict(cached["projection"])
+                self._projection["session_associations"] = {}
                 self._generation = int(cached["generation"])
                 self._delivered_source_fingerprint = str(cached["source_fingerprint"])
                 self._captured_at = str(cached["created_at"])
@@ -436,6 +441,7 @@ class WorkstreamGraphDelivery:
                 and cached.get("generation") == manifest.get("generation")
             ):
                 self._state = "cached-current"
+                self._projection["session_associations"] = manifest.get("live_worktrees", {}).get("session_associations", {})
                 self._reason_codes = ["validated-cache-hit"]
                 self.logger("Graph cache validated; background provider skipped")
                 self._start_watcher()
@@ -592,6 +598,9 @@ class WorkstreamGraphDelivery:
                 except Exception:
                     self.logger("Graph provider side projection failed with a sanitized local error")
             projection = _validate_projection(projector(lambda: payload))
+            # Only the background's registry-bound read supplies session identity;
+            # provider JSON and browser requests cannot nominate a private locator.
+            projection["session_associations"] = manifest.get("live_worktrees", {}).get("session_associations", {})
             if projection.get("status") != "ready":
                 raise ValueError("Graph provider did not produce a complete ready projection")
             if self._cancel.is_set():
@@ -706,6 +715,11 @@ class WorkstreamGraphDelivery:
             state = self._state
             projection = dict(self._projection) if self._projection is not None else None
             if projection is not None:
+                if state not in {"ready", "cached-current"}:
+                    projection["session_associations"] = {
+                        key: [{**row, "status": "stale"} for row in rows]
+                        for key, rows in projection.get("session_associations", {}).items()
+                    }
                 # Overlay only in service memory, never grant a persisted cache new trust.
                 consumers = operations['consumer_domain']
                 if consumers.get('completeness') == 'complete':

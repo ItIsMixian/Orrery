@@ -412,5 +412,105 @@ class GraphOperationHTTPTests(unittest.TestCase):
                               'scenarios': 2, 'external_connections': 0}, sort_keys=True), flush=True)
 
 
+class VisibleSessionMappingTests(unittest.TestCase):
+    """Pure mapping/local fixture reads only; not the HTTP suite above."""
+
+    def setUp(self):
+        self.addCleanup(patch.stopall)
+        patch('subprocess.Popen', side_effect=AssertionError('No child processes')).start()
+        patch('subprocess.run', side_effect=AssertionError('No Git or commands')).start()
+        patch('socket.socket.connect', side_effect=AssertionError('No network')).start()
+
+    def fixture(self, root, name='one', identity='W8.4-old', session_id='real-session-one'):
+        admin = root / 'worktrees' / name
+        path = admin / 'orrery' / 'worktree.json'
+        path.parent.mkdir(parents=True)
+        normalized = os.path.normcase(os.path.realpath(os.path.abspath(admin)))
+        session = {'contract_type': 'workstream-session', 'workstream_id': identity,
+                   'worktree_id': 'local-' + hashlib.sha256(normalized.encode()).hexdigest()[:24],
+                   'head': 'a' * 40, 'branch': 'refs/heads/member', 'lifecycle_phase': 'implementing',
+                   'platform_session': {'adapter': 'codex', 'session_id': session_id}}
+        path.write_text(json.dumps(session), encoding='utf-8')
+        return {'worktree': str(root / name), 'worktree_exists': True, 'HEAD': 'a' * 40,
+                'branch': 'refs/heads/member', 'session_path': str(path)}, session
+
+    def test_one_and_multiple_real_sessions_without_legacy_titles(self):
+        from project_orrery_observatory.active_task_projection import graph_session_associations
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            record, _ = self.fixture(root)
+            registry = {'common_dir': root, 'records': [record]}
+            rows = graph_session_associations(registry)['W8.4-old']
+            self.assertEqual(rows, [{'workstream_id': 'W8.4-old', 'status': 'available',
+                                    'adapter': 'codex', 'session_id': 'real-session-one', 'navigation': 'unsupported'}])
+            other, _ = self.fixture(root, 'two', session_id='real-session-two')
+            registry['records'].append(other)
+            self.assertEqual(len(graph_session_associations(registry)['W8.4-old']), 2)
+            self.assertNotIn('title', rows[0])
+
+    def test_missing_stale_wrong_identity_and_malformed_binding(self):
+        from project_orrery_observatory.active_task_projection import graph_session_associations
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            record, original = self.fixture(root)
+            registry = {'common_dir': root, 'records': [record]}
+            for change, expected in [({'platform_session': None}, 'missing'),
+                                     ({'head': 'b' * 40}, 'stale'),
+                                     ({'branch': 'refs/heads/other'}, 'stale'),
+                                     ({'lifecycle_phase': 'closed'}, 'stale'),
+                                     ({'worktree_id': 'wrong'}, 'wrong-identity'),
+                                     ({'platform_session': {'adapter': 'codex', 'session_id': 'real', 'title': 'W8.4'}}, 'ambiguous')]:
+                with self.subTest(change=change):
+                    Path(record['session_path']).write_text(json.dumps({**original, **change}), encoding='utf-8')
+                    self.assertEqual(graph_session_associations(registry)['W8.4-old'][0]['status'], expected)
+            registry['records'] = [{**record, 'session_path': str(root.parent / 'outside.json')}]
+            self.assertEqual(graph_session_associations(registry), {})
+
+    def test_shared_session_across_identities_is_ambiguous(self):
+        from project_orrery_observatory.active_task_projection import graph_session_associations
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            first, _ = self.fixture(root)
+            second, _ = self.fixture(root, 'two', identity='different-workstream')
+            mapped = graph_session_associations({'common_dir': root, 'records': [first, second]})
+            self.assertTrue(all(row['status'] == 'ambiguous' for rows in mapped.values() for row in rows))
+
+    def test_background_reuses_bounded_registry_without_extra_git(self):
+        from project_orrery_observatory import workstream_graph_cache as cache
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            text = 'worktree ' + str(root) + '\0HEAD ' + 'a' * 40 + '\0branch refs/heads/member\0\0'
+            with patch.object(cache, '_git', return_value=text) as read:
+                value = cache._live_worktree_identity(root, root / '.git')
+            read.assert_called_once_with(root, 'worktree', 'list', '--porcelain', '-z')
+            self.assertEqual(value['count'], 1)
+            self.assertEqual(value['session_associations'], {})
+
+    def test_lines_use_author_fields_without_new_nodes_or_edges(self):
+        from tests.test_workstream_experience import registry_source
+        from project_orrery_observatory.workstream_experience import build_experience_model
+        source = registry_source()
+        source['planning_context']['planning']['plans'][0]['source'] = {
+            'path': 'docs/implementation/plans/2026-09-08-global-execution-registry.md', 'sha': 'a' * 40}
+        original = copy.deepcopy(source)
+        model = build_experience_model(source)
+        self.assertEqual(source, original)
+        line = next(line for line in model['work_lines'] if line['label'] == '自动记录与Graph进度')
+        plan = source['planning_context']['planning']['plans'][0]
+        expected = [p['package_id'] for p in plan['packages'] if p.get('line') == line['label']]
+        self.assertEqual(line['package_ids'], expected)
+        self.assertTrue(set(line['ids']) <= {n['id'] for n in model['nodes']})
+        for package in source['planning_context']['planning']['plans'][0]['packages']:
+            package.pop('line', None)
+        no_lines = build_experience_model(source)
+        self.assertEqual(no_lines['work_lines'], [])
+        self.assertEqual({n['id'] for n in model['nodes']}, {n['id'] for n in no_lines['nodes']})
+        self.assertEqual(model['edges'], no_lines['edges'])
+        for package in source['planning_context']['planning']['plans'][0]['packages'][:2]:
+            package['line'] = '另一个真实工作线名称'
+        renamed = build_experience_model(source)
+        self.assertEqual([line['label'] for line in renamed['work_lines']], ['另一个真实工作线名称'])
+
+
 if __name__ == '__main__':
     unittest.main()
