@@ -3,6 +3,7 @@ from __future__ import annotations
 import base64
 import copy
 import datetime as dt
+import errno
 import json
 import multiprocessing
 import os
@@ -11,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 for package in ("core", "cli", "observatory"):
@@ -20,6 +22,7 @@ from project_orrery_core.exclusive_resource_ownership import (
     Gateway, FixtureContext, GatewayError, canonical, decode_json, digest, hash_value, new_id, now, record, validate,
 )
 from project_orrery_core.exclusive_resource_platform import domain_lock, snapshot, PlatformUnsupported
+from project_orrery_core import exclusive_resource_ownership as ownership, exclusive_resource_platform as platform
 from project_orrery_core.collaboration import (
     inspect_worktree_identity, load_collaboration_config, evaluate_scope_expansion,
 )
@@ -260,6 +263,112 @@ class ExclusiveOwnershipTests(unittest.TestCase):
             self.fx.gateway.apply(request, fault=after)
         recovered = self.fx.gateway.recover(request["operation_id"])
         self.assertEqual(recovered["outcome"], "observed-applied")
+
+    def fail_operation_fsync(self, statuses, failures):
+        publish = ownership.publish_record
+        def failing_publish(path, payload):
+            if path.suffix == ".json":
+                transaction = decode_json(payload)
+                for mutation in transaction["mutations"]:
+                    value = mutation["value"]
+                    if mutation["entity_type"] == "operation" and value["status"] in statuses:
+                        failures.append(value["status"])
+                        with mock.patch.object(platform.os, "fsync", side_effect=OSError(errno.ENOSPC, "fixture fsync failure")) as fsync:
+                            try:
+                                return publish(path, payload)
+                            finally:
+                                fsync.assert_called_once()
+            return publish(path, payload)
+        return mock.patch.object(ownership, "publish_record", side_effect=failing_publish)
+
+    def test_prepared_record_fsync_failure_preserves_unpublished_evidence(self):
+        _, _, claim = self.fx.ready()
+        request = self.fx.apply_request(claim)
+        store = self.fx.gateway.store
+        prefix = {path.name: path.read_bytes() for path in store.glob("*.json")}
+        failures = []
+        with self.fail_operation_fsync({"prepared"}, failures), self.assertRaisesRegex(OSError, "fixture fsync"):
+            self.fx.gateway.apply(request)
+        self.assertEqual(failures, ["prepared"])
+        self.assertFalse((self.fx.root / request["path"]).exists())
+        self.assertEqual({path.name: path.read_bytes() for path in store.glob("*.json")}, prefix)
+        retained = {path: path.read_bytes() for path in store.glob(".prepared-*")}
+        self.assertEqual(len(retained), 1)
+        value = decode_json(next(iter(retained.values())))["mutations"][0]["value"]
+        self.assertEqual(value["status"], "prepared")
+        self.assertEqual(digest((store / value["artifact_id"]).read_bytes()), request["new_content_sha256"])
+        restarted = Gateway(self.fx.root, fixture=self.fx.context)
+        self.assertFalse(any(v["contract_type"] == "exclusive-resource-operation" for v in restarted.inspect()["entities"]))
+        with self.assertRaisesRegex(GatewayError, "instance"):
+            restarted.apply(request)
+        with self.assertRaisesRegex(GatewayError, "no unresolved operation"):
+            restarted.recover(request["operation_id"])
+        self.assertEqual({path: path.read_bytes() for path in retained}, retained)
+        self.assertFalse((self.fx.root / request["path"]).exists())
+
+    def test_target_replace_failure_recovers_old_bytes(self):
+        _, _, claim = self.fx.ready()
+        request = self.fx.apply_request(claim, path="schema/existing.json")
+        target = self.fx.root / request["path"]
+        old = target.read_bytes()
+        replace = platform.os.replace
+        failures = []
+        def fail_target(source, destination, *args, **kwargs):
+            if Path(destination) == target or (kwargs.get("dst_dir_fd") is not None and destination == target.name):
+                failures.append(str(destination))
+                raise OSError(errno.EIO, "fixture target replacement failure")
+            return replace(source, destination, *args, **kwargs)
+        with mock.patch.object(platform.os, "replace", side_effect=fail_target):
+            receipt = self.fx.gateway.apply(request)
+        self.assertEqual(len(failures), 1)
+        self.assertEqual(receipt["exclusive_execution_decision"], "indeterminate")
+        self.assertIsNone(receipt["writes_performed"])
+        self.assertEqual(target.read_bytes(), old)
+        store = self.fx.gateway.store
+        prefix = {path: path.read_bytes() for path in store.glob("*.json")}
+        evidence = {path: path.read_bytes() for path in target.parent.glob(".orrery-apply-*")}
+        self.assertEqual(len(evidence), 1)
+        with self.assertRaisesRegex(GatewayError, "recovery-required"):
+            self.fx.gateway.apply(request)
+        restarted = Gateway(self.fx.root, fixture=self.fx.context)
+        with mock.patch.object(ownership, "apply_file", side_effect=AssertionError("recovery rewrote target")):
+            recovery = restarted.recover(request["operation_id"])
+        self.assertEqual(recovery["outcome"], "observed-not-applied")
+        self.assertEqual(recovery["observed_target_sha256"], digest(old))
+        self.assertEqual(target.read_bytes(), old)
+        self.assertEqual({path: path.read_bytes() for path in prefix}, prefix)
+        self.assertEqual({path: path.read_bytes() for path in evidence}, evidence)
+        self.assertTrue((store / recovery["preserved_artifact_id"]).is_file())
+
+    def test_result_record_fsync_failure_recovers_new_bytes(self):
+        _, _, claim = self.fx.ready()
+        request = self.fx.apply_request(claim)
+        failures = []
+        with self.fail_operation_fsync({"applied", "indeterminate"}, failures):
+            receipt = self.fx.gateway.apply(request)
+        self.assertEqual(failures, ["applied", "indeterminate"])
+        self.assertEqual(receipt["exclusive_execution_decision"], "indeterminate")
+        self.assertIsNone(receipt["writes_performed"])
+        target = self.fx.root / request["path"]
+        new = target.read_bytes()
+        self.assertEqual(digest(new), request["new_content_sha256"])
+        store = self.fx.gateway.store
+        prefix = {path: path.read_bytes() for path in store.glob("*.json")}
+        evidence = {path: path.read_bytes() for path in store.glob(".prepared-*")}
+        self.assertEqual(len(evidence), 2)
+        with self.assertRaisesRegex(GatewayError, "recovery-required"):
+            self.fx.gateway.apply(request)
+        restarted = Gateway(self.fx.root, fixture=self.fx.context)
+        operation = next(v for v in restarted.inspect()["entities"] if v.get("operation_id") == request["operation_id"])
+        self.assertEqual(operation["status"], "prepared")
+        with mock.patch.object(ownership, "apply_file", side_effect=AssertionError("recovery rewrote target")):
+            recovery = restarted.recover(request["operation_id"])
+        self.assertEqual(recovery["outcome"], "observed-applied")
+        self.assertEqual(recovery["observed_target_sha256"], request["new_content_sha256"])
+        self.assertEqual(target.read_bytes(), new)
+        self.assertEqual({path: path.read_bytes() for path in prefix}, prefix)
+        self.assertEqual({path: path.read_bytes() for path in evidence}, evidence)
+        self.assertEqual((store / recovery["preserved_artifact_id"]).read_bytes(), new)
 
     def test_prewrite_observation_drift_preserves_target(self):
         _, _, claim = self.fx.ready()
