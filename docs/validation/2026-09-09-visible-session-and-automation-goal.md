@@ -22,6 +22,16 @@
 
 ## 中央整合与实际服务交付
 
+### 跨文档范围名称冲突返工 — 2026-09-09
+
+独立审阅指出：单文档重复 scope 的不同名称被过滤成缺失后，另一文档的第三个名称可重新进入最终映射。此次修正保留内部歧义标记并跨文档累计；任意文档出现明确矛盾，都不能由后续名称恢复为无歧义映射。原单文档调用仍不输出歧义名称，无新增公开 schema 或权限。
+
+保全 `931b4fe`，按授权吸收守卫 `4bcc82541d0da91631f6bb01d4d6f04a287f49fa`，本树合并父基线为 `ec78213f49921693f78635da43bd72c60e81d479`。旧 Scope45 错误 Unknown ack 与完整备份不删除、不追认；修正版无确认刷新自然 reconcile 保留其历史。其他参与记录正常维护后，修正版公开门最终 Scope46 / findings=[] / local_work_allowed=true（chunk09036d）才开始此次产品修正，无越门首写。
+
+仅三文件返工：`task_operation_projection.py`、`tests/test_graph_operation_http.py` 与本记录，仍在既有六路径内。新增测试直接调用 `prepare_delivery_scope_labels`，以主 Plan 内 scope-a 名称一/名称二及一跳 Plan 名称三重现真实合并；交换两份文档内容顺序后仍无 scope-a 名称，同时无歧义 scope-safe 保留，并断言确实读取两份同 SHA 文档。
+
+沿原纯命令 `C:/Users/1/anaconda3/python.exe -B -X utf8 -m unittest tests.test_graph_operation_http.RuntimeDeliverySummaryTests -v`：**9 cases PASS，0.014s，chunk6a3c34，exit0**。无旧 HTTP/UI/几何/lint/原生矩阵或服务启动，无 Core 手改、真实操作、权限或历史清理。运行/交付分离与此前会话映射候选保持，仍需中央整合后由维护者看整体效果。
+
 44570e2已合流6fde64b，中央VisibleSessionMappingTests 5/5 PASS0.058s，未重跑HTTP/浏览器/UI矩阵。中央经原same-origin控制入口停止旧实例，再以原ROOT/8765/仍有效ROOT read引用启动新进程40860；进程AI仍临时关闭、保存配置未改。实际HTTP返回ready/generation42/reader ready，W8.4关联为available且session_id与原6178实际会话一致，navigation unsupported；panel包含data-wx-lines。证明数据/脚本已由实际服务交付，不冒称浏览器视觉或跳转通过。只读到期仍UTC19:30:11，不自动续期。
 
 Status: Candidate implemented; pure mapping checks passed; visual acceptance pending

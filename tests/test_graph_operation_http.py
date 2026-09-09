@@ -632,6 +632,34 @@ class RuntimeDeliverySummaryTests(unittest.TestCase):
             prepare_delivery_scope_labels(ROOT, projection)
             self.assertNotIn('scope_labels', source)
 
+    def test_prepare_preserves_local_conflicts_across_documents_in_both_orders(self):
+        from project_orrery_observatory.task_operation_projection import prepare_delivery_scope_labels
+        conflicting = 'scope-a（名称一）\nscope-a（名称二）'
+        single = 'scope-a（名称三）'
+        for first, second in ((conflicting, single), (single, conflicting)):
+            with self.subTest(first=first):
+                main = {'path': 'docs/implementation/plans/one.md', 'sha256': 'first-hash',
+                        'markdown': '<a id="package-A"></a>\n### Package A\n' + first +
+                                    '\nscope-a [范围](two.md)\nscope-safe（无歧义范围）'}
+                linked = {'path': 'docs/implementation/plans/two.md', 'sha256': 'second-hash',
+                          'markdown': second}
+                documents = {main['path']: main, linked['path']: linked}
+                source = {'path': main['path'], 'sha': 'a' * 40, 'sha256': main['sha256'],
+                          'status': 'available', 'anchor': 'package-A'}
+                projection = {'planning_context': {'planning': {'plan_purposes': [source]}}}
+                reads = []
+                class Reader:
+                    def __init__(self, root):
+                        pass
+                    def document(self, sha, path):
+                        reads.append((sha, path))
+                        return documents[path]
+                with patch('project_orrery_core.planning_context.PlanDocumentReader', Reader):
+                    prepare_delivery_scope_labels(ROOT, projection)
+                self.assertEqual(reads, [('a' * 40, main['path']), ('a' * 40, linked['path'])])
+                self.assertNotIn('scope-a', source['scope_labels'])
+                self.assertEqual(source['scope_labels']['scope-safe']['label'], '无歧义范围')
+
 
 if __name__ == '__main__':
     unittest.main()

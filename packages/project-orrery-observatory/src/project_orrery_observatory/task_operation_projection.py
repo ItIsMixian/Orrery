@@ -279,7 +279,7 @@ def _recorded_progress(record, history):
             "status": "记录：" + status, "visual": visual}
 
 
-def _explicit_scope_labels(markdown):
+def _explicit_scope_labels(markdown, *, include_ambiguous=False):
     """Only literal token-to-description mappings, never translate an opaque ID."""
     result = {}
     patterns = [r'(?<![A-Za-z0-9._-])(scope-[A-Za-z0-9._-]+)[（(]([^）)\n]{1,100})[）)]',
@@ -290,7 +290,9 @@ def _explicit_scope_labels(markdown):
                 result[token] = None
             else:
                 result[token] = label
-    return {k: v for k, v in result.items() if v is not None}
+    # Merging callers must retain the None tombstone: another document cannot
+    # turn an explicitly conflicting name into an unambiguous mapping.
+    return result if include_ambiguous else {k: v for k, v in result.items() if v is not None}
 
 
 def prepare_delivery_scope_labels(root, projection):
@@ -327,7 +329,10 @@ def prepare_delivery_scope_labels(root, projection):
             labels = {}
             ambiguous = set()
             for document in documents:
-                for token, label in _explicit_scope_labels(document['markdown']).items():
+                for token, label in _explicit_scope_labels(document['markdown'], include_ambiguous=True).items():
+                    if label is None:
+                        ambiguous.add(token)
+                        continue
                     if token in labels and labels[token]['label'] != label:
                         ambiguous.add(token)
                     labels[token] = {'label': label, 'path': document['path'],
