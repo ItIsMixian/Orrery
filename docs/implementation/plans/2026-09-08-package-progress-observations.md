@@ -389,6 +389,57 @@ Status: Author-recorded observations; not runtime or approval authority
       "primary_subsystem_id": "documentation-system",
       "affected_subsystem_ids": [],
       "purpose": "把工作安排、当前进度和历史关系画在同一观测台里，帮助理解谁在推进、需要什么输入。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 6,
+      "package_id": "C",
+      "observation_revision": 3,
+      "delivery_state": "partial",
+      "integration_state": "partial",
+      "acceptance_state": "pending",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/validation/2026-09-07-task-model-graph-and-coordination.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+        "docs/validation/2026-09-08-graph-operation-reader.md",
+        "docs/validation/2026-09-07-w7-4-graph-planning-preview.md",
+        "docs/validation/2026-09-08-module-focus-and-shared-entry-motion.md",
+        "docs/PROGRESS.md",
+        "docs/implementation/plans/2026-09-08-graph-operation-reader.md"
+      ],
+      "candidate_oid": "fc71b42df2e6cfc4afe13fad947358d3650693ec",
+      "integration_oid": "693bff8ba56ae32e195bfb3c0a51cfd6059532ea",
+      "recorded_at": "2026-09-09T22:32:04Z",
+      "current_note": "运行优先/可读交付摘要/技术字段折叠及包内名称隔离36ea1de已本地整合，中央纯检查通过。真实运行+partial可蓝色并列，未知/共享actor不冒active；新版尚未部署或人工体验通过。",
+      "primary_subsystem_id": "documentation-system",
+      "affected_subsystem_ids": [],
+      "purpose": "把工作安排、当前进度和历史关系画在同一观测台里，帮助理解谁在推进、需要什么输入。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 6,
+      "package_id": "Q4",
+      "observation_revision": 3,
+      "delivery_state": "partial",
+      "integration_state": "partial",
+      "acceptance_state": "not-requested",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+        "docs/validation/2026-09-08-graph-operation-reader.md",
+        "docs/PROGRESS.md",
+        "docs/implementation/plans/2026-09-08-debt-closeout.md",
+        "docs/implementation/plans/2026-09-09-real-operation-activation.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": "693bff8ba56ae32e195bfb3c0a51cfd6059532ea",
+      "recorded_at": "2026-09-09T22:32:04Z",
+      "current_note": "一次完整显式delivery-workflow e9e18d已实现并本地整合，真实临时正例和纯检查通过。当前项目仍只有容量partial；尚未用新入口完成真实正常工作流启用，长期读取待决定，不把剩余范围删去或整包关闭。",
+      "primary_subsystem_id": "context-routing-research",
+      "affected_subsystem_ids": [],
+      "purpose": "按需读取与当前工作有关的变化，发现登记遗漏或过期时通过受支持入口补齐。"
     }
   ]
 }
