@@ -277,9 +277,10 @@ def build_experience_model(projection: Mapping[str, Any]) -> dict[str, Any]:
                 node.update(status="各包进度见详情", visual="recorded")
         if node.get("current") and node["visual"] == "running" and any(e["to"] == node["id"] and e.get("readiness") == "waiting" for e in edges):
             node.update(status="部分受阻", visual="partial", current_note="独立工作仍在执行；黄色输入门所示阶段尚未就绪。")
-    from .task_operation_projection import attach_operation_records
+    from .task_operation_projection import attach_operation_records, retain_uncovered_native_consumers
     operation_snapshot = projection.get("task_operations") or {"status": "not-configured"}
     attach_operation_records(nodes, work_items, operation_snapshot)
+    retain_uncovered_native_consumers(nodes, work_items, operation_snapshot, projection)
     modules = [{"id": key, "code": MODULES.get(key, ("UNMAPPED", "未知模块"))[0],
                 "title": MODULES.get(key, ("UNMAPPED", "未映射模块"))[1],
                 "count": sum(n["module"] == key and not n["auxiliary"] for n in nodes.values())}
@@ -316,7 +317,7 @@ def build_experience_model(projection: Mapping[str, Any]) -> dict[str, Any]:
     return {"nodes": list(nodes.values()), "edges": edges, "modules": modules, "work_items": work_items,
             "task_operations": {k: copy.deepcopy(operation_snapshot.get(k)) for k in
                                 ("status", "currentness_scope", "source_write_authority", "relation_scope",
-                                 "cursor", "pending_operations", "reason")},
+                                 "cursor", "pending_operations", "reason", "consumer_domain")},
             "historical_incident_ids": sorted(historical_incident),
             "groups": copy.deepcopy(conditions.get("groups", [])), "missing_conditions": missing,
             "planning": copy.deepcopy(context.get("planning", {})), "coverage": copy.deepcopy(context.get("coverage", {})),
@@ -480,6 +481,17 @@ function experienceView(model,state){
  if(state.selection?.kind==='node'&&lookup.has(state.selection.id))ids.add(state.selection.id);
  if(state.selection?.kind==='edge'){const edge=allEdges.find(e=>e.id===state.selection.id);if(edge){ids.add(edge.from);ids.add(edge.to)}}
  const isolatedIds=[...ids].filter(id=>isolated.has(id)),collapsed=[];
+ if(!history){
+  // Evidence controls visibility only. Never remove identities or history from model.
+  const reading=new Set(state.query?[...ids]:[]);
+  if(state.focus?.kind==='chain')for(const id of state.focus.ids||[])reading.add(id);
+  if(state.focus?.kind==='node')reading.add(state.focus.id);
+  if(state.selection?.kind==='node')reading.add(state.selection.id);
+  if(state.workSelection)for(const id of model.work_items.find(w=>w.id===state.workSelection)?.display_ids||[])reading.add(id);
+  const selectedEdge=state.selection?.kind==='edge'?allEdges.find(e=>e.id===state.selection.id):null;
+  if(selectedEdge){reading.add(selectedEdge.from);reading.add(selectedEdge.to)}
+  for(const id of ids)if(lookup.get(id)?.operation_visibility?.can_collapse&&!reading.has(id)){ids.delete(id);collapsed.push(id)}
+ }
  if(history&&!state.showIsolated&&!state.query){const preserve=new Set(state.focus?.kind==='chain'?state.focus.ids:state.focus?.kind==='node'?[state.focus.id]:[]);if(state.selection?.kind==='node')preserve.add(state.selection.id);for(const id of isolatedIds)if(!preserve.has(id)){ids.delete(id);collapsed.push(id)}}
  const visibleNodes=model.nodes.filter(n=>ids.has(n.id));
  return{nodes:visibleNodes,edges:edges.filter(e=>ids.has(e.from)&&ids.has(e.to)),outside:[],overview:false,isolatedIds,collapsed};
@@ -673,11 +685,12 @@ const operationStatus=model.task_operations||{},operationStatusText={
  unavailable:'正式操作记录暂不可读；未创建授权或替换现有来源。',
  stale:'正式操作记录已过期；保留上次可读快照，不作为当前批准。',
  ready:'正式操作记录 · 历史只读；当前消费者范围仍待核对。'};
-q('[data-wx-operation-status]').textContent=(operationStatusText[operationStatus.status]||operationStatusText.unavailable)+(operationStatus.pending_operations?.length?' '+operationStatus.pending_operations.length+' 项操作尚未完成，不计入交付或收尾。':'');
+q('[data-wx-operation-status]').textContent=(operationStatus.status==='ready'&&operationStatus.consumer_domain?.completeness==='complete'?'正式操作记录 · 历史只读；当前已登记消费者域已核对，收起资格另按完整收尾判断。':operationStatusText[operationStatus.status]||operationStatusText.unavailable)+(operationStatus.pending_operations?.length?' '+operationStatus.pending_operations.length+' 项操作尚未完成，不计入交付或收尾。':'');
 function operationDetails(host,item){
  const entries=item.operation_records||[];if(!entries.length)return;
  host.append(el('h3',null,'正式操作记录'),el('p','wx-source-caption','历史只读，不授予当前执行或源码写入权限；未知消费者仍保留锚点。'));
  const progress=item.operation_progress;if(progress){host.append(el('p',null,'记录中的进度：'+Object.values(progress.axes).join(' · ')));if(!progress.eligible)host.append(el('p',null,'当前绑定或来源待核对；以上仅保留记录内容，不作为完成结论。'));}
+ const visibility=item.operation_visibility;if(visibility)host.append(el('p','wx-source-caption',visibility.can_collapse?'已完整收尾，当前已登记域没有仍需的消费者；查看期间暂留，退出查看后可收起，身份与关系保留在任务演化。':visibility.consumer_status==='present'?'当前仍有消费者需要此交付，保留锚点。':'尚无完整收起依据，继续保留。'));
  const authored=item.authored_display;if(authored){const previous=el('details');previous.dataset.wxDisclosure='authored-progress:'+item.id;previous.append(el('summary',null,'作者兼容观察（独立保留）'),el('p',null,authored.status||'未提供'));if(authored.axes)previous.append(el('p',null,Object.values(authored.axes).join(' · ')));if(authored.current_note)previous.append(el('p',null,authored.current_note));host.append(previous);}
  if(item.runtime_status)host.append(el('p','wx-source-caption','运行观察（独立来源）：'+item.runtime_status));
  const names={bind:'绑定',delivery:'交付','technical-review':'技术审阅',feedback:'反馈',rework:'返工',close:'收尾',reopen:'重开','acceptance-carry-forward':'验收沿用'};
@@ -739,7 +752,7 @@ function detail(kind,id){if(kind==='module-edge')return moduleRelationCard(id);c
 }
 function close(){state.selection=null;state.workSelection=null;if(state.focus?.kind==='module-edge')state.focus=null;inspector.hidden=true;q('[data-wx-detail]').replaceChildren();focusPaint()}
 function renderModuleSelection(){if(!currentView?.moduleFocused)return;const x=viewport.scrollLeft,y=viewport.scrollTop;void render(()=>{viewport.scrollLeft=x;viewport.scrollTop=y})}
-function closeSelection(){close();if(currentView?.moduleFocused){state.focus=null;renderModuleSelection()}}
+function closeSelection(){close();if(state.tab==='execution'){if(['node','edge'].includes(state.focus?.kind))state.focus=null;void render()}else if(currentView?.moduleFocused){state.focus=null;renderModuleSelection()}}
 function selectNode(id){state.workSelection=null;if(currentView?.overview){close();state.module=id;state.focus=null;void render();return}const item=nodes.get(id);state.workSelection=item?.work_items?.length===1?item.work_items[0]:null;state.focus={kind:'node',id};detail('node',id);renderModuleSelection();focusPaint()}
 function selectEdge(id){state.workSelection=null;const e=edges.get(id);if(!e){if(currentView?.overview)moduleRelationCard(id);return}state.focus={kind:'edge',id};detail('edge',id);renderModuleSelection();focusPaint()}
 function focusPaint(){if(!currentView)return;let seed=[];if(state.focus?.kind==='node')seed=[state.focus.id];else if(state.focus?.kind==='edge'){const e=edges.get(state.focus.id);seed=e?[e.from,e.to]:[]}else if(state.focus?.kind==='chain')seed=state.focus.ids||[];const direct=e=>seed.includes(e.from)||seed.includes(e.to),keep=currentView.moduleFocused?new Set([...seed,...currentView.edges.filter(direct).flatMap(e=>[e.from,e.to])]):connected(currentView.nodes.map(n=>n.id),currentView.edges,seed),has=seed.length>0;all('[data-wg-node-id]').forEach(e=>{const id=e.dataset.wgNodeId;e.classList.toggle('is-muted',has&&!keep.has(id));e.classList.toggle('is-selected',state.selection?.kind==='node'&&state.selection.id===id)});all('[data-wg-edge-group]').forEach(e=>{const edge=currentView.edges.find(v=>v.id===e.dataset.wgEdgeGroup);e.classList.toggle('is-muted',has&&edge&&(currentView.moduleFocused?!direct(edge):!keep.has(edge.from)&&!keep.has(edge.to)));e.classList.toggle('is-selected',state.selection?.kind==='edge'&&state.selection.id===edge?.id)});q('[data-wx-global]').disabled=!state.focus&&!state.selection&&!state.query}
@@ -784,8 +797,8 @@ async function restore(saved){let missing=false;close();viewPositions.clear();fo
  if(saved.workSelection){const work=workItems.get(saved.workSelection);if(work){state.workSelection=work.id;state.selection={kind:'node',id:work.display_ids[0]};state.focus={kind:'node',id:work.display_ids[0]};missing=false}else{state.workSelection=null;state.selection=null;state.focus=null;missing=true}}
  await render(()=>{viewport.scrollLeft=saved.scrollX||0;viewport.scrollTop=saved.scrollY||0});if(state.selection)detail(state.selection.kind,state.selection.id);q('[data-wx-ledger]').open=Boolean(saved.ledger);q('[data-wx-check]').open=Boolean(saved.check);q('[data-wx-coverage]').open=Boolean(saved.coverage);all('[data-wx-disclosure]').forEach(d=>d.open=(saved.disclosures||[]).includes(d.dataset.wxDisclosure));q('[data-wx-reading-status]').textContent=missing?' 原选中身份或关系已不在新来源，已退出对应聚焦。':'';q('[data-wx-chain]').value=state.focus?.kind==='chain'?JSON.stringify(state.focus.ids):'';
 }
-all('[data-wx-tab]').forEach(b=>b.onclick=()=>void changeView(b.dataset.wxTab));all('[data-wx-sub]').forEach(b=>b.onclick=()=>void changeView('history',b.dataset.wxSub));q('[data-wx-back]').onclick=()=>{state.module=null;state.query='';state.focus=null;close();void render()};q('[data-wx-global]').onclick=()=>{state.focus=null;state.query='';q('[data-wx-chain]').value='';close();void render()};q('[data-wx-close]').onclick=close;q('[data-wx-search]').oninput=e=>{state.query=e.target.value;void render()};q('[data-wx-language]').onchange=e=>{state.language=e.target.value;void render();if(state.selection)detail(state.selection.kind,state.selection.id)};q('[data-wx-retry]').onclick=()=>void render();all('[data-wx-zoom]').forEach(b=>b.onclick=()=>{state.zoom=Math.max(.3,Math.min(2,state.zoom+(b.dataset.wxZoom==='in'?.1:-.1)));scale()});q('[data-wx-fit]').onclick=()=>{if(layout){state.zoom=Math.max(.3,Math.min(1,(viewport.clientWidth-32)/layout.width));scale()}};
-viewport.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();state.zoom=Math.max(.3,Math.min(2,state.zoom+(e.deltaY<0?.1:-.1)));scale()},{passive:false});viewport.addEventListener('pointerdown',e=>{if(e.target.closest('[role=button],button'))return;drag={x:e.clientX,y:e.clientY,left:viewport.scrollLeft,top:viewport.scrollTop};viewport.setPointerCapture(e.pointerId)});viewport.addEventListener('pointermove',e=>{if(drag){viewport.scrollLeft=drag.left+drag.x-e.clientX;viewport.scrollTop=drag.top+drag.y-e.clientY}});viewport.addEventListener('pointerup',()=>{drag=null});page.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+all('[data-wx-tab]').forEach(b=>b.onclick=()=>void changeView(b.dataset.wxTab));all('[data-wx-sub]').forEach(b=>b.onclick=()=>void changeView('history',b.dataset.wxSub));q('[data-wx-back]').onclick=()=>{state.module=null;state.query='';state.focus=null;close();void render()};q('[data-wx-global]').onclick=()=>{state.focus=null;state.query='';q('[data-wx-chain]').value='';close();void render()};q('[data-wx-close]').onclick=closeSelection;q('[data-wx-search]').oninput=e=>{state.query=e.target.value;void render()};q('[data-wx-language]').onchange=e=>{state.language=e.target.value;void render();if(state.selection)detail(state.selection.kind,state.selection.id)};q('[data-wx-retry]').onclick=()=>void render();all('[data-wx-zoom]').forEach(b=>b.onclick=()=>{state.zoom=Math.max(.3,Math.min(2,state.zoom+(b.dataset.wxZoom==='in'?.1:-.1)));scale()});q('[data-wx-fit]').onclick=()=>{if(layout){state.zoom=Math.max(.3,Math.min(1,(viewport.clientWidth-32)/layout.width));scale()}};
+viewport.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();state.zoom=Math.max(.3,Math.min(2,state.zoom+(e.deltaY<0?.1:-.1)));scale()},{passive:false});viewport.addEventListener('pointerdown',e=>{if(e.target.closest('[role=button],button'))return;drag={x:e.clientX,y:e.clientY,left:viewport.scrollLeft,top:viewport.scrollTop};viewport.setPointerCapture(e.pointerId)});viewport.addEventListener('pointermove',e=>{if(drag){viewport.scrollLeft=drag.left+drag.x-e.clientX;viewport.scrollTop=drag.top+drag.y-e.clientY}});viewport.addEventListener('pointerup',()=>{drag=null});page.addEventListener('keydown',e=>{if(e.key==='Escape')closeSelection()});
 function refreshChains(){q('[data-wx-work-index]').hidden=state.tab!=='execution';all('[data-wx-work-id]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wxWorkId===state.workSelection)));const select=q('[data-wx-chain]'),used=new Set(),links=state.tab==='history'?model.edges:model.edges.filter(e=>['condition','planned-condition'].includes(e.kind));q('[data-wx-chain-label]').hidden=Boolean(currentView?.overview||currentView?.moduleFocused);select.replaceChildren(el('option',null,'全局工作'));select.firstElementChild.value='';if(currentView?.overview||currentView?.moduleFocused)return;for(const edge of links){if(used.has(edge.from))continue;const ids=[...connected(model.nodes.map(n=>n.id),links,[edge.from])].sort();ids.forEach(id=>used.add(id));const names=ids.map(id=>nodes.get(id).code),option=el('option',null,names.slice(0,5).join(' / ')+(names.length>5?' … 共 '+names.length+' 项':''));option.value=JSON.stringify(ids);select.append(option)}if(state.focus?.kind==='chain'){const value=JSON.stringify(state.focus.ids);if(![...select.options].some(o=>o.value===value)){const option=el('option',null,'保留的聚焦身份');option.value=value;select.append(option)}select.value=value}}
 q('[data-wx-chain]').onchange=e=>{state.focus=e.target.value?{kind:'chain',ids:JSON.parse(e.target.value)}:null;close();void render().then(anchorFocus)};
 q('[data-wx-isolated]').onclick=()=>{state.showIsolated=!state.showIsolated;void render()};

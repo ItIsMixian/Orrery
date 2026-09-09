@@ -353,12 +353,12 @@ class WorkstreamGraphDelivery:
     """Own one cache generation and at most one background provider refresh."""
 
     def __init__(self, project_root: Path, *, logger: Callable[[str], None] | None = None,
-                 operation_context_ref: str | None = None):
+                 operation_context_ref: str | None = None, consumer_domain_path: str | None = None):
         self.project_root = Path(project_root).resolve()
         self.cache_root = _ensure_private_root(self.project_root)
         from .task_operation_projection import TaskOperationReader
         self._operation_reader = TaskOperationReader(
-            self.project_root, self.cache_root.parents[2], operation_context_ref)
+            self.project_root, self.cache_root.parents[2], operation_context_ref, consumer_domain_path)
         self.logger = logger or (lambda _message: None)
         self._lock = threading.RLock()
         self._cancel = threading.Event()
@@ -691,6 +691,7 @@ class WorkstreamGraphDelivery:
             target = self._plan_proof_target()
         # In particular, never hold the Graph lock over a slow historical Git read.
         self._operation_reader.prepare_plan_proofs(target)
+        self._operation_reader.prepare_consumer_proof(target)
 
     def snapshot(self) -> dict[str, Any]:
         with self._lock:
@@ -700,11 +701,24 @@ class WorkstreamGraphDelivery:
             if target != self._plan_proof_target():
                 # A concurrently published generation cannot inherit the old proof.
                 operations.pop('bound_plan_proofs', None)
+                operations['consumer_domain'] = self._operation_reader._unknown_consumers('graph-generation-mismatch')
                 operations['fingerprint'] = _digest({k: v for k, v in operations.items() if k != 'fingerprint'})
             state = self._state
             projection = dict(self._projection) if self._projection is not None else None
             if projection is not None:
                 # Overlay only in service memory, never grant a persisted cache new trust.
+                consumers = operations['consumer_domain']
+                if consumers.get('completeness') == 'complete':
+                    planning = (projection.get('planning_context') or {}).get('planning') or {}
+                    plan_ids = {p['plan_id'] for p in consumers.get('packages', [])}
+                    declarations = [p for p in planning.get('plans', []) + planning.get('package_inputs', [])
+                                    if p.get('plan_id') in plan_ids]
+                    versions = consumers.get('source_versions') or {}
+                    if any(not d.get('source', {}).get('blob') or
+                           versions.get(d['source']['path'], {}).get('blob') != d['source']['blob']
+                           for d in declarations):
+                        operations['consumer_domain'] = self._operation_reader._unknown_consumers('graph-domain-source-mismatch')
+                        operations['fingerprint'] = _digest({k: v for k, v in operations.items() if k != 'fingerprint'})
                 projection["task_operations"] = operations
             cache_state = (
                 "cached-current" if state == "cached-current" else
@@ -719,6 +733,7 @@ class WorkstreamGraphDelivery:
                 "generation": self._generation,
                 "source_fingerprint": _digest([self._delivered_source_fingerprint, operations["fingerprint"]]),
                 "operation_reader_status": operations["status"],
+                "consumer_domain_status": operations['consumer_domain'].get('completeness', 'unknown'),
                 "captured_at": self._captured_at,
                 "refreshed_at": self._refreshed_at,
                 "provider_schema_version": PROVIDER_SCHEMA_VERSION,
@@ -743,6 +758,7 @@ class WorkstreamGraphDelivery:
             "generation": value["generation"], "reason_codes": value["reason_codes"],
             "source_fingerprint": value["source_fingerprint"],
             "operation_reader_status": value["operation_reader_status"],
+            "consumer_domain_status": value['consumer_domain_status'],
         }
 
     def close(self, *, timeout: float = 1.0) -> bool:

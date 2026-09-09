@@ -18,9 +18,11 @@ def _fingerprint(value: object) -> str:
 class TaskOperationReader:
     """Service-local reads; content proof preparation belongs to the Graph background."""
 
-    def __init__(self, root: Path, common: Path, context_ref: str | None = None):
+    def __init__(self, root: Path, common: Path, context_ref: str | None = None,
+                 consumer_domain_path: str | None = None):
         self.root, self.common = Path(root).absolute(), Path(common).absolute()
         self._context_ref = context_ref
+        self._consumer_domain_path = consumer_domain_path
         self._lock = threading.Lock()
         self._next_read = 0.0
         self._cursor = None
@@ -33,6 +35,12 @@ class TaskOperationReader:
         self._proof_attempt = None
         self._proof_attempt_token = None
         self._proof_retry_at = 0.0
+        self._prepared_consumer = None
+        self._consumer_target = None
+        self._consumer_view = None
+        self._consumer_attempt = None
+        self._consumer_token = None
+        self._consumer_retry_at = 0.0
 
     @staticmethod
     def _empty(status):
@@ -51,8 +59,57 @@ class TaskOperationReader:
             if (proof_target is not None and proof_target == self._proof_target
                     and result['status'] == 'ready' and self._proof_view is not None):
                 result['bound_plan_proofs'] = copy.deepcopy(self._proof_view)
+            result['consumer_domain'] = self._unknown_consumers(
+                'not-configured' if self._consumer_domain_path is None else 'source-or-generation-unavailable')
+            if (proof_target is not None and proof_target == self._consumer_target
+                    and result['status'] == 'ready' and self._consumer_view is not None):
+                if self._consumer_view.get('cursor') == result.get('cursor'):
+                    result['consumer_domain'] = copy.deepcopy(self._consumer_view)
+                else:
+                    result['consumer_domain'] = self._unknown_consumers('operation-cursor-mismatch')
             result["fingerprint"] = _fingerprint(result)
             return result
+
+    @staticmethod
+    def _unknown_consumers(reason):
+        return {'completeness': 'unknown', 'currentness_scope': 'needs-revalidation',
+                'packages': [], 'cursor': None, 'reason_codes': [reason],
+                'execution_capability': False, 'source_write_authority': 'not-granted',
+                'writes_performed': False}
+
+    def prepare_consumer_proof(self, target):
+        """Existing Graph background only; neither discover nor issue a capability."""
+        if self._context_ref is None or self._consumer_domain_path is None or target is None:
+            return
+        from project_orrery_core.local_operation_adapter import resume_local_context
+        from project_orrery_core.operation_consumer_sources import prepare_consumer_domain, query_consumer_domain
+
+        self.snapshot(target)
+        with self._lock:
+            if self._view['status'] != 'ready':
+                return
+            attempt = (target, _fingerprint([e for e in self._events if e['kind'] == 'bind']))
+            if attempt == self._consumer_attempt and time.monotonic() < self._consumer_retry_at:
+                return
+            self._consumer_attempt = attempt
+            token = self._consumer_token = object()
+            self._consumer_retry_at = float('inf')
+        try:
+            context = resume_local_context(self.root, self._context_ref)
+            prepared = prepare_consumer_domain(self.root, self._consumer_domain_path, read_context=context)
+            value = query_consumer_domain(prepared, context)
+            if value.get('authority_sha') != target[2] or value.get('currentness_scope') != 'current-consumer-domain':
+                raise ValueError('consumer proof does not match this Graph source')
+        except (OSError, ValueError, KeyError, TypeError, RecursionError):
+            with self._lock:
+                if self._consumer_token is token:
+                    self._consumer_retry_at = time.monotonic() + 30.0
+            return
+        with self._lock:
+            if self._consumer_token is not token:
+                return
+            self._prepared_consumer, self._consumer_target, self._consumer_view = prepared, target, value
+            self._next_read = 0.0
 
     def prepare_plan_proofs(self, target):
         """Called only by the existing Graph background, never snapshot/HTTP.
@@ -149,6 +206,11 @@ class TaskOperationReader:
                 self._proof_view = query_binding_plans(self._prepared_plans, context)
                 if self._proof_view['status'] != 'ready':
                     self._proof_retry_at = min(self._proof_retry_at, time.monotonic() + 30.0)
+            if self._prepared_consumer is not None:
+                from project_orrery_core.operation_consumer_sources import query_consumer_domain
+                self._consumer_view = query_consumer_domain(self._prepared_consumer, context)
+                if self._consumer_view.get('currentness_scope') != 'current-consumer-domain':
+                    self._consumer_retry_at = min(self._consumer_retry_at, time.monotonic() + 30.0)
         except (OSError, ValueError, KeyError, TypeError):
             self._view = copy.deepcopy(self._last) if self._last is not None else self._empty("unavailable")
             self._view["status"] = "stale" if self._last is not None else "unavailable"
@@ -212,6 +274,107 @@ def _recorded_progress(record, history):
             "accepted_scope_count": accepted, "delivery_scope_count": len(coverage),
             "axes": {"delivery": delivery_label, "acceptance": acceptance_label, "closure": closure_label},
             "status": "记录：" + status, "visual": visual}
+
+
+def _consumer_visibility(work, node, snapshot):
+    """A display permission, not a close operation or deletion of graph history."""
+    domain = snapshot.get('consumer_domain') or {}
+    result = {'can_collapse': False, 'consumer_status': 'unknown',
+              'reason': 'consumer-domain-unverified', 'history_preserved': True,
+              'domain_id': domain.get('domain_id'), 'domain_revision': domain.get('revision'),
+              'source_fingerprint': domain.get('source_fingerprint'),
+              'authority_sha': domain.get('authority_sha'), 'cursor': copy.deepcopy(domain.get('cursor'))}
+    declaration = work.get('source', {}).get('declaration') or {}
+    source = work.get('plan_source') or {}
+    versions = domain.get('source_versions') or {}
+    if (snapshot.get('status') != 'ready' or domain.get('completeness') != 'complete'
+            or domain.get('currentness_scope') != 'current-consumer-domain'
+            or domain.get('cursor') is None or domain['cursor'] != snapshot.get('cursor')
+            or snapshot.get('pending_operations')
+            or source.get('sha') != domain.get('authority_sha')
+            or declaration.get('sha') != domain.get('authority_sha')
+            or not declaration.get('blob')
+            or versions.get(declaration.get('path'), {}).get('blob') != declaration['blob']
+            or work.get('source', {}).get('revision') != domain.get('registry_revision')):
+        return result
+    rows = [p for p in domain.get('packages', [])
+            if (p.get('plan_id'), p.get('package_id')) == (work['plan_id'], work['package_id'])]
+    if len(rows) != 1:
+        return result
+    result['consumer_status'] = rows[0]['consumer_status']
+    result['reason'] = 'consumer-still-needed' if rows[0]['consumer_status'] == 'present' else 'producer-close-unverified'
+    entries = node.get('operation_records') or []
+    if len(entries) != 1 or not node.get('operation_progress', {}).get('eligible'):
+        return result
+    record, binding = entries[0]['record'], entries[0].get('binding') or {}
+    proof = (domain.get('binding_plan_versions') or {}).get(record['binding_ref']) or {}
+    plan_version = versions.get(binding.get('plan_path')) or {}
+    closure = rows[0].get('current_closure') or {}
+    # Core's same-cursor closure result is shared with consumer evaluation;
+    # Graph must not independently reinterpret acceptance or stop reasons.
+    if (rows[0]['consumer_status'] == 'none' and closure.get('status') == 'closed'
+            and proof.get('anchor_valid') is True and proof.get('blob')
+            and proof['blob'] == plan_version.get('blob')
+            and proof.get('authority_sha') == record['authority_sha']
+            and proof.get('anchor') == source.get('anchor')
+            and proof.get('plan_path') == source.get('path')):
+        result.update(can_collapse=True, reason='complete-close-and-no-consumers')
+    return result
+
+
+def retain_uncovered_native_consumers(nodes, work_items, snapshot, projection):
+    """Veto local-domain folding when an active native dependency is not covered.
+
+    This cannot establish none or close a consumer. Native edges identify hosts,
+    so only unique package mappings and an exact stage/input match cover them.
+    """
+    domain = snapshot.get('consumer_domain') or {}
+    sources = domain.get('source_versions') or {}
+    documents = (projection.get('planning_context') or {}).get('planning', {}).get('package_inputs', [])
+    by_task = {}
+    for work in work_items:
+        for task_id in work.get('task_ids', []):
+            by_task.setdefault(task_id, []).append(work)
+    for edge in projection.get('edges', []):
+        # Missing freshness/confirmation does not erase an active demand clue.
+        # Conversely, exact current domain coverage need not inherit old native
+        # metadata: this guard can only veto, never establish consumer presence.
+        if edge.get('relation_type') != 'depends_on' or edge.get('lifecycle') != 'active':
+            continue
+        producers = by_task.get(edge['target_workstream_id'], [])
+        consumers = by_task.get(edge['source_workstream_id'], [])
+        for producer in producers:
+            visibility = producer.get('operation_visibility') or {}
+            if not visibility.get('can_collapse'):
+                continue
+            covered = False
+            if len(producers) == len(consumers) == 1 and producer['plan_id'] == consumers[0]['plan_id']:
+                consumer = consumers[0]
+                domain_rows = [r for r in domain.get('packages', []) if
+                               (r['plan_id'], r['package_id']) == (producer['plan_id'], producer['package_id'])]
+                known_inputs = domain_rows[0].get('consumers', []) if len(domain_rows) == 1 else []
+                for document in documents:
+                    source = document.get('source') or {}
+                    if (document.get('plan_id') != producer['plan_id']
+                            or document.get('registry_revision') != domain.get('registry_revision')
+                            or source.get('sha') != domain.get('authority_sha') or not source.get('blob')
+                            or sources.get(source.get('path'), {}).get('blob') != source['blob']):
+                        continue
+                    covered = covered or any(group['consumer_package_id'] == consumer['package_id']
+                        and group['stage'] == edge.get('required_for') and any(
+                            item['producer_package_id'] == producer['package_id'] and any(
+                                row['input_id'] == item['input_id'] and row['consumer_package_id'] == consumer['package_id']
+                                and row['producer_package_id'] == producer['package_id'] for row in known_inputs)
+                            for item in group['inputs']) for group in document['groups'])
+            if not covered:
+                updated = {**visibility, 'can_collapse': False, 'consumer_status': 'unknown',
+                           'reason': 'native-consumer-outside-verified-inputs',
+                           'uncovered_relation_ids': [edge['relation_id']]}
+                producer['operation_visibility'] = copy.deepcopy(updated)
+                node = nodes.get(producer['id'])
+                if node is not None:
+                    node['operation_visibility'] = copy.deepcopy(updated)
+                    node['operation_anchor'] = 'unknown'
 
 
 def attach_operation_records(nodes, work_items, snapshot):
@@ -325,3 +488,11 @@ def attach_operation_records(nodes, work_items, snapshot):
         elif not work.get("operation_only"):
             node.update(status="记录：待核对", visual="unknown")
         work.update({k: node[k] for k in ("status", "visual", "current_note")})
+    for work in work_items:
+        node = nodes.get(work['id'])
+        if node is None:
+            continue
+        visibility = _consumer_visibility(work, node, snapshot)
+        node['operation_visibility'] = copy.deepcopy(visibility)
+        work['operation_visibility'] = copy.deepcopy(visibility)
+        node['operation_anchor'] = visibility['consumer_status']

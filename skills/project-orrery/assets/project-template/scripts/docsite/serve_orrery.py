@@ -446,12 +446,14 @@ class UnifiedState:
         self, *, identity, logger, page: str | None = None, registrations=(),
         authority_status=None, graph_provider_payload=None, fact_rules_projection=None,
         operation_context_ref: str | None = None,
+        consumer_domain_path: str | None = None,
     ):
         if page is not None:
             _load_runtime_components()
         self.state_lock = threading.RLock()
         self.source_documents = None
         self.operation_context_ref = operation_context_ref
+        self.consumer_domain_path = consumer_domain_path
         self.lifecycle_status = "ready" if page is not None else "starting"
         self.page = (
             legacy_serve.inject_qa(page).encode("utf-8")
@@ -550,6 +552,7 @@ class UnifiedState:
             delivery = WorkstreamGraphDelivery(
                 ROOT, logger=lambda message: self.logger.info("graph delivery %s", message),
                 operation_context_ref=self.operation_context_ref,
+                consumer_domain_path=self.consumer_domain_path,
             )
             self.graph_delivery = delivery
             activation = threading.Thread(
@@ -1353,13 +1356,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--no-browser", action="store_true")
     parser.add_argument("--console", action="store_true")
     parser.add_argument("--operation-context-ref", help="existing service-owned local read locator; never prepares or grants")
+    parser.add_argument("--consumer-domain-path", help="optional committed docs consumer domain; default remains unknown")
     parser.add_argument("--legacy", action="store_true", help="whole-shell rollback to current serve.py")
     arguments = parser.parse_args(argv)
     from project_orrery_core.planning_context import DEFAULT_PLANNING_INPUTS
     os.environ.setdefault("ORRERY_PLANNING_INPUTS", ";".join(DEFAULT_PLANNING_INPUTS))
     if arguments.legacy:
-        if arguments.operation_context_ref is not None:
-            parser.error("operation read context is supported only by the unified service")
+        if arguments.operation_context_ref is not None or arguments.consumer_domain_path is not None:
+            parser.error("operation read context and consumer domain are supported only by the unified service")
         return _legacy(arguments.console, arguments.no_browser)
 
     started_at = time.perf_counter()
@@ -1369,8 +1373,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         existing_url = identity.reusable_url()
         if existing_url is not None:
-            if arguments.operation_context_ref is not None:
-                logger.error("existing runtime cannot adopt a new read locator; owner restart required")
+            if arguments.operation_context_ref is not None or arguments.consumer_domain_path is not None:
+                logger.error("existing runtime cannot adopt a new read locator or consumer domain; owner restart required")
                 return 1
             url = f"{existing_url}#overview"
             logger.info("reusing healthy runtime url=%s visible_urls=1", url)
@@ -1379,7 +1383,8 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         identity.recover()
         state = UnifiedState(identity=identity, logger=logger,
-                             operation_context_ref=arguments.operation_context_ref)
+                             operation_context_ref=arguments.operation_context_ref,
+                             consumer_domain_path=arguments.consumer_domain_path)
         server = _bind_server(state, arguments.port)
         port = int(server.server_address[1])
         state.bind_runtime(port=port)

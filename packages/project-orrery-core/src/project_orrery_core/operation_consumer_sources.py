@@ -397,6 +397,50 @@ def _result(state=None, *, reasons=(), records=None, packages=()):
             'writes_performed': False, 'git_calls': 0, 'model_calls': 0}
 
 
+def current_closure(state, events):
+    """Pure rule over Core-replayed state, not an authority or a lifecycle writer.
+
+    Its result is carried in domain evidence for both consumer and producer use.
+    A later receipt cannot silently renew an earlier close decision.
+    """
+    delivery = state['deliveries'].get(state['current_delivery'])
+    if (not state['closed'] or not delivery or delivery['completeness'] != 'complete'
+            or not delivery['coverage'] or delivery['remaining_scope']
+            or state['closed_coverage'] != delivery['coverage']):
+        return {'status': 'open', 'reason_codes': ['closure-incomplete-or-open']}
+    close = state['last_close']
+    if not close or close['payload']['coverage'] != delivery['coverage']:
+        return {'status': 'unknown', 'reason_codes': ['closure-record-unverified']}
+    reason = close['payload']['reason']
+    if reason not in ('completed', 'cancelled', 'superseded'):
+        return {'status': 'unknown', 'reason_codes': ['closure-reason-unverified']}
+    if reason == 'completed' and any(task_operations._decision(state, item) != 'accepted'
+                                     for item in delivery['coverage']):
+        return {'status': 'unknown', 'reason_codes': ['closure-acceptance-no-longer-valid']}
+    for event in events:
+        if (event['kind'] != 'feedback' or event.get('binding_ref') != state['binding_ref']
+                or event['revision'] <= close['revision']):
+            continue
+        source = state['feedback'].get(event['payload']['feedback_ref']) or {}
+        if source.get('source') != 'agent-transcribed':
+            continue
+        affected = [item for item in source['coverage'] if item in delivery['coverage']]
+        record = source['feedback']
+        decisions = [item['decision'] for item in record['coverage'] if any(
+            (item['workstream_id'], item['delivery_ref'], item['head_oid'], item['scope_ref']) ==
+            (state['workstream_id'], x['delivery_ref'], x['version'], x['scope_ref']) for x in affected)]
+        if any(decision in ('rejected', 'changes-requested') for decision in decisions):
+            return {'status': 'unknown', 'reason_codes': ['closure-subsequent-negative-feedback']}
+        if reason == 'completed' and affected and record['supersedes']:
+            replaced = {(item['feedback_id'], item['revision']) for item in record['supersedes']}
+            # Only superseded acceptance for this exact current coverage counts.
+            if any(row['decision'] == 'accepted' and (row['feedback_id'], row['revision']) in replaced
+                   for item in affected for row in state['acceptance'].get(task_operations._coverage_key(item), [])):
+                return {'status': 'unknown', 'reason_codes': ['closure-acceptance-evidence-replaced']}
+    return {'status': 'closed', 'reason_codes': [], 'reason': reason,
+            'operation_ref': close['operation_id'], 'revision': close['revision']}
+
+
 def query_consumer_domain(prepared, read_context):
     """Fresh receipt-prefix query, with independent source checks on both sides."""
     with _LOCK:
@@ -406,6 +450,10 @@ def query_consumer_domain(prepared, read_context):
         try:
             _current(state)
             records = _read_operations(state['root'], state['common'], state['domain']['project_ref'], read_context)
+            # Reuse the writer's validated receipt replay, never reconstruct its
+            # feedback trust/supersession rules in Graph or from UI labels.
+            prefix = records['events'][:records['cursor']['revision']]
+            operation_states = task_operations._states(read_context, prefix)
             _current(state)
             require_context(read_context)
         except (OSError, ValueError, RecursionError):
@@ -421,7 +469,7 @@ def query_consumer_domain(prepared, read_context):
         for event in records['events'][:records['cursor']['revision']]:
             if event['kind'] == 'bind':
                 bindings[task_operations.binding_reference(event['workstream_id'], event['payload'])] = event['payload']
-        consumer_state, consumer_reasons = {}, {}
+        consumer_state, consumer_reasons, closures = {}, {}, {}
         if any(row['plan_id'] != plan_id or row['package_id'] not in state['packages']
                for row in records['packages']):
             reasons.append('unregistered-operation-package')
@@ -443,11 +491,11 @@ def query_consumer_domain(prepared, read_context):
                 consumer_state[key] = 'unknown'
                 consumer_reasons[key] = ['consumer-binding-plan-needs-revalidation']
                 continue
-            delivery = row['delivery']
-            fully_closed = (row['closed'] and delivery and delivery['completeness'] == 'complete'
-                            and not delivery['remaining_scope'] and delivery['coverage']
-                            and row['closed_coverage'] == delivery['coverage'])
-            consumer_state[key] = 'none' if fully_closed else 'present'
+            closure = current_closure(operation_states[row['binding_ref']], prefix)
+            closures[key] = closure
+            consumer_state[key] = {'closed': 'none', 'open': 'present', 'unknown': 'unknown'}[closure['status']]
+            if closure['status'] == 'unknown':
+                consumer_reasons[key] = closure['reason_codes']
         results = []
         for producer in state['packages']:
             consumers = [{**edge, 'status': consumer_state.get(edge['consumer_package_id'], 'unknown')}
@@ -457,6 +505,7 @@ def query_consumer_domain(prepared, read_context):
             status = ('present' if any(c['status'] == 'present' for c in consumers) else
                       'unknown' if reasons or any(c['status'] == 'unknown' for c in consumers) else 'none')
             results.append({'plan_id': plan_id, 'package_id': producer, 'consumer_status': status,
+                            'current_closure': closures.get(producer, {'status': 'unknown', 'reason_codes': ['binding-unverified']}),
                             'consumers': consumers, 'reason_codes': reasons + binding_reasons + (
                                 ['consumer-binding-or-state-unknown'] if any(c['status'] == 'unknown' for c in consumers) else [])})
         return _result(state, reasons=reasons, records=records, packages=results)

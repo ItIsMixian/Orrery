@@ -17,7 +17,7 @@ from project_orrery_observatory.task_operation_projection import TaskOperationRe
 
 
 class PipelineRun:
-    def __init__(self, *, card_sources=False):
+    def __init__(self, *, card_sources=False, consumer_domain=False):
         self.project = LocalProject()
         if card_sources:
             p = self.project
@@ -46,14 +46,35 @@ class PipelineRun:
                 source_document('docs/' + name + '.md', '<!-- orrery:package-progress:v1 -->\n```json\n' +
                         json.dumps({'schema_version': 1, 'contract_type': 'workstream-package-progress',
                                     'observations': [row]}) + '\n```\n')
+            if consumer_domain:
+                from tests.test_operation_consumer_sources import annotation
+                self.domain_path = 'docs/consumer-domain.md'
+                source_document(self.domain_path, annotation('<!-- orrery:consumer-domain:v1 -->', {
+                    'schema_version': 1, 'contract_type': 'consumer-domain', 'project_ref': 'project-orrery',
+                    'domain_id': 'graph-consumers', 'revision': 1, 'registry_path': self.registry_path,
+                    'input_groups_path': 'docs/consumer-inputs.md'}))
+                source_document('docs/consumer-inputs.md', annotation('<!-- orrery:package-inputs:v1 -->', {
+                    'schema_version': 1, 'contract_type': 'workstream-package-inputs', 'plan_id': 'plan-one',
+                    'registry_revision': 1, 'source_class': 'author-recorded', 'groups': []}))
+                source_document(p.plan_path, (p.root / p.plan_path).read_text(encoding='utf-8') +
+                    annotation('<!-- orrery:consumer-input-coverage:v1 -->', {'schema_version': 1,
+                    'contract_type': 'consumer-input-coverage', 'declarations': [{'plan_id': 'plan-one',
+                    'package_id': 'package-a', 'registry_revision': 1, 'input_ids': []}]}))
             p.commit('Temporary exact card sources and independent observations')
             self.plan_source_sha = p.git('rev-parse', 'HEAD').strip()
+            if consumer_domain:
+                p.git('update-ref', 'refs/heads/main', self.plan_source_sha)
             p.grant.update(plan_sha=self.plan_source_sha, anchor='package-package-a',
                            required_scope_refs=['scope-a', 'scope-b'])
             p.review.update(plan_sha=self.plan_source_sha, anchor='package-package-a')
             p.coverage.append({**p.coverage[0], 'scope_ref': 'scope-b'})
             p.validation['coverage'] = p.coverage
             p.write('docs/validation-input.json', json.dumps(p.validation))
+            if consumer_domain:
+                self.partial_validation = {**p.validation, 'delivery_ref': 'delivery:partial',
+                    'coverage': [{**p.coverage[0], 'delivery_ref': 'delivery:partial'}]}
+                p.grant['input_source_refs'].append('docs/partial-validation-input.json')
+                p.write('docs/partial-validation-input.json', json.dumps(self.partial_validation))
             p.author_documents()
             p.author_update()
             p.admit()
@@ -132,6 +153,34 @@ class TaskOperationProjectionTests(unittest.TestCase):
         run = PipelineRun(**kwargs)
         self.addCleanup(run.close)
         return run
+
+    def test_consumer_reader_keeps_active_consumers_and_rejects_missing_domain(self):
+        from tests.test_operation_consumer_sources import DomainProject
+        from project_orrery_core.planning_context import read_planning_inputs
+        from project_orrery_observatory.workstream_experience import build_experience_model
+        p = DomainProject()
+        self.addCleanup(p.close)
+        p.call('bind', p.binding)
+        state = oc.require_context(p.read)
+        reader = TaskOperationReader(p.root, state['host'].common, state['record']['context_id'], p.domain_path)
+        target = (1, 'isolated-source-generation', p.source_sha)
+        reader.prepare_consumer_proof(target)
+        planning = read_planning_inputs(p.root, inputs=[p.data['domain']['registry_path'], p.data['domain']['input_groups_path']])
+        with patch('subprocess.run', side_effect=AssertionError('consumer snapshot launched Git')):
+            snapshot = reader.snapshot(target)
+            model = build_experience_model({'nodes': [], 'edges': [],
+                'planning_context': {'planning': planning}, 'task_operations': snapshot})
+        producer = next(n for n in model['nodes'] if n['id'] == 'planned:plan-one:package-b')
+        self.assertEqual(producer['operation_visibility']['consumer_status'], 'present')
+        self.assertFalse(producer['operation_visibility']['can_collapse'])
+        self.assertTrue(model['edges'])
+        default = TaskOperationReader(p.root, state['host'].common, state['record']['context_id'])
+        self.assertEqual(default.snapshot(target)['consumer_domain']['completeness'], 'unknown')
+        bad = TaskOperationReader(p.root, state['host'].common, state['record']['context_id'], 'docs/missing-domain.md')
+        bad.prepare_consumer_proof(target)
+        self.assertEqual(bad.snapshot(target)['consumer_domain']['completeness'], 'unknown')
+        with patch('project_orrery_core.operation_consumer_sources.prepare_consumer_domain', side_effect=AssertionError('unconfigured reader prepared')):
+            default.prepare_consumer_proof(target)
 
     def test_out_of_order_preparation_cannot_replace_latest_proof_or_retry(self):
         # Scheduling-only unit seam: no claim of real authority or Local issuance.
