@@ -1,5 +1,10 @@
 # 开发日志
 
+## 2026-09-09 — 实际确认边界拒绝Unknown
+
+- 中央逐读fcf5963确认守卫diff并整合；初次及实际重算后均在ack/发布前拒绝Unknown/Direct/L3，正常明确L2保留，公开ack同样拒绝Unknown。旧两次错误ack保留为错误控制记录，不追认合法批准。
+- 沿原A完整workflow及Graph六路径返工继续，不以守卫修复当整包交付；不重跑原生矩阵。
+
 ## 2026-09-09 — Q4真实partial正式记录显示完成
 
 - 用户限定授权后原6178实际写registry6 bind/source/partial，cursor3读回一致，未写技术审阅/验收/close。容量scope已交、另两项remaining明确，旧绑定保留。
