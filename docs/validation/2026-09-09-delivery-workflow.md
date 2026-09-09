@@ -2,7 +2,24 @@
 
 Date: 2026-09-09
 
-Status: Source-first workflow candidate implemented; pure validation passed; native positive not established
+Status: Source-first workflow candidate validated by pure tests and one temporary native positive; real project activation not performed
+
+## 同一原生正例的有界补验
+
+中央明确原范围允许修正夹具后补验同一代表性案例，不增加案例或预算。产品代码候选
+`505df7b5b36db7837b5ec2df6ee7cb339ea7399c`；integration仍
+`4bcc82541d0da91631f6bb01d4d6f04a287f49fa`，未合流root。
+修正版公开准入实际findings=[]、local_work_allowed=true、review_ready_blocked=false、Scope47、scope-gate-clear；
+完整preimage备份 `session-backups/b40aadf01f5da21772d36337d929746868bcb9b5cdfeede98037082d5733ac11.json`。
+未确认Unknown/Direct/L3，未为此维护全体工作树。
+
+命令：`python -B -m unittest tests.test_delivery_workflow.NativeDeliveryWorkflowTests.test_one_temporary_real_complete_delivery -v`。
+**1/1 PASS，28.112s，exit0；finally实际输出173个子进程**，低于500硬上限，socket入口禁用。
+同一临时项目使用原LocalProject合法夹具、实际prepare、真实source/writer/query，不mock授权门：
+workflow返回completed/complete/remaining=[]；再用原resume_local_context恢复同一合法locator，
+显式重复调用返回deduplicated=true且精确cursor不变。临时项目finally清理；未读取或更改当前真实项目grant/事件。
+这证明一个临时原生完整正例及同进程恢复reader后的幂等重复，不冒称独立进程故障恢复、全部原生负例或真实项目启用。
+之前ERROR9.681s及当次精确计数未输出的事实保留如下；本次不将它改写成首次即成功。
 
 ## Source-first workflow 后继候选
 
