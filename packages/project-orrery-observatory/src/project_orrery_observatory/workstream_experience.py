@@ -677,10 +677,13 @@ q('[data-wx-operation-status]').textContent=(operationStatusText[operationStatus
 function operationDetails(host,item){
  const entries=item.operation_records||[];if(!entries.length)return;
  host.append(el('h3',null,'正式操作记录'),el('p','wx-source-caption','历史只读，不授予当前执行或源码写入权限；未知消费者仍保留锚点。'));
+ const progress=item.operation_progress;if(progress){host.append(el('p',null,'记录中的进度：'+Object.values(progress.axes).join(' · ')));if(!progress.eligible)host.append(el('p',null,'当前绑定或来源待核对；以上仅保留记录内容，不作为完成结论。'));}
+ const authored=item.authored_display;if(authored){const previous=el('details');previous.dataset.wxDisclosure='authored-progress:'+item.id;previous.append(el('summary',null,'作者兼容观察（独立保留）'),el('p',null,authored.status||'未提供'));if(authored.axes)previous.append(el('p',null,Object.values(authored.axes).join(' · ')));if(authored.current_note)previous.append(el('p',null,authored.current_note));host.append(previous);}
+ if(item.runtime_status)host.append(el('p','wx-source-caption','运行观察（独立来源）：'+item.runtime_status));
  const names={bind:'绑定',delivery:'交付','technical-review':'技术审阅',feedback:'反馈',rework:'返工',close:'收尾',reopen:'重开','acceptance-carry-forward':'验收沿用'};
  for(const entry of entries){const r=entry.record,section=el('section','wx-package-detail');
   section.append(el('p',null,entry.status==='stale'?'上次可读记录 · 已过期':r.closed?'已有包级收尾记录':'包级记录未收尾'),el('p','wx-source-caption','注册版本 '+r.registry_revision+' · Plan '+r.authority_sha.slice(0,12)+' · 完整回执至 '+(entry.cursor?.revision??'?')));
-  if(entry.conflicts.length)section.append(el('p',null,'与当前作者来源有差异，未覆盖当前身份或状态；双方版本见依据。'));
+  if(entry.conflicts.length)section.append(el('p',null,'当前绑定或作者来源存在差异，卡片标为待核对；双方版本见依据。'));
   if(r.delivery)section.append(el('p',null,'交付：'+r.delivery.delivery_ref+' · '+(r.delivery.head_oid||r.delivery.artifact_sha256)+' · '+(r.delivery.completeness==='complete'?'完整范围':'部分范围')));
   const decisions=[...new Set((r.acceptance||[]).map(a=>a.decision))];if(decisions.length)section.append(el('p',null,'覆盖范围反馈：'+decisions.map(d=>({accepted:'接受',rejected:'拒绝','changes-requested':'要求修改',conflicted:'存在冲突',unverified:'未核实'}[d]||d)).join(' / ')));
   const timeline=el('details');timeline.dataset.wxDisclosure='operations:'+r.binding_ref;timeline.append(el('summary',null,'交付、反馈与收尾历史 · '+entry.events.length+' 条'));

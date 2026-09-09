@@ -2,16 +2,17 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts/docsite'))
 from tests.test_task_operation_projection import PipelineRun
-from project_orrery_core import feedback_coverage as fb, operation_context as oc
 from project_orrery_observatory.workstream_graph_cache import WorkstreamGraphDelivery
 from project_orrery_observatory.workstream_relation_graph import project_core_relation_graph
 from project_orrery_observatory.workstream_experience import build_experience_model
@@ -21,8 +22,12 @@ from serve_orrery import UnifiedState
 
 class GraphOperationPipelineTests(unittest.TestCase):
     def test_complete_lifecycle_changes_real_graph_api_data_not_cached_authority(self):
-        r = PipelineRun()
+        r = PipelineRun(card_sources=True)
         self.addCleanup(r.close)
+        environment = patch.dict(os.environ, {'ORRERY_PLANNING_INPUTS': r.registry_path,
+                                              'ORRERY_PLANNING_AUTHORITY_SHA': r.plan_source_sha})
+        environment.start()
+        self.addCleanup(environment.stop)
         delivery = WorkstreamGraphDelivery(r.project.root, operation_context_ref=r.ref)
         self.addCleanup(delivery.close)
         delivery.start(provider=lambda: core_relation_provider(r.project.root), projector=project_core_relation_graph)
@@ -44,6 +49,17 @@ class GraphOperationPipelineTests(unittest.TestCase):
             self.assertFalse(value['network_performed'])
             return value
 
+        def card(value, status, visual):
+            node = next(n for n in build_experience_model(value['projection'])['nodes']
+                        if n['id'] == 'planned:plan-one:package-a')
+            self.assertEqual(node['status'], status)
+            self.assertEqual(node['visual'], visual)
+            self.assertTrue(node['operation_progress']['eligible'])
+            self.assertFalse(node['current'])
+            self.assertEqual(node['operation_anchor'], 'unknown')
+            self.assertIn(status, value['browser_delivery']['panel_html'])
+            return node
+
         initial = api()
         r.bind()
         bound = api()
@@ -52,23 +68,21 @@ class GraphOperationPipelineTests(unittest.TestCase):
         r.call('delivery', payload)
         delivered = api()
         self.assertNotEqual(bound['browser_delivery']['projection_hash'], delivered['browser_delivery']['projection_hash'])
+        card(delivered, '记录：已交付 · 验收未核实', 'ready')
         r.source('delivery', 'delivery-proof:one', payload)
-        feedback = fb.build_feedback(feedback_id='pipeline-feedback', revision=1, previous_event_sha256=None,
-            idempotency_key='pipeline-feedback', recorded_at='2026-09-08T00:00:00Z',
-            source={'kind': 'unverified-external', 'member_id': 'agent-one', 'evidence_ref': 'user:isolated'},
-            coverage=[{'workstream_id': 'task-one', 'delivery_ref': x['delivery_ref'], 'head_oid': x['version'],
-                       'scope_ref': x['scope_ref'], 'decision': 'accepted'} for x in r.project.coverage],
-            supersedes=[], note='')
-        receipt = r.source('user-feedback', 'acceptance:one', {'feedback': feedback, 'coverage': r.project.coverage}, 'user:isolated')
-        r.call('feedback', {'feedback_ref': 'acceptance:one#feedback', 'feedback_sha256': oc.digest(feedback),
-            'source_receipt_ref': 'acceptance:one', 'source_receipt_sha256': receipt['source_sha256'],
-            'policy_ref': r.project.policy_path, 'actor_ref': 'agent-one', 'user_feedback_ref': 'user:isolated',
-            'coverage': r.project.coverage})
+        first = r.accept(r.project.coverage[:1])
+        partial = api()
+        partial_card = card(partial, '记录：已交付 · 部分验收', 'ready')
+        self.assertEqual(partial_card['operation_progress']['accepted_scope_count'], 1)
+        self.assertEqual(partial_card['operation_progress']['delivery_scope_count'], 2)
+        r.accept(r.project.coverage[1:], number=2, previous=first['event_sha256'])
         accepted = api()
+        card(accepted, '记录：已交付 · 已验收', 'accepted')
         self.assertEqual(accepted['projection']['task_operations']['packages'][0]['acceptance'][0]['decision'], 'accepted')
         closed_event = r.call('close', {'coverage': r.project.coverage, 'reason': 'completed',
                                      'evidence_refs': ['delivery-proof:one']})['event']
         closed = api()
+        card(closed, '记录：已收尾', 'accepted')
         model = build_experience_model(closed['projection'])
         node = next(n for n in model['nodes'] if n['id'] == 'planned:plan-one:package-a')
         self.assertTrue(node['operation_records'][0]['record']['closed'])
@@ -81,6 +95,8 @@ class GraphOperationPipelineTests(unittest.TestCase):
         r.call('reopen', {**request, 'close_operation_id': closed_event['operation_id'],
                          'close_revision': closed_event['revision'], 'evidence_refs': ['reopen:one']})
         reopened = api()
+        reopened_card = card(reopened, '记录：已重开', 'review')
+        self.assertEqual(reopened_card['operation_progress']['closure'], 'reopened')
         self.assertFalse(reopened['projection']['task_operations']['packages'][0]['closed'])
         self.assertEqual(len(reopened['projection']['task_operations']['history']), 2)
         self.assertNotEqual(closed['browser_delivery']['projection_hash'], reopened['browser_delivery']['projection_hash'])
@@ -88,7 +104,7 @@ class GraphOperationPipelineTests(unittest.TestCase):
         self.assertNotIn('task_operations', delivery._projection)
         for path in delivery.cache_root.glob('*.json'):
             self.assertNotIn('task_operations', json.loads(path.read_text(encoding='utf-8')).get('projection', {}))
-        print('pipeline: bind -> delivery -> accepted feedback -> close -> reopen; real API/browser hashes changed; unknown anchor retained')
+        print('pipeline: delivery -> partial/full acceptance -> close -> reopen; visible card status/visual changed; same identity and unknown anchor retained')
 
 
 if __name__ == '__main__':
