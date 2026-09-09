@@ -16,6 +16,16 @@ Date: 2026-09-08
 
 原durable-task-retention-and-resumption Plan已明确D/E无必须整包串行的依赖。本Plan的“D再E”只是同owner的默认工作次序，不构成E实施门。D合法恢复入口存在当前写面无法解决的缺口时，保全其改动/证据，继续已授权E/Q4实现，仍用下方相同11路径，不扩权、不新ADR。D的查询/预演/unsupported不计完整交付；中央负责其明确接口差异，不能让E等待重复解释。重Git测试仅按窗口协调，不阻止已获准的独立源码开发。
 
+### D既有入口的合法组合（保持原写集）
+
+ADR0038第2/3/7项已区分持久任务身份与执行环境。D不要求把原closed session改成implementing，原转换表/attach拒绝规则保持。对“同一未完成目标的接续”采用既有公开collaboration.create_worktree在**不存在的新目标目录**建立新的执行环境和created session（同Workstream ID）；该函数内部的write_workstream_session只初始化新环境，不覆盖原finished session。原closed保全/绑定历史只读不改。已完成目标后的独立bug/需求仍按原ADR登记关联新任务，不借D复活旧目标。
+
+受控host.restore_once可在已确认的exact恢复请求内组合该原生环境创建入口；目标已存在、已有session（包括closed）、同身份有未结束执行位置、保全/授权/目标基线不匹配或Unknown时拒绝，不直接reset/覆写/删目录。恢复基线须包含当前明确authority与保留交付，不能自动猜合并版本。能力回执明确是受控adapter调用Core环境入口，不冒称Codex原生restore/launch已支持；默认CLI无host保持unsupported，真实启用不在本轮。
+
+环境创建后按支持的participation声明、fresh Scope和既有attach/plan_adapter_session_route准入，默认无旧Scope/批准继承；新旧binding通过现有history-v2 binding-observed/CAS保留，必要恢复意图/结果沿host既有协议持久化与幂等处理。失败保留可检查结果，不新增closed普通转换、不直接调用_private_session覆写旧记录、不mock native门通过。
+
+在模块临时项目验证上述真实Core序列，可只读复用create_worktree/write_workstream_session/participation/attach/history APIs，不新增Core安全入口或schema。此为既有D目标的实现组合，不新增ADR或扩大原11路径。若create_worktree在合法新环境中仍被原生规则拒绝，报告该新序列具体失败点；不要继续以“旧closed不能attach”作为新环境初始化不可行的证据。E/Q4独立实现不受此验证影响。
+
 基线906b555（已含后端多worktree和Graph reader）；原目录/分支/模型/stash保持。D完整结果：回收后同一任务与交付/验证引用仍可查询，从保全记录建立恢复方案，经既有受支持恢复/绑定/Scope入口接续，旧授权不复活，不重新创建任务身份；提供CLI查询/预演/受控执行结果及失败保全。只使用临时Git/linked环境与显式受控宿主adapter验证，实际Codex任务创建、用户目录清理不授权；宿主不支持如实标限，不以裸Git动作假称宿主回执。复用workstream_history、maintenance和collaboration既有接口，不改原strict schema或原生批准门。
 
 E/Q4完整结果：统一规划入口实际消费已有身份/记录/关系/Scope来源，输出有界安排依据与缺失/过期原因；接入既有coordination CLI的规划/派发前复核路径。复用同一来源，不复制规划器或真相库；输入版本未变复用，相关变化重核；漏登记补齐通过既有正式操作/支持入口，拒绝无授权推断。覆盖复用、等待依赖、缺失输入条件式安排、原先可行但派发前冲突四例，以及D恢复后同一身份进入规划。完整消费者否定判断尚无已接受完备声明，不在本轮私造complete:true；Unknown保守。
