@@ -2,6 +2,8 @@
 
 Status: Approved index of concrete planned work; not runtime or completion authority
 
+C的可见入口修订：[关联会话与工作线入口](2026-09-09-visible-session-and-automation-goal.md)，复用原C/Graph会话，不新增工作包或执行身份。
+
 C/Q4当前后继：[当前绑定与历史版本分离](2026-09-09-current-binding-version-selection.md)，先保留旧bind并核唯一当前版本，为真实部分交付准备，不新增工作包、不把剩余Q4范围标完成。
 
 Date: 2026-09-08
