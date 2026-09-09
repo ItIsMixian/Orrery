@@ -4,6 +4,47 @@ Date: 2026-09-08
 
 Status: Bounded D/E implementation locally verified; central candidate review pending
 
+## 2026-09-09 二十路径夹具兼容迁移候选
+
+按72576ec及afbc6c2的已提交修订，保留2f915db/b12b462，正常合并作者来源至4669976f53e1cd3ef89d32ab8612e0a408236c4d。
+Graph一次性自举操作由原owner执行，本任务没有修改Graph记录或将自己的20路径伪称缩成3路径。
+两Direct及后续EXCL Unknown解决后，一次fresh得到findings=[]，仅对批准20路径正常L2确认，
+Scope31/allowed=true/review_ready_blocked=false/session current/participation34 current；integration afbc6c2。
+之前的Unknown/Direct拒绝保留，没有确认它们或循环刷准入。
+
+本次兼容修改：LocalProject.admit首次才创建session，后继深复制未修改的完整旧对象，保留历史、生命周期、
+已有写面及验收字段，用真实identity和完整对象CAS更新夹具观察；显式第二Scope只允许revision前进。
+consumer/projection两处第二binding共用该条件夹具入口，不再重建session；既有断言保留。
+relations已有parent及capture已有target覆盖均提供未修改旧对象/实际identity；首次初始化不变。
+capture/series重复测试直接调用auto_capture_derived_from/register_task_series，仍断言无新写入/事件不增加，
+并新增session完整对象未变断言。以上只是临时夹具，不能用作真实项目授权或自动同步实现。
+
+纯回归命令`python -m unittest tests.test_metadata_sync_concurrency.MetadataSyncConcurrencyTests -v`：
+17/17 PASS（0.415s，exit0），禁止Popen/Git0，含真实CAS/备份/参与链上的旧历史和第二Scope/重复登记回归。
+
+协调台授予串行窗口后，用unittest.defaultTestLoader.loadTestsFromName逐一加载以下精确入口；
+每项加载前patch subprocess.Popen，创建第501个进程前抛错，失败立即结束、无自动重试。
+四项均1/1 PASS，统一执行进程exit0，结束即释放窗口：
+
+| 测试入口 | unittest耗时 | 全项子进程计数/上限 |
+| --- | --- | --- |
+| tests.test_metadata_sync_concurrency.NativeMetadataSyncTests.test_local_fixture_readmission_and_second_scope_use_real_prepare | 16.524s | 334/500 |
+| tests.test_workstream_relation_capture.WorkstreamRelationCaptureTests.test_registration_auto_derived_from_is_exact_and_idempotent | 22.144s | 423/500 |
+| tests.test_workstream_relation_capture.WorkstreamRelationCaptureTests.test_explicit_series_is_display_metadata_and_predecessor_stays_proposed | 10.392s | 176/500 |
+| tests.test_workstream_relations.WorkstreamRelationTests.test_archived_session_live_precedence_equivalent_duplicates_conflict_and_unreferenced | 6.551s | 135/500 |
+
+未测：consumer/projection完整多binding长链、原生required_review长链、capture中target生命周期场景完整原生、全套旧矩阵。
+这不是基础三管线整体通过声明；共享夹具入口的真实初始化/重复登记/第二Scope/prepare由第一项覆盖，
+其它迁移调用的静态核查与既有证据分层保留，不降低未运行场景的断言或伪造准入。
+
+正规逐路径释放入口仍有独立契约问题，未塞入此次测试迁移：当前strict collaboration-v1.json的session
+additionalProperties=false（142行），只有last_scope_expansion（126–136行，扩张级别/决定/reason/time）、
+last_transition（102–111行，生命周期转换）和仅限overlap-finding的finding_history（125行）。
+没有能表达逐次释放的旧revision/释放路径/完整旧版本/理由/备份引用的结构化字段。不能把释放伪作finding、
+生命周期转换或把JSON历史塞进reason来冒充已支持契约；备份保全旧bytes本身不等于已登记释放事件。
+按Plan“不私扩schema”，向中央提出最小可选scope_release_history字段/对应严格事件定义需求，待明确后再实现入口；
+本次未改schema或制作unsupported骨架。整包自动同步的可信完成调用入口问题也仍独立Pending。
+
 ## 2026-09-09 原生条件更新：独立候选子结果
 
 ### 中央审阅返工：reparse拒绝与旧夹具迁移清单

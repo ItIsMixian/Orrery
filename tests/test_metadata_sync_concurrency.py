@@ -145,6 +145,31 @@ class MetadataSyncConcurrencyTests(unittest.TestCase):
             c.write_workstream_session(self.root, workstream_id="task-one", primary_subsystem_id="unmapped")
         self.assertEqual(self.path.read_bytes(), before)
 
+    def test_local_fixture_readmission_preserves_history_and_captured_preimage(self):
+        from tests.test_local_operation_adapter import LocalProject
+        fixture = LocalProject.__new__(LocalProject)
+        fixture.root = self.root
+        fixture.participation_revision = 0
+        old = self.read()
+        def observation(*args, **kwargs):
+            result = self.overlap()["current_scope"]
+            result["scope_revision"] = kwargs["session"]["scope_revision"]
+            return result
+        with patch.object(c, "write_workstream_session", side_effect=AssertionError("rebuild")), \
+             patch.object(c, "collect_scope_observation", side_effect=observation):
+            fixture.admit(scope_revision=2)
+            first = self.read()
+            fixture.admit()
+        final = self.read()
+        self.assertEqual(final["scope_revision"], 2)
+        self.assertEqual(fixture.participation_revision, 2)
+        for key in old:
+            if key not in ("scope_revision", "scope_observation", "scope_fingerprint", "captured_at"):
+                self.assertEqual(final[key], old[key], key)
+        backups = self.path.parent / "session-backups"
+        self.assertTrue(any(json.loads(path.read_bytes()) == old for path in backups.iterdir()))
+        self.assertTrue(any(json.loads(path.read_bytes()) == first for path in backups.iterdir()))
+
     def test_scope_rejects_stale_requested_version_before_overlap(self):
         with patch.object(c, "inspect_worktree_overlap", side_effect=AssertionError("unexpected overlap")):
             with self.assertRaises(c.SessionConflictError):
@@ -304,6 +329,34 @@ class MetadataSyncConcurrencyTests(unittest.TestCase):
 
 
 class NativeMetadataSyncTests(unittest.TestCase):
+    def test_local_fixture_readmission_and_second_scope_use_real_prepare(self):
+        from tests.test_local_operation_adapter import LocalProject
+        native_popen, calls = subprocess.Popen, []
+        def counted(*args, **kwargs):
+            if len(calls) >= 500:
+                raise AssertionError("fixture migration 500-process total budget exceeded")
+            calls.append(args[0])
+            return native_popen(*args, **kwargs)
+        with patch("subprocess.Popen", side_effect=counted):
+            fixture = LocalProject()
+            try:
+                old = c.inspect_worktree_status(fixture.root)["session"]["record"]
+                fixture.admit()
+                fixture.grant["scope_revision"] = 2
+                fixture.author_update()
+                fixture.admit(scope_revision=2)
+                final = c.inspect_worktree_status(fixture.root)["session"]["record"]
+                for key in old:
+                    if key not in ("scope_revision", "scope_observation", "scope_fingerprint", "captured_at"):
+                        self.assertEqual(final[key], old[key], key)
+                self.assertEqual(final["scope_revision"], 2)
+                self.assertEqual(fixture.participation_revision, 3)
+                prepared = fixture.prepare()
+                self.assertIn("context", prepared)
+            finally:
+                fixture.close()
+        print("fixture migration total subprocesses:", len(calls), flush=True)
+
     def test_commit_then_conditional_scope_and_participation_preserve_binding_history(self):
         with tempfile.TemporaryDirectory(prefix="orrery-native-metadata-") as temporary:
             base = Path(temporary)
