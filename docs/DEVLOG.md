@@ -1,5 +1,10 @@
 # 开发日志
 
+## 2026-09-09 — 修正中央引入的全图进度冲突
+
+- 中央把registry5观察追加到仍含registry4的当前输入，违反Core同版本绑定契约，实际API所有包conflicting/registry-revision-mismatch。此前仅检查新文案可见未检查状态，是验证遗漏，不是任务成果退回。
+- 将45条旧版观察原值保全到snapshots/2026-09-09-package-progress-registry4-history.md，当前输入仅16条registry5观察（14包、E/Q4各有修订）；未改Core冲突保护。实际_bind_progress纯调用14 recorded/0 conflicting，Git/模型0；服务消费另核，不将这项作者修复冒充正式reader启用。
+
 ## 2026-09-09 — 补齐Graph登记与自动同步续接
 
 - 沿ADR0048把确定Plan必须同步Graph登记写入强制入口；全局索引revision5保留14个包，明确C/E/Q4自动记录线及D/E/Q4原执行者，追加14项作者观察并绑定原输入分组，不制造正式事件或验收。
