@@ -1,5 +1,70 @@
 # D与E/Q4：本地候选验证与保留边界
 
+## 2026-09-09 显式本机同步封装候选
+
+### 中央审阅返工：写后丢回执不能报告确定未写
+
+保留ea339be3c5a07f252c90908e56513864e7e78903。原实现只在native返回后记录writes/steps，
+因而Scope已原子落盘后抛错可误报refused/false，resume的participation落盘后抛错也可误报false。
+现于每次native写调用前登记pending_write，正常返回才清除；调用期间异常明确返回
+status=indeterminate、writes_performed=null、local_work_allowed=false、automatic_retry_allowed=false，
+保留已知步骤、原请求有效条件（identity为实际使用的七字段）、当前尝试的版本/identity/revision/session定位及已有resume。
+这是保守未知，不能因异常推断没有落盘；不会自动重试Scope，也不会把未知步骤标成完成。
+正常返回后的已确认写入仍报告true，写入前已知拒绝仍false；普通只读预演不变。
+
+新增两项纯故障注入分别让真实_scope writer原子发布后抛ValueError、让resume的真实participation
+事件落盘后抛OSError，验证记录确实变化而返回不称未写/成功；第二条进一步只读核已有事件后续接，
+不再调用Scope或重复append。命令沿本节纯测试入口，12/12 PASS0.369s，Popen禁止/Git0。
+原条件断言初次误将identity展示字段也视为并发条件，12项中2 FAIL（0.362s）；修正为核对实际七字段，
+不改产品语义，最终同命令-q 12/12 PASS0.370s、exit0。未重跑原生或旧矩阵、未部署真实记录。
+本节下方“Scope写后丢回执未注入”仅是ea339be历史停点，本次已覆盖异常返回路径；真实强杀/断电仍未验证。
+
+沿13efddb9be28745ea9b7565539e3eda3995e3bbe（含6d13c5e后继接线）续接，保留全部既有候选。
+两peer公开维护后一次fresh findings=[]，仅原20路径正常L2，Scope33/session current/participation36 current、
+allowed=true，HEAD/integration均13efddb；没有确认Unknown或以record凭证授native权。
+本次实际5路径：Core execution_planning.py、CLI coordination.py、test_execution_planning.py、
+test_coordination_transport.py和本Validation。无schema、Hooks、服务或真实运行记录部署。
+
+公开Core sync_local_execution与coordination sync子命令已接通；默认预演、只有--apply执行。
+--request是有界JSON，仅expected_session_version、expected_scope_revision、expected_identity、reason及可选resume；
+额外owner/权限字段拒绝。版本/identity只是条件，入口重新读取真实本机Personal模式、精确isolated root、
+session member/host/active_host、同一worktree/branch、非finished生命周期、已有平台绑定及active primary participation。
+Team、foreign/缺失owner、缺绑定、需新建参与身份或变更角色均拒绝。已有观察因提交而stale时不是授权依据，
+实际overlap/evaluate重新判定；冲突/Unknown/需L2在写入前返回needs-review，不自动confirm。
+
+执行只调用公开refresh_workstream_scope及transition_worktree_participation，使用完整版本/identity条件；
+不调用session初始化或私有writer。顺序Scope→必要participation→只读最终Scope/participation/依赖门及最后身份版本复核。
+正常完全current是无写入no-op；预演没有文件更新，也不签发能力。结果的maintenance_reason仅为本次显式调用说明，
+不是新授权事件或已持久化交付事实。最终任何门未通过都local_work_allowed=false；execution_capability始终false。
+
+Scope成功后的resume包含scope_session_version、backup_digest和原participation_revision。
+续接核本机真实原bytes备份/digest、原完整版本/Scope、未改变的非观察字段及finding历史前缀、当前身份和真实门，
+只续余步，不再refresh Scope。事件完整落盘但回执丢失时核链已是同身份current/revision+1，不重复追加。
+resume不是签名权限；找不到备份、版本/绑定已变或不能对应原意图时拒绝，不能靠调用方owner字段跳门。
+部分失败返回已完成步骤和恢复条件，不回滚用户commit、绑定或历史。Scope本身异常返回前是否已完成物理写入的
+强杀/丢回执边界未注入验证；缺恢复条件时需原生记录人工核查，不声称任意故障自动恢复。
+
+纯命令`python -m unittest tests.test_execution_planning.LocalExecutionSyncTests tests.test_coordination_transport -v`
+初次9/9 PASS0.242s；补备份目录安全检查后-q 9/9 PASS0.240s；最终补participation丢回执断言及只返回
+maintenance_reason字段后-q 10/10 PASS0.283s。均禁止Popen/Git0，覆盖预演无写入、合法同步/当前no-op、
+Scope成功后余步恢复、丢回执不重复、Unknown/L2不写入、owner/identity/resume漂移拒绝、最终依赖拒绝及CLI非零退出。
+纯fixture提供身份/overlap/dependency输入，实际CAS、备份与participation链是真实临时文件，非真实授权证明。
+
+协调台批准单项串行窗口中的实际命令：
+
+```text
+python -m unittest tests.test_execution_planning.NativeExecutionPreflightTests.test_explicit_sync_after_local_commit_preserves_native_history -v
+```
+
+1/1 PASS20.316s、exit0，全程399/500子进程，创建超限前硬拒绝，无自动重试；临时root/linked、真实初始Scope与
+Codex manifest声明的本地绑定、范围内commit、实际Scope/participation/最终依赖与身份门通过，原范围/绑定/历史字段不丢。
+结束立即释放窗口。此原生证据在最后只新增maintenance_reason输出字段前取得；该输出及丢回执路径以最后10纯覆盖，
+未把原生旧运行倒写为新增测试后的重跑。没有调用Codex宿主、真实项目/服务/模型或旧长矩阵。
+
+交付是显式本机同步封装，不是后台全自动：日常操作自动调用、可信Hook完成事件、真实启动接线/部署、
+完整宿主跨进程/断电恢复、真实reader订阅与授权/发布仍独立。record的not-granted不被当native许可，也不再被
+误用为否定所有本机维护的依据；当前Personal之外或安全门不足的场景继续明确拒绝。
+
 ## 2026-09-09 正规本机Scope释放入口候选
 
 依据b663e38c2cb2051ff61526a3b306898b9a291d8d「中央格式资源补齐」，只读消费中央schema，

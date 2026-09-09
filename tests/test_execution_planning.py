@@ -21,7 +21,217 @@ from project_orrery_core import workstream_relation_capture
 from tests.test_task_operations import FixtureRun
 
 
+class LocalExecutionSyncTests(unittest.TestCase):
+    def setUp(self):
+        from tests.test_metadata_sync_concurrency import MetadataSyncConcurrencyTests
+        self.fixture = f = MetadataSyncConcurrencyTests()
+        f.setUp()
+        self.addCleanup(f.doCleanups)
+        c = ep.collaboration
+        old = f.read()
+        c._write_private_session(f.root, {**old, "platform_session": {"adapter": "fixture", "session_id": "binding-one"}},
+                                 expected_session=old)
+        f.declare()
+        initial_status = f.status
+        def status():
+            result = initial_status()
+            result["session"]["state"] = "current" if all(
+                result["session"]["record"][k] == f.identity[k] for k in c._SESSION_IDENTITY_FIELDS) else "stale"
+            return result
+        f.status = status
+        f.mock(c, "evaluate_scope_expansion", return_value={"level": "l0", "allowed": True, "reason": "fixture-unchanged-scope"})
+        f.mock(workstream_relation_capture, "relation_gate_eligibility", return_value={"eligible": True})
+        self.old = f.read()
+        f.identity["head"] = "f" * 40
+        self.arguments = dict(expected_session_version=c.workstream_session_version(self.old),
+            expected_scope_revision=self.old["scope_revision"], expected_identity=copy.deepcopy(f.identity), reason="local fixture commit")
+
+    def sync(self, **kwargs):
+        return ep.sync_local_execution(self.fixture.root, **self.arguments, **kwargs)
+
+    def test_preview_no_writes_and_apply_preserves_history_then_noop(self):
+        f = self.fixture
+        before = {str(p): p.read_bytes() for p in f.root.rglob("*") if p.is_file()}
+        preview = self.sync()
+        self.assertEqual(preview["status"], "preview")
+        self.assertEqual(before, {str(p): p.read_bytes() for p in f.root.rglob("*") if p.is_file()})
+        applied = self.sync(apply=True)
+        self.assertEqual(applied["status"], "synchronized", applied)
+        self.assertEqual(applied["steps_completed"], ["scope", "participation", "fresh"])
+        for key in ("expected_writes", "platform_session", "lifecycle_phase", "finding_history", "validation_surfaces"):
+            self.assertEqual(f.read()[key], self.old[key])
+        repeated = ep.sync_local_execution(f.root, **{**self.arguments,
+            "expected_session_version": ep.collaboration.workstream_session_version(f.read()),
+            "expected_scope_revision": f.read()["scope_revision"]}, apply=True)
+        self.assertEqual(repeated["status"], "synchronized", repeated)
+        self.assertFalse(repeated["writes_performed"])
+
+    def test_scope_success_participation_failure_resumes_only_remaining_step(self):
+        with patch.object(worktree_participation, "transition_worktree_participation", side_effect=OSError("fixture failure")):
+            failed = self.sync(apply=True)
+        self.assertEqual(failed["status"], "indeterminate", failed)
+        self.assertIsNone(failed["writes_performed"])
+        self.assertEqual(failed["steps_completed"], ["scope"])
+        with patch.object(ep.collaboration, "refresh_workstream_scope", side_effect=AssertionError("Scope replay")):
+            resumed = self.sync(apply=True, resume=failed["resume"])
+            replayed = self.sync(apply=True, resume=failed["resume"])
+        self.assertEqual(resumed["status"], "synchronized", resumed)
+        self.assertEqual(replayed["status"], "synchronized", replayed)
+        self.assertFalse(replayed["writes_performed"])
+        self.assertEqual(replayed["final_participation_revision"], resumed["final_participation_revision"])
+
+    def test_unknown_and_l2_do_not_write_or_confirm(self):
+        c, f = ep.collaboration, self.fixture
+        before = f.path.read_bytes()
+        with patch.object(c, "evaluate_scope_expansion", return_value={"level": "l2", "allowed": False}), \
+             patch.object(c, "refresh_workstream_scope", side_effect=AssertionError("unauthorized refresh")):
+            self.assertEqual(self.sync(apply=True)["status"], "needs-review")
+        overlap = f.overlap()
+        overlap["findings"] = [{"kind": "unknown", "severity": "l2"}]
+        with patch.object(c, "inspect_worktree_overlap", return_value=overlap):
+            self.assertEqual(self.sync(apply=True)["status"], "needs-review")
+        self.assertEqual(f.path.read_bytes(), before)
+
+    def test_owner_identity_and_changed_resume_refuse(self):
+        f = self.fixture
+        with patch.dict(f.identity, member_id="foreign"):
+            self.assertEqual(self.sync(apply=True)["status"], "refused")
+        changed = {**self.arguments, "expected_identity": {}}
+        self.assertEqual(ep.sync_local_execution(f.root, **changed, apply=True)["status"], "refused")
+        self.assertEqual(self.sync(apply=True, resume={"owner": True})["status"], "refused")
+        with patch.object(worktree_participation, "transition_worktree_participation", side_effect=OSError("fixture failure")):
+            failed = self.sync(apply=True)
+        old = f.read()
+        ep.collaboration._write_private_session(f.root, {**old, "platform_session": {
+            "adapter": "fixture", "session_id": "changed"}}, expected_session=old)
+        self.assertEqual(self.sync(apply=True, resume=failed["resume"])["status"], "refused")
+
+    def test_final_dependency_gate_cannot_claim_product_allow(self):
+        with patch.object(workstream_relation_capture, "relation_gate_eligibility", return_value={"eligible": False}):
+            result = self.sync(apply=True)
+        self.assertEqual(result["status"], "needs-review")
+        self.assertFalse(result["local_work_allowed"])
+        self.assertTrue(result["writes_performed"])
+
+    def test_lost_participation_receipt_rechecks_without_duplicate_or_scope_replay(self):
+        append = worktree_participation.transition_worktree_participation
+        def lost(*args, **kwargs):
+            append(*args, **kwargs)
+            raise OSError("receipt lost after durable event")
+        with patch.object(worktree_participation, "transition_worktree_participation", side_effect=lost):
+            failed = self.sync(apply=True)
+        self.assertEqual(failed["status"], "indeterminate")
+        with patch.object(ep.collaboration, "refresh_workstream_scope", side_effect=AssertionError("Scope replay")), \
+             patch.object(worktree_participation, "transition_worktree_participation", side_effect=AssertionError("duplicate event")):
+            result = self.sync(apply=True, resume=failed["resume"])
+        self.assertEqual(result["status"], "synchronized", result)
+        self.assertFalse(result["writes_performed"])
+        self.assertEqual(result["final_participation_revision"], 2)
+
+    def test_scope_helper_publishes_then_raises_reports_unknown_not_unwritten(self):
+        c, f = ep.collaboration, self.fixture
+        writer = c._write_private_session
+        def lost(*args, **kwargs):
+            writer(*args, **kwargs)
+            raise ValueError("scope receipt lost after atomic publication")
+        with patch.object(c, "_write_private_session", side_effect=lost) as write:
+            result = self.sync(apply=True)
+        write.assert_called_once()
+        self.assertNotEqual(c.workstream_session_version(f.read()), self.arguments["expected_session_version"])
+        self.assertEqual(result["status"], "indeterminate")
+        self.assertIsNone(result["writes_performed"])
+        self.assertFalse(result["local_work_allowed"])
+        self.assertFalse(result["automatic_retry_allowed"])
+        self.assertEqual(result["steps_completed"], [])
+        self.assertIsNone(result["resume"])
+        self.assertEqual(result["pending_write"]["step"], "scope")
+        self.assertEqual(result["pending_write"]["expected_session_version"], self.arguments["expected_session_version"])
+        self.assertEqual(result["pending_write"]["session_path"], str(f.path))
+        self.assertEqual(result["original_conditions"], {**self.arguments, "expected_identity": {
+            key: self.arguments["expected_identity"][key] for key in c._SESSION_IDENTITY_FIELDS}})
+
+    def test_resumed_participation_publishes_then_raises_reports_unknown(self):
+        with patch.object(worktree_participation, "transition_worktree_participation", side_effect=OSError("before append")):
+            first = self.sync(apply=True)
+        append = worktree_participation.transition_worktree_participation
+        def lost(*args, **kwargs):
+            append(*args, **kwargs)
+            raise OSError("resumed receipt lost after durable append")
+        with patch.object(ep.collaboration, "refresh_workstream_scope", side_effect=AssertionError("Scope replay")), \
+             patch.object(worktree_participation, "transition_worktree_participation", side_effect=lost):
+            result = self.sync(apply=True, resume=first["resume"])
+        self.assertEqual(result["status"], "indeterminate")
+        self.assertIsNone(result["writes_performed"])
+        self.assertFalse(result["local_work_allowed"])
+        self.assertEqual(result["pending_write"]["step"], "participation")
+        self.assertEqual(result["pending_write"]["expected_participation_revision"], 1)
+        self.assertEqual(result["resume"], first["resume"])
+        self.assertEqual(result["original_conditions"], {**self.arguments, "expected_identity": {
+            key: self.arguments["expected_identity"][key] for key in ep.collaboration._SESSION_IDENTITY_FIELDS}})
+        with patch.object(ep.collaboration, "refresh_workstream_scope", side_effect=AssertionError("Scope replay")), \
+             patch.object(worktree_participation, "transition_worktree_participation", side_effect=AssertionError("duplicate")):
+            checked = self.sync(apply=True, resume=result["resume"])
+        self.assertEqual(checked["status"], "synchronized", checked)
+        self.assertEqual(checked["final_participation_revision"], 2)
+        self.assertFalse(checked["writes_performed"])
+
+
 class NativeExecutionPreflightTests(unittest.TestCase):
+    def test_explicit_sync_after_local_commit_preserves_native_history(self):
+        c, p = ep.collaboration, worktree_participation
+        with tempfile.TemporaryDirectory(prefix="orrery-native-sync-") as temporary:
+            root, target = Path(temporary) / "project", Path(temporary) / "worker"
+            root.mkdir()
+            environment = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}
+            environment.update(GIT_AUTHOR_NAME="Fixture", GIT_AUTHOR_EMAIL="fixture@example.invalid",
+                GIT_COMMITTER_NAME="Fixture", GIT_COMMITTER_EMAIL="fixture@example.invalid",
+                GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+            native_popen, calls = subprocess.Popen, []
+            def counted(*args, **kwargs):
+                if len(calls) >= 500:
+                    raise AssertionError("explicit sync 500 total subprocess budget exceeded")
+                calls.append(args[0])
+                return native_popen(*args, **kwargs)
+            def git(directory, *args):
+                return subprocess.run(["git", "-C", str(directory), *args], check=True, capture_output=True,
+                    text=True, timeout=15, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.strip()
+            with patch.dict(os.environ, environment, clear=True), patch("subprocess.Popen", side_effect=counted):
+                git(root, "-c", "init.templateDir=", "init", "-q", "-b", "main")
+                (root / ".project-orrery.json").write_text('{"name":"fixture","manifest_format":1}', encoding="utf-8")
+                (root / "docs/state").mkdir(parents=True)
+                (root / "tests").mkdir()
+                (root / "tests/task.py").write_text("# fixture\n", encoding="utf-8")
+                (root / "docs/plan.md").write_text("# Fixture scope\n", encoding="utf-8")
+                (root / "docs/state/test-coverage.md").write_text("# Fixture state\n", encoding="utf-8")
+                (root / "AGENTS.md").write_text("# Fixture\n\n## tests\n\n**ID**: `test-coverage`\n\n"
+                    "**Truth**: `tests/`.\n\n**Dig**: [State](docs/state/test-coverage.md).\n", encoding="utf-8")
+                git(root, "add", ".")
+                git(root, "-c", "core.hooksPath=", "commit", "-qm", "fixture authority")
+                git(root, "worktree", "add", "-b", "codex/worker", str(target), "main")
+                c.write_workstream_session(target, workstream_id="fixture-task", primary_subsystem_id="test-coverage",
+                    expected_writes=["tests/task.py"], governing_docs=["docs/plan.md"],
+                    validation_surfaces=["docs/validation/retained.md"])
+                p.declare_worktree_participation(target, participant_kind="workstream",
+                    workstream_id="fixture-task", workstream_role="primary")
+                self.assertTrue(c.refresh_workstream_scope(target)["local_work_allowed"])
+                old = c.attach_platform_session(target, adapter_manifest=ROOT / "adapters/codex/adapter-manifest.json",
+                                                platform_session_id="fixture-binding")["session"]
+                (target / "tests/task.py").write_text("# authorized fixture commit\n", encoding="utf-8")
+                git(target, "add", "tests/task.py")
+                git(target, "-c", "core.hooksPath=", "commit", "-qm", "fixture change")
+                changed = c.inspect_worktree_status(target)
+                result = ep.sync_local_execution(target, expected_session_version=c.workstream_session_version(old),
+                    expected_scope_revision=old["scope_revision"], expected_identity=changed["identity"],
+                    reason="explicit maintenance after fixture commit", apply=True)
+                self.assertEqual(result["status"], "synchronized", result)
+                self.assertTrue(result["local_work_allowed"])
+                self.assertEqual(result["steps_completed"], ["scope", "participation", "fresh"])
+                final = c.inspect_worktree_status(target)
+                for key in ("expected_writes", "platform_session", "lifecycle_phase", "validation_surfaces", "finding_history"):
+                    self.assertEqual(final["session"]["record"].get(key), old.get(key))
+                self.assertEqual(final["session"]["state"], "current")
+                print("explicit sync total subprocesses:", len(calls), flush=True)
+
     def test_actual_allowed_binding_is_refused_after_a_peer_claims_the_same_path(self):
         from project_orrery_core import workstream_history as history
         with tempfile.TemporaryDirectory(prefix="orrery-native-preflight-") as temporary:

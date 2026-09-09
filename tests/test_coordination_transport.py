@@ -58,6 +58,26 @@ class ExecutionTransportTests(unittest.TestCase):
             self.assertNotEqual(code, 0)
             resume.assert_not_called()
 
+    def test_sync_cli_preview_apply_and_refusal_are_explicit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "request.json"
+            request = {"expected_session_version": "a" * 64, "expected_scope_revision": 1,
+                       "expected_identity": {"head": "b" * 40}, "reason": "explicit fixture"}
+            path.write_text(json.dumps(request), encoding="utf-8")
+            with patch.object(coordination, "sync_local_execution", return_value={"status": "preview"}) as sync:
+                code, _ = self.invoke("sync", "--request", str(path))
+                self.assertEqual(code, 0)
+                self.assertFalse(sync.call_args.kwargs["apply"])
+            with patch.object(coordination, "sync_local_execution", return_value={"status": "partial"}) as sync:
+                code, _ = self.invoke("sync", "--request", str(path), "--apply")
+                self.assertNotEqual(code, 0)
+                self.assertTrue(sync.call_args.kwargs["apply"])
+            path.write_text(json.dumps({**request, "owner": True}), encoding="utf-8")
+            with patch.object(coordination, "sync_local_execution") as sync:
+                code, _ = self.invoke("sync", "--request", str(path), "--apply")
+                self.assertNotEqual(code, 0)
+                sync.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()

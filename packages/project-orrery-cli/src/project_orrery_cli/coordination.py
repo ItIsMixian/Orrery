@@ -16,7 +16,7 @@ from project_orrery_core.coordination_events import (
     release_focus_lease,
     validate_coordination_event,
 )
-from project_orrery_core.execution_planning import ExecutionPlanningError, reconcile_execution_records
+from project_orrery_core.execution_planning import ExecutionPlanningError, reconcile_execution_records, sync_local_execution
 from project_orrery_core.control_snapshot import ControlSnapshotError, MAX_INPUT_BYTES, build_control_snapshot
 from project_orrery_core.coordination_transport import (
     CoordinationTransportError,
@@ -52,6 +52,10 @@ def build_parser() -> argparse.ArgumentParser:
     reconcile.add_argument("--context-ref", required=True)
     reconcile.add_argument("--request", type=Path, help="bounded cursor/requests JSON")
     reconcile.add_argument("--apply", action="store_true")
+    sync = actions.add_parser("sync", help="preview or explicitly synchronize local native observations")
+    _target(sync)
+    sync.add_argument("--request", type=Path, required=True, help="bounded exact version/identity conditions, not permission")
+    sync.add_argument("--apply", action="store_true")
     inspect = actions.add_parser("inspect", help="inspect append-only event chains")
     _target(inspect)
     validate = actions.add_parser("validate", help="validate one event envelope")
@@ -164,6 +168,12 @@ def main(argv: list[str] | None = None) -> int:
                 raise ExecutionPlanningError("reconciliation accepts only cursor and original pending requests")
             context = resume_local_context(arguments.target, arguments.context_ref)
             data = reconcile_execution_records(context, **request, apply=arguments.apply)
+        elif arguments.action == "sync":
+            request = _load_transport(arguments.request)
+            required = {"expected_session_version", "expected_scope_revision", "expected_identity", "reason"}
+            if not required.issubset(request) or set(request) - required - {"resume"}:
+                raise ExecutionPlanningError("sync accepts exact version/identity conditions and optional resume only")
+            data = sync_local_execution(arguments.target, **request, apply=arguments.apply)
         elif arguments.action == "inspect":
             data = load_coordination_inbox(arguments.target)
         elif arguments.action == "validate":
@@ -216,7 +226,8 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(f"ERROR: {exc}")
         return int(JsonExitCode.OPERATION_FAILED)
-    if arguments.action == "execution-preflight" and data.get("status") != "checked-within-scope":
+    if (arguments.action == "execution-preflight" and data.get("status") != "checked-within-scope" or
+            arguments.action == "sync" and data.get("status") not in {"preview", "synchronized"}):
         code = JsonExitCode.OPERATION_FAILED
     else:
         code = JsonExitCode.OK
