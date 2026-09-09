@@ -8,6 +8,8 @@ Status: Bounded D/E implementation locally verified; central candidate review pe
 
 ### 新增未完成项：关键操作登记同步
 
+逐路径释放子结果Pending：Graph旧expected占用造成两Direct，尚无公开缩减入口；原6178先仅三路径实现受控缩减、完整旧版本/CAS、dirty拒绝与历史保全，之后再由原owner释放。当前没有解除Direct或迁移测试通过声明。
+
 2026-09-09中央候选审阅：2f915db纯并发15项PASS0.382s；b12b462的reparse产品diff已核，Worker16项纯检查证据待随最终候选整合。五个旧夹具文件迁移按Plan新段续接，Pending：初始化/更新区分、历史保留、真实门与capture/series幂等断言不弱化。尚无整合或旧管线兼容全通过声明。
 
 原6178及中央定向检查发现公开Scope无完整session CAS、participation缺关联session版本条件、review.py存在同对象writer。十五路径修订已列Plan；并发无损/关联CAS/恢复证据仍Pending。准入当前仅两个已识别peer participation Unknown，协调台在稳定基线内定向处理；不称已准入或已产品写入。
