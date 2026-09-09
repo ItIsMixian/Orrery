@@ -2,43 +2,40 @@
 
 Updated: 2026-09-08
 
-## 正在实施
+本页是中央核对后的当前清单；历史依据见Validation和DEVLOG。后台刷新成功只表示重新读取来源，不表示任务完成或自动记录链已启用。
 
-- **当前Graph体验已通过**：维护者在原Graph任务明确确认本次验收通过，包含新线绘制及首入/重入修复；旧视觉Pending不再作为当前待办。原恢复树改动仍待中央合流，不等于自动归档/后端/发布通过，不重复提请本次体验验收。
+## 已实现并本地合流
 
-- **多工作树适配已本地整合**：用户已确认ADR0053；0d17ca0限定复核后合流44ebdef，整合树6项检查通过。至多16规范linked、有界记录；真实启用及Graph/消费者完整性未完成，不宣称整条管线收口。
-
-维护者已明确本会话01a06c88继续为产品/决策中央及唯一整合者；原01a063ed改辅助，执行协调01a06ef1不变。角色冲突及本次ADR0052/0053确认已澄清；新增ADR仍须先向维护者明确披露并确认。
-
-- **Graph历史与执行动效体验已验收**：历史展示/返回、新线绘制及首入/重入修复已由维护者接受；动效范围见[Plan](implementation/plans/2026-09-08-execution-flow-motion.md)，不代表后端自动归档通过。
-
-- **自动记录链窄适配已本地整合**：最终e30b031通过限定源码复核，合流5186f31，task-operations总入口已接线；整合树7项有界检查PASS。当前多worktree根不在窄支持布局内，消费者信息仍Unknown，不能宣称真实项目已自动更新。下一步明确多peer/完整消费者来源及Graph受控读取安排，不重做已完成writer基础。参见[本机适配](implementation/plans/2026-09-08-local-operation-adapter.md)与[来源验证](validation/2026-09-08-operation-authority-source.md)。
-
-- **Graph**：独立历史展示/返回交互已交付，自动归档、消费者锚点和重开恢复等待后端接口；不为保持并行重复改界面。AI设置读取修复已由维护者通过，模型连接/保存/删除未代为验证。重启前PID/health失效，不自动启动服务或模型。
-
-| 工作 | 当前状态 | 有效安排 |
+| 工作 | 已有结果 | 尚未完成 |
 | --- | --- | --- |
-| DOC-DEMO / 工作图动态演示 | 离线HTML候选已交；12项基础DOM检查回执PASS，实际浏览器/人工体验待验 | [演示任务](implementation/plans/2026-09-08-workgraph-showcase-demo.md) |
-| Graph / 原W7.4 | 当前页面体验已接受；恢复树改动待中央合流，自动归档另有前置，保全原dirty | [当前动效范围](implementation/plans/2026-09-08-execution-flow-motion.md) |
-| Q2 / 原W8.4 | 修正版25046bd已本地收录，coordination-delivery总入口接线和轻量路由验证完成；非真实宿主通知/发布 | [Q2完整范围](implementation/plans/2026-09-08-q2-durable-delivery.md) |
+| 自动记录链后端与多工作树适配 | 交付、反馈、返工、收尾、跨进程恢复；合流44ebdef，已有分段技术证据 | 真实项目授权/完整流程启用；全图消费者判断 |
+| Graph正式记录只读接线 | 合流693bff8，精确binding关联修正已复核 | 真实read locator未配置；跨操作更新尚未验收 |
+| Graph既有页面与执行动效 | 已由维护者接受，源码已合流568aa74 | 不代表自动归档和后端全链通过 |
+| AI设置读取修复 | 兼容路由已部署，维护者确认not-found消失 | 保存/删除/模型连接不由此前验收外推 |
+| 入箱去重、独占通路 | 已有本地整合与隔离验证 | 不等于真实宿主通知或独占授权默认启用 |
 
-## 已就绪 / 排队
+## 最新交付待体验
 
-- **范围验收与短过程记录（原K3）**：隔离实现及修正版已本地整合，feedback CLI入口可用；真实反馈来源/宿主/Graph自动记录接线仍待实施，不再按未开工排队。见[验证](validation/2026-09-08-k3-feedback-coverage.md)。
-- **EXCL**：隔离候选已本地收录，CLI总入口及可选依赖接线完成；实际项目仍default-off/unsupported，未公开发布，平台与真实启用未全面验证。[证据](validation/2026-09-08-exclusive-resource-gateway.md)。
+**模块聚焦精简和历史/模块绘制动效**：原Graph已交普通提交fc71b42，原恢复树预览43872；未合流到用户从根目录启动的服务，未获本轮体验接受，未运行自动检查。不要把上一轮Graph接受覆盖本轮新增变化。
 
-## 下一步
+## 尚未收口
 
-1. 在中央整合版43871进行统一Graph分范围体验；真实就绪/修复与native运行状态缺口仍明确保留。
-2. 协调台准备自动记录链的精确入口/写入面/owner，覆盖单会话与多Agent；中央据此正式化后安排空闲执行者，不把隔离反馈基础当完整链。
-3. 普通机械恢复留执行侧；只有完整交付、需要新决定或安全风险升级。
+- 正式操作记录的真实读取来源配置与跨操作端到端验证。
+- 完整消费者判断、据此自动收拢/归档；Unknown保持，不补假ready。
+- 真实宿主安静投递、通用回收后接续、完整状态对账与总体端到端验收。
+- 离线动态演示主体已认可，但其中设计说明/旧历史快照更新尚未完成。
+- 个人工作台精简仍为已讨论方向，未实施。
 
-## 未完成范围与边界
+## 后台当前数据来源
 
-通用回收后接续D、真实宿主投递Q3、完整按需对账Q4、跨交付验收/总体端到端仍未完成。全局包覆盖见[任务模型Plan](implementation/plans/2026-09-07-task-model-graph-and-coordination.md)与[Q2/K3安排](implementation/plans/2026-09-08-q2-k3-parallel-delivery.md)，不能把局部候选当整包完成。
+默认四份已提交输入仍由程序投影；本次中央在package-progress追加7项新观察，并撤掉C→K6已过时的“体验未通过”，不改native事件、批准或生命周期。正式operation reader未配置时，页面继续显示这些作者记录，不能宣称对话已自动落盘。
+进度：[包观察](implementation/plans/2026-09-08-package-progress-observations.md)；输入：[分组](implementation/plans/2026-09-08-package-input-groups.md)；证据：[Graph接线](validation/2026-09-08-graph-operation-reader.md)、[多工作树](validation/2026-09-08-multi-worktree-operation-adapter.md)。
 
-减少Git调用：仅必要目标检查、同批结果复用、重检查串行，不以省调用豁免硬门。不得创建会触发回收风险的managed树、覆盖dirty、擅自清理、发真实测试消息或push/main/release。活动任务及协调台已侧栏置顶。
+## 下一步与控制边界
+
+中央负责技术/整合审阅，维护者负责实际体验与真实项目启用授权。新ADR必须先明确披露变化和取舍并确认；既有范围修复不反复审批。当前中央01a06c88，原01a063ed为辅助，执行协调01a06ef1。
+保留dirty/stash/锁与所有历史；不新建managed执行树、不盲用旧PID、不调用模型或改凭据，不把临时验证当真实授权，不push/main/release。用户Graph禁测先视觉继续。
 
 ## 历史入口
 
-原累计进度已完整保留在[历史进度快照](snapshots/2026-09-08-progress-entry-history.md)。逐次实现过程见[DEVLOG](DEVLOG.md)，证据见[Validation](validation/README.md)。本页以后替换当前状态，不逐次前插失效停点。
+[DEVLOG](DEVLOG.md) · [Validation](validation/README.md) · [早期进度](snapshots/2026-09-08-progress-entry-history.md)

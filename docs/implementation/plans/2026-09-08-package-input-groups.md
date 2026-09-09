@@ -282,10 +282,10 @@ Date: 2026-09-08
           "input_id": "C-to-K6",
           "producer_package_id": "C",
           "label": "工作图与历史查询交付",
-          "observation": "recorded-rejected",
+          "observation": "unknown",
           "evidence_refs": [
-            "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md",
-            "docs/validation/2026-09-08-current-package-input-reconciliation.md"
+            "docs/validation/2026-09-07-w7-4-graph-planning-preview.md",
+            "docs/validation/2026-09-08-graph-operation-reader.md"
           ]
         },
         {
@@ -336,6 +336,6 @@ Date: 2026-09-08
 
 2026-09-08中央定向核对：新增7项recorded-available，均仅指已列接口的本地交付依据，不是当前执行授权。未完成/范围未验收项的具体原因见docs/validation/2026-09-08-current-package-input-reconciliation.md；资源现只支持available/unknown，未以unknown冒充已核实阻塞。
 
-当前更新：11项已有可用记录保留，7项按核对报告记明确等待交付，C→K6记对应Graph体验未通过，C→D/E/Q4三项仍缺完整消费范围依据而保留Unknown。未改真实任务运行/验收/批准记录，未运行测试。
+最新人工维护：11项已有可用记录及7项等待交付保持；C→K6的旧“体验未通过”已过时，现改Unknown：现有页面已接受，但总体汇总要求的真实读取/自动归档完整性未验证，不自动改为全部ready。C→D/E/Q4仍缺完整消费范围依据而保留Unknown。未改native批准或任务生命周期，未运行测试。
 
 2026-09-08登记revision4：范围验收与短过程记录改由已完成投递切片的原执行者承接，原稳定包身份不变；仅执行映射/安排更新，不宣称开工或完成，旧版本保留在Git历史。

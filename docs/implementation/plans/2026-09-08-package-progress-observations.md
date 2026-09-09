@@ -788,6 +788,163 @@ Date: 2026-09-08
       "primary_subsystem_id": "multi-worktree-collaboration",
       "affected_subsystem_ids": [],
       "purpose": "把你的反馈关联到具体交付版本与范围，保留验收、驳回和返工过程，避免误改其他工作。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 4,
+      "package_id": "B",
+      "observation_revision": 4,
+      "delivery_state": "partial",
+      "integration_state": "partial",
+      "acceptance_state": "pending",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/validation/2026-09-08-local-graph-preservation-integration.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+        "docs/validation/2026-09-08-multi-worktree-operation-adapter.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": "44ebdef116f5896deda282d5896dba644256ab01",
+      "recorded_at": "2026-09-09T03:03:49.959Z",
+      "current_note": "持久记录、操作链与多工作树适配已本地整合；真实项目授权未启用，整包尚未验收。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": [],
+      "purpose": "让任务身份和交付记录独立于工作树保存，支持可靠更新，并在中断或回收后保留历史。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 4,
+      "package_id": "C",
+      "observation_revision": 4,
+      "delivery_state": "partial",
+      "integration_state": "partial",
+      "acceptance_state": "pending",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/validation/2026-09-07-task-model-graph-and-coordination.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+        "docs/validation/2026-09-08-graph-operation-reader.md",
+        "docs/validation/2026-09-07-w7-4-graph-planning-preview.md",
+        "docs/validation/2026-09-08-module-focus-and-shared-entry-motion.md"
+      ],
+      "candidate_oid": "fc71b42df2e6cfc4afe13fad947358d3650693ec",
+      "integration_oid": "693bff8ba56ae32e195bfb3c0a51cfd6059532ea",
+      "recorded_at": "2026-09-09T03:03:49.959Z",
+      "current_note": "现有页面与动效已验收；模块精简新版待体验。记录接线已合流，但真实来源未配置、自动归档未完成。",
+      "primary_subsystem_id": "documentation-system",
+      "affected_subsystem_ids": [],
+      "purpose": "把工作安排、当前进度和历史关系画在同一观测台里，帮助理解谁在推进、需要什么输入。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 4,
+      "package_id": "E",
+      "observation_revision": 4,
+      "delivery_state": "partial",
+      "integration_state": "partial",
+      "acceptance_state": "pending",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+        "docs/validation/2026-09-08-multi-worktree-operation-adapter.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": "44ebdef116f5896deda282d5896dba644256ab01",
+      "recorded_at": "2026-09-09T03:03:49.959Z",
+      "current_note": "正式操作、跨进程恢复及多工作树适配已本地整合；真实项目尚未启用，完整调度与自动链仍未收口。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": [],
+      "purpose": "让规划和执行复用同一套项目事实，只核对相关变化，减少重复扫描和重复安排。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 4,
+      "package_id": "Q4",
+      "observation_revision": 4,
+      "delivery_state": "partial",
+      "integration_state": "partial",
+      "acceptance_state": "not-requested",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+        "docs/validation/2026-09-08-graph-operation-reader.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": "693bff8ba56ae32e195bfb3c0a51cfd6059532ea",
+      "recorded_at": "2026-09-09T03:03:49.959Z",
+      "current_note": "完成前缀游标、pending及Graph只读接线代码已合流；真实读取来源未配置，完整对账与消费者判断未完成。",
+      "primary_subsystem_id": "context-routing-research",
+      "affected_subsystem_ids": [],
+      "purpose": "按需读取与当前工作有关的变化，发现登记遗漏或过期时通过受支持入口补齐。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 4,
+      "package_id": "K3",
+      "observation_revision": 6,
+      "delivery_state": "delivered",
+      "integration_state": "integrated",
+      "acceptance_state": "pending",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/validation/2026-09-08-k3-feedback-coverage.md",
+        "docs/validation/2026-09-08-operation-authority-source.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": "44ebdef116f5896deda282d5896dba644256ab01",
+      "recorded_at": "2026-09-09T03:03:49.959Z",
+      "current_note": "反馈/返工/收尾记录与本机适配已本地整合；临时项目有验证证据，真实项目反馈授权尚未启用。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": [],
+      "purpose": "把你的反馈关联到具体交付版本与范围，保留验收、驳回和返工过程，避免误改其他工作。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 4,
+      "package_id": "K6",
+      "observation_revision": 3,
+      "delivery_state": "partial",
+      "integration_state": "not-integrated",
+      "acceptance_state": "pending",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/validation/2026-09-08-local-graph-preservation-integration.md",
+        "docs/validation/2026-09-08-graph-operation-reader.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": null,
+      "recorded_at": "2026-09-09T03:03:49.959Z",
+      "current_note": "后端已有分段验证，现有Graph体验已接受；真实记录到页面自动更新及完整消费者收拢尚未端到端验收。",
+      "primary_subsystem_id": "test-coverage",
+      "affected_subsystem_ids": [],
+      "purpose": "把各部分的交付组合起来做端到端验收，确认正常推进、恢复和异常处理能共同工作。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 4,
+      "package_id": "DOC-DEMO",
+      "observation_revision": 4,
+      "delivery_state": "partial",
+      "integration_state": "not-applicable",
+      "acceptance_state": "pending",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-08-workgraph-showcase-demo.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+        "docs/validation/2026-09-08-workgraph-showcase-demo.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": null,
+      "recorded_at": "2026-09-09T03:03:49.959Z",
+      "current_note": "动态演示主体已获认可；设计说明文案与旧历史快照更新尚未交付，不代表真实任务自动管线完成。",
+      "primary_subsystem_id": "release-and-toolchain",
+      "affected_subsystem_ids": [
+        "documentation-system",
+        "test-coverage"
+      ],
+      "purpose": "用可单文件分享的动态工作图和模块探索，向朋友或项目访客解释Orrery的工作方式。"
     }
   ]
 }
