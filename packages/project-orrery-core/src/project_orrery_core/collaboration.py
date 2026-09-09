@@ -995,7 +995,8 @@ def workstream_session_version(session: Mapping[str, Any] | None) -> str:
 def _session_bytes(path: Path) -> bytes | None:
     if not os.path.lexists(path):
         return None
-    if not stat.S_ISREG(path.lstat().st_mode):
+    metadata = path.lstat()
+    if (_session_path_is_reparse(metadata) or not stat.S_ISREG(metadata.st_mode)):
         raise SessionConflictError("session is not a regular file")
     with path.open("rb") as stream:
         raw = stream.read(_MAX_SESSION_BYTES + 1)
@@ -1048,13 +1049,24 @@ def _session_update_guard(root: Path, *, expected_session: Mapping[str, Any] | N
             pass
 
 
+def _session_path_is_reparse(metadata: os.stat_result) -> bool:
+    return (stat.S_ISLNK(metadata.st_mode) or
+            bool(getattr(metadata, "st_file_attributes", 0) &
+                 getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)))
+
+
 def _backup_session_bytes(path: Path, raw: bytes | None) -> str | None:
     if raw is None:
         return None
     directory = path.parent / "session-backups"
-    if os.path.lexists(directory) and (directory.is_symlink() or not directory.is_dir()):
-        raise SessionConflictError("session backup directory is unsafe")
+    if os.path.lexists(directory):
+        metadata = directory.lstat()
+        if _session_path_is_reparse(metadata) or not stat.S_ISDIR(metadata.st_mode):
+            raise SessionConflictError("session backup directory is unsafe")
     directory.mkdir(exist_ok=True)
+    metadata = directory.lstat()
+    if _session_path_is_reparse(metadata) or not stat.S_ISDIR(metadata.st_mode):
+        raise SessionConflictError("session backup directory is unsafe")
     destination = directory / (hashlib.sha256(raw).hexdigest() + ".json")
     try:
         with destination.open("xb") as stream:

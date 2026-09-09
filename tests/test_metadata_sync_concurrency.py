@@ -9,6 +9,7 @@ import ast
 import copy
 import json
 import os
+import stat
 import subprocess
 import sys
 import tempfile
@@ -185,6 +186,31 @@ class MetadataSyncConcurrencyTests(unittest.TestCase):
         result = c._write_private_session(self.root, updated, expected_session=old)
         self.assertEqual(Path(result["backup_path"]).read_bytes(), before)
         self.assertEqual(self.read(), updated)
+
+    def test_backup_rejects_directory_and_file_reparse_attributes(self):
+        old = self.read()
+        before = self.path.read_bytes()
+        directory = self.path.parent / "session-backups"
+        directory.mkdir()
+        destination = directory / (c.hashlib.sha256(before).hexdigest() + ".json")
+        destination.write_bytes(before)
+        original_lstat = Path.lstat
+        for target in (directory, destination):
+            with self.subTest(target=target.name):
+                def reparse(path, *args, **kwargs):
+                    metadata = original_lstat(path, *args, **kwargs)
+                    if path == target:
+                        return SimpleNamespace(st_mode=metadata.st_mode,
+                            st_file_attributes=getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400))
+                    return metadata
+                with patch.object(Path, "lstat", reparse), \
+                     patch.object(c, "_replace_private_session", side_effect=AssertionError("unsafe publication")):
+                    with self.assertRaises(c.SessionConflictError):
+                        c._write_private_session(self.root, {**old, "runtime_condition": "paused"},
+                                                 expected_session=old)
+                self.assertEqual(self.path.read_bytes(), before)
+                self.assertEqual(destination.read_bytes(), before)
+                self.assertFalse((self.path.parent / ".worktree-session.lock").exists())
 
     def test_scope_keeps_nonempty_retired_findings_and_candidate_references(self):
         old = self.read()

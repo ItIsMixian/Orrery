@@ -6,6 +6,31 @@ Status: Bounded D/E implementation locally verified; central candidate review pe
 
 ## 2026-09-09 原生条件更新：独立候选子结果
 
+### 中央审阅返工：reparse拒绝与旧夹具迁移清单
+
+保留候选2f915dbbffbf9b7c41240508a312aea4cc07edac。中央在该clean候选复核15项纯测试通过（0.382s），
+指出备份目录is_symlink/is_dir不覆盖Windows junction/reparse。新增纯回归注入lstat的
+FILE_ATTRIBUTE_REPARSE_POINT，保留真实目录/文件mode；旧产品1项/2个subcase均FAIL（0.021s，exit1）。
+修复以lstat同时拒绝symlink与reparse属性，备份目录mkdir前后检查，读取已有session/备份文件同样拒绝。
+修复后命令`python -m unittest tests.test_metadata_sync_concurrency.MetadataSyncConcurrencyTests -v`
+16/16 PASS（0.367s，exit0）；setUp禁止Popen，Git0。没有真实创建junction或跑原生矩阵；
+这是OS属性判定的纯回归，不声称防御恶意进程在检查后替换路径的全竞态安全。
+
+只读检查既有私有writer全部调用及这六个相关测试文件的周边公开调用，行号对应2f915db基线：
+
+| 文件（tests/下）与行号 | 实际用途与最小迁移 |
+| --- | --- |
+| test_local_operation_adapter.py:111 | admit在104先初始化session，111必为覆盖。先deepcopy保存原对象，再修改副本，传expected_session及status identity。239再次admit还会在104被create-only拒绝；须区分首次初始化与已有身份的原生刷新，不重建历史。 |
+| test_operation_consumer_sources.py:246 | 已有session；239更早就在第二binding场景重建旧session。须原生刷新已有Scope到所需revision并保留历史；若保留夹具局部字段更新，则用修改前完整对象CAS。 |
+| test_task_operation_projection.py:392 | 同上；385是已有binding之后的重建，不能只补392参数而漏掉更早拒绝。 |
+| test_workstream_history.py:536 | raw Git新建child后第一次写入，建模legacy session，create-only仍有效；无需迁移该调用。 |
+| test_workstream_relations.py:286、314 | 新LocalGitRepository的child与raw Git新建parent首次初始化，仍有效。765读取该parent再修改，必须保留修改前完整对象并条件写入。 |
+| test_workstream_relation_capture.py:211 | 已有target session生命周期夹具覆盖，须原生transition或保留旧完整对象的条件夹具写入。377、475还有公开重复初始化用于capture/series幂等检查，应改测相应auto_capture_derived_from/register_task_series的重复操作，不通过session重建验证幂等。 |
+
+最小需追加迁移写集是上述五个文件（不含test_workstream_history.py），不是产品放宽CAS。
+共享admit被其它管线复用，修复后应保留无损历史和原测试的真实来源/授权语义；不能删除assert或mock准入为通过。
+这些文件当前均只读、没有修改或执行；全库公开初始化调用的兼容性未全面验收，后续迁移仍需中央授权及有界验证安排。
+
 本节更新下方历史Pending：依据074a2a43118549e2891aa75e89aae0d3797526e8的十五路径修订，
 在4216ad0063ec135d2a66651eba836051867ffeae基础完成共同writer条件更新；不是整包自动同步完成。
 本次实际写集为collaboration.py、review.py、worktree_participation.py、新test_metadata_sync_concurrency.py和本Validation。
