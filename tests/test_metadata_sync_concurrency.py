@@ -127,7 +127,7 @@ class MetadataSyncConcurrencyTests(unittest.TestCase):
             tree = ast.parse(Path(module.__file__).read_text(encoding="utf-8"))
             calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call) and
                      isinstance(node.func, ast.Name) and node.func.id == "_write_private_session"]
-            self.assertEqual(len(calls), 7 if module is c else 3)
+            self.assertEqual(len(calls), 8 if module is c else 3)
             self.assertEqual(sum("expected_session" not in {k.arg for k in call.keywords}
                                  for call in calls), 1 if module is c else 0)
             for call in calls:
@@ -170,6 +170,204 @@ class MetadataSyncConcurrencyTests(unittest.TestCase):
         backups = self.path.parent / "session-backups"
         self.assertTrue(any(json.loads(path.read_bytes()) == old for path in backups.iterdir()))
         self.assertTrue(any(json.loads(path.read_bytes()) == first for path in backups.iterdir()))
+
+    def append_observations(self, *, peers=(), unavailable=(), authority=False, exclusive=False):
+        def observation(*args, **kwargs):
+            session = kwargs.get("session", self.read())
+            scope = self.overlap()["current_scope"]
+            scope["scope_revision"] = kwargs.get("scope_revision", session["scope_revision"])
+            scope["path_entries"] = [dict(path=path, is_pattern=False, sources=["expected"],
+                committed_last_oid=None, subsystem_ids=[], authority_surfaces=["fixture-authority"] if authority else [],
+                exclusive_resource_ids=["fixture-exclusive"] if exclusive else [])
+                for path in session["expected_writes"]]
+            scope["scope_fingerprint"] = c._canonical_json_hash(b"fixture-scope", {
+                "paths": session["expected_writes"], "revision": scope["scope_revision"]})
+            return scope
+        def overlap(*args, **kwargs):
+            current = observation()
+            scopes = [current, *peers]
+            computed = c.compute_overlap_findings(scopes, unavailable_peers=unavailable)
+            return {**computed, "scopes": scopes, "current_scope": current,
+                    "unavailable_peers": list(unavailable), "inherited_frozen_ancestor_ids": []}
+        self.mock(c, "collect_scope_observation", side_effect=observation)
+        self.mock(c, "inspect_worktree_overlap", side_effect=overlap)
+
+    def append(self, **overrides):
+        old = self.read()
+        arguments = dict(added_paths=["new.py"], expected_session_version=c.workstream_session_version(old),
+            expected_scope_revision=old["scope_revision"], expected_identity=copy.deepcopy(self.identity),
+            reason="existing approved fixture Plan: next bounded path")
+        arguments.update(overrides)
+        return c.append_workstream_scope(self.root, **arguments)
+
+    def test_append_preserves_non_scope_fields_and_legacy_shape_until_fresh(self):
+        from jsonschema import Draft202012Validator
+        from project_orrery_core.schema import COLLABORATION_SCHEMA
+        self.append_observations()
+        c.refresh_workstream_scope(self.root)
+        before_history = self.read()
+        scope = self.overlap()["current_scope"]
+        historical = c._finding_material("unknown", scope, {**scope, "workstream_id": "retired-peer"})
+        historical.update(disposition="resolved", blocking=False, review_ready_blocked=False,
+                          resolution_reason="overlap-condition-no-longer-present")
+        c._write_private_session(self.root, {**before_history, "finding_history": [historical]},
+                                 expected_session=before_history)
+        with patch.object(c, "load_adapter_capabilities", return_value={"attach": True, "adapter_id": "fixture"}):
+            c.attach_platform_session(self.root, adapter_manifest=self.root / "unused", platform_session_id="retained")
+        c.transition_workstream_session(self.root, reason="retained pause", runtime_condition="paused")
+        old, raw = self.read(), self.path.read_bytes()
+        result = self.append(added_paths=["new.py", "next.py"])
+        new = self.read()
+        self.assertEqual(new["expected_writes"], ["code.py", "new.py", "next.py"])
+        self.assertEqual(new["scope_revision"], old["scope_revision"] + 1)
+        self.assertEqual(Path(result["backup_path"]).read_bytes(), raw)
+        for key in old:
+            if key not in ("expected_writes", "scope_revision", "captured_at", "last_scope_expansion"):
+                self.assertEqual(new[key], old[key], key)
+        self.assertEqual(set(new), set(old))
+        self.assertNotIn("scope_release_history", new)
+        legacy = copy.deepcopy(COLLABORATION_SCHEMA)
+        del legacy["$defs"]["workstream_session"]["properties"]["scope_release_history"]
+        self.assertTrue(Draft202012Validator(legacy).is_valid(new))
+        self.assertTrue(result["writes_performed"])
+        self.assertFalse(result["local_work_allowed"])
+        self.assertTrue(result["fresh_required"])
+        self.assertEqual(c._session_scope_gate(new), {"allowed": False, "reason": "scope-revision-requires-fresh"})
+        with patch.object(c, "load_adapter_capabilities", return_value={"attach": True, "adapter_id": "fixture"}):
+            route = c.plan_adapter_session_route(self.root, adapter_manifest=self.root / "unused",
+                                                  platform_session_id="retained")
+        self.assertEqual(route["decision"], "block")
+        self.assertEqual(route["reason"], "scope-revision-requires-fresh")
+        fresh = c.refresh_workstream_scope(self.root)
+        self.assertTrue(fresh["local_work_allowed"])
+        self.assertTrue(c._session_scope_gate(fresh["session"])["allowed"])
+        self.assertEqual([item["path"] for item in fresh["scope"]["path_entries"]], new["expected_writes"])
+
+    def test_append_rejects_unsafe_duplicate_existing_and_unbounded_paths(self):
+        raw = self.path.read_bytes()
+        for paths in ([], ["code.py"], ["new.py", "new.py"], ["../new.py"], ["new.py:stream"],
+                      ["./new.py"], [".git/config"], ["*.py"], ["x" * 1025], ["new.py."],
+                      ["NUL.txt"], ["new\x00.py"], ["x.py"] * 129, ["sub\\new.py"], ["/new.py"]):
+            with self.subTest(paths=paths), self.assertRaises(ValueError):
+                self.append(added_paths=paths)
+            self.assertEqual(self.path.read_bytes(), raw)
+        for options in ({"reason": " "}, {"reason": "x" * 513}, {"confirm_l2": "true"},
+                        {"confirmation_source": "central"}):
+            with self.subTest(options=options), self.assertRaises(ValueError):
+                self.append(**options)
+        if os.name == "nt":
+            with self.assertRaises(ValueError):
+                self.append(added_paths=["NEW.py", "new.py"])
+            with self.assertRaises(ValueError):
+                self.append(added_paths=["CODE.py"])
+        self.assertEqual(self.path.read_bytes(), raw)
+
+    def test_append_rejects_stale_conditions_before_overlap_and_preserves_winner(self):
+        raw = self.path.read_bytes()
+        with patch.object(c, "inspect_worktree_overlap", side_effect=AssertionError("stale conditions read peers")):
+            for options in ({"expected_session_version": "0" * 64}, {"expected_scope_revision": 99},
+                            {"expected_scope_revision": True}, {"expected_identity": {}}, {"expected_identity": None}):
+                with self.subTest(options=options), self.assertRaises(c.SessionConflictError):
+                    self.append(**options)
+        self.assertEqual(self.path.read_bytes(), raw)
+        self.append_observations()
+        writer, old = c._write_private_session, self.read()
+        def race(*args, **kwargs):
+            writer(self.root, {**old, "runtime_condition": "paused"}, expected_session=old)
+            return writer(*args, **kwargs)
+        with patch.object(c, "_write_private_session", side_effect=race), self.assertRaises(c.SessionConflictError):
+            self.append()
+        self.assertEqual(self.read(), {**old, "runtime_condition": "paused"})
+        self.assertFalse((self.path.parent / ".worktree-session.lock").exists())
+
+    def test_append_rejects_identity_drift_replay_and_foreign_targets(self):
+        self.append_observations()
+        raw = self.path.read_bytes()
+        for fields in ({"member_id": "foreign"}, {"host_id": "foreign"}, {"is_primary": True},
+                       {"worktree_path": str(self.root / "other")}):
+            with self.subTest(fields=fields), patch.dict(self.identity, fields), self.assertRaises(ValueError):
+                self.append()
+        with patch.object(c, "load_collaboration_config", return_value=SimpleNamespace(project_mode="team")), \
+             self.assertRaises(ValueError):
+            self.append()
+        collector = c.collect_scope_observation.side_effect
+        def drift(*args, **kwargs):
+            value = collector(*args, **kwargs)
+            self.identity["head"] = "f" * 40
+            return value
+        with patch.object(c, "collect_scope_observation", side_effect=drift), self.assertRaises(c.SessionConflictError):
+            self.append()
+        self.assertEqual(self.path.read_bytes(), raw)
+        self.identity["head"] = "a" * 40
+        old_token = c.workstream_session_version(self.read())
+        self.append()
+        with self.assertRaises(c.SessionConflictError):
+            self.append(expected_session_version=old_token)
+        with self.assertRaises(ValueError):
+            self.append()
+
+    def test_append_rejects_unknown_even_with_local_confirmation(self):
+        self.append_observations(unavailable=[{"workstream_id": "unknown-peer", "reason": "fixture-unavailable"}])
+        raw = self.path.read_bytes()
+        with patch.object(c, "acknowledge_overlap_finding", side_effect=AssertionError("Unknown confirmation")):
+            for confirm in (False, True):
+                result = self.append(confirm_l2=confirm)
+                self.assertFalse(result["writes_performed"])
+                self.assertFalse(result["local_work_allowed"])
+                self.assertFalse(result["expansion"]["allowed"])
+                self.assertEqual(result["findings"][0]["kind"], "unknown")
+                self.assertEqual(result["findings"][0]["acknowledgements"], [])
+        self.assertEqual(self.path.read_bytes(), raw)
+
+    def test_append_evaluates_new_path_against_peer_and_exclusive_resources(self):
+        peer = self.overlap()["current_scope"]
+        peer.update(workstream_id="peer", worktree_id="local-peer", member_id="peer-member")
+        peer["path_entries"] = [dict(path="new.py", is_pattern=False, sources=["expected"],
+            committed_last_oid=None, subsystem_ids=[], authority_surfaces=[], exclusive_resource_ids=[])]
+        self.append_observations(peers=[peer])
+        raw = self.path.read_bytes()
+        result = self.append()
+        self.assertEqual(result["expansion"]["level"], "l3")
+        self.assertEqual(result["findings"][0]["kind"], "direct")
+        self.assertFalse(result["writes_performed"])
+        self.assertEqual(self.path.read_bytes(), raw)
+        self.append_observations(exclusive=True)
+        result = self.append()
+        self.assertEqual(result["expansion"]["level"], "l3")
+        self.assertFalse(result["writes_performed"])
+        self.assertEqual(self.path.read_bytes(), raw)
+
+    def test_append_l2_is_explicit_and_does_not_preconfirm_later_fresh(self):
+        self.append_observations(authority=True)
+        raw = self.path.read_bytes()
+        result = self.append()
+        self.assertEqual(result["expansion"]["level"], "l2")
+        self.assertFalse(result["writes_performed"])
+        self.assertEqual(self.path.read_bytes(), raw)
+        result = self.append(confirm_l2=True)
+        self.assertTrue(result["writes_performed"])
+        self.assertEqual(result["session"]["last_scope_expansion"]["decision"], "confirmed-local")
+        self.assertFalse(c._session_scope_gate(self.read())["allowed"])
+        fresh = c.refresh_workstream_scope(self.root)
+        self.assertFalse(fresh["local_work_allowed"])
+        self.assertTrue(c.refresh_workstream_scope(self.root, confirm_l2=True, reason="fresh local check")["local_work_allowed"])
+
+    def test_append_reparse_and_failed_publication_preserve_exact_preimage(self):
+        self.append_observations()
+        raw = self.path.read_bytes()
+        target = self.root / "new.py"
+        target.write_text("fixture", encoding="utf-8")
+        original = Path.lstat
+        def reparse(path, *args, **kwargs):
+            metadata = original(path, *args, **kwargs)
+            return SimpleNamespace(st_mode=metadata.st_mode, st_file_attributes=0x400) if path == target else metadata
+        with patch.object(Path, "lstat", reparse), self.assertRaisesRegex(ValueError, "reparse"):
+            self.append()
+        with patch.object(c.os, "replace", side_effect=OSError("publication failure")), self.assertRaises(ValueError):
+            self.append()
+        self.assertEqual(self.path.read_bytes(), raw)
+        self.assertFalse((self.path.parent / ".worktree-session.lock").exists())
+        self.assertTrue(any(path.read_bytes() == raw for path in (self.path.parent / "session-backups").iterdir()))
 
     def release(self, **overrides):
         old = self.read()
@@ -456,6 +654,64 @@ class MetadataSyncConcurrencyTests(unittest.TestCase):
 
 
 class NativeMetadataSyncTests(unittest.TestCase):
+    def test_native_scope_append_preserves_session_and_requires_fresh(self):
+        native_popen, calls = subprocess.Popen, []
+        def counted(*args, **kwargs):
+            if len(calls) >= 500:
+                raise AssertionError("native append 500-process total budget exceeded")
+            calls.append(args[0])
+            return native_popen(*args, **kwargs)
+        environment = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}
+        environment.update(GIT_AUTHOR_NAME="Fixture", GIT_AUTHOR_EMAIL="fixture@example.invalid",
+            GIT_COMMITTER_NAME="Fixture", GIT_COMMITTER_EMAIL="fixture@example.invalid",
+            GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+        def git(directory, *args):
+            return subprocess.run(["git", "-C", str(directory), *args], check=True, capture_output=True,
+                text=True, timeout=15, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        with tempfile.TemporaryDirectory(prefix="orrery-native-append-") as temporary, \
+             patch.dict(os.environ, environment, clear=True), patch("subprocess.Popen", side_effect=counted):
+            base = Path(temporary)
+            root, target = base / "project", base / "worker"
+            root.mkdir()
+            git(root, "-c", "init.templateDir=", "init", "-q", "-b", "main")
+            (root / ".project-orrery.json").write_text('{"name":"fixture","manifest_format":1}', encoding="utf-8")
+            (root / "docs/state").mkdir(parents=True)
+            (root / "tests").mkdir()
+            (root / "tests/old.py").write_text("# retained fixture\n", encoding="utf-8")
+            (root / "docs/plan.md").write_text("# Authorized fixture expected-path append\n", encoding="utf-8")
+            (root / "docs/state/test-coverage.md").write_text("# Fixture state\n", encoding="utf-8")
+            (root / "AGENTS.md").write_text("# Fixture\n\n## tests\n\n**ID**: `test-coverage`\n\n"
+                "**Truth**: `tests/`.\n\n**Dig**: [State](docs/state/test-coverage.md).\n", encoding="utf-8")
+            git(root, "add", ".")
+            git(root, "-c", "core.hooksPath=", "commit", "-qm", "fixture authority")
+            git(root, "worktree", "add", "-b", "codex/worker", str(target), "main")
+            c.write_workstream_session(target, workstream_id="append-fixture", primary_subsystem_id="test-coverage",
+                expected_writes=["tests/old.py"], governing_docs=["docs/plan.md"], lifecycle_phase="implementing")
+            c.attach_platform_session(target, adapter_manifest=ROOT / "adapters/codex/adapter-manifest.json",
+                                      platform_session_id="fixture-retained-binding")
+            initial = c.refresh_workstream_scope(target)
+            self.assertTrue(initial["local_work_allowed"], initial)
+            status = c.inspect_worktree_status(target)
+            old, raw = status["session"]["record"], c.worktree_session_path(target).read_bytes()
+            result = c.append_workstream_scope(target, added_paths=["tests/new.py"],
+                expected_session_version=c.workstream_session_version(old), expected_scope_revision=old["scope_revision"],
+                expected_identity=status["identity"], reason="committed fixture docs/plan.md: exact additional test")
+            self.assertTrue(result["writes_performed"], result)
+            self.assertFalse(result["local_work_allowed"])
+            self.assertEqual(Path(result["backup_path"]).read_bytes(), raw)
+            self.assertFalse(c._session_scope_gate(result["session"])["allowed"])
+            for key in old:
+                if key not in ("expected_writes", "scope_revision", "captured_at", "last_scope_expansion"):
+                    self.assertEqual(result["session"][key], old[key], key)
+            self.assertNotIn("scope_release_history", result["session"])
+            fresh = c.refresh_workstream_scope(target)
+            self.assertTrue(fresh["local_work_allowed"], fresh)
+            self.assertTrue(c._session_scope_gate(fresh["session"])["allowed"])
+            self.assertEqual(fresh["session"]["expected_writes"], ["tests/old.py", "tests/new.py"])
+            self.assertTrue(any(entry["path"] == "tests/new.py" and "expected" in entry["sources"]
+                                for entry in fresh["scope"]["path_entries"]))
+        print("native append total subprocesses:", len(calls), flush=True)
+
     def test_native_scope_release_is_backed_up_and_removed_from_observation(self):
         from tests.fixtures.collaboration.git_fixture import CollaborationGitFixture
         native_popen, calls = subprocess.Popen, []

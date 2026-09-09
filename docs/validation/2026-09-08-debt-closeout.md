@@ -1,6 +1,38 @@
 # D与E/Q4：本地候选验证与保留边界
 
-当前追加入口兼容修复Pending：b2b8bc3后继新增文件不能经create-only/仅缩减API登记，原6178先保留旧20路径，在其中三路径修安全追加入口；尚未部署scope_release_history或对真实session追加。需验证原Scope Expansion门、CAS、历史保全和后继fresh，不能追加即允许。
+当前追加入口兼容修复：原6178已在原20路径内的三路径完成下述本地候选验证，待中央审阅整合；未对真实session调用追加或释放，未部署scope_release_history。原四路径后继仍待中央整合后的明确登记安排，不能追加即允许。
+
+## 2026-09-09 显式范围追加兼容修复候选
+
+权威/父基线：`a921083293f0051b202210eaa399702e091f0295`，本Plan“准入兼容修复：恢复安全的显式范围追加”。
+真实本机准入沿旧公开fresh：peer维护后findings为空，只确认无冲突的既有授权L2；Scope34、原expected20、participation37 current。
+未用新入口改变真实登记。产品写面仅Core `collaboration.py`、`tests/test_metadata_sync_concurrency.py`及本Validation。
+
+公开`append_workstream_scope`只接受精确新增literal paths、完整旧session版本、旧Scope revision、七字段actual identity和本机理由，
+沿实际Personal/member/host/exact非主worktree/current约束；参数与理由不是批准凭证，调用者仍须持有对应已批准Plan范围。
+保留原expected顺序，只追加而不缩减；重复/已存在/不安全/越界/reparse路径拒绝。每次1..128路径、单路径1024字符、理由512字符，
+仍由共同writer执行1MiB总量保护、完整对象CAS、actual identity复核和原bytes备份，不重建session。
+
+新范围用真实collector重新观察并与本机peer重算，复用Scope Expansion B及既有祖先语义；入口不暴露关闭peer检查的选项。
+Unknown/Direct/L3及独占资源拒绝发布；L2只接受显式member-local确认，不自动确认，不将调用参数变成授权。
+只更新expected、Scope revision、captured_at及既有last_scope_expansion；历史/候选引用/绑定/生命周期/角色和旧观察保持，
+前一last_scope_expansion与全对象在共同原bytes备份中保全，无新schema、JSON塞字段或伪造finding。
+追加返回fresh_required=true、local_work_allowed=false；原观察revision落后时原生session路由也拒绝。
+后续普通fresh重新观察/评价，必要L2需再次明确确认，不能把追加时的确认冒充后继fresh或参与记录同步。
+
+已有执行证据（串行；纯测试fixture禁止Popen）：
+
+- `python -m unittest tests.test_metadata_sync_concurrency.MetadataSyncConcurrencyTests -v`：32/32 PASS，0.837s，Git 0。
+- 补充非空历史/原生路由断言后，`python -m unittest tests.test_metadata_sync_concurrency.MetadataSyncConcurrencyTests tests.test_execution_planning.LocalExecutionSyncTests -v`：40/40 PASS，1.244s，Git 0。
+- `python -m unittest tests.test_metadata_sync_concurrency.NativeMetadataSyncTests.test_native_scope_append_preserves_session_and_requires_fresh -v`：1/1 PASS，17.463s，总子进程259/500；独立临时repo及一个linked worktree，关闭全局Git配置和hooks，无远端/model/服务。
+- `git diff --check`：PASS。
+
+纯验证覆盖新增路径peer冲突/独占、Unknown即使confirm也不写、显式L2与后续fresh、并发旧版本/Scope/identity、写入期间identity变化、
+并发胜者保全、重复重放、路径/本机目标限制、reparse、发布失败的原bytes及锁清理；非空finding/lifecycle历史、review引用和platform绑定按字段保留。
+最小原生正例覆盖真实collector/CAS/备份及追加后fresh的预期路径来源。旧strict schema删除release字段后仍能读追加结果，
+这里只验证无新格式，未宣称旧版本执行器具有本次新增的revision门。
+未重跑完整矩阵、既有原生审阅或真实服务；未调用真实append/release、签发权限/上下文、改Hook或发布。
+任意恶意外部文件系统竞态、断电及跨存储事务不在本次保证内；写调用抛异常仍须保守核查当前版本，不能认定未写或自动重放。
 
 中央整合补记：ea339be及01f825d已合流ebd92e28d1d6b298d566d0c75c2e0a2043854461；限定审阅写入未知回执后，整合树LocalExecutionSyncTests 8/8 PASS0.354s。未重跑主体原生/完整CLI矩阵，不声称自动调用、真实部署或全部故障恢复。
 
