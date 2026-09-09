@@ -8,6 +8,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- 44570e2会话与line可见入口已本地整合，后台复用registry做有界私有绑定映射，错身份/缺失/过期/歧义分开；前端不拿W8.4当会话名，旧编号折叠。中央5纯数据检查通过，未做浏览器/UI自动验证，导航能力仍unsupported。
+
 - 当前/历史绑定选择0892e68已本地合流，保留全部历史/事件，消除有效旧registry绑定对唯一当前记录的无条件干扰；同版多绑定等未知门保持。consumer多entry保守门未变，未部署新服务或新delivery。
 
 - 真实最小接入已核：ROOT服务8765读取同common正式Q4 bind，HTTP reader ready/cursor1/唯一匹配binding，14计划包保留；read_only=true/execution_capability=false，delivery null/closed false。当前短期ROOT只读引用到UTC18:15:36过期，无自动续期/重启持久读取；本次进程关闭AI生成，保存配置未改。容量候选c978a91已审阅并本地合流，不外推所有记录自动上线。
