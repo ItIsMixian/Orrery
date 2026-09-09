@@ -294,6 +294,60 @@ def reconcile_execution_records(context: Any, *, cursor: Mapping[str, Any] | Non
             "git_calls": 0, "model_calls": 0, "source": after["source"]}
 
 
+def prepare_operation_with_native_sync(project_root: Path, *, policy_path: str, grant_id: str,
+                                       actor_ref: str, host_ref: str, author_sha: str | None = None) -> dict[str, Any]:
+    """Explicit write-prepare composition, never used by ordinary record/query.
+
+    Capture native concurrency conditions from the actual target, not a caller
+    descriptor. Native maintenance is not a grant: prepare still checks the
+    configured authority. Neither step is rolled back or automatically replayed.
+    """
+    from .operation_context import OperationError, NeedsRevalidation, prepare_operation_context
+    if (not isinstance(project_root, (str, Path)) or not str(project_root).strip() or
+            any(not isinstance(value, str) or not value.strip() for value in
+                (policy_path, grant_id, actor_ref, host_ref)) or
+            (author_sha is not None and (not isinstance(author_sha, str) or not author_sha.strip()))):
+        raise OperationError("explicit project, policy, grant, actor and host required for native sync prepare")
+    root = Path(project_root).expanduser().absolute()
+    result = {"status": "needs-revalidation", "prepare_attempted": False, "prepare_completed": False,
+              "execution_capability": False, "model_calls": 0, "automatic_retry_allowed": False}
+    try:
+        status = collaboration.inspect_worktree_status(root)
+        session = status["session"]["record"]
+        if not isinstance(session, Mapping):
+            raise NeedsRevalidation("needs-revalidation: existing native session required")
+        conditions = {
+            "expected_session_version": collaboration.workstream_session_version(session),
+            "expected_scope_revision": session["scope_revision"],
+            "expected_identity": {key: status["identity"][key] for key in collaboration._SESSION_IDENTITY_FIELDS},
+            "reason": "Explicit task-operations prepare --sync-native maintenance",
+        }
+    except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
+        return {**result, "reason": "native target conditions unavailable", "native_sync": {
+            "status": "refused", "writes_performed": False, "local_work_allowed": False}}
+    try:
+        synchronized = sync_local_execution(root, **conditions, apply=True)
+    except (OSError, ValueError, TypeError, subprocess.SubprocessError):
+        # An exceptional native call may have published before losing its result.
+        # Preserve its input conditions, not a false 'nothing was written' claim.
+        return {**result, "reason": "native maintenance outcome unconfirmed", "native_sync": {
+            "status": "indeterminate", "writes_performed": None, "local_work_allowed": False,
+            "original_conditions": conditions, "automatic_retry_allowed": False}}
+    result["native_sync"] = synchronized
+    if synchronized.get("status") != "synchronized" or synchronized.get("local_work_allowed") is not True:
+        return {**result, "reason": "native maintenance did not clear preparation"}
+    result["prepare_attempted"] = True
+    try:
+        prepared = prepare_operation_context(project_root=root, policy_path=policy_path, grant_id=grant_id,
+            actor_ref=actor_ref, host_ref=host_ref, mode="write", author_sha=author_sha)
+    except (OSError, ValueError, TypeError, subprocess.SubprocessError) as exc:
+        return {**result, "status": "needs-revalidation" if isinstance(exc, NeedsRevalidation) else "rejected",
+            "reason": str(exc) if isinstance(exc, OperationError) else "local preparation outcome unconfirmed",
+            "prepare_outcome": "unconfirmed"}
+    return {**prepared, "native_sync": synchronized, "prepare_attempted": True,
+            "prepare_completed": prepared.get("status") == "ready", "automatic_retry_allowed": False}
+
+
 def sync_local_execution(project_root: Path, *, expected_session_version: str,
                          expected_scope_revision: int, expected_identity: Mapping[str, Any],
                          reason: str, apply: bool = False,

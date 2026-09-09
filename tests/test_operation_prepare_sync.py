@@ -1,0 +1,322 @@
+"""Opt-in composition tests; pure checks forbid subprocesses, native is capped."""
+from __future__ import annotations
+
+import copy
+import io
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "packages/project-orrery-core/src"))
+sys.path.insert(0, str(ROOT / "packages/project-orrery-cli/src"))
+from project_orrery_core import execution_planning as ep, operation_context as oc
+from project_orrery_core import collaboration as c, worktree_participation as p
+from project_orrery_cli import operations as cli
+
+
+class OperationPrepareSyncTests(unittest.TestCase):
+    def setUp(self):
+        blocker = patch("subprocess.Popen", side_effect=AssertionError("pure test attempted subprocess"))
+        blocker.start()
+        self.addCleanup(blocker.stop)
+        self.root = ROOT
+        self.identity = dict(worktree_id="actual-worker", branch="refs/heads/codex/worker", head="a" * 40,
+            integration_ref="refs/heads/main", integration_oid="b" * 40, merge_base="b" * 40,
+            dirty_fingerprint="c" * 64, extra_display_field="not a condition")
+        self.session = {**self.identity, "head": "d" * 40, "scope_revision": 7,
+                        "expected_writes": ["tests/task.py"], "finding_history": [{"retained": True}]}
+        self.status = {"identity": self.identity, "session": {"state": "stale", "record": self.session}}
+        self.synced = {"status": "synchronized", "local_work_allowed": True, "writes_performed": True,
+            "steps_completed": ["scope", "participation", "fresh"], "resume": {"retained": "native checkpoint"},
+            "execution_capability": False}
+        self.arguments = dict(policy_path="docs/policy.md", grant_id="grant-one", actor_ref="actor", host_ref="host",
+                              author_sha="e" * 40)
+
+    def run_cli(self, arguments):
+        output = io.StringIO()
+        with redirect_stdout(output):
+            code = cli.main(arguments)
+        return code, json.loads(output.getvalue())
+
+    def test_default_prepare_and_query_never_call_native_sync(self):
+        with patch.object(cli, "prepare_operation_with_native_sync", side_effect=AssertionError("implicit maintenance")), \
+             patch.object(c, "inspect_worktree_status", side_effect=AssertionError("implicit native observation")), \
+             patch.object(cli, "prepare_operation_context", return_value={"status": "ready", "context": object()}) as prepare:
+            code, result = self.run_cli(["prepare", "--project", str(self.root)])
+            self.assertEqual(code, 0)
+            self.assertNotIn("context", result)
+            self.assertNotIn("native_sync", result)
+            self.assertEqual(prepare.call_args.kwargs["mode"], "write")
+            prepare.return_value = {"status": "unsupported"}
+            self.assertEqual(self.run_cli(["prepare"])[0], 2)
+        with patch.object(cli, "prepare_operation_with_native_sync", side_effect=AssertionError("query maintenance")), \
+             patch.object(cli, "resume_local_context", return_value="opaque"), \
+             patch.object(cli, "execute", return_value={"status": "ok"}) as execute:
+            for action in ("query", "bind"):
+                self.assertEqual(self.run_cli([action, "--project", str(self.root), "--context-ref", "controlled"])[0], 0)
+                execute.assert_called_with("opaque", action)
+
+    def test_cli_rejects_read_fixture_context_request_and_nonprepare_before_maintenance(self):
+        bad = [["prepare"], ["query", "--project", str(self.root), "--context-ref", "existing"],
+               ["source", "--project", str(self.root)], ["prepare", "--project", str(self.root), "--mode", "read"],
+               ["prepare", "--project", str(self.root), "--history-ref", "archived"],
+               ["prepare", "--project", str(self.root), "--context-ref", "fixture-descriptor"],
+               ["prepare", "--project", str(self.root), "--request", "caller.json"]]
+        with patch.object(cli, "prepare_operation_with_native_sync", side_effect=AssertionError("invalid maintenance")):
+            for arguments in bad:
+                with self.subTest(arguments=arguments):
+                    code, result = self.run_cli([*arguments, "--sync-native"])
+                    self.assertEqual(code, 2)
+                    self.assertEqual(result["status"], "rejected")
+
+    def test_required_native_inputs_reject_before_observation(self):
+        with patch.object(c, "inspect_worktree_status", side_effect=AssertionError("invalid observation")):
+            for name in self.arguments:
+                with self.subTest(name=name), self.assertRaises(oc.OperationError):
+                    ep.prepare_operation_with_native_sync(self.root, **{**self.arguments, name: " "})
+            with self.assertRaises(oc.OperationError):
+                ep.prepare_operation_with_native_sync(None, **self.arguments)
+        with patch.object(c, "inspect_worktree_status", side_effect=AssertionError("missing grant observed")):
+            code, result = self.run_cli(["prepare", "--project", str(self.root), "--sync-native"])
+            self.assertEqual(code, 2)
+            self.assertEqual(result["status"], "rejected")
+
+    def test_actual_conditions_and_call_order_preserve_existing_prepare_arguments(self):
+        order = []
+        def inspect(root):
+            order.append("inspect")
+            self.assertEqual(root, self.root)
+            return copy.deepcopy(self.status)
+        def sync(root, **arguments):
+            order.append("sync")
+            self.assertEqual(root, self.root)
+            self.assertEqual(arguments["expected_session_version"], c.workstream_session_version(self.session))
+            self.assertEqual(arguments["expected_scope_revision"], 7)
+            self.assertEqual(arguments["expected_identity"], {k: self.identity[k] for k in c._SESSION_IDENTITY_FIELDS})
+            self.assertTrue(arguments["apply"])
+            self.assertNotIn("confirm_l2", arguments)
+            self.assertNotIn("resume", arguments)
+            return copy.deepcopy(self.synced)
+        context = object()
+        def prepare(**arguments):
+            order.append("prepare")
+            self.assertEqual(arguments, {**self.arguments, "project_root": self.root, "mode": "write"})
+            return {"status": "ready", "context": context, "execution_capability": False}
+        with patch.object(c, "inspect_worktree_status", side_effect=inspect), \
+             patch.object(ep, "sync_local_execution", side_effect=sync), \
+             patch.object(oc, "prepare_operation_context", side_effect=prepare):
+            result = ep.prepare_operation_with_native_sync(self.root, **self.arguments)
+        self.assertEqual(order, ["inspect", "sync", "prepare"])
+        self.assertIs(result["context"], context)
+        self.assertTrue(result["prepare_completed"])
+        self.assertEqual(result["native_sync"], self.synced)
+
+    def test_sync_refusal_partial_unknown_and_uncleared_never_prepare(self):
+        with patch.object(c, "inspect_worktree_status", return_value=self.status), \
+             patch.object(oc, "prepare_operation_context", side_effect=AssertionError("uncleared prepare")):
+            for status in ("refused", "needs-review", "partial", "indeterminate", "synchronized"):
+                sync = {**self.synced, "status": status, "local_work_allowed": False,
+                        "writes_performed": None if status == "indeterminate" else True}
+                with self.subTest(status=status), patch.object(ep, "sync_local_execution", return_value=sync) as call:
+                    result = ep.prepare_operation_with_native_sync(self.root, **self.arguments)
+                    self.assertEqual(result["native_sync"], sync)
+                    self.assertFalse(result["prepare_attempted"])
+                    self.assertFalse(result["prepare_completed"])
+                    self.assertEqual(result["status"], "needs-revalidation")
+                    self.assertFalse(result["automatic_retry_allowed"])
+                    call.assert_called_once()
+
+    def test_prepare_errors_or_refusal_retain_successful_maintenance(self):
+        with patch.object(c, "inspect_worktree_status", return_value=self.status), \
+             patch.object(ep, "sync_local_execution", return_value=self.synced):
+            for error in (oc.NeedsRevalidation("grant is stale"), oc.OperationError("no exact grant"), OSError("lost receipt")):
+                with self.subTest(error=type(error).__name__), patch.object(oc, "prepare_operation_context", side_effect=error):
+                    result = ep.prepare_operation_with_native_sync(self.root, **self.arguments)
+                    self.assertEqual(result["native_sync"], self.synced)
+                    self.assertTrue(result["prepare_attempted"])
+                    self.assertFalse(result["prepare_completed"])
+                    self.assertEqual(result["prepare_outcome"], "unconfirmed")
+                    self.assertNotIn("context", result)
+            with patch.object(oc, "prepare_operation_context", return_value={"status": "unsupported", "reason": "refused"}):
+                result = ep.prepare_operation_with_native_sync(self.root, **self.arguments)
+                self.assertEqual(result["status"], "unsupported")
+                self.assertFalse(result["prepare_completed"])
+                self.assertEqual(result["native_sync"], self.synced)
+
+    def test_condition_failure_does_not_sync_and_native_exception_is_not_no_write(self):
+        with patch.object(c, "inspect_worktree_status", side_effect=OSError("no target")), \
+             patch.object(ep, "sync_local_execution", side_effect=AssertionError("no conditions")):
+            result = ep.prepare_operation_with_native_sync(self.root, **self.arguments)
+            self.assertFalse(result["native_sync"]["writes_performed"])
+        with patch.object(c, "inspect_worktree_status", return_value=self.status), \
+             patch.object(ep, "sync_local_execution", side_effect=OSError("lost native receipt")) as sync, \
+             patch.object(oc, "prepare_operation_context", side_effect=AssertionError("unknown outcome")):
+            result = ep.prepare_operation_with_native_sync(self.root, **self.arguments)
+            self.assertEqual(result["native_sync"]["status"], "indeterminate")
+            self.assertIsNone(result["native_sync"]["writes_performed"])
+            self.assertEqual(result["native_sync"]["original_conditions"]["expected_session_version"],
+                             c.workstream_session_version(self.session))
+            sync.assert_called_once()
+
+    def test_cli_opt_in_serializes_receipt_without_context_and_returns_failure(self):
+        arguments = ["prepare", "--sync-native", "--project", str(self.root), "--policy-path", "docs/policy.md",
+                     "--grant-id", "grant-one", "--actor-ref", "actor", "--host-ref", "host", "--author-sha", "e" * 40]
+        with patch.object(c, "inspect_worktree_status", return_value=self.status), \
+             patch.object(ep, "sync_local_execution", return_value=self.synced), \
+             patch.object(oc, "prepare_operation_context", return_value={"status": "ready", "context": object()}):
+            code, result = self.run_cli(arguments)
+            self.assertEqual(code, 0)
+            self.assertTrue(result["prepare_completed"])
+            self.assertNotIn("context", result)
+        with patch.object(c, "inspect_worktree_status", return_value=self.status), \
+             patch.object(ep, "sync_local_execution", return_value={**self.synced, "status": "indeterminate"}), \
+             patch.object(oc, "prepare_operation_context", side_effect=AssertionError("unexpected prepare")):
+            code, result = self.run_cli(arguments)
+            self.assertEqual(code, 2)
+            self.assertEqual(result["native_sync"]["status"], "indeterminate")
+
+    def test_current_native_state_is_noop_through_real_sync_and_repeated_prepare(self):
+        from tests.test_execution_planning import LocalExecutionSyncTests
+        fixture = LocalExecutionSyncTests()
+        fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+        fixture.fixture.identity["head"] = "a" * 40
+        before = fixture.fixture.path.read_bytes()
+        with patch.object(c, "refresh_workstream_scope", side_effect=AssertionError("unnecessary Scope write")), \
+             patch.object(p, "transition_worktree_participation", side_effect=AssertionError("unnecessary participation")), \
+             patch.object(oc, "prepare_operation_context", return_value={"status": "ready"}) as prepare:
+            for _ in range(2):
+                result = ep.prepare_operation_with_native_sync(fixture.fixture.root, **self.arguments)
+                self.assertTrue(result["prepare_completed"], result)
+                self.assertFalse(result["native_sync"]["writes_performed"])
+            self.assertEqual(prepare.call_count, 2)  # Prepare keeps its own existing issuance semantics.
+        self.assertEqual(fixture.fixture.path.read_bytes(), before)
+
+
+class NativeOperationPrepareSyncTests(unittest.TestCase):
+    def test_valid_grant_sync_prepare_ready_and_original_reader(self):
+        from tests.test_local_operation_adapter import LocalProject
+        from project_orrery_core.local_operation_adapter import resume_local_context
+        native_popen, calls, phase_counts = subprocess.Popen, [], {}
+        phase = "fixture"
+        def counted(*args, **kwargs):
+            if len(calls) >= 500:
+                raise AssertionError(f"native success 500-process budget exceeded during {phase}")
+            calls.append(args[0])
+            phase_counts[phase] = phase_counts.get(phase, 0) + 1
+            return native_popen(*args, **kwargs)
+        environment = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}
+        environment.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
+            GIT_CONFIG_COUNT="2", GIT_CONFIG_KEY_0="core.hooksPath", GIT_CONFIG_VALUE_0="",
+            GIT_CONFIG_KEY_1="init.templateDir", GIT_CONFIG_VALUE_1="")
+        with patch.dict(os.environ, environment, clear=True), patch("subprocess.Popen", side_effect=counted):
+            project = None
+            try:
+                project = LocalProject(admit=False)
+                phase = "linked-target-and-author-grant"
+                primary = project.root
+                target = project.fixture.root / "prepared-worker"
+                project.git("worktree", "add", "-b", "codex/prepared-worker", str(target), "HEAD")
+                # Independent temporary author update, not a user grant or a
+                # substituted native gate. The initial explicit L2 below yields 2.
+                project.grant.update(member_id="local-owner", host_id="local-host", scope_revision=2)
+                project.author_update()
+                phase = "initial-native-admission"
+                c.write_workstream_session(target, workstream_id="task-one", primary_subsystem_id="project-structure",
+                    expected_writes=["feature.txt"], governing_docs=[project.plan_path], lifecycle_phase="implementing",
+                    platform_session={"adapter": "codex", "session_id": "temporary-native-binding"})
+                initial = c.refresh_workstream_scope(target, confirm_l2=True,
+                    reason="Explicit temporary fixture authority and approved scope")
+                self.assertTrue(initial["local_work_allowed"], initial)
+                self.assertEqual(initial["findings"], [])
+                self.assertEqual(initial["session"]["scope_revision"], project.grant["scope_revision"])
+                p.declare_worktree_participation(target, participant_kind="workstream", workstream_id="task-one",
+                                                workstream_role="primary")
+                session_path = Path(initial["session_path"])
+                before = session_path.read_bytes()
+                phase = "actual-sync-and-prepare"
+                result = ep.prepare_operation_with_native_sync(target, policy_path=project.policy_path,
+                    grant_id="grant-one", actor_ref="local-owner", host_ref="local-host")
+                self.assertEqual(result["native_sync"]["status"], "synchronized", result)
+                self.assertFalse(result["native_sync"]["writes_performed"])  # Actual-current no-op path.
+                self.assertEqual(result["status"], "ready", result)
+                self.assertTrue(result["prepare_completed"])
+                self.assertEqual(session_path.read_bytes(), before)
+                descriptor = result["descriptor"]
+                self.assertEqual(descriptor["mode"], "write")
+                self.assertFalse(result["execution_capability"])
+                self.assertTrue((primary / ".git/orrery/operation-issuer-v1/issuer.key").is_file())
+                phase = "original-reader"
+                count_before_read = len(calls)
+                restored = resume_local_context(target, descriptor["context_id"])
+                state = oc.require_context(restored)
+                self.assertEqual(state["record"], descriptor)
+                self.assertEqual(len(calls), count_before_read)
+            finally:
+                if project is not None:
+                    project.close()
+                print("native success subprocesses:", len(calls), "phases:", phase_counts, flush=True)
+
+    def test_sync_then_real_prepare_refusal_keeps_native_maintenance(self):
+        native_popen, calls = subprocess.Popen, []
+        def counted(*args, **kwargs):
+            if len(calls) >= 500:
+                raise AssertionError("native prepare composition 500-process total budget exceeded")
+            calls.append(args[0])
+            return native_popen(*args, **kwargs)
+        environment = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}
+        environment.update(GIT_AUTHOR_NAME="Fixture", GIT_AUTHOR_EMAIL="fixture@example.invalid",
+            GIT_COMMITTER_NAME="Fixture", GIT_COMMITTER_EMAIL="fixture@example.invalid",
+            GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+        def git(directory, *args):
+            return subprocess.run(["git", "-C", str(directory), *args], check=True, capture_output=True,
+                text=True, timeout=15, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        with tempfile.TemporaryDirectory(prefix="orrery-native-prepare-sync-") as temporary, \
+             patch.dict(os.environ, environment, clear=True), patch("subprocess.Popen", side_effect=counted):
+            root, target = Path(temporary) / "project", Path(temporary) / "worker"
+            root.mkdir()
+            git(root, "-c", "init.templateDir=", "init", "-q", "-b", "main")
+            (root / ".project-orrery.json").write_text('{"name":"fixture","manifest_format":1}', encoding="utf-8")
+            (root / "docs/state").mkdir(parents=True)
+            (root / "tests").mkdir()
+            (root / "tests/task.py").write_text("# fixture\n", encoding="utf-8")
+            (root / "docs/plan.md").write_text("# Fixture scope\n", encoding="utf-8")
+            (root / "docs/state/test-coverage.md").write_text("# Fixture state\n", encoding="utf-8")
+            (root / "AGENTS.md").write_text("# Fixture\n\n## tests\n\n**ID**: `test-coverage`\n\n"
+                "**Truth**: `tests/`.\n\n**Dig**: [State](docs/state/test-coverage.md).\n", encoding="utf-8")
+            git(root, "add", ".")
+            git(root, "-c", "core.hooksPath=", "commit", "-qm", "fixture authority")
+            git(root, "worktree", "add", "-b", "codex/worker", str(target), "main")
+            c.write_workstream_session(target, workstream_id="fixture-task", primary_subsystem_id="test-coverage",
+                expected_writes=["tests/task.py"], governing_docs=["docs/plan.md"], lifecycle_phase="implementing")
+            p.declare_worktree_participation(target, participant_kind="workstream", workstream_id="fixture-task", workstream_role="primary")
+            self.assertTrue(c.refresh_workstream_scope(target)["local_work_allowed"])
+            old = c.attach_platform_session(target, adapter_manifest=ROOT / "adapters/codex/adapter-manifest.json",
+                                            platform_session_id="fixture-binding")["session"]
+            (target / "tests/task.py").write_text("# authorized fixture dirty change\n", encoding="utf-8")
+            result = ep.prepare_operation_with_native_sync(target, policy_path="docs/policy.md",
+                grant_id="not-issued", actor_ref="local-owner", host_ref="local-host")
+            self.assertEqual(result["native_sync"]["status"], "synchronized", result)
+            self.assertTrue(result["native_sync"]["writes_performed"])
+            self.assertEqual(result["native_sync"]["steps_completed"], ["scope", "participation", "fresh"])
+            self.assertTrue(result["prepare_attempted"])
+            self.assertFalse(result["prepare_completed"])
+            self.assertNotIn("context", result)
+            self.assertIn(result["status"], {"rejected", "needs-revalidation"})
+            session = json.loads(c.worktree_session_path(target).read_bytes())
+            self.assertEqual(session["scope_revision"], old["scope_revision"] + 1)
+            for key in ("expected_writes", "platform_session", "lifecycle_phase", "finding_history"):
+                self.assertEqual(session.get(key), old.get(key))
+            self.assertFalse((root / ".git/orrery/operation-issuer-v1/issuer.key").exists())
+        print("native prepare composition total subprocesses:", len(calls), flush=True)
+
+
+if __name__ == "__main__":
+    unittest.main()
