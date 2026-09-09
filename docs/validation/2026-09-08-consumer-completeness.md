@@ -1,5 +1,9 @@
 # 已登记范围消费者完整性：隔离实现验证
 
+## 收尾后反馈有效性补齐：Pending
+
+中央源码核对task_operations允许closed后的feedback且反馈不清closed，而consumer当前fully_closed未核接受状态变化。新十路径范围补共用的只读收尾有效性判定及真实回归；未验证前不将旧closed布尔外推当前消费者none。cancelled/superseded沿已有停止语义，partial门不放宽，不改变writer/权限。
+
 ## 2026-09-09 Graph只读收拢接线：候选实现与定向数据验证完成，未启用
 
 本段取代本段原Pending，不覆盖下文历史证据。依据 exact authority `c59672788078c81aa273e2e4625e40b798722a47` 的八路径Plan/Design；原W7.4恢复树/身份，无Core/schema写入。登记前完整备份Git-private session至 `worktree.json.before-graph-consumer-scope-2029d7b8-4557-4efc-ad6e-a94017d799f6.bak`，保留其余字段及历史。首次fresh仅两个已知peer Unknown阻断，未确认或写产品；协调台取得owner当前性回执后，会话33146 fresh退出0，findings=[]、local_work_allowed=true、review_ready_blocked=false。
