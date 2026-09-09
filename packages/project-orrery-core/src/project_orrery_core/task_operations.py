@@ -8,7 +8,7 @@ import re
 
 from . import feedback_coverage as feedback
 from .operation_context import (OperationError, canonical, digest, evidence, privacy, publish,
-                                read_json, require_context, shape, controlled_feedback_root, issuance)
+                                read_json, require_context, shape, controlled_feedback_root, issuance, currentness_claims)
 from .schema import _read_schema
 
 SCHEMA = _read_schema("task-operation-v1.json")
@@ -623,7 +623,4 @@ def query_operations(context, *, cursor=None, selected_packages=()):
             "relations": relations, "relation_scope": "bounded-grant-only" if local else "complete-supported-registry",
             "source": "local-controlled-adapter" if local else "isolated-controlled-adapter", "execution_capability": False,
             "git_calls": 0, "model_calls": 0, "writes_performed": False,
-            **({"context_mode": require_context(context)["record"]["mode"],
-                "author_source": copy.deepcopy(require_context(context)["record"].get("author_source")),
-                "authority_currentness": "historical-not-revalidated" if require_context(context)["record"]["mode"] == "read" else "validated-current"}
-               if local else {})}
+            **currentness_claims(context)}

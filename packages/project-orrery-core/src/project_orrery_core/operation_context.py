@@ -237,6 +237,7 @@ def prepare_operation_context(*, fixture=None, actor_ref=None, host_ref="fixture
     _CAPABILITIES[context] = {"host": fixture, "record": record, "path": path, "catalog_hash": digest(fixture.catalog),
                               "store_identity": (fixture.store.stat().st_dev, fixture.store.stat().st_ino)}
     return {"status": "ready", "context": context, "descriptor": copy.deepcopy(record),
+            "currentness_scope": "legacy-isolated", "source_write_authority": "not-granted",
             "execution_capability": False, "isolated_write_capability": True, "git_calls": 1}
 
 
@@ -301,6 +302,21 @@ def issuance(context, context_ref):
     if digest(catalog) != issued["catalog_hash"]:
         raise NeedsRevalidation("needs-revalidation: original registry snapshot changed")
     return issued["record"], catalog
+
+
+def currentness_claims(context):
+    """Describe record authority, never source-write or native execution rights."""
+    state = require_context(context)
+    record = state["record"]
+    local = record.get("adapter") == "local"
+    historical = record.get("mode") == "read"
+    result = {"source_write_authority": "not-granted",
+              "currentness_scope": "historical-not-revalidated" if historical else
+                  state.get("snapshot", {}).get("currentness_profile", "legacy-isolated")}
+    if local:
+        result.update(context_mode=record["mode"], author_source=copy.deepcopy(record.get("author_source")),
+                      authority_currentness="historical-not-revalidated" if historical else "validated-current")
+    return result
 
 
 def controlled_feedback_root(context, project_root):
