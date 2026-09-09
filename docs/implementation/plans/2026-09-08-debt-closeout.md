@@ -20,6 +20,12 @@ Date: 2026-09-08
 
 ###### 已完成写面的逐路径释放接口缺口
 
+**2026-09-09维护者明确允许一次性自举修正。** 此条仅覆盖下文“禁止直接私写”在本次两路径转交上的例外，不是常规绕门权限。唯一操作owner为原Graph W7.4（恢复树D:/coding warehouse/project-orrery-recovery/w7-4-20260908），目标为其已交付session的expected_writes，仅移除tests/test_task_operation_projection.py与tests/test_operation_consumer_sources.py。原6178仍保留二十路径，修正后通过正常fresh继续兼容迁移及受支持释放入口，不能声称其二十路径已缩三路径。
+
+执行前核实际唯一worktree/session身份、两路径仍为expected且没有dirty成果、完整旧对象/bytes版本；保全原始bytes及hash。允许本次使用已审阅候选b12b462所含完整对象条件原子helper（或等价经核对的同一CAS实现）对显式Graph根执行，不能调用旧无条件helper、重建session或以写前检查冒充锁内CAS。代码装载位置与数据目标根明确分离，不能因此改6178或其它session。持锁版本有变化即拒绝，备份与原候选/Scope/验收历史保留。除expected_writes中两精确项外其余字段逐值不变，不改角色/生命周期/权限、批准或claims来源；后续必要Scope/participation维护走正常入口，不能把旧观察改成已验证的新观察。
+
+已经不含两路径时核对既有操作证据后报告无需重复写入；不自动重放或扩大目标。结果包括前后hash、实际字段差异、备份定位和正常后继准入结论。发现dirty/版本冲突/未知或不安全路径时停止，不确认Direct/Unknown。此操作不删除代码或任务，不授权真实grant/key/Graph reader订阅、服务重启或发布。短稳定基线为包含本段的提交，中央在本次修正与准入完成前不追加提交。
+
 两迁移路径仍被Graph旧Scope38的expected_writes持有；公开participation整条released不被primary overlap采集消费，不能解除此Direct；refresh/transition亦无逐路径缩减入口。禁止为本次修复直接私写或重建Graph session。原6178先在已获准的collaboration.py、tests/test_metadata_sync_concurrency.py及本Validation内补公开本机Scope缩减入口，再恢复那两测试路径迁移。准备此子结果时实际expected写集仅上述三路径，不声明/写入仍冲突的两测试路径，其余二十路径授权保留为后续，不能把不声明却实际写入当规避。
 
 入口只允许当前目标session中明确列出的expected_writes非空子集释放，不增加或改写剩余路径、不扩角色/claims/生命周期；要求完整旧session版本与当前Scope revision、真实目标身份、当前本机调用前提，使用候选共同CAS/备份保护。新增修订保留旧范围与释放理由/原修订的可追溯事实，不改旧候选或验收版本；有目标路径dirty成果时拒绝，未能证明路径安全、唯一目标、当前权限或版本一致时拒绝。不得接受任意JSON冒充权限，不通过改为auxiliary/整任务closed解除冲突。正常Scope采集必须实际不再声明已释放路径，后续产品写入仍需fresh，不把缩减本身当allow。
