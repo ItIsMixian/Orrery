@@ -6,6 +6,8 @@ Updated: 2026-09-09
 
 ## 已实现并本地合流
 
+显式本机同步ea339be/01f825d已合流ebd92e2：coordination sync预演/显式apply串联条件Scope、必要participation及最终原生检查；写后失去回执返回indeterminate/null并禁自动重试。中央8项LocalExecutionSyncTests PASS0.354s，Worker主体原生证据不冒称修正版重跑。仍未接宿主自动调用、正常启动正式读取或真实启用。
+
 2026-09-09后继：正规scope缩减3a65927已本地整合，中央24纯检查PASS0.615s，真实session新格式未部署。原6178下一步按债务Plan实现显式本机同步封装，不用task-operation读/写凭证冒充原生权限；自动宿主事件与真实读源仍未接通。
 
 2026-09-09续：共同CAS与旧夹具迁移16db728链已整合、17纯检查通过；正规释放入口继续实施，中央已补可选历史结构。自动同步可信调用入口/真实读取仍Pending，不以本子结果标全链完成。

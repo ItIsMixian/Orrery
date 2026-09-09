@@ -8,6 +8,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- 显式本机sync已合流ebd92e2，默认预演、--apply才维护；Scope/participation后复核原生门，写入返回不确定则null/indeterminate不自动重试。中央8纯检查PASS0.354s，未部署真实调用/服务；自动调用和长期开机读取仍未完成。
+
 - 正规scope释放3a65927已本地整合，只缩expected且保留历史、CAS/身份/dirty门，返回fresh_required不直接授执行权；中央24纯检查通过。真实新格式未部署，旧reader拒绝边界保持。后续显式本机同步入口仍实施准备中，非正式记录凭证授原生权限。
 
 - 16db728及条件更新候选链已本地整合，中央17项纯检查PASS0.402s；旧夹具迁移不代表完整原生矩阵通过。正规逐路径释放入口所需可选历史字段由中央bootstrap，结构检查通过，入口尚未实现/新格式未用于真实session；旧strict reader不能消费含新字段记录，非公开发布兼容承诺。
