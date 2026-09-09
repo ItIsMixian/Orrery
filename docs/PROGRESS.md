@@ -4,6 +4,8 @@ Updated: 2026-09-08
 
 ## 正在实施
 
+维护者已明确本会话01a06c88继续为产品/决策中央及唯一整合者；原01a063ed改辅助，执行协调01a06ef1不变。角色冲突已澄清，多工作树currentness契约缺口仍待决定，不因角色澄清自动放行。
+
 - **Graph历史视图局部已验收；执行流动效待实施**：用户明确接受现有历史展示/返回体验，并新增执行视图推进示意要求。精确范围见[动效Plan](implementation/plans/2026-09-08-execution-flow-motion.md)，原Graph两文件，不依赖后端多worktree适配、不伪造运行或就绪。
 
 - **自动记录链窄适配已本地整合**：最终e30b031通过限定源码复核，合流5186f31，task-operations总入口已接线；整合树7项有界检查PASS。当前多worktree根不在窄支持布局内，消费者信息仍Unknown，不能宣称真实项目已自动更新。下一步明确多peer/完整消费者来源及Graph受控读取安排，不重做已完成writer基础。参见[本机适配](implementation/plans/2026-09-08-local-operation-adapter.md)与[来源验证](validation/2026-09-08-operation-authority-source.md)。
