@@ -1,5 +1,28 @@
 # Graph正式记录只读接线：Pending
 
+## 2026-09-09：已签Plan无标题Package兼容候选
+
+任务说明为独立author `6eb21ef5a052127172940b49699614b626ec1024` 中的
+`docs/implementation/plans/2026-09-09-plan-heading-compatibility.md`；代码基线为
+`279800f513f4acefbd592b9bd58424ddfd78f739`，原6a37正常FF保留e0d7f96及之前候选，不合入独立author。
+该基线debt Plan的Q4声明有完整anchor、Package ID和Purpose，但heading为`### Package Q4`；
+旧`_plan_blocks`要求冒号和标题，因而未识别该块。真实partial/cursor3及HTTP现象来自中央派发背景，
+本Worker未重读HTTP、操作真实记录或改写已签Plan。
+
+当前候选仅使Package起始和相邻包边界兼容省略标题后缀；缺省title使用包ID。
+anchor、唯一ID/Purpose、重复拒绝、围栏忽略和原始来源字节/hash处理保持原规则。
+只改`planning_context.py`、`tests/test_plan_package_line_endings.py`及本Validation。
+完整旧session先备份，公开refresh更新代码身份、participation37 current；通过公开append追加三条已批准路径，
+保留原四条expected与历史；fresh无findings后正常本机L2确认，Scope19、local_work_allowed=true、
+review_ready_blocked=false才开始产品写入。没有确认Unknown、私写或重建session。
+
+实际执行`python -m unittest tests.test_plan_package_line_endings -v`：**10/10 PASS，0.005s，exit0**。
+覆盖279800f实际Q4声明的固定片段、标题缺省回退、无标题/带标题混合相邻包、LF/CRLF/混合换行、
+原始字节/hash保留，以及重复块/ID、错anchor/ID、缺失/重复Purpose、围栏伪块和非Package锚的既有负例。
+每项测试以subprocess.run拒绝桩保证纯解析执行，不启动Git测试；没有HTTP/UI/模型/服务/真实记录或重签发。
+diff检查通过。候选测试通过不代表当前服务已重新加载、真实card eligible/partial已验证或上线；
+中央负责整合、服务后续验证及State/DEVLOG/全局观察同步。
+
 ## 中央本地源码合流
 
 8b3d42533a5e934478493c29df5ea8c6f8b326c8的精确binding_ref修正已由中央与协调台限定源码复核关闭；普通提交合入693bff8ba56ae32e195bfb3c0a51cfd6059532ea，未补跑tests/lint/自动检查或启动服务，不生成正式freeze/发布PASS。读取locator尚未在真实项目配置，旧预览HTTP不是本次代码或完整自动链验收。自动消费代码本地已接入，受控跨操作验证、真实启用与完整消费者判断仍未完成。

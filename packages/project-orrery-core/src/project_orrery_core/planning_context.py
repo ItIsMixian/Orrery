@@ -35,8 +35,8 @@ def _plan_blocks(raw: str) -> dict[str, dict[str, Any]]:
     """Only the documented, anchored Package block is a purpose declaration."""
     # Normalize only this parsing view; document bytes and source hashes stay raw.
     text = re.sub(r"(?ms)^```[^\n]*\n.*?^```[^\n]*$", "", raw.replace("\r\n", "\n"))
-    next_package = r'^<a id="package-[A-Za-z0-9._-]+"></a>\s*\n### Package [A-Za-z0-9._-]+: [^\n]+\n'
-    pattern = re.compile(r'<a id="(package-[A-Za-z0-9._-]+)"></a>\s*\n### Package ([A-Za-z0-9._-]+): ([^\n]+)\n(.*?)(?=^#{1,3} |' + next_package + r'|\Z)', re.M | re.S)
+    next_package = r'^<a id="package-[A-Za-z0-9._-]+"></a>\s*\n### Package [A-Za-z0-9._-]+(?:: [^\n]+)?\n'
+    pattern = re.compile(r'<a id="(package-[A-Za-z0-9._-]+)"></a>\s*\n### Package ([A-Za-z0-9._-]+)(?:: ([^\n]+))?\n(.*?)(?=^#{1,3} |' + next_package + r'|\Z)', re.M | re.S)
     result = {}
     for match in pattern.finditer(text):
         anchor, identity, title, body = match.groups()
@@ -48,7 +48,7 @@ def _plan_blocks(raw: str) -> dict[str, dict[str, Any]]:
         purpose = purposes[0].strip()
         if not 1 <= len(purpose) <= 240:
             raise ValueError("plan-purpose-length")
-        result[identity] = {"purpose": purpose, "anchor": anchor, "title": title.strip(),
+        result[identity] = {"purpose": purpose, "anchor": anchor, "title": title.strip() if title is not None else identity,
                             "decision_links": decisions[0] if len(decisions) == 1 else ""}
     return result
 
