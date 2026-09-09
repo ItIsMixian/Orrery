@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:orrery:workstream-package-inputs:v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "contract_type",
+    "plan_id",
+    "registry_revision",
+    "source_class",
+    "groups"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "contract_type": {
+      "const": "workstream-package-inputs"
+    },
+    "plan_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}$"
+    },
+    "registry_revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "source_class": {
+      "const": "author-recorded"
+    },
+    "groups": {
+      "type": "array",
+      "maxItems": 128,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "group_id",
+          "consumer_package_id",
+          "stage",
+          "operator",
+          "coverage",
+          "inputs"
+        ],
+        "properties": {
+          "group_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}$"
+          },
+          "consumer_package_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}$"
+          },
+          "stage": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "operator": {
+            "const": "all"
+          },
+          "coverage": {
+            "const": "listed-only"
+          },
+          "inputs": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 32,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "input_id",
+                "producer_package_id",
+                "label",
+                "observation",
+                "evidence_refs"
+              ],
+              "properties": {
+                "input_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}$"
+                },
+                "producer_package_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}$"
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "observation": {
+                  "enum": [
+                    "unknown",
+                    "recorded-available",
+                    "recorded-unavailable",
+                    "recorded-rejected"
+                  ]
+                },
+                "evidence_refs": {
+                  "type": "array",
+                  "maxItems": 16,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,249 @@
+# 当前全局执行登记索引
+
+Status: Approved index of concrete planned work; not runtime or completion authority
+
+Date: 2026-09-08
+
+按ADR-0048汇集既有已确定工作。下方沿用原Plan v1注解；依赖是计划接口条件，不是confirmed运行gate，不代表整包必须串行。映射B/C/K3到同一任务不意味着三包全部在做，K3当前可能因同一执行者排队；不得绘成Graph→K3产品依赖。
+
+A/Q1/K0有界准备与C0首段契约已交回，作为前置准备来源保留于原Plan/Validation，不列作新待派发Worker。B/C/E等只是部分实现，不能从索引或任务active推出完成。EXCL已有本地隔离候选，真实启用/平台边界未全部验证。K5新团队权限尚未正式放行；S1明确暂停，META/PLAT/MAINT/COMPAT/旧UX汇总仍回原计划核对具体范围，不把这些标题造为任务节点。
+
+本索引作为默认package输入替代旧聚合Plan注解，原Plan继续作为scope_ref/权威来源。不要把旧聚合包与本索引一起生成重复包；已有严格跨输入重复ID拒绝规则不变。可同时加载历史交付条件专用输入；未注解来源的缺口单独说明。
+
+<!-- orrery:plan-packages:v1 -->
+```json
+{
+  "schema_version": 1,
+  "plan_id": "global-execution-registry",
+  "revision": 4,
+  "packages": [
+    {
+      "package_id": "K0",
+      "label": "有界准备与现有契约核对",
+      "line": "全局实施安排",
+      "scope_ref": "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md",
+      "depends_on": [],
+      "task_ids": []
+    },
+    {
+      "package_id": "C0",
+      "label": "首段契约与精确范围",
+      "line": "全局实施安排",
+      "scope_ref": "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md",
+      "depends_on": [
+        {
+          "package_id": "K0",
+          "condition": "interface-ready"
+        }
+      ],
+      "task_ids": []
+    },
+    {
+      "package_id": "B",
+      "label": "持久记录与更新",
+      "line": "全局实施安排",
+      "scope_ref": "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md",
+      "depends_on": [
+        {
+          "package_id": "C0",
+          "condition": "interface-ready"
+        }
+      ],
+      "task_ids": [
+        "W7.4-workstream-history-relation-decision-ux"
+      ]
+    },
+    {
+      "package_id": "C",
+      "label": "全局工作图与共享读取",
+      "line": "全局实施安排",
+      "scope_ref": "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md",
+      "depends_on": [
+        {
+          "package_id": "B",
+          "condition": "interface-ready"
+        },
+        {
+          "package_id": "C0",
+          "condition": "interface-ready"
+        }
+      ],
+      "task_ids": [
+        "W7.4-workstream-history-relation-decision-ux"
+      ]
+    },
+    {
+      "package_id": "D",
+      "label": "回收后的通用接续",
+      "line": "全局实施安排",
+      "scope_ref": "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md",
+      "depends_on": [
+        {
+          "package_id": "B",
+          "condition": "interface-ready"
+        },
+        {
+          "package_id": "C",
+          "condition": "interface-ready"
+        }
+      ],
+      "task_ids": []
+    },
+    {
+      "package_id": "E",
+      "label": "统一规划与增量复核",
+      "line": "全局实施安排",
+      "scope_ref": "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md",
+      "depends_on": [
+        {
+          "package_id": "B",
+          "condition": "interface-ready"
+        },
+        {
+          "package_id": "C",
+          "condition": "interface-ready"
+        }
+      ],
+      "task_ids": []
+    },
+    {
+      "package_id": "Q2",
+      "label": "入箱、去重与投递状态",
+      "line": "全局实施安排",
+      "scope_ref": "docs/implementation/plans/2026-09-08-q2-durable-delivery.md",
+      "depends_on": [
+        {
+          "package_id": "B",
+          "condition": "interface-ready"
+        },
+        {
+          "package_id": "K0",
+          "condition": "interface-ready"
+        }
+      ],
+      "task_ids": [
+        "W8.4-event-driven-execution-coordination"
+      ]
+    },
+    {
+      "package_id": "Q3",
+      "label": "真实宿主安静投递",
+      "line": "全局实施安排",
+      "scope_ref": "docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md",
+      "depends_on": [
+        {
+          "package_id": "Q2",
+          "condition": "interface-ready"
+        }
+      ],
+      "task_ids": []
+    },
+    {
+      "package_id": "Q4",
+      "label": "按需读取与状态对账",
+      "line": "全局实施安排",
+      "scope_ref": "docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md",
+      "depends_on": [
+        {
+          "package_id": "B",
+          "condition": "interface-ready"
+        },
+        {
+          "package_id": "C",
+          "condition": "interface-ready"
+        },
+        {
+          "package_id": "E",
+          "condition": "interface-ready"
+        }
+      ],
+      "task_ids": []
+    },
+    {
+      "package_id": "Q5",
+      "label": "单任务真实交付闭环",
+      "line": "全局实施安排",
+      "scope_ref": "docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md",
+      "depends_on": [
+        {
+          "package_id": "Q3",
+          "condition": "interface-ready"
+        },
+        {
+          "package_id": "Q4",
+          "condition": "interface-ready"
+        }
+      ],
+      "task_ids": []
+    },
+    {
+      "package_id": "K3",
+      "label": "范围验收与短过程记录",
+      "line": "全局实施安排",
+      "scope_ref": "docs/implementation/plans/2026-09-08-k3-feedback-coverage.md",
+      "depends_on": [
+        {
+          "package_id": "B",
+          "condition": "interface-ready"
+        }
+      ],
+      "task_ids": [
+        "W8.4-event-driven-execution-coordination"
+      ]
+    },
+    {
+      "package_id": "K6",
+      "label": "汇总验收与恢复验证",
+      "line": "全局实施安排",
+      "scope_ref": "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md",
+      "depends_on": [
+        {
+          "package_id": "C",
+          "condition": "interface-ready"
+        },
+        {
+          "package_id": "D",
+          "condition": "interface-ready"
+        },
+        {
+          "package_id": "E",
+          "condition": "interface-ready"
+        },
+        {
+          "package_id": "K3",
+          "condition": "interface-ready"
+        },
+        {
+          "package_id": "Q5",
+          "condition": "interface-ready"
+        }
+      ],
+      "task_ids": []
+    },
+    {
+      "package_id": "EXCL",
+      "label": "本机独占授权通路",
+      "line": "全局实施安排",
+      "scope_ref": "docs/implementation/plans/2026-09-08-exclusive-resource-gateway.md",
+      "depends_on": [],
+      "task_ids": [
+        "EXCL-DESIGN-exclusive-resource-ownership"
+      ]
+    },
+    {
+      "package_id": "DOC-DEMO",
+      "label": "工作图动态演示",
+      "line": "全局实施安排",
+      "scope_ref": "docs/implementation/plans/2026-09-08-workgraph-showcase-demo.md",
+      "depends_on": [],
+      "task_ids": []
+    }
+  ]
+}
+```
+
+2026-09-08 revision 2：新增DOC-DEMO独立演示资产，现共12项。已委派的临时Worker在其Plan中记录，不伪造native task_ids/自动运行状态；原11项产品覆盖仍保留，新增项按同一索引刷新，不固定数量丢弃。
+
+2026-09-08 revision3：14项可见工作含K0/C0两项已完成准备与原12包；原文关于准备不入图的安排由本轮用户指示更新，不新建Worker。输入分组见package-input-groups，不能把包已交付当所有阶段ready。
+
+2026-09-08登记revision4：范围验收与短过程记录改由已完成投递切片的原执行者承接，原稳定包身份不变；仅执行映射/安排更新，不宣称开工或完成，旧版本保留在Git历史。

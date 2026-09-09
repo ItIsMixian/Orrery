@@ -1,0 +1,164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:orrery:workstream-package-progress:v1",
+  "title": "Version-bound author-recorded package progress",
+  "description": "Read-only author observations, never runtime, approval or execution authority. Core must check committed source, exact registry binding, conflicts, safe references and observation semantics.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "contract_type",
+    "observations"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "contract_type": {
+      "const": "workstream-package-progress"
+    },
+    "observations": {
+      "type": "array",
+      "maxItems": 128,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "plan_id",
+          "registry_revision",
+          "package_id",
+          "observation_revision",
+          "delivery_state",
+          "integration_state",
+          "acceptance_state",
+          "source_class",
+          "evidence_refs",
+          "candidate_oid",
+          "integration_oid",
+          "recorded_at",
+          "current_note",
+          "primary_subsystem_id",
+          "affected_subsystem_ids"
+        ],
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}$"
+          },
+          "registry_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "package_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}$"
+          },
+          "observation_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "delivery_state": {
+            "enum": [
+              "not-started",
+              "partial",
+              "delivered",
+              "unknown"
+            ]
+          },
+          "integration_state": {
+            "enum": [
+              "not-integrated",
+              "partial",
+              "integrated",
+              "not-applicable",
+              "unknown"
+            ]
+          },
+          "acceptance_state": {
+            "enum": [
+              "not-requested",
+              "pending",
+              "rework-requested",
+              "accepted",
+              "unknown"
+            ]
+          },
+          "source_class": {
+            "enum": [
+              "author-recorded",
+              "fixture"
+            ]
+          },
+          "evidence_refs": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 16,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "candidate_oid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "integration_oid": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[0-9a-f]{40}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "maxLength": 64
+          },
+          "current_note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "primary_subsystem_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "affected_subsystem_ids": {
+            "type": "array",
+            "maxItems": 8,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,127}$"
+            }
+          },
+          "purpose": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          }
+        }
+      }
+    }
+  }
+}

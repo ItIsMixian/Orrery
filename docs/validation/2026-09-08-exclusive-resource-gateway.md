@@ -1,5 +1,11 @@
 # 本机独占通路 Pending Validation
 
+## 中央本地接线收口
+
+中央已将候选f0c8f84选择性收录为1b9ef5a，保持其隔离实现/矩阵限制；没有据30测试回执宣称安全全面验收。定向检查W7.5 CLI总入口dirty仅为classification注册，未修改其树或导入该未验收功能。根CLI新增exclusive-resources分发到独立模块，Core增加可选exclusive-fixture依赖组jsonschema>=4,<5，基础安装仍无强制新增依赖。
+
+实际仅运行根CLI help、新子命令help、TOML可选依赖/基础依赖检查、source schema资源存在性及diff检查，均通过；未重跑221秒测试、未安装包/网络访问、未产生真实grant/claim/apply。wheel/发布包、POSIX、真实activation仍未证明。当前是本地隔离候选接线，不是用户真实项目可启用的安全放行。
+
 Status: Worktree candidate — 30 isolated Windows tests PASS; integration and actual-project activation Pending
 
 ## 2026-09-08 Worktree implementation candidate

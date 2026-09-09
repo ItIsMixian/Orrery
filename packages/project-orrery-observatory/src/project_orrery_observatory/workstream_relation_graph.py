@@ -334,6 +334,55 @@ def _sanitize_node(value: Any, active_tip_ids: set[str]) -> dict[str, Any]:
     return node
 
 
+def _sanitize_relation_history(values: Any) -> list[dict[str, Any]]:
+    if not isinstance(values, list) or len(values) > 10000:
+        raise RelationGraphUnavailable("invalid-provider", "Relation history must be bounded.")
+    result, seen = [], set()
+    for raw in values:
+        if not isinstance(raw, Mapping):
+            raise RelationGraphUnavailable("invalid-provider", "Relation history event is invalid.")
+        event_id = _bounded_identifier(raw.get("event_id"), "event_id")
+        revision = raw.get("revision")
+        if event_id in seen or type(revision) is not int or revision < 1:
+            raise RelationGraphUnavailable("invalid-provider", "Relation history revision is invalid.")
+        seen.add(event_id)
+        edge = _sanitize_edge({**raw, "effective_active_succession": False,
+                               "evidence_reason_codes": ["historical-event-not-execution-input"]},
+                              {raw.get("source_workstream_id"), raw.get("target_workstream_id")})
+        edge.update(event_id=event_id, revision=revision,
+                    recorded_at=str(raw.get("recorded_at", ""))[:64],
+                    actor_kind=str(raw.get("actor", {}).get("kind", "unknown"))[:32],
+                    reason=str(raw.get("reason", ""))[:2000])
+        result.append(edge)
+    return sorted(result, key=lambda item: (item["relation_id"], item["revision"]))
+
+
+def _sanitize_parent_references(values: Any, node_ids: set[str]) -> list[dict[str, Any]]:
+    """Separate historical assertions from relation and execution contracts."""
+    if not isinstance(values, list) or len(values) > 512:
+        raise RelationGraphUnavailable("invalid-provider", "Archived parent references are invalid.")
+    result = []
+    seen = set()
+    fields = {"reference_id", "source_workstream_id", "target_workstream_id", "task_base_oid",
+              "validated_head", "source_evidence_id", "status", "reason"}
+    for raw in values:
+        if not isinstance(raw, Mapping) or set(raw) != fields:
+            raise RelationGraphUnavailable("invalid-provider", "Archived reference fields are invalid.")
+        item = dict(raw)
+        for key in ("reference_id", "source_workstream_id", "target_workstream_id"):
+            item[key] = _bounded_identifier(item[key], key)
+        if (item["reference_id"] in seen or item["source_workstream_id"] not in node_ids
+                or item["source_workstream_id"] == item["target_workstream_id"]
+                or item["status"] != "unknown" or item["reason"] != "target-archive-missing"
+                or any(not isinstance(item[k], str) or not OID.fullmatch(item[k]) for k in ("task_base_oid", "validated_head"))
+                or not isinstance(item["source_evidence_id"], str)
+                or not re.fullmatch(r"retired-session-archive:sha256:[0-9a-f]{64}", item["source_evidence_id"])):
+            raise RelationGraphUnavailable("invalid-provider", "Archived reference evidence is invalid.")
+        seen.add(item["reference_id"])
+        result.append(item)
+    return sorted(result, key=lambda item: item["reference_id"])
+
+
 def _sanitize_edge(value: Any, node_ids: set[str]) -> dict[str, Any]:
     if not isinstance(value, Mapping):
         raise RelationGraphUnavailable("invalid-core-payload", "Core edge is invalid.")
@@ -536,6 +585,7 @@ def build_relation_graph_projection(provider_payload: Mapping[str, Any]) -> dict
         if candidate_state == "candidate-frozen" and candidate_sha != node.get("head_oid"):
             continue
         node["candidate_state"] = candidate_state
+        node["candidate_sha"] = candidate_sha if isinstance(candidate_sha, str) and OID.fullmatch(candidate_sha) else None
         node["validation_status"] = validation_status
         node["closure_state"] = closure_state
         node["candidate_status_code"] = status_code
@@ -557,7 +607,18 @@ def build_relation_graph_projection(provider_payload: Mapping[str, Any]) -> dict
             capture_gate_by_relation[str(current.get("relation_id"))] = current.get("required_for")
         for edge in edges:
             if edge["relation_id"] in capture_gate_by_relation:
-                edge["required_for"] = capture_gate_by_relation[edge["relation_id"]]
+                capture_gate = capture_gate_by_relation[edge["relation_id"]]
+                edge["required_for_observations"] = [
+                    {"source_class": edge.get("origin", "core-relation"),
+                     "required_for": edge.get("required_for"), "source_links": edge.get("source_links", [])},
+                    {"source_class": "capture-v2-effective", "required_for": capture_gate,
+                     "relation_id": edge["relation_id"]},
+                ]
+                if edge.get("required_for") and capture_gate and edge["required_for"] != capture_gate:
+                    edge["required_for_conflict"] = True
+                    edge["required_for"] = None
+                else:
+                    edge["required_for"] = capture_gate
         projected_proposals = (
             _capture_proposal_edge(item.get("current"), node_ids)
             for item in pending_values if isinstance(item, Mapping)
@@ -722,9 +783,10 @@ def build_relation_graph_projection(provider_payload: Mapping[str, Any]) -> dict
         "name_inference_performed": False,
         "lineage_inference_performed": False,
     }
-    historical = sorted(history_record_ids & (semantic_endpoint_ids | explicit_series_ids))
-    projected_node_ids = (node_ids - history_record_ids) | set(historical)
-    nodes = [item for item in nodes if item["workstream_id"] in projected_node_ids]
+    # Preserve readable identities before any UI filtering. Missing edges are a
+    # coverage gap, not permission to remove retained tasks from module history.
+    historical = sorted(history_record_ids)
+    projected_node_ids = node_ids
     archived_lineage = graph.get("archived_lineage", {})
     if not isinstance(archived_lineage, Mapping):
         raise RelationGraphUnavailable("invalid-provider", "Archived lineage diagnostics are malformed.")
@@ -734,9 +796,19 @@ def build_relation_graph_projection(provider_payload: Mapping[str, Any]) -> dict
     evidence_origins = sorted({
         str(item.get("origin", "unknown")) for item in [*nodes, *edges]
     })
-    if authority == "derived-read-only" and not (
-        {"native", "legacy-session-projection", "archived-session-lineage-projection"} & set(evidence_origins)
+    planning_context = provider_payload.get("planning_context")
+    if planning_context is not None and (
+        not isinstance(planning_context, Mapping)
+        or planning_context.get("contract_type") != "workstream-planning-context"
+        or planning_context.get("read_only") is not True
+        or planning_context.get("writes_performed") is not False
+        or planning_context.get("network_performed") is not False
+        or planning_context.get("execution_capability") is not False
     ):
+        raise RelationGraphUnavailable("invalid-provider", "Planning context is unsafe.")
+    if authority == "derived-read-only" and not (
+        {"native", "legacy-session-projection", "archived-session-lineage-projection", "workstream-identity-catalog", "workstream-history-index"} & set(evidence_origins)
+    ) and planning_context is None:
         raise RelationGraphUnavailable(
             "relation-evidence-absent",
             "The graph has no native or validated legacy/archive evidence.",
@@ -753,6 +825,8 @@ def build_relation_graph_projection(provider_payload: Mapping[str, Any]) -> dict
         "graph_hash": graph.get("graph_hash"),
         "native_relation_root_present": relation_root_present,
         "evidence_origins": evidence_origins,
+        "planning_context": dict(planning_context) if planning_context is not None else None,
+        "actual_source_status": "present" if node_ids else "unavailable",
         "nodes": sorted(nodes, key=lambda item: item["workstream_id"]),
         "auxiliary_sessions": sorted(
             auxiliary_sessions,
@@ -764,6 +838,8 @@ def build_relation_graph_projection(provider_payload: Mapping[str, Any]) -> dict
             "read_only": True,
         },
         "edges": sorted(edges, key=lambda item: (item["relation_type"], item["source_workstream_id"], item["target_workstream_id"], item["relation_id"])),
+        "unresolved_parent_references": _sanitize_parent_references(graph.get("unresolved_parent_references", []), node_ids),
+        "historical_relation_events": _sanitize_relation_history(graph.get("historical_relation_events", [])),
         "conflicts": sorted(conflicts, key=lambda item: item["id"]),
         "comparison_suggestions": sorted(comparison_suggestions, key=lambda item: item["id"]),
         "suppressed_pairs": sorted(suppressed_pairs, key=lambda item: item["id"]),
@@ -787,6 +863,7 @@ def build_relation_graph_projection(provider_payload: Mapping[str, Any]) -> dict
             "unique_workstream_count": int(archived_lineage.get("unique_workstream_count", 0)),
             "lineage_status_counts": dict(archived_lineage.get("lineage_status_counts", {})),
             "recovered_edge_count": int(archived_lineage.get("recovered_edge_count", 0)),
+            "unresolved_parent_reference_count": int(archived_lineage.get("unresolved_parent_reference_count", 0)),
             "rejection_counts": dict(archived_lineage.get("rejection_counts", {})),
         },
         "blocking_dependencies": list(plan.get("blocking_dependencies", [])),
@@ -2028,11 +2105,19 @@ from .workstream_graph_presentation import (  # noqa: E402
     WORKSTREAM_GRAPH_JS as _PROGRESSIVE_WORKSTREAM_GRAPH_JS,
 )
 
-WORKSTREAM_GRAPH_CSS = _PROGRESSIVE_WORKSTREAM_GRAPH_CSS
-WORKSTREAM_GRAPH_JS = _PROGRESSIVE_WORKSTREAM_GRAPH_JS
+from .workstream_experience import (
+    WORKSTREAM_EXPERIENCE_CSS, WORKSTREAM_EXPERIENCE_JS, render_workstream_experience,
+)
+
+WORKSTREAM_GRAPH_CSS = WORKSTREAM_EXPERIENCE_CSS
+WORKSTREAM_GRAPH_JS = WORKSTREAM_EXPERIENCE_JS
 
 
 def render_workstream_relation_graph_panel(projection: Mapping[str, Any]) -> str:
+    return render_workstream_experience(projection)
+
+
+def _render_archived_workstream_relation_graph_panel(projection: Mapping[str, Any]) -> str:
     status = str(projection.get("status", "unavailable"))
     authority = str(projection.get("authority", "derived-read-only"))
     error = projection.get("error") if isinstance(projection.get("error"), Mapping) else None
@@ -2081,9 +2166,12 @@ def render_workstream_relation_graph_panel(projection: Mapping[str, Any]) -> str
         '<article class="page wide" id="workstream-relation-graph" data-kind="workstream-relation-graph" '
         'data-title="任务关系" data-authority="%s" data-read-only="true">'
         '<section class="wg-shell"><header class="wg-mast"><div><p class="wg-kicker">任务关系图 · 只读</p>'
-        '<h2>任务关系</h2><p>从左到右阅读：更早历史 → 直接前置／依赖 → 当前任务。每条链可独立展开，本页不会执行任何操作。</p><p>%s</p><p>%s</p></div>'
+        '<h2>任务关系</h2><p>计划与实际关系分层阅读；本页不会执行任何操作。</p>'
+        '<details><summary>实际关系来源与组织分类</summary><p>%s</p><p>%s</p></details></div>'
         '<div class="wg-seal %s">%s · 技术结构版本 2</div></header>%s'
-        '<section class="wg-controls" aria-label="任务关系控制"><div class="wg-lenses" role="group" aria-label="关系类型">'
+        '<section class="wg-planning" data-wg-planning aria-label="计划与实际进展"></section>'
+        '<section class="wg-controls" aria-label="任务关系控制"><label class="wg-surface-control">画布内容<select data-wg-content><option value="execution">当前执行</option><option value="evolution">任务演化</option><option value="module">模块关系</option><option value="actual">旧版关系追溯</option></select></label>'
+        '<details data-wg-actual-controls><summary>关系筛选与历史范围</summary><label>关系类型<select data-wg-relation-filter><option value="succession">接续与系列追溯</option><option value="dependency">执行依赖</option><option value="conflict">已登记冲突</option></select></label><div hidden role="group" aria-label="关系类型">'
         '<button class="wg-lens" type="button" data-wg-lens="succession" aria-pressed="true"><span>01</span><b>接续关系</b></button>'
         '<button class="wg-lens" type="button" data-wg-lens="dependency" aria-pressed="false"><span>02</span><b>依赖关系</b></button>'
         '<button class="wg-lens" type="button" data-wg-lens="conflict" aria-pressed="false"><span>03</span><b>冲突关系</b></button></div>'
@@ -2091,21 +2179,21 @@ def render_workstream_relation_graph_panel(projection: Mapping[str, Any]) -> str
         '<label>项目模块<select data-wg-subsystem><option value="all">全部模块</option></select></label>'
         '<label>运行状态<select data-wg-runtime><option value="all">全部状态</option></select></label>'
         '<div class="wg-graph-modes" role="group" aria-label="历史关系显示方式">'
-        '<button class="wg-mode" type="button" data-wg-mode="full" aria-pressed="true">显示完整关系</button>'
-        '<button class="wg-mode" type="button" data-wg-mode="compact" aria-pressed="false">折叠历史</button></div>'
+        '<button class="wg-mode" type="button" data-wg-mode="full" aria-pressed="false">显示完整关系</button>'
+        '<button class="wg-mode" type="button" data-wg-mode="compact" aria-pressed="true">折叠历史</button></div>'
         '<button class="wg-button" type="button" data-wg-reset>重置布局</button>'
         '<button class="wg-button wg-comparison-toggle" type="button" data-wg-comparison-toggle aria-pressed="false">显示比较建议</button>'
         '<details class="wg-context-menu"><summary>扩展任务范围</summary><div>'
         '<label class="wg-context-option"><input type="checkbox" data-wg-semantic-context>显示直接关联任务</label>'
         '<label class="wg-context-option"><input type="checkbox" data-wg-affected-context>显示影响本模块的任务</label>'
-        '</div></details></div>'
+        '</div></details></div></details>'
         '<div class="wg-viewbar" role="toolbar" aria-label="关系图视图工具"><span class="wg-viewbar-note">默认保持 100%% 可读；画布内按住 Ctrl＋滚轮缩放，空白处拖动平移。</span>'
         '<button class="wg-button" type="button" data-wg-zoom-out aria-label="缩小关系图">−</button><span class="wg-zoom-readout" data-wg-zoom-readout>100%%</span>'
         '<button class="wg-button" type="button" data-wg-zoom-in aria-label="放大关系图">＋</button><button class="wg-button" type="button" data-wg-fit>适合窗口</button></div>'
         '<details class="wg-engine-help"><summary>布局引擎与故障恢复</summary><div><label>布局引擎<select data-wg-engine><option value="elk">ELK 0.11.0（本机）</option><option value="legacy">旧版兼容布局</option></select></label><span data-wg-engine-status>ELK 等待布局</span><span data-wg-classification-status>完整图组织分类诊断等待布局</span></div></details>'
         '<div class="wg-legacy-banner" data-wg-legacy-banner hidden>旧版兼容布局 · 手动选择 · 不会自动启用</div></section>'
-        '<section class="wg-grid"><div class="wg-graph-panel"><div class="wg-panel-head"><div><p class="wg-panel-index">关系图 / 已验证核心数据</p><h3>分层关系拓扑</h3></div>'
-        '<div class="wg-legend" aria-label="关系图例"><span><i></i>接续：实线青</span><span><i class="series"></i>系列：细点线</span><span><i class="dependency"></i>依赖：虚线黄</span><span><i class="conflict"></i>冲突：复合红线</span></div></div>'
+        '<section class="wg-grid"><div class="wg-graph-panel"><div class="wg-panel-head"><div><p class="wg-panel-index">只读来源投影</p><h3 data-wg-canvas-title>计划与任务关系</h3></div>'
+        '<div class="wg-legend" data-wg-legend aria-label="关系图例"></div></div><p class="wg-canvas-note" data-wg-canvas-note></p>'
         '<div class="wg-frame"><div class="wg-viewport" data-wg-viewport tabindex="0" aria-label="可滚动任务关系画布"><div class="wg-canvas"><svg data-wg-svg role="group" aria-label="从左到右的分层任务关系图"></svg></div></div><div class="wg-empty" data-wg-empty hidden><b>没有匹配的关系事实</b></div>'
         '<div class="wg-layout-loading" data-wg-layout-loading hidden role="status"><b>ELK 布局中</b><span>正在计算当前筛选条件；旧视角已隐藏。</span></div>'
         '<div class="wg-layout-failure" data-wg-layout-failure hidden role="alert"><b>ELK 布局未完成</b><span data-wg-layout-error>同事实清单仍可阅读。</span><div><button class="wg-button" type="button" data-wg-layout-retry>重试 ELK</button><button class="wg-button" type="button" data-wg-use-legacy>手动使用旧版兼容布局</button></div></div>'

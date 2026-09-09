@@ -1,0 +1,809 @@
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[1]
+CORE = ROOT / "packages/project-orrery-core/src"
+sys.path.insert(0, str(CORE))
+
+from project_orrery_core.local_operation_adapter import _LocalIssuer
+from project_orrery_core.operation_context import OperationError
+from project_orrery_core import collaboration as c, operation_context as oc, task_operations as op
+from project_orrery_core.worktree_participation import declare_worktree_participation
+from project_orrery_core.local_operation_adapter import prepare_local_context, resume_local_context
+from tests.fixtures.collaboration.git_fixture import CollaborationGitFixture
+
+
+class LocalProject:
+    """Author-controlled disposable repository, using the real local adapter."""
+    def __init__(self, *, admit=True):
+        self.fixture = CollaborationGitFixture()
+        self.root = self.fixture.clone
+        self.policy_path = "docs/operation-authorizations.md"
+        self.plan_path = "docs/plan.md"
+        self.write(self.plan_path, '<a id="package-a"></a>\n### Package A\n\nPackage ID: package-a\nPurpose: Build the bounded feature\n')
+        self.write("docs/decision.md", "# Accepted temporary-project policy\n")
+        self.commit("Plan and decision")
+        self.version = self.git("rev-parse", "HEAD").strip()
+        self.coverage = [{"plan_id": "plan-one", "package_id": "package-a", "scope_ref": "scope-a",
+                          "delivery_ref": "delivery:one", "version": self.version}]
+        self.validation = {"delivery_ref": "delivery:one", "head_oid": self.version, "coverage": self.coverage, "result": "passed"}
+        self.write("docs/validation-input.json", json.dumps(self.validation))
+        self.grant = {"grant_id": "grant-one", "revision": 1, "status": "active", "actor_kind": "project-authorized-agent",
+            "member_id": "agent-one", "host_id": "host-one", "workstream_id": "task-one", "platform_session_ref": None,
+            "plan_id": "plan-one", "package_id": "package-a", "registry_revision": 1, "plan_sha": self.version,
+            "plan_path": self.plan_path, "anchor": "package-a", "scope_ref": "scope-a", "scope_revision": 1,
+            "permitted_operation_kinds": ["bind", "delivery", "technical-review", "feedback", "rework", "acceptance-carry-forward", "close", "reopen"],
+            "required_scope_refs": ["scope-a"], "review_policy_ref": "docs/review-policy.md#review-policy",
+            "input_source_refs": ["docs/validation-input.json"]}
+        self.policy = {"schema_version": 1, "contract_type": "task-operation-authorization", "policy_id": "local-policy", "revision": 1,
+            "status": "active", "project_ref": "project-orrery", "decision_ref": "docs/decision.md", "decision_sha": self.version, "grants": [self.grant]}
+        self.review = {"schema_version": 1, "contract_type": "task-operation-review-policy", "policy_id": "review-policy", "revision": 1,
+            **{k: self.grant[k] for k in ("plan_id", "package_id", "plan_sha", "plan_path", "anchor")}, "mode": "not-required", "mappings": []}
+        self.author_documents()
+        self.commit("Explicit temporary project grants")
+        self.author_ref = "refs/heads/operation-authors"
+        self.git("update-ref", self.author_ref, self.git("rev-parse", "HEAD").strip())
+        self.anchor = {"schema_version": 1, "contract_type": "task-operation-authority-anchor", "anchor_id": "authority-one",
+            "revision": 1, "status": "active", "project_ref": "project-orrery", "author_ref": self.author_ref,
+            "minimum_authority_sha": self.git("rev-parse", self.author_ref).strip(), "authorization_path": self.policy_path,
+            "review_policy_paths": ["docs/review-policy.md"]}
+        self.participation_revision = 0
+        if admit:
+            self.admit()
+        self.write_anchor()
+
+    def write(self, ref, text):
+        path = self.root / ref
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def git(self, *args):
+        return self.fixture.git(self.root, *args).stdout
+
+    def commit(self, message):
+        self.git("add", ".")
+        self.git("commit", "-m", message)
+
+    def author_documents(self):
+        self.write(self.policy_path, '<!-- orrery:operation-authorizations:v1 -->\n```json\n' + json.dumps(self.policy) + '\n```\n')
+        self.write("docs/review-policy.md", '<!-- orrery:task-operation-review-policy:v1 -->\n```json\n' + json.dumps(self.review) + '\n```\n')
+
+    def write_anchor(self):
+        self.write(".git/orrery/operation-authority-anchor-v1.json", json.dumps(self.anchor))
+
+    def author_update(self, *, review_raw=None):
+        """Commit author blobs without moving candidate/target or checking out."""
+        index = self.fixture.root / "author-index"
+        environment = {**self.fixture.environment, "GIT_INDEX_FILE": str(index)}
+        def git(*args, data=None):
+            result = subprocess.run(["git", "-C", str(self.root), *args], input=data, capture_output=True,
+                                    text=True, env=environment, check=True)
+            return result.stdout.strip()
+        previous = git("rev-parse", self.author_ref)
+        git("read-tree", previous)
+        documents = {self.policy_path: '<!-- orrery:operation-authorizations:v1 -->\n```json\n' + json.dumps(self.policy) + '\n```\n',
+                     "docs/review-policy.md": review_raw or '<!-- orrery:task-operation-review-policy:v1 -->\n```json\n' + json.dumps(self.review) + '\n```\n'}
+        for path, raw in documents.items():
+            oid = git("hash-object", "-w", "--stdin", data=raw)
+            git("update-index", "--add", "--cacheinfo", "100644", oid, path)
+        tree = git("write-tree")
+        revision = git("commit-tree", tree, "-p", previous, "-m", "Explicit independent author revision")
+        git("update-ref", self.author_ref, revision, previous)
+        return revision
+
+    def admit(self, *, native=False, workstream=None, writes=None):
+        workstream = workstream or ("native-task" if native else "task-one")
+        c.write_workstream_session(self.root, workstream_id=workstream, primary_subsystem_id="project-structure",
+            expected_writes=writes or (["README.md"] if native else ["feature.txt"]), member_id="agent-one", host_id="host-one", evidence_freshness="current",
+            lifecycle_phase="validating" if native else "implementing", validation_surfaces=['python -c "print(123)"'] if native else [])
+        status = c.inspect_worktree_status(self.root)
+        session = status["session"]["record"]
+        observation = c.collect_scope_observation(self.root, session=session, worktree_status=status)
+        session.update(scope_observation=observation, scope_fingerprint=observation["scope_fingerprint"])
+        c._write_private_session(self.root, session)
+        declare_worktree_participation(self.root, participant_kind="workstream", workstream_id=workstream, workstream_role="primary",
+                                      expected_revision=self.participation_revision)
+        self.participation_revision += 1
+
+    def prepare(self, **kwargs):
+        return prepare_local_context(self.root, policy_path=self.policy_path, grant_id="grant-one", actor_ref="agent-one", host_ref="host-one", **kwargs)
+
+    def close(self):
+        self.fixture.close()
+
+
+class LocalAdapterTests(unittest.TestCase):
+    def test_author_anchor_and_observed_rollback_matrix(self):
+        project = LocalProject()
+        self.addCleanup(project.close)
+        anchor_path = project.root / ".git/orrery/operation-authority-anchor-v1.json"
+        original = anchor_path.read_bytes()
+        anchor_path.unlink()
+        with self.assertRaises(oc.NeedsRevalidation):
+            project.prepare()
+        self.assertFalse((project.root / ".git/orrery/operation-issuer-v1").exists())
+        anchor_path.write_bytes(original)
+        for update in ({"project_ref": "foreign-project"}, {"authorization_path": "docs/../outside.md"},
+                       {"author_ref": "refs/heads/codex/unpushed"}, {"author_ref": "refs/heads/main"},
+                       {"status": "revoked"}, {"review_policy_paths": []}):
+            project.anchor.update(update)
+            project.write_anchor()
+            with self.subTest(update=update), self.assertRaises(OperationError):
+                project.prepare()
+            project.anchor = json.loads(original)
+            project.write_anchor()
+        with self.assertRaises(OperationError):
+            project.prepare(author_sha="f" * 40)
+        prepared = project.prepare()
+        first_author = prepared["descriptor"]["author_source"]["author_sha"]
+        project.author_update()
+        with mock.patch("subprocess.run", side_effect=AssertionError("ordinary authority check launched Git")):
+            with self.assertRaises(oc.NeedsRevalidation):
+                resume_local_context(project.root, prepared["descriptor"]["context_id"])
+        advanced = project.prepare()
+        second_author = advanced["descriptor"]["author_source"]["author_sha"]
+        project.git("update-ref", project.author_ref, first_author)
+        with self.assertRaisesRegex(oc.NeedsRevalidation, "rollback"):
+            project.prepare()
+        project.git("update-ref", project.author_ref, second_author)
+        anchor_path.write_bytes(original + b"\n")
+        with self.assertRaisesRegex(oc.NeedsRevalidation, "conflict"):
+            project.prepare()
+        anchor_path.write_bytes(original)
+        project.policy["status"] = "revoked"
+        revoked_author = project.author_update()
+        with self.assertRaises(OperationError):
+            project.prepare()
+        project.git("update-ref", project.author_ref, second_author)
+        with self.assertRaisesRegex(oc.NeedsRevalidation, "rollback"):
+            project.prepare()
+        project.git("update-ref", project.author_ref, revoked_author)
+        project.anchor.update(revision=2, status="revoked")
+        project.write_anchor()
+        with self.assertRaises(oc.NeedsRevalidation):
+            project.prepare()
+        project.anchor = json.loads(original)
+        project.write_anchor()
+        with self.assertRaisesRegex(oc.NeedsRevalidation, "rollback"):
+            project.prepare()
+
+    def test_author_ref_layout_and_race_fail_closed(self):
+        from project_orrery_core import local_operation_adapter as local
+        project = LocalProject()
+        self.addCleanup(project.close)
+        ref = project.root / ".git" / project.author_ref
+        original = ref.read_bytes()
+        ref.write_text("ref: refs/heads/main\n", encoding="ascii")
+        with self.assertRaises(oc.NeedsRevalidation):
+            project.prepare()
+
+        ref.write_bytes(original)
+        blob = local._author_blob
+        changed = []
+        def racing(*args):
+            result = blob(*args)
+            if not changed:
+                changed.append(True)
+                project.author_update()
+            return result
+        with mock.patch.object(local, "_author_blob", side_effect=racing), self.assertRaises(oc.NeedsRevalidation):
+            project.prepare()
+        resume = local.resume_local_context
+        orphan = []
+        def late_race(*args):
+            context = resume(*args)
+            orphan.append(args[1])
+            project.author_update()
+            return context
+        before = project.git("rev-parse", project.author_ref).strip()
+        with mock.patch.object(local, "resume_local_context", side_effect=late_race), self.assertRaises(oc.NeedsRevalidation):
+            project.prepare()
+        project.git("update-ref", project.author_ref, before)
+        self.assertEqual(len(orphan), 1)
+        with self.assertRaisesRegex(oc.NeedsRevalidation, "revoked"):
+            resume_local_context(project.root, orphan[0])
+        project.git("pack-refs", "--all", "--prune")
+        self.assertFalse(ref.exists())
+        with self.assertRaises(oc.NeedsRevalidation):
+            project.prepare()
+
+    def test_related_input_race_cannot_be_signed_as_current(self):
+        from project_orrery_core import local_operation_adapter as local
+        project = LocalProject()
+        self.addCleanup(project.close)
+        check = local._review_policy
+        def changed_input(*args):
+            result = check(*args)
+            project.write("docs/validation-input.json", json.dumps({**project.validation, "result": "failed"}))
+            return result
+        with mock.patch.object(local, "_review_policy", side_effect=changed_input), self.assertRaisesRegex(oc.NeedsRevalidation, "source set raced"):
+            project.prepare()
+
+    def test_native_required_review_from_independent_author_ref(self):
+        from project_orrery_core import review
+        from project_orrery_core import feedback_coverage as fb
+        from project_orrery_core.operation_source_evidence import record_source
+        project = LocalProject()
+        self.addCleanup(project.close)
+        common = project.root / ".git"
+        baseline = project.git("rev-parse", "HEAD").strip()
+        project.git("update-ref", "refs/heads/main", baseline)
+        project.admit()  # The primary's explicit claims must also be current.
+        linked = project.fixture.root / "native-candidate"
+        project.git("worktree", "add", "-b", "codex/native-candidate", str(linked), baseline)
+        project.root = linked
+        project.write("README.md", "# Bounded native review candidate\n")
+        project.commit("Native candidate")
+        project.participation_revision = 0
+        project.admit(native=True)
+        generated = review.generate_review_package(project.root)
+        package = generated["review_package"]
+        self.assertEqual(package["evidence"]["speculative_integration"]["result"], "ready-for-human-integration", generated)
+        decision = review.record_review_decision(project.root, package=package["package_id"], action="approve", actor_id="reviewer-one",
+            actor_kind="human", actor_capabilities=["reviewer", "integrator"], reason="Temporary project native review",
+            evidence_refs=["fixture:native-review"])["decision"]
+        candidate = project.git("rev-parse", "HEAD").strip()
+        target = project.git("rev-parse", "refs/heads/main").strip()
+        project.coverage[0]["version"] = candidate
+        project.validation.update(head_oid=candidate, coverage=project.coverage)
+        private_input = common / "orrery/operation-validation-inputs/native.json"
+        private_input.parent.mkdir(parents=True)
+        private_input.write_text(json.dumps(project.validation), encoding="utf-8")
+        input_ref = "git-private/orrery/operation-validation-inputs/native.json"
+        project.grant["input_source_refs"] = [input_ref]
+        project.grant["workstream_id"] = "native-task"
+        mapping = {"delivery_ref": "delivery:one", "candidate_head": candidate, "coverage": ["scope-a"],
+            "review_package_id": package["package_id"], "review_package_content_hash": package["content_hash"], "decision_ids": [decision["decision_id"]]}
+        project.review.update(mode="required", mappings=[mapping])
+        author = project.author_update()
+        prepared = project.prepare(author_sha=author)
+        self.assertEqual(project.git("rev-parse", "HEAD").strip(), candidate)
+        self.assertEqual(project.git("rev-parse", "refs/heads/main").strip(), target)
+        context = prepared["context"]
+        with mock.patch("subprocess.run", side_effect=AssertionError("native ordinary Git")):
+            for path in (common / "refs/heads/main", common / "refs/heads/codex/native-candidate",
+                         common / "orrery/reviews/packages" / (package["package_id"] + ".json")):
+                original = path.read_bytes()
+                try:
+                    path.write_bytes((b"0" * 40 + b"\n") if "refs" in path.relative_to(common).parts else original + b" ")
+                    with self.assertRaises(oc.NeedsRevalidation):
+                        resume_local_context(project.root, prepared["descriptor"]["context_id"])
+                finally:
+                    path.write_bytes(original)
+            binding = oc.require_context(context)["host"].catalog["packages"][0]["binding"]
+            bound = op.record_operation(context, workstream_id="native-task", kind="bind", payload=binding, idempotency_key="native-bind", expected_revision=0)
+            record_source(context, source_type="validation", source_ref="native-validation", payload={**project.validation, "evidence_ref": input_ref})
+            delivery = {"delivery_ref": "delivery:one", "head_oid": candidate, "artifact_sha256": None, "coverage": project.coverage,
+                "remaining_scope": [], "validation_refs": ["native-validation"], "review_refs": [], "completeness": "complete"}
+            op.record_operation(context, workstream_id="native-task", kind="delivery", payload=delivery, idempotency_key="native-delivery", expected_revision=1,
+                                binding_ref=bound["result"]["binding_ref"])
+            payload = {"delivery_ref": "delivery:one", "coverage": project.coverage, "review_ref": package["package_id"],
+                       "review_sha256": package["content_hash"], "decision_ids": [decision["decision_id"]]}
+            for bad in ({**payload, "review_sha256": "0" * 64}, {**payload, "decision_ids": ["decision-" + "0" * 24]},
+                        {**payload, "coverage": [{**project.coverage[0], "version": project.version}]},
+                        {**payload, "coverage": [{**project.coverage[0], "scope_ref": "outside-grant"}]}):
+                with self.assertRaises(OperationError):
+                    record_source(context, source_type="technical-review", source_ref="native-invalid-review", payload=bad)
+            receipt = record_source(context, source_type="technical-review", source_ref="native-review", payload=payload)
+            op.record_operation(context, workstream_id="native-task", kind="technical-review", idempotency_key="native-review-op", expected_revision=2,
+                binding_ref=bound["result"]["binding_ref"], payload={"delivery_ref": "delivery:one", "coverage": project.coverage,
+                "review_ref": "native-review", "review_sha256": receipt["source_sha256"]})
+            feedback = fb.build_feedback(feedback_id="native-feedback", revision=1, previous_event_sha256=None, idempotency_key="native-feedback",
+                recorded_at="2026-09-08T00:00:00Z", source={"kind": "unverified-external", "member_id": "agent-one", "evidence_ref": "user:native"},
+                coverage=[{"workstream_id": "native-task", "delivery_ref": "delivery:one", "head_oid": candidate, "scope_ref": "scope-a", "decision": "accepted"}],
+                supersedes=[], note="")
+            accepted = record_source(context, source_type="user-feedback", source_ref="native-acceptance",
+                payload={"feedback": feedback, "coverage": project.coverage}, user_feedback_ref="user:native")
+            op.record_operation(context, workstream_id="native-task", kind="feedback", idempotency_key="native-feedback-op", expected_revision=3,
+                binding_ref=bound["result"]["binding_ref"], payload={"feedback_ref": "native-acceptance#feedback", "feedback_sha256": oc.digest(feedback),
+                "source_receipt_ref": "native-acceptance", "source_receipt_sha256": accepted["source_sha256"], "policy_ref": project.policy_path,
+                "actor_ref": "agent-one", "user_feedback_ref": "user:native", "coverage": project.coverage})
+            record_source(context, source_type="delivery", source_ref="native-delivery-proof", payload=delivery)
+            op.record_operation(context, workstream_id="native-task", kind="close", idempotency_key="native-close", expected_revision=4,
+                binding_ref=bound["result"]["binding_ref"], payload={"coverage": project.coverage, "reason": "completed", "evidence_refs": ["native-delivery-proof"]})
+            self.assertTrue(op.query_operations(context)["packages"][0]["closed"])
+        reader = project.prepare(mode="read", history_ref=prepared["descriptor"]["context_id"])
+        runner = "from unittest import mock; mock.patch('subprocess.run',side_effect=AssertionError('ordinary Git')).start(); from project_orrery_cli.operations import main; import sys; raise SystemExit(main(sys.argv[1:]))"
+        result = subprocess.run([sys.executable, "-c", runner, "query", "--project", str(project.root), "--context-ref", reader["descriptor"]["context_id"]],
+            capture_output=True, text=True, env={**os.environ, "PYTHONPATH": os.pathsep.join([str(CORE), str(ROOT / 'packages/project-orrery-cli/src')])})
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertEqual(json.loads(result.stdout)["cursor"]["revision"], 5)
+        review.record_review_decision(project.root, package=package["package_id"], action="reject", actor_id="reviewer-one",
+            actor_capabilities=["reviewer", "integrator"], reason="Temporary later rejection", evidence_refs=["fixture:rejection"])
+        with self.assertRaises(oc.NeedsRevalidation):
+            resume_local_context(project.root, prepared["descriptor"]["context_id"])
+        with self.assertRaises(OperationError):
+            project.prepare()
+        self.assertTrue(op.query_operations(reader["context"])["packages"][0]["closed"])
+
+    def test_descriptor_store_revocation_and_layout_fail_closed(self):
+        project = LocalProject()
+        self.addCleanup(project.close)
+        with self.assertRaises(OperationError):
+            prepare_local_context(project.root, policy_path=project.policy_path, grant_id="grant-one", actor_ref="intruder", host_ref="host-one")
+        self.assertFalse((project.root / ".git/orrery/operation-issuer-v1").exists())
+        prepared = project.prepare()
+        ref = prepared["descriptor"]["context_id"]
+        host = oc.require_context(prepared["context"])["host"]
+        path = host.archive._path(ref)
+        original = path.read_bytes()
+        forged = {**prepared["descriptor"], "actor_ref": "intruder"}
+        forged["context_sha256"] = oc.digest({k: v for k, v in forged.items() if k not in {"context_sha256", "signature"}})
+        path.write_text(json.dumps(forged), encoding="utf-8")
+        with self.assertRaises(OperationError):
+            resume_local_context(project.root, ref)
+        path.write_bytes(original)
+        material = {k: v for k, v in prepared["descriptor"].items() if k not in {"signature", "context_sha256"}}
+        material.update(context_id="context-expired", expires_at="2000-01-01T00:00:00Z")
+        host.archive.store(material, host.catalog)
+        with self.assertRaises(oc.NeedsRevalidation):
+            resume_local_context(project.root, "context-expired")
+        legacy = {k: v for k, v in prepared["descriptor"].items() if k not in {"signature", "context_sha256", "author_source"}}
+        legacy.update(schema_version=2, context_id="legacy-reader", mode="read")
+        host.archive.store(legacy, host.catalog)
+        self.assertEqual(op.query_operations(resume_local_context(project.root, "legacy-reader"))["cursor"]["revision"], 0)
+        legacy.update(context_id="legacy-writer", mode="write")
+        host.archive.store(legacy, host.catalog)
+        with self.assertRaises(oc.NeedsRevalidation):
+            resume_local_context(project.root, "legacy-writer")
+        highwater = host.common / "orrery/operation-authority-v1/0000000001.json"
+        preserved = project.fixture.root / "preserved-highwater.json"
+        highwater.rename(preserved)
+        with self.assertRaises(oc.NeedsRevalidation):
+            project.prepare()
+        preserved.rename(highwater)
+        marker = host.issuer.directory / ("revoked-" + oc.digest(ref))
+        marker.write_text("revoked", encoding="utf-8")
+        with self.assertRaises(oc.NeedsRevalidation):
+            resume_local_context(project.root, ref)
+        marker.unlink()
+        peer_layout = project.root / ".git/worktrees"
+        peer_layout.mkdir()
+        with self.assertRaises(oc.NeedsRevalidation):
+            resume_local_context(project.root, ref)
+        peer_layout.rmdir()
+        old_store = host.store.with_name("preserved-operation-store")
+        host.store.rename(old_store)
+        host.store.mkdir()
+        with self.assertRaises(oc.NeedsRevalidation):
+            resume_local_context(project.root, ref)
+
+    def test_pending_intent_requires_current_authority_and_recovers_once(self):
+        project = LocalProject()
+        self.addCleanup(project.close)
+        prepared = project.prepare()
+        context = prepared["context"]
+        reader = project.prepare(mode="read", history_ref=prepared["descriptor"]["context_id"])["context"]
+        binding = oc.require_context(context)["host"].catalog["packages"][0]["binding"]
+        args = {"workstream_id": "task-one", "kind": "bind", "payload": binding, "idempotency_key": "pending-bind", "expected_revision": 0}
+        original_replace = oc.os.replace
+        interrupted = []
+        def fail_after_intent(source, target):
+            original_replace(source, target)
+            if target.parent.name == "events" and not interrupted:
+                interrupted.append(True)
+                raise OSError("temporary-project simulated interruption")
+        with mock.patch.object(oc.os, "replace", fail_after_intent), self.assertRaises(OSError):
+            op.record_operation(context, **args)
+        self.assertEqual(op.query_operations(reader)["cursor"]["revision"], 0)
+        with self.assertRaises(OperationError):
+            op.record_operation(reader, **args)
+        project.policy["status"] = "revoked"
+        project.author_update()
+        with self.assertRaises(oc.NeedsRevalidation):
+            resume_local_context(project.root, prepared["descriptor"]["context_id"])
+        project.git("update-ref", project.author_ref, prepared["descriptor"]["author_source"]["author_sha"])
+        with mock.patch("subprocess.run", side_effect=AssertionError("recovery launched process")):
+            restored = resume_local_context(project.root, prepared["descriptor"]["context_id"])
+            done = op.record_operation(restored, **args)
+            self.assertTrue(done["deduplicated"])
+            replay = op.record_operation(reader, **args)
+            self.assertEqual(replay, done)
+        self.assertEqual(op.query_operations(reader)["cursor"]["revision"], 1)
+
+    def test_review_policy_strict_missing_changed_and_required_empty(self):
+        project = LocalProject()
+        self.addCleanup(project.close)
+        project.review["mode"] = "required"
+        project.author_update()
+        prepared = project.prepare()
+        context = prepared["context"]
+        self.assertTrue(oc.require_context(context)["host"].catalog["packages"][0]["requires_review"])
+        from project_orrery_core.operation_source_evidence import record_source
+        with self.assertRaises(OperationError):
+            record_source(context, source_type="technical-review", source_ref="review:missing", payload={"authorized": True})
+        project.author_update(review_raw="# No policy annotation\n")
+        with self.assertRaises(oc.NeedsRevalidation):
+            resume_local_context(project.root, prepared["descriptor"]["context_id"])
+        with self.assertRaises(OperationError):
+            project.prepare()
+
+    def test_independent_cli_complete_lifecycle_and_revoked_writer(self):
+        from project_orrery_core import feedback_coverage as fb
+        project = LocalProject()
+        self.addCleanup(project.close)
+        cli_source = ROOT / "packages/project-orrery-cli/src"
+        sequence = 0
+        def cli(action, arguments=None, extra=(), *, ordinary=True, success=True, interrupt_owner=False):
+            nonlocal sequence
+            sequence += 1
+            command = [action, "--project", str(project.root), *extra]
+            if arguments is not None:
+                request = project.fixture.root / f"request-{sequence}.json"
+                request.write_text(json.dumps(arguments), encoding="utf-8")
+                command += ["--request", str(request)]
+            runner = "from project_orrery_cli.operations import main; import sys; "
+            if ordinary:
+                runner += "from unittest import mock; mock.patch('subprocess.run',side_effect=AssertionError('ordinary Git')).start(); "
+            if interrupt_owner:
+                runner += "import os; original_replace=os.replace; "
+                runner += "exec(\"def interrupted(source,target):\\n original_replace(source,target)\\n if target.parent.name=='feedback-coverage-v1': raise OSError('temporary owner interruption')\\n\"); os.replace=interrupted; "
+            runner += "raise SystemExit(main(sys.argv[1:]))"
+            result = subprocess.run([sys.executable, "-c", runner, *command], capture_output=True, text=True,
+                env={**os.environ, "PYTHONPATH": os.pathsep.join([str(CORE), str(cli_source)])})
+            self.assertEqual(result.returncode, 0 if success else 2, result.stderr + result.stdout)
+            return json.loads(result.stdout)
+        prepared = cli("prepare", extra=["--policy-path", project.policy_path, "--grant-id", "grant-one", "--actor-ref", "agent-one", "--host-ref", "host-one"], ordinary=False)
+        ref = prepared["descriptor"]["context_id"]
+        context_args = ["--context-ref", ref]
+        context = resume_local_context(project.root, ref)
+        binding = oc.require_context(context)["host"].catalog["packages"][0]["binding"]
+        revision = 0
+        binding_ref = None
+        def operation(kind, payload, *, interrupt_owner=False):
+            nonlocal revision, binding_ref
+            arguments = {"workstream_id": "task-one", "payload": payload,
+                "idempotency_key": f"operation-{revision+1}", "expected_revision": revision, "binding_ref": binding_ref}
+            if interrupt_owner:
+                cli(kind, arguments, extra=context_args, interrupt_owner=True, success=False)
+                pending = cli("query", extra=context_args)
+                self.assertEqual(pending["cursor"]["revision"], revision)
+                self.assertEqual(len(pending["pending_operations"]), 1)
+            value = cli(kind, arguments, extra=context_args)
+            if interrupt_owner:
+                self.assertTrue(value["deduplicated"])
+            revision = value["event"]["revision"]
+            if kind == "bind":
+                binding_ref = value["result"]["binding_ref"]
+            return value
+        def source(kind, ref, payload, user=None):
+            return cli("source", {"source_type": kind, "source_ref": ref, "payload": payload, "user_feedback_ref": user}, extra=context_args)
+        operation("bind", binding)
+        source("validation", "validation:one", {**project.validation, "evidence_ref": "docs/validation-input.json"})
+        delivery = {"delivery_ref": "delivery:one", "head_oid": project.version, "artifact_sha256": None, "coverage": project.coverage,
+                    "remaining_scope": [], "validation_refs": ["validation:one"], "review_refs": [], "completeness": "complete"}
+        operation("delivery", delivery)
+        source("delivery", "delivery-proof:one", delivery)
+        feedback = fb.build_feedback(feedback_id="feedback-one", revision=1, previous_event_sha256=None, idempotency_key="feedback-one",
+            recorded_at="2026-09-08T00:00:00Z", source={"kind": "unverified-external", "member_id": "agent-one", "evidence_ref": "user:one"},
+            coverage=[{"workstream_id": "task-one", "delivery_ref": x["delivery_ref"], "head_oid": x["version"], "scope_ref": x["scope_ref"], "decision": "accepted"} for x in project.coverage],
+            supersedes=[], note="")
+        receipt = source("user-feedback", "acceptance:one", {"feedback": feedback, "coverage": project.coverage}, "user:one")
+        operation("feedback", {"feedback_ref": "acceptance:one#feedback", "feedback_sha256": oc.digest(feedback), "source_receipt_ref": "acceptance:one",
+            "source_receipt_sha256": receipt["source_sha256"], "policy_ref": project.policy_path, "actor_ref": "agent-one", "user_feedback_ref": "user:one", "coverage": project.coverage}, interrupt_owner=True)
+        closed = operation("close", {"coverage": project.coverage, "reason": "completed", "evidence_refs": ["delivery-proof:one"]})
+        request = {"close_event_sha256": closed["event"]["event_sha256"], "coverage": project.coverage, "reason": "New scoped correction"}
+        source("reopen-request", "reopen:one", request, "user:two")
+        operation("reopen", {**request, "close_operation_id": closed["event"]["operation_id"], "close_revision": closed["event"]["revision"], "evidence_refs": ["reopen:one"]})
+        read_prepared = cli("prepare", extra=["--mode", "read", "--history-ref", ref, "--actor-ref", "agent-one", "--host-ref", "host-one"], ordinary=False)
+        view = cli("query", extra=["--context-ref", read_prepared["descriptor"]["context_id"]])
+        self.assertEqual(view["cursor"]["revision"], 5)
+        self.assertFalse(view["packages"][0]["closed"])
+        self.assertEqual(len(view["history"]), 2)
+        project.policy["status"] = "revoked"
+        project.author_update()
+        failure = cli("query", extra=context_args, success=False)
+        self.assertEqual(failure["status"], "needs-revalidation")
+        historical = cli("query", extra=["--context-ref", read_prepared["descriptor"]["context_id"]])
+        self.assertEqual(historical["history"], view["history"])
+        reader = resume_local_context(project.root, read_prepared["descriptor"]["context_id"])
+        with mock.patch("os.open", side_effect=AssertionError("reader created a lock")):
+            replay = fb.append_feedback(project.root, feedback, expected_revision=0, operation_context=reader)
+            self.assertTrue(replay["deduplicated"])
+
+    def test_real_prepare_resume_bind_query_and_read_mode(self):
+        project = LocalProject()
+        self.addCleanup(project.close)
+        prepared = project.prepare()
+        self.assertEqual(prepared["descriptor"]["schema_version"], 3)
+        with mock.patch("subprocess.run", side_effect=AssertionError("ordinary path launched process")):
+            context = resume_local_context(project.root, prepared["descriptor"]["context_id"])
+            binding = oc.require_context(context)["host"].catalog["packages"][0]["binding"]
+            result = op.record_operation(context, workstream_id="task-one", kind="bind", payload=binding,
+                                         idempotency_key="bind-one", expected_revision=0)
+            self.assertEqual(op.query_operations(context)["cursor"]["revision"], 1)
+        reader = project.prepare(mode="read", history_ref=prepared["descriptor"]["context_id"])["context"]
+        with mock.patch("subprocess.run", side_effect=AssertionError("ordinary path launched process")):
+            self.assertEqual(op.query_operations(reader)["events"][0], result["event"])
+            self.assertEqual(op.query_operations(reader)["authority_currentness"], "historical-not-revalidated")
+            self.assertEqual(op.query_operations(reader)["author_source"], prepared["descriptor"]["author_source"])
+            with self.assertRaisesRegex(OperationError, "read context"):
+                op.record_operation(reader, workstream_id="task-one", kind="bind", payload=binding,
+                                    idempotency_key="new-bind", expected_revision=1)
+            replay = op.record_operation(reader, workstream_id="task-one", kind="bind", payload=binding,
+                                         idempotency_key="bind-one", expected_revision=0)
+            self.assertTrue(replay["deduplicated"])
+        project.write("new-source.txt", "new path invalidates writer")
+        with self.assertRaises(oc.NeedsRevalidation):
+            resume_local_context(project.root, prepared["descriptor"]["context_id"])
+        self.assertEqual(op.query_operations(reader)["cursor"]["revision"], 1)
+
+
+class MultiWorktreeTests(unittest.TestCase):
+    def test_legacy_reader_requires_explicit_multiworktree_prepare(self):
+        from project_orrery_core import local_operation_adapter as local
+        project = LocalProject()
+        self.addCleanup(project.close)
+        prepared = project.prepare()
+        state = oc.require_context(prepared["context"])
+        host = state["host"]
+        snapshot = dict(state["snapshot"])
+        snapshot.pop("currentness_profile")
+        snapshot_ref = "orrery/operation-inputs-v1/" + oc.digest(snapshot) + ".json"
+        oc.publish(host.common / snapshot_ref, snapshot)
+        material = local._signed_material(prepared["descriptor"], "context_sha256")
+        material.update(context_id="legacy-history", mode="read",
+            source_fingerprints=[{"ref": "git/" + snapshot_ref, "sha256": oc.digest(snapshot)}])
+        host.archive.store(material, host.catalog)
+        # The historical narrow reader still works before adding linked trees.
+        self.assertEqual(op.query_operations(resume_local_context(project.root, "legacy-history"))["currentness_scope"],
+                         "historical-not-revalidated")
+        for index in range(2):
+            project.git("worktree", "add", "-b", "codex/history-" + str(index),
+                        str(project.fixture.root / ("history-" + str(index))))
+        with mock.patch("subprocess.run", side_effect=AssertionError("historical Git")):
+            with self.assertRaisesRegex(oc.NeedsRevalidation, "legacy currentness"):
+                resume_local_context(project.root, "legacy-history")
+            reader = project.prepare(mode="read", history_ref="legacy-history")
+            query = op.query_operations(reader["context"])
+            self.assertEqual(reader["source_write_authority"], "not-granted")
+            self.assertEqual(query["currentness_scope"], "historical-not-revalidated")
+            self.assertFalse(query["execution_capability"])
+
+    def test_real_multiworktree_metadata_and_fresh_native_rejection(self):
+        from project_orrery_core import local_operation_adapter as local
+        project = LocalProject(admit=False)
+        self.addCleanup(project.close)
+        primary = project.root
+        common = primary / ".git"
+        with self.assertRaisesRegex(oc.NeedsRevalidation, "current Workstream"):
+            project.prepare()  # A primary local-owner is not an admitted worker.
+        baseline = project.git("rev-parse", "HEAD").strip()
+        project.git("update-ref", "refs/heads/main", baseline)
+        linked = [project.fixture.root / ("multi-" + str(i)) for i in range(3)]
+        for i, member in enumerate(linked):
+            project.fixture.git(primary, "worktree", "add", "-b", "codex/multi-" + str(i), str(member), baseline)
+            project.root = member
+            project.participation_revision = 0
+            project.admit(workstream="task-one" if i == 2 else "peer-" + str(i),
+                          writes=["feature.txt"] if i == 2 else ["peer-" + str(i) + ".txt"])
+        prepared = project.prepare()
+        ref = prepared["descriptor"]["context_id"]
+        self.assertEqual(prepared["currentness_scope"], "metadata-recording-v1")
+        self.assertEqual(prepared["source_write_authority"], "not-granted")
+        state = oc.require_context(prepared["context"])
+        host = state["host"]
+        inventory = {row["ref"] for row in state["snapshot"]["inventory"]}
+        self.assertNotIn("git/refs/", inventory)
+        self.assertNotIn("git/orrery/reviews/", inventory)
+        peer_git = next(directory for member, directory in local._members(common) if member == linked[0])
+        with mock.patch("subprocess.run", side_effect=AssertionError("ordinary multiworktree Git")):
+            (linked[0] / "unregistered-unrelated.txt").write_text("No source-write authority implied", encoding="utf-8")
+            unrelated = common / "orrery/reviews/packages/unrelated.json"
+            unrelated.parent.mkdir(parents=True, exist_ok=True)
+            unrelated.write_text("{}", encoding="utf-8")
+            context = resume_local_context(project.root, ref)
+            binding = host.catalog["packages"][0]["binding"]
+            op.record_operation(context, workstream_id="task-one", kind="bind", payload=binding,
+                                idempotency_key="multi-bind", expected_revision=0)
+            query = op.query_operations(context)
+            self.assertEqual(query["currentness_scope"], "metadata-recording-v1")
+            self.assertEqual(query["source_write_authority"], "not-granted")
+            self.assertFalse(query["execution_capability"])
+            self.assertEqual(query["relation_scope"], "bounded-grant-only")
+            self.assertEqual(query["packages"][0]["consumer_status"], "unknown")
+            # Exact input, claims, candidate and participation changes fail closed.
+            peer_id = "local-" + __import__("hashlib").sha256(c._normalized_path(peer_git).encode()).hexdigest()[:24]
+            event = next((common / "orrery/worktree-participation-v1" / peer_id).glob("*.json"))
+            for path in (project.root / "docs/validation-input.json", peer_git / "orrery/worktree.json", event):
+                with self.subTest(related=path.name):
+                    original = path.read_bytes()
+                    try:
+                        path.write_bytes(original + b"\n")
+                        with self.assertRaises(oc.NeedsRevalidation):
+                            resume_local_context(project.root, ref)
+                    finally:
+                        path.write_bytes(original)
+            for path in (peer_git / "commondir", peer_git / "gitdir"):
+                original = path.read_bytes()
+                try:
+                    path.write_text("invalid", encoding="utf-8")
+                    with self.assertRaises((oc.NeedsRevalidation, OperationError, OSError)):
+                        resume_local_context(project.root, ref)
+                finally:
+                    path.write_bytes(original)
+            # Correctly signed legacy material must not silently gain the profile.
+            snapshot = dict(state["snapshot"])
+            snapshot.pop("currentness_profile")
+            snapshot_ref = "orrery/operation-inputs-v1/" + oc.digest(snapshot) + ".json"
+            oc.publish(common / snapshot_ref, snapshot)
+            material = local._signed_material(prepared["descriptor"], "context_sha256")
+            material.update(context_id="legacy-profile", source_fingerprints=[{"ref": "git/" + snapshot_ref, "sha256": oc.digest(snapshot)}])
+            host.archive.store(material, host.catalog)
+            with self.assertRaisesRegex(oc.NeedsRevalidation, "legacy currentness"):
+                resume_local_context(project.root, "legacy-profile")
+        # A genuinely separate process resumes and queries with Git prohibited.
+        runner = "from unittest import mock; mock.patch('subprocess.run',side_effect=AssertionError('ordinary Git')).start(); from project_orrery_cli.operations import main; import sys; raise SystemExit(main(sys.argv[1:]))"
+        result = subprocess.run([sys.executable, "-c", runner, "query", "--project", str(project.root), "--context-ref", ref],
+            capture_output=True, text=True, timeout=30,
+            env={**os.environ, "PYTHONPATH": os.pathsep.join([str(CORE), str(ROOT / 'packages/project-orrery-cli/src')])})
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertEqual(json.loads(result.stdout)["source_write_authority"], "not-granted")
+        extra = project.fixture.root / "multi-extra"
+        project.git("worktree", "add", "-b", "codex/multi-extra", str(extra), baseline)
+        with mock.patch("subprocess.run", side_effect=AssertionError("ordinary membership Git")):
+            with self.assertRaises(oc.NeedsRevalidation):
+                resume_local_context(project.root, ref)
+        project.git("worktree", "remove", str(extra))
+        self.assertEqual(op.query_operations(resume_local_context(project.root, ref))["cursor"]["revision"], 1)
+        project.git("worktree", "remove", str(linked[1]))
+        with mock.patch("subprocess.run", side_effect=AssertionError("ordinary removed-member Git")):
+            with self.assertRaises(oc.NeedsRevalidation):
+                resume_local_context(project.root, ref)
+        # Fresh prepare does not reuse the earlier absence of conflicts. First
+        # stale participation is Unknown; after native registration it is Direct.
+        (linked[0] / "feature.txt").write_text("actual conflicting untracked path", encoding="utf-8")
+        with self.assertRaisesRegex(oc.NeedsRevalidation, "fresh native"):
+            project.prepare()
+        candidate = project.root
+        project.root = linked[0]
+        project.participation_revision = 1
+        project.admit(workstream="peer-0", writes=["peer-0.txt"])
+        project.root = candidate
+        with self.assertRaisesRegex(oc.NeedsRevalidation, "fresh native"):
+            project.prepare()
+
+
+class DirectoryBoundTests(unittest.TestCase):
+    """Lazy synthetic entries test enumeration only, not project admission."""
+
+    def assert_stops(self, directory, rejecting_entry, action):
+        from types import SimpleNamespace
+        consumed = []
+        def entries():
+            for index in range(rejecting_entry):
+                consumed.append(index)
+                # Non-receipts still count toward the total directory bound.
+                name = (".hidden-", "unknown-", ".writer.lock-")[index % 3] + str(index)
+                yield SimpleNamespace(path=str(directory / name))
+            raise AssertionError("enumeration continued after the rejecting entry")
+        scan = mock.MagicMock()
+        scan.__enter__.return_value = entries()
+        with mock.patch("os.scandir", return_value=scan) as scandir, \
+                mock.patch("subprocess.run", side_effect=AssertionError("directory check launched process")), \
+                self.assertRaisesRegex(oc.NeedsRevalidation, "directory entry bound"):
+            action()
+        self.assertEqual(len(consumed), rejecting_entry)
+        scandir.assert_called_once_with(directory)
+        scan.__exit__.assert_called_once()
+
+    def test_layout_stops_at_17th_linked_peer(self):
+        from project_orrery_core import local_operation_adapter as local
+        with tempfile.TemporaryDirectory(prefix="orrery-bound-layout-") as directory:
+            root = Path(directory)
+            peers = root / ".git/worktrees"
+            peers.mkdir(parents=True)
+            self.assertEqual(local._layout(root), (root, root / ".git"))
+            self.assert_stops(peers, 17, lambda: local._layout(root))
+
+    def test_linked_layout_accepts_one_peer_and_stops_at_17th(self):
+        from project_orrery_core import local_operation_adapter as local
+        with tempfile.TemporaryDirectory(prefix="orrery-bound-linked-") as directory:
+            base = Path(directory)
+            root, common = base / "candidate", base / "primary/.git"
+            gitdir = common / "worktrees/candidate"
+            root.mkdir()
+            gitdir.mkdir(parents=True)
+            (root / ".git").write_text("gitdir: " + str(gitdir), encoding="utf-8")
+            (gitdir / "commondir").write_text("../..", encoding="utf-8")
+            (gitdir / "gitdir").write_text(str(root / ".git"), encoding="utf-8")
+            self.assertEqual(local._layout(root), (root, common))
+            self.assert_stops(gitdir.parent, 17, lambda: local._layout(root))
+
+    def test_participation_preflight_stops_before_native_scan(self):
+        from project_orrery_core import local_operation_adapter as local
+        with tempfile.TemporaryDirectory(prefix="orrery-bound-participation-") as directory:
+            root = Path(directory)
+            common = root / ".git"
+            parent = common / "orrery/worktree-participation-v1"
+            parent.mkdir(parents=True)
+            self.assert_stops(parent, 257, lambda: local._coordination_inputs(root, common))
+
+    def test_context_archive_stops_at_512th_entry(self):
+        from project_orrery_core import local_operation_adapter as local
+        with tempfile.TemporaryDirectory(prefix="orrery-bound-context-") as directory:
+            issuer = mock.Mock(directory=Path(directory) / "issuer")
+            archive = local._ContextArchive(issuer)
+            archive.directory.mkdir()
+            catalog = {}
+            record = {"context_id": "context-" + "1" * 32}
+            with mock.patch.object(op, "validate_catalog"), mock.patch.object(local, "_seal", return_value=record), \
+                    mock.patch.object(local, "publish", side_effect=AssertionError("overfull archive wrote")):
+                self.assert_stops(archive.directory, 512,
+                    lambda: archive.store({"registry_sha256": oc.digest(catalog)}, catalog))
+
+    def test_feedback_source_stops_before_filtering_non_receipts(self):
+        with tempfile.TemporaryDirectory(prefix="orrery-bound-feedback-") as directory:
+            archive = mock.Mock(directory=Path(directory))
+            current = {"record": {"adapter": "local", "mode": "write"},
+                       "snapshot": {"grant": {"permitted_operation_kinds": ["feedback"]}},
+                       "host": mock.Mock(sources_archive=archive)}
+            with mock.patch.object(op, "require_context", return_value=current):
+                self.assert_stops(archive.directory, 257, lambda: op.authorize_feedback_append(None, {}))
+            archive.load.assert_not_called()
+
+
+class LocalIssuerTests(unittest.TestCase):
+    def test_private_persistent_issuer_and_independent_process(self):
+        with tempfile.TemporaryDirectory(prefix="orrery-local-issuer-") as directory:
+            common = Path(directory) / ".git"
+            common.mkdir()
+            with mock.patch("subprocess.run", side_effect=AssertionError("ordinary path launched process")):
+                issuer = _LocalIssuer(common, create=True)
+                key_id = issuer.key_id
+                signature = issuer.sign({"mode": "read", "revision": 1})
+                second = _LocalIssuer(common)
+                self.assertEqual(second.key_id, key_id)
+                second.verify({"revision": 1, "mode": "read"}, signature)
+                with self.assertRaises(OperationError):
+                    second.verify({"revision": 1, "mode": "write"}, signature)
+                self.assertEqual(_LocalIssuer(common, create=True).key_id, key_id)
+            script = (
+                "import json,sys; from pathlib import Path; from unittest import mock; "
+                "from project_orrery_core.local_operation_adapter import _LocalIssuer; "
+                "guard=mock.patch('subprocess.run',side_effect=AssertionError('unexpected process')); guard.start(); "
+                "issuer=_LocalIssuer(Path(sys.argv[1])); "
+                "issuer.verify({'mode':'read','revision':1},sys.argv[2]); "
+                "print(json.dumps({'key_id':issuer.key_id,'git_calls':0}))"
+            )
+            result = subprocess.run([sys.executable, "-c", script, str(common), signature],
+                                    env={**os.environ, "PYTHONPATH": str(CORE)},
+                                    capture_output=True, text=True, check=True)
+            self.assertEqual(json.loads(result.stdout), {"key_id": key_id, "git_calls": 0})
+            self.assertEqual(len(issuer.path.read_bytes()), 32)
+
+    def test_key_length_replacement_and_public_permissions_fail_closed(self):
+        with tempfile.TemporaryDirectory(prefix="orrery-local-issuer-") as directory:
+            common = Path(directory) / ".git"
+            common.mkdir()
+            issuer = _LocalIssuer(common, create=True)
+            original = issuer.path.read_bytes()
+            issuer.path.write_bytes(b"short")
+            with self.assertRaises(OperationError):
+                issuer.sign({})
+            issuer.path.write_bytes(original)
+            if os.name != "nt":
+                issuer.path.chmod(0o644)
+                with self.assertRaisesRegex(OperationError, "permissions"):
+                    _LocalIssuer(common)
+                issuer.path.chmod(0o600)
+            old = issuer.path.with_name("preserved.key")
+            issuer.path.rename(old)
+            with self.assertRaises((OperationError, ValueError, OSError)):
+                issuer.sign({})
+            replacement = _LocalIssuer(common, create=True)
+            with self.assertRaisesRegex(OperationError, "identity"):
+                issuer.sign({})
+            self.assertNotEqual(replacement.path.read_bytes(), original)
+
+
+if __name__ == "__main__":
+    unittest.main()

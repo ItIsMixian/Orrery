@@ -1,0 +1,341 @@
+# 全局包级输入分组
+
+Status: Author-recorded plan inputs; not execution gates
+
+Date: 2026-09-08
+
+本文件明确每个包本阶段列出的输入，按registry revision3。AND只汇合已列项，不宣称全量覆盖。K0/C0准备依据以及本次逐项核对的B读取基础、Q2投递记录接口已有作者证据；其余输入仍未形成满足结论；不从静态快照/进度颜色制造当前ready。正式消费前仍核证据，原任务/条件/批准记录不改。当前按用户要求不运行测试或资源检查，先供视觉呈现。
+
+<!-- orrery:package-inputs:v1 -->
+```json
+{
+  "schema_version": 1,
+  "contract_type": "workstream-package-inputs",
+  "plan_id": "global-execution-registry",
+  "registry_revision": 4,
+  "source_class": "author-recorded",
+  "groups": [
+    {
+      "group_id": "inputs-C0",
+      "consumer_package_id": "C0",
+      "stage": "本包所列接口接入前",
+      "operator": "all",
+      "coverage": "listed-only",
+      "inputs": [
+        {
+          "input_id": "K0-to-C0",
+          "producer_package_id": "K0",
+          "label": "准备核对结果",
+          "observation": "recorded-available",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md"
+          ]
+        }
+      ]
+    },
+    {
+      "group_id": "inputs-B",
+      "consumer_package_id": "B",
+      "stage": "本包所列接口接入前",
+      "operator": "all",
+      "coverage": "listed-only",
+      "inputs": [
+        {
+          "input_id": "C0-to-B",
+          "producer_package_id": "C0",
+          "label": "已定首段契约",
+          "observation": "recorded-available",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md"
+          ]
+        }
+      ]
+    },
+    {
+      "group_id": "inputs-C",
+      "consumer_package_id": "C",
+      "stage": "本包所列接口接入前",
+      "operator": "all",
+      "coverage": "listed-only",
+      "inputs": [
+        {
+          "input_id": "B-to-C",
+          "producer_package_id": "B",
+          "label": "持久身份与交付读取接口",
+          "observation": "recorded-available",
+          "evidence_refs": [
+            "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+            "docs/validation/2026-09-08-local-graph-preservation-integration.md"
+          ]
+        },
+        {
+          "input_id": "C0-to-C",
+          "producer_package_id": "C0",
+          "label": "已定首段契约",
+          "observation": "recorded-available",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md"
+          ]
+        }
+      ]
+    },
+    {
+      "group_id": "inputs-D",
+      "consumer_package_id": "D",
+      "stage": "本包所列接口接入前",
+      "operator": "all",
+      "coverage": "listed-only",
+      "inputs": [
+        {
+          "input_id": "B-to-D",
+          "producer_package_id": "B",
+          "label": "持久身份与交付读取接口",
+          "observation": "recorded-available",
+          "evidence_refs": [
+            "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+            "docs/validation/2026-09-08-local-graph-preservation-integration.md"
+          ]
+        },
+        {
+          "input_id": "C-to-D",
+          "producer_package_id": "C",
+          "label": "工作图与历史查询交付",
+          "observation": "unknown",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md",
+            "docs/validation/2026-09-08-current-package-input-reconciliation.md"
+          ]
+        }
+      ]
+    },
+    {
+      "group_id": "inputs-E",
+      "consumer_package_id": "E",
+      "stage": "本包所列接口接入前",
+      "operator": "all",
+      "coverage": "listed-only",
+      "inputs": [
+        {
+          "input_id": "B-to-E",
+          "producer_package_id": "B",
+          "label": "持久身份与交付读取接口",
+          "observation": "recorded-available",
+          "evidence_refs": [
+            "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+            "docs/validation/2026-09-08-local-graph-preservation-integration.md"
+          ]
+        },
+        {
+          "input_id": "C-to-E",
+          "producer_package_id": "C",
+          "label": "工作图与历史查询交付",
+          "observation": "unknown",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md",
+            "docs/validation/2026-09-08-current-package-input-reconciliation.md"
+          ]
+        }
+      ]
+    },
+    {
+      "group_id": "inputs-Q2",
+      "consumer_package_id": "Q2",
+      "stage": "本包所列接口接入前",
+      "operator": "all",
+      "coverage": "listed-only",
+      "inputs": [
+        {
+          "input_id": "B-to-Q2",
+          "producer_package_id": "B",
+          "label": "持久身份与交付读取接口",
+          "observation": "recorded-available",
+          "evidence_refs": [
+            "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+            "docs/validation/2026-09-08-local-graph-preservation-integration.md"
+          ]
+        },
+        {
+          "input_id": "K0-to-Q2",
+          "producer_package_id": "K0",
+          "label": "准备核对结果",
+          "observation": "recorded-available",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md"
+          ]
+        }
+      ]
+    },
+    {
+      "group_id": "inputs-Q3",
+      "consumer_package_id": "Q3",
+      "stage": "本包所列接口接入前",
+      "operator": "all",
+      "coverage": "listed-only",
+      "inputs": [
+        {
+          "input_id": "Q2-to-Q3",
+          "producer_package_id": "Q2",
+          "label": "投递记录与去重接口",
+          "observation": "recorded-available",
+          "evidence_refs": [
+            "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+            "docs/validation/2026-09-08-q2-durable-delivery.md"
+          ]
+        }
+      ]
+    },
+    {
+      "group_id": "inputs-Q4",
+      "consumer_package_id": "Q4",
+      "stage": "本包所列接口接入前",
+      "operator": "all",
+      "coverage": "listed-only",
+      "inputs": [
+        {
+          "input_id": "B-to-Q4",
+          "producer_package_id": "B",
+          "label": "持久身份与交付读取接口",
+          "observation": "recorded-available",
+          "evidence_refs": [
+            "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+            "docs/validation/2026-09-08-local-graph-preservation-integration.md"
+          ]
+        },
+        {
+          "input_id": "C-to-Q4",
+          "producer_package_id": "C",
+          "label": "工作图与历史查询交付",
+          "observation": "unknown",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md",
+            "docs/validation/2026-09-08-current-package-input-reconciliation.md"
+          ]
+        },
+        {
+          "input_id": "E-to-Q4",
+          "producer_package_id": "E",
+          "label": "增量对账接口",
+          "observation": "recorded-unavailable",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md",
+            "docs/validation/2026-09-08-current-package-input-reconciliation.md"
+          ]
+        }
+      ]
+    },
+    {
+      "group_id": "inputs-Q5",
+      "consumer_package_id": "Q5",
+      "stage": "本包所列接口接入前",
+      "operator": "all",
+      "coverage": "listed-only",
+      "inputs": [
+        {
+          "input_id": "Q3-to-Q5",
+          "producer_package_id": "Q3",
+          "label": "真实宿主投递能力",
+          "observation": "recorded-unavailable",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md",
+            "docs/validation/2026-09-08-current-package-input-reconciliation.md"
+          ]
+        },
+        {
+          "input_id": "Q4-to-Q5",
+          "producer_package_id": "Q4",
+          "label": "按需读取与对账交付",
+          "observation": "recorded-unavailable",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md",
+            "docs/validation/2026-09-08-current-package-input-reconciliation.md"
+          ]
+        }
+      ]
+    },
+    {
+      "group_id": "inputs-K3",
+      "consumer_package_id": "K3",
+      "stage": "本包所列接口接入前",
+      "operator": "all",
+      "coverage": "listed-only",
+      "inputs": [
+        {
+          "input_id": "B-to-K3",
+          "producer_package_id": "B",
+          "label": "持久身份与交付读取接口",
+          "observation": "recorded-available",
+          "evidence_refs": [
+            "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+            "docs/validation/2026-09-08-local-graph-preservation-integration.md"
+          ]
+        }
+      ]
+    },
+    {
+      "group_id": "inputs-K6",
+      "consumer_package_id": "K6",
+      "stage": "总体汇总验收前",
+      "operator": "all",
+      "coverage": "listed-only",
+      "inputs": [
+        {
+          "input_id": "C-to-K6",
+          "producer_package_id": "C",
+          "label": "工作图与历史查询交付",
+          "observation": "unknown",
+          "evidence_refs": [
+            "docs/validation/2026-09-07-w7-4-graph-planning-preview.md",
+            "docs/validation/2026-09-08-graph-operation-reader.md"
+          ]
+        },
+        {
+          "input_id": "D-to-K6",
+          "producer_package_id": "D",
+          "label": "回收接续交付",
+          "observation": "recorded-unavailable",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md",
+            "docs/validation/2026-09-08-current-package-input-reconciliation.md"
+          ]
+        },
+        {
+          "input_id": "E-to-K6",
+          "producer_package_id": "E",
+          "label": "增量对账接口",
+          "observation": "recorded-unavailable",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md",
+            "docs/validation/2026-09-08-current-package-input-reconciliation.md"
+          ]
+        },
+        {
+          "input_id": "K3-to-K6",
+          "producer_package_id": "K3",
+          "label": "验收覆盖与过程记录",
+          "observation": "recorded-unavailable",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-08-k3-feedback-coverage.md",
+            "docs/validation/2026-09-08-current-package-input-reconciliation.md"
+          ]
+        },
+        {
+          "input_id": "Q5-to-K6",
+          "producer_package_id": "Q5",
+          "label": "真实交付闭环验证",
+          "observation": "recorded-unavailable",
+          "evidence_refs": [
+            "docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md",
+            "docs/validation/2026-09-08-current-package-input-reconciliation.md"
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+2026-09-08中央定向核对：新增7项recorded-available，均仅指已列接口的本地交付依据，不是当前执行授权。未完成/范围未验收项的具体原因见docs/validation/2026-09-08-current-package-input-reconciliation.md；资源现只支持available/unknown，未以unknown冒充已核实阻塞。
+
+最新人工维护：11项已有可用记录及7项等待交付保持；C→K6的旧“体验未通过”已过时，现改Unknown：现有页面已接受，但总体汇总要求的真实读取/自动归档完整性未验证，不自动改为全部ready。C→D/E/Q4仍缺完整消费范围依据而保留Unknown。未改native批准或任务生命周期，未运行测试。
+
+2026-09-08登记revision4：范围验收与短过程记录改由已完成投递切片的原执行者承接，原稳定包身份不变；仅执行映射/安排更新，不宣称开工或完成，旧版本保留在Git历史。

@@ -1,0 +1,8 @@
+{
+  "policy": {"ref":"fixture:policy-v1","actors":["agent-one","agent-two"],"agent_transcription":true},
+  "packages": [
+    {"workstream_id":"task-one","binding":{"plan_id":"plan-one","package_id":"package-a","registry_revision":1,"authority_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","plan_path":"docs/plan.md","anchor":"package-a","scope_ref":"scope-a","scope_revision":1,"purpose":"Build two bounded features","evidence_refs":["fixture:plan"]},"required_scopes":["scope-a1","scope-a2"],"requires_review":true,"input_refs":["input:upstream"]},
+    {"workstream_id":"task-one","binding":{"plan_id":"plan-one","package_id":"package-b","registry_revision":1,"authority_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","plan_path":"docs/plan.md","anchor":"package-b","scope_ref":"scope-b","scope_revision":1,"purpose":"Keep unrelated output stable","evidence_refs":["fixture:plan"]},"required_scopes":["scope-b"],"requires_review":false,"input_refs":[]},
+    {"workstream_id":"task-one","binding":{"plan_id":"plan-one","package_id":"package-c","registry_revision":1,"authority_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","plan_path":"docs/plan.md","anchor":"package-c","scope_ref":"scope-c","scope_revision":1,"purpose":"Retain independent package state","evidence_refs":["fixture:plan"]},"required_scopes":["scope-c"],"requires_review":false,"input_refs":[]}
+  ]
+}

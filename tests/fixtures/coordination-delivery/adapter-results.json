@@ -1,0 +1,13 @@
+{
+  "delivered": {
+    "outcome": "delivered",
+    "receipt_ref": "fixture-receipt-001"
+  },
+  "failed": {
+    "outcome": "failed",
+    "failure_code": "host-unavailable"
+  },
+  "unknown": {
+    "outcome": "unknown"
+  }
+}

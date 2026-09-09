@@ -1293,10 +1293,27 @@ def execute_maintenance_authorization(
             item=item,
             authorization_id=authorization_id,
         )
+        preflight["session_archive"] = session_archive
+        from .collaboration import inspect_worktree_status
+        from .workstream_history import prepare_preservation, commit_preservation
+
+        target_status = inspect_worktree_status(selected)
+        target_session = target_status["session"].get("record")
+        if (not isinstance(target_session, Mapping) or target_session.get("lifecycle_phase") not in {"integrated", "closed"}
+                or target_session.get("head") != binding["head"]):
+            raise ValueError("pre-remove preservation requires exact existing closure state")
+        preserved = prepare_preservation(selected, before=target_session, after=target_session,
+            trigger="pre-remove", operation_id=authorization_id,
+            operation_evidence={"authorization": authorization, "archive_sha256": session_archive["sha256"]},
+            recorded_at=authorization["authorized_at"])
+        preservation_receipt = commit_preservation(selected, preserved)
     except (OSError, ValueError) as exc:
         authorization["status"] = "failed"
         item["lifecycle"] = "failed"
-        preflight["session_archive"] = {"verified": False, "error": type(exc).__name__}
+        if "session_archive" not in preflight:
+            preflight["session_archive"] = {"verified": False, "error": type(exc).__name__}
+        else:
+            preflight["preservation"] = {"verified": False, "reason": "history-not-ready", "error": type(exc).__name__}
         receipt = _receipt(
             authorization=authorization,
             started_at=start,
@@ -1317,6 +1334,8 @@ def execute_maintenance_authorization(
             "network_performed": False,
         }
     preflight["session_archive"] = session_archive
+    preflight["preservation"] = {"verified": preservation_receipt["history_snapshot_ready"],
+                                 "event_sha256": preservation_receipt["event"]["event_sha256"]}
 
     authorization["status"] = "executing"
     item["lifecycle"] = "executing"

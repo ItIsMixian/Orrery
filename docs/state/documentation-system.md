@@ -8,6 +8,28 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- Graph只读操作reader及精确binding_ref修正已本地合流693bff8；五项真实Core→reader→Graph的隔离数据/API证据已随33ca6c7合流。服务可接受显式已有read locator，不在请求内prepare/签发。实际来源未配置，HTTP浏览器及真实项目启用未验证；消费者核验正在实施，未知消费者不收拢。见[接线记录](../validation/2026-09-08-graph-operation-reader.md)与[隔离联调](../validation/2026-09-08-graph-operation-pipeline.md)。
+
+- 最新多worktree记录适配已整合44ebdef，整合树6项有界检查通过；记录当前性与源码准入按已确认ADR0053区分，至多16规范linked。本次只读检查本项目有18个linked元数据目录，超过该容量，尚不能真实启用。未启用真实项目授权/Graph绑定，消费者Unknown保持。见[验证](../validation/2026-09-08-multi-worktree-operation-adapter.md)。
+
+- 2026-09-08最新：维护者已明确接受原恢复树当前Graph体验，包括新线绘制/首入重入修复；原修改尚待中央代码合流。自动归档、后端与发布不在本次接受范围，旧视觉Pending仅历史。见[Graph验收](../validation/2026-09-07-w7-4-graph-planning-preview.md)。
+
+- 2026-09-08最新：自动记录链窄本机适配及枚举修正已合入本地5186f31，总CLI task-operations已接线；整合树7项有界检查通过。签名context-v3/独立作者来源和原生审阅链的候选证据可追溯，但多peer真实项目仍unsupported、消费者Unknown、Graph尚未接通，未启用真实grant/key。见[整合证据](../validation/2026-09-08-operation-authority-source.md)。
+
+- 2026-09-08后续：AI设置兼容补丁已部署到43872预览，维护者确认读取not-found消失并接受该体验。模型连接/保存/删除未实际验证，未公开发布；见[修复验证](../validation/2026-09-08-ai-settings-route-fix.md)。
+
+- 2026-09-08：统一AI设置旧/api/ai-config被404截断的问题已在root/template补兼容路由，保留Host/mutation和父handler检查；32项隔离路由断言通过，43872预览部署/体验仍待完成。见[修复验证](../validation/2026-09-08-ai-settings-route-fix.md)。
+
+- 2026-09-08：独立操作作者来源ADR-0052及Design/Plan已补齐，修正审阅映射改变candidate/target导致失效的契约循环。中央新增anchor-v1/context-v3资源，实际adapter消费/required-review正向仍Pending；真实项目未建立锚、ref、grant或密钥。见[验证](../validation/2026-09-08-operation-authority-source.md)。
+
+- 中央本地整合ab108f7已包含Graph/历史保全与Q2/EXCL接线；共同38项检查及正常收尾隔离重放通过，真实统一观测台在43871检查12包、历史/模块、搜索详情与窄屏。非所有预览场景通过，未知就绪/native分类和真实清理启用保持独立边界。详见[整合证据](../validation/2026-09-08-local-graph-preservation-integration.md)；以下旧“尚未整合”段为此前阶段记录。
+
+- 正常收尾保全仍有缺口：原builder未接正常调用，维护备份不等于Graph历史输入。ADR-0050与Approved Design/精确实施Plan已正式化；独立preservation schema已由中央bootstrap且结构检查通过，writer/幂等/删除前门及隔离闭环测试尚未实现。63b1450读取历史保真候选不等于此闭环完成。
+
+- ADR-0049已正式化缺失父归档的只读未核实引用例外；原reader仍将missing/ambiguous一并拒绝，新行为尚未实现或验证。原W7.4追加两条精确文件，未改变真实writer/批准/执行门；见[Pending](../validation/2026-09-07-task-model-graph-and-coordination.md)。
+
+- EXCL本机隔离实现已收录本地integration，中央补齐CLI入口和可选jsonschema依赖声明；实际项目仍unsupported/default-off，非授权工具已上线或发布。候选30测试为隔离证据，中央只做入口/元数据轻量检查；Graph/Q2继续各自独立范围。
+
 - ADR-0044澄清完整交付授权与实质修订：分发Design和仓库/本机Dispatch Skill已更新，范围内实施与普通恢复不自动新增作者版本。结构/条款对照通过，Core gate未变、独立运行行为未测；见[验证](../validation/2026-09-07-outcome-scoped-dispatch.md)。
 
 - 根integration现有独立交付条件schema资源26e3b821，仅JSON/schema自检通过；未注册/evaluator未实现/真实来源未接。因Worker独占schema门L3，已按既有整合者bootstrap分工移出Worker写集，不改变安全检查。

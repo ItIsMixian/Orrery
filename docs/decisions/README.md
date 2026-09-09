@@ -18,6 +18,24 @@ For new drafts, ensure the current authoring guidance is available in context: r
 
 ## Project Orrery decisions
 
+- [ADR-0054: 已登记范围的消费者完整性判断](0054-bounded-consumer-completeness.md) — Accepted；经维护者逐项讨论确认，仅补否定判断的证据边界，引用既有收尾/历史保留原则。
+
+- [ADR-0053: 按操作区分当前性](0053-operation-scoped-currentness.md) — Accepted；记录权限不等于源码准入，保留相关证据/授权失效，普通记录不新增全体源码监测。
+
+- [ADR-0052: 独立操作作者来源](0052-independent-operation-authority-source.md) — Accepted；显式本机来源、与候选/审阅目标分离、撤销和回退检查；本轮仅临时项目实现。
+
+- [ADR-0051: 明确验收反馈的Agent代录](0051-agent-transcribed-user-acceptance.md) — Accepted；项目授权、确定交付范围、明确代录来源，不冒充宿主认证或其它安全批准。
+
+- [ADR-0050: 收尾与清理前可恢复历史保全](0050-recoverable-history-preservation-before-cleanup.md) — Accepted；独立保全协议、partial恢复与删除前失败关闭，隔离实现先行。
+
+- [ADR-0049: 未核实的归档父引用](0049-unresolved-archived-parent-references.md) — Accepted；仅目标确实缺失时保留有界只读来源声明，不生成确认关系或执行权。
+
+- [ADR-0048: 统一观测台与完整计划工作](0048-integrated-observatory-and-complete-planned-work.md) — Accepted；新工作图在观测台内，具体待安排工作可见而不伪造Worker，纠正ADR-0046外层替换解释。
+
+- [ADR-0047: 版本化反馈覆盖](0047-version-bound-feedback-coverage-records.md) — Accepted；记录/来源/接受/生命周期分离，K3隔离实现先行，不自动批准真实反馈。
+
+- [ADR-0046: 新工作图与旧UI归档](0046-preview-aligned-workgraph-and-legacy-ui-archive.md) — Accepted；新执行/历史结构作为默认工作入口，保留聚焦与全部事实，旧UI退出默认界面。
+
 - [ADR-0045: 本机独占写入通路](0045-opt-in-local-exclusive-write-gateway.md) — Accepted for isolated implementation/testing; JSON、默认关闭、旧门保持，真实项目需另行本机确认。
 
 - [ADR-0044: 完整交付授权与实质修订](0044-outcome-scoped-dispatch-and-material-amendments.md) — Accepted; ordinary in-scope implementation does not require repeated author amendments; exclusive-resource gates remain unchanged.

@@ -1,0 +1,59 @@
+# 已批准工作债务收口与执行安排
+
+Status: Approved implementation and isolated integration verification
+
+Date: 2026-09-08
+
+维护者要求按逐包核对顺序处理全部债务。依据既有durable-task-retention-and-resumption Design第7/10节、对应Plan的B/D/E、quiet-coordination Plan的Q4及Graph-operation-reader Plan；不新增架构决定、真实授权或发布权。
+
+## 先结清已有范围
+
+中央/协调台以已有证据核对B、Q2、K3与EXCL的当前承诺，逐条标已交付、已验证、明确不在本包的真实启用、确实缺失；不因下游没完成让上游永远partial。只读结项审阅不重跑旧suite，不自动接受新范围。中央同步包观察，不由协调台写根入口。
+
+## 实施线一：原6178顺序交付D，再E/Q4
+
+### 排程纠正：局部阻塞不暂停独立范围
+
+原durable-task-retention-and-resumption Plan已明确D/E无必须整包串行的依赖。本Plan的“D再E”只是同owner的默认工作次序，不构成E实施门。D合法恢复入口存在当前写面无法解决的缺口时，保全其改动/证据，继续已授权E/Q4实现，仍用下方相同11路径，不扩权、不新ADR。D的查询/预演/unsupported不计完整交付；中央负责其明确接口差异，不能让E等待重复解释。重Git测试仅按窗口协调，不阻止已获准的独立源码开发。
+
+### D既有入口的合法组合（保持原写集）
+
+ADR0038第2/3/7项已区分持久任务身份与执行环境。D不要求把原closed session改成implementing，原转换表/attach拒绝规则保持。对“同一未完成目标的接续”采用既有公开collaboration.create_worktree在**不存在的新目标目录**建立新的执行环境和created session（同Workstream ID）；该函数内部的write_workstream_session只初始化新环境，不覆盖原finished session。原closed保全/绑定历史只读不改。已完成目标后的独立bug/需求仍按原ADR登记关联新任务，不借D复活旧目标。
+
+受控host.restore_once可在已确认的exact恢复请求内组合该原生环境创建入口；目标已存在、已有session（包括closed）、同身份有未结束执行位置、保全/授权/目标基线不匹配或Unknown时拒绝，不直接reset/覆写/删目录。恢复基线须包含当前明确authority与保留交付，不能自动猜合并版本。能力回执明确是受控adapter调用Core环境入口，不冒称Codex原生restore/launch已支持；默认CLI无host保持unsupported，真实启用不在本轮。
+
+环境创建后按支持的participation声明、fresh Scope和既有attach/plan_adapter_session_route准入，默认无旧Scope/批准继承；新旧binding通过现有history-v2 binding-observed/CAS保留，必要恢复意图/结果沿host既有协议持久化与幂等处理。失败保留可检查结果，不新增closed普通转换、不直接调用_private_session覆写旧记录、不mock native门通过。
+
+在模块临时项目验证上述真实Core序列，可只读复用create_worktree/write_workstream_session/participation/attach/history APIs，不新增Core安全入口或schema。此为既有D目标的实现组合，不新增ADR或扩大原11路径。若create_worktree在合法新环境中仍被原生规则拒绝，报告该新序列具体失败点；不要继续以“旧closed不能attach”作为新环境初始化不可行的证据。E/Q4独立实现不受此验证影响。
+
+基线906b555（已含后端多worktree和Graph reader）；原目录/分支/模型/stash保持。D完整结果：回收后同一任务与交付/验证引用仍可查询，从保全记录建立恢复方案，经既有受支持恢复/绑定/Scope入口接续，旧授权不复活，不重新创建任务身份；提供CLI查询/预演/受控执行结果及失败保全。只使用临时Git/linked环境与显式受控宿主adapter验证，实际Codex任务创建、用户目录清理不授权；宿主不支持如实标限，不以裸Git动作假称宿主回执。复用workstream_history、maintenance和collaboration既有接口，不改原strict schema或原生批准门。
+
+E/Q4完整结果：统一规划入口实际消费已有身份/记录/关系/Scope来源，输出有界安排依据与缺失/过期原因；接入既有coordination CLI的规划/派发前复核路径。复用同一来源，不复制规划器或真相库；输入版本未变复用，相关变化重核；漏登记补齐通过既有正式操作/支持入口，拒绝无授权推断。覆盖复用、等待依赖、缺失输入条件式安排、原先可行但派发前冲突四例，以及D恢复后同一身份进入规划。完整消费者否定判断尚无已接受完备声明，不在本轮私造complete:true；Unknown保守。
+
+精确写集11路径：Core新增workstream_resumption.py、execution_planning.py，修改control_snapshot.py、coordination_transport.py；CLI新增resumption.py、修改coordination.py；tests新增test_workstream_resumption.py、test_execution_planning.py，修改test_control_snapshot.py、test_coordination_transport.py；docs/validation/2026-09-08-debt-closeout.md。__main__总入口由中央后续接入；其它Core/history/review/maintenance/schema只读复用。已有接口确实不能表达时给最小证据与所需变更，不能新增ADR或修改原门。
+
+D与E按上述自然结果顺序提交候选，不为每个机械步骤重开作者修订；都归同一原owner，协调台不能再把“待准备”作为最终交付。测试仅受影响新模块和必要回归，串行有界，不全项目/Git压测/模型调用，不真实派任务/清理/批准。
+
+## 实施线二：原Graph完成正式记录隔离联调
+
+基线906b555，保留其fc71b42/f16169f模块展示交付，不重做已验收页面。结果为临时受控项目正式prepare/read签发→真实task-operation记录→TaskOperationReader→Graph交付projection/browser_delivery变化，含delivery/feedback/close/reopen、pending不提前完成、幂等重放、来源失效保留stale、拒绝write locator与异项目，完整关联binding_ref。
+
+本次维护者明确要求处理全链验证债务，授权上述隔离数据/API定向测试；不解除视觉tests/lint/自动浏览器禁令，不重跑UI/几何/全suite。使用实际Core与reader，不mock来源为ready或人为改图状态；服务层需要短时loopback时仅模块临时项目、禁外网/模型/雷达，结束后停止自身进程。不得使用当前真实项目grant/key/反馈/close做测试，不启动或重启用户8765/原43872/43871来试验。
+
+精确写集5路径：Observatory task_operation_projection.py、workstream_graph_cache.py；tests新增test_graph_operation_pipeline.py、test_task_operation_projection.py；docs/validation/2026-09-08-graph-operation-pipeline.md。只允许联调发现的同范围修复，不动正在交付的experience.py/服务配置/Core/schema；跨边界缺陷交中央具体处理，不掩盖。完成交ordinary exact候选和已测/未测边界，不伪造全平台freeze或生产启用。
+
+## 中央保留事项
+
+### 后续UI收尾（前一Worker交付后顺序接续，不占第四名额）
+
+既有维护者已认可正常入口应明确当前来源、Personal不重复全量任务表；这是显示职责细化，不改authority模型或引入新事实。实施范围在下次实际派发前提交本段：Observatory workstream_experience.py、active_task_projection.py、unified_observatory.py及本次UI Validation（docs/validation/2026-09-08-entry-and-personal-simplification.md），共4路径。只读现有source_mode/版本/缓存状态，固定SHA时醒目标“固定版本预览”，不能冒称当前；正常模式显示最新已发布来源，刷新期间明确正在更新和旧快照，不暴露端口要求用户识别版本，不私改启动参数/服务或缓存来掩盖问题。
+
+Personal以本机工作入口/明确需人处理的事项为主，不再默认四项统计大数字、全量历史长列表和重复计划映射；现有技术信息折叠保留，Graph提供完整任务视图。只能展示已有可靠当前来源明确指出的待处理事项，不能将所有Unknown或作者acceptance pending自动提升成用户待办；没有可靠待办来源时说明未提供，不推断全完成。保留原可用技术详情/刷新/导航，不修改真实记录、分类、授权或模型配置。受影响数据API保持兼容，前端可有渐进布局，不以CSS隐藏唯一必要诊断入口。
+
+继续用户视觉先行/禁自动UI检查，允许必要正常生成并由原Graph owner协调既有预览，不另启服务或修改用户根入口配置。最终交可看页面/源码及未验证边界；新事实来源或新安全选择超出本段，先向中央提出再由维护者确认。
+
+### 维护者并行上限调整：最多3个Worker
+
+维护者明确最大并行Worker为3，要求可安排工作实际派发。本轮两条原产品线保留，第三条为原DOC-DEMO已批准离线交付的续接，只写visualizations演示资产，不建立managed工作树、不占用Core/Graph产品源码。具体边界见DOC-DEMO Plan最新续接段；协调角色不替代产品实施。重Git测试仍串行，闲置任务不为凑数量唤醒。
+
+更新离线演示旧快照、正常入口/固定预览的明确标识、个人工作台精简分别按已讨论范围收尾，不吞进D/E。Q3真实quiet能力缺口、全图消费者完备声明若需要新的架构选择，先显式告知维护者再接受ADR。真实启用/发布、危险操作仍单独授权。两执行线不并写同路径，重Git验证串行协调，保留所有dirty/锁/stash；不新增managed执行树。

@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:orrery:task-operation-review-policy:v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "contract_type", "policy_id", "revision", "plan_id", "package_id", "plan_sha", "plan_path", "anchor", "mode", "mappings"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "contract_type": {"const": "task-operation-review-policy"},
+    "policy_id": {"$ref": "#/$defs/ref"},
+    "revision": {"type": "integer", "minimum": 1},
+    "plan_id": {"$ref": "#/$defs/ref"},
+    "package_id": {"$ref": "#/$defs/ref"},
+    "plan_sha": {"$ref": "#/$defs/oid"},
+    "plan_path": {"$ref": "#/$defs/ref"},
+    "anchor": {"$ref": "#/$defs/ref"},
+    "mode": {"enum": ["not-required", "required"]},
+    "mappings": {
+      "type": "array", "maxItems": 64, "uniqueItems": true,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["delivery_ref", "candidate_head", "coverage", "review_package_id", "review_package_content_hash", "decision_ids"],
+        "properties": {
+          "delivery_ref": {"$ref": "#/$defs/ref"},
+          "candidate_head": {"$ref": "#/$defs/oid"},
+          "coverage": {"type": "array", "minItems": 1, "maxItems": 64, "uniqueItems": true, "items": {"$ref": "#/$defs/ref"}},
+          "review_package_id": {"type": "string", "pattern": "^review-[0-9a-f]{24}$"},
+          "review_package_content_hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+          "decision_ids": {"type": "array", "minItems": 1, "maxItems": 64, "uniqueItems": true, "items": {"type": "string", "pattern": "^decision-[0-9a-f]{24}$"}}
+        }
+      }
+    }
+  },
+  "allOf": [{"if": {"properties": {"mode": {"const": "not-required"}}}, "then": {"properties": {"mappings": {"maxItems": 0}}}}],
+  "$defs": {
+    "ref": {"type": "string", "minLength": 1, "maxLength": 512},
+    "oid": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"}
+  }
+}

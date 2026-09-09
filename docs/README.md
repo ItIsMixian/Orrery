@@ -8,6 +8,8 @@
 
 ## 当前入口
 
+- [Agent 使用索引：先定位，再读取](AGENT-GUIDE.md) — 按首次接手、续接、派发、交付和历史排查定位，不替代强制入口。
+
 - [当前进度](PROGRESS.md)
 - [跨会话交接](HANDOFF.md)
 - [产品哲学](product-philosophy.md)

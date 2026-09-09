@@ -1192,5 +1192,176 @@ class WorkstreamRelationTests(unittest.TestCase):
             self.assertEqual(list(relation_storage_root(repository.root).rglob("*.json")), before)
 
 
+class ArchivedParentReferenceTests(unittest.TestCase):
+    """Bounded ADR-0049 unit checks; existing writers/gates are not changed."""
+
+    def test_confirmed_history_survives_linked_tree_removal_without_execution_authority(self):
+        from project_orrery_observatory.workstream_relation_graph import _sanitize_relation_history
+        from project_orrery_observatory.workstream_experience import build_experience_model
+        with LocalGitRepository() as repository:
+            linked = Path(repository.temporary.name) / "confirmed-linked"
+            repository.git("worktree", "add", "-b", "confirmed-linked", str(linked), "main")
+            head = repository.git("rev-parse", "HEAD").stdout.strip()
+            confirmed = build_relation_record(
+                relation_id="persisted-confirmed", event_id="confirmed-v1", revision=1,
+                relation_type="derived_from", source_workstream_id="CHILD", target_workstream_id="PARENT",
+                lifecycle="active", recorded_at=TIMESTAMP, actor_kind="human", actor_id="fixture-maintainer",
+                origin="native", reason="isolated fixture confirmed version", writes_performed=True,
+                evidence=default_relation_evidence(status="confirmed", source_head_oid=head, target_head_oid=head,
+                    task_base_oid=head, ancestry_status="confirmed", source_head_status="current",
+                    target_head_status="current", scope_status="current", target_unique_commits_after_base=0))
+            relation_core.append_relation_event(linked, confirmed)
+            append_proposed_relation(linked, relation_id="still-proposed", relation_type="depends_on",
+                source_workstream_id="CHILD", target_workstream_id="PARENT", reason="not confirmed",
+                actor_id="fixture-maintainer", recorded_at=TIMESTAMP)
+            storage = relation_storage_root(linked)
+            before = {p.name: p.read_bytes() for p in storage.rglob("*.json")}
+            self.assertTrue(linked.resolve().is_relative_to(Path(repository.temporary.name).resolve()))
+            repository.git("worktree", "remove", str(linked))
+            self.assertFalse(linked.exists())
+            graph = load_relation_graph(repository.root, include_legacy=False)
+            self.assertEqual({p.name: p.read_bytes() for p in storage.rglob("*.json")}, before)
+            self.assertTrue(all(not e["effective_active_succession"] for e in graph["edges"]))
+            self.assertEqual(next(e for e in graph["historical_relation_events"] if e["event_id"] == "confirmed-v1"), confirmed)
+            for revision, lifecycle in ((2, "cancelled"), (3, "proposed")):
+                changed = dict(confirmed, revision=revision, event_id=f"changed-v{revision}", lifecycle=lifecycle,
+                               reason="later cancellation or correction", evidence=default_relation_evidence())
+                receipt = relation_core.append_relation_event(repository.root, changed)
+                graph = load_relation_graph(repository.root, include_legacy=False)
+                graph["historical_relation_events"] = _sanitize_relation_history(graph["historical_relation_events"])
+                model = build_experience_model(graph)
+                edge = next(e for e in model["edges"] if e.get("history") and e["history"][0]["event_id"] == "confirmed-v1")
+                self.assertIn("当时已核实", edge["status"])
+                self.assertEqual(edge["history"][-1]["lifecycle"], lifecycle)
+                self.assertEqual(edge["history"][0]["evidence"]["source_head_oid"], head)
+                self.assertEqual(edge["history"][0]["actor_kind"], "human")
+                proposed = next(e for e in model["edges"] if e["id"] == "still-proposed")
+                self.assertNotIn("当时已核实", proposed["status"])
+                self.assertTrue(all(not e["effective_active_succession"] for e in graph["edges"]))
+            Path(receipt["event_path"]).write_text("{broken", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "cannot read relation event"):
+                load_relation_graph(repository.root, include_legacy=False)
+
+    def session(self, identity="CHILD", parent="PARENT", status="current"):
+        return {"workstream_id": identity, "head": "a" * 40, "captured_at": TIMESTAMP,
+                "lineage": {"status": status, "base_workstream_id": parent,
+                            "task_base_oid": "a" * 40, "validated_head": "a" * 40}}
+
+    def project(self, sessions, *, exact=True, ancestor=True, retirement=None, corrupt=False):
+        before = copy.deepcopy(sessions)
+        entries = [("2026-09-01", str(i), Path(str(i)), json.dumps(s).encode()) for i, s in enumerate(sessions)]
+        if corrupt:
+            entries.append(("2026-09-01", "bad", Path("bad"), b"bad"))
+        def decode(value):
+            try:
+                return json.loads(value)
+            except ValueError:
+                raise ValueError("invalid archive")
+        with contextlib.ExitStack() as stack:
+            patches = {"_archive_session_files": {"return_value": entries},
+                       "_decode_archive_session": {"side_effect": decode},
+                       "_archive_retirement_envelope": {"return_value": {"retirement_head_oid": retirement or "a" * 40}},
+                       "_exact_commit": {"return_value": exact}, "_is_ancestor": {"return_value": ancestor},
+                       "_revision_count": {"return_value": 0},
+                       "_node_from_session": {"side_effect": lambda s, state: {"workstream_id": s["workstream_id"]}}}
+            for name, kwargs in patches.items():
+                stack.enter_context(mock.patch.object(relation_core, name, **kwargs))
+            result = relation_core.load_archived_lineage_projection(ROOT)
+        self.assertEqual(sessions, before)
+        self.assertFalse(result["writes_performed"])
+        return result
+
+    def test_missing_parent_is_reference_not_relation(self):
+        result = self.project([self.session()])
+        self.assertEqual(result["records"], [])
+        self.assertEqual(result["diagnostics"]["recovered_edge_count"], 0)
+        reference, = result["unresolved_parent_references"]
+        self.assertEqual(reference["target_workstream_id"], "PARENT")
+        self.assertEqual(reference["status"], "unknown")
+        self.assertEqual(reference, self.project([self.session()])["unresolved_parent_references"][0])
+
+    def test_invalid_or_ambiguous_inventory_is_not_missing(self):
+        a = self.session("PARENT", status="legacy-unknown")
+        b = dict(a, captured_at="2026-09-02T00:00:00Z")
+        for sessions, corrupt in (([self.session(), a, b], False), ([self.session()], True)):
+            result = self.project(sessions, corrupt=corrupt)
+            self.assertFalse(result["unresolved_parent_references"])
+
+    def test_unknown_invalid_git_and_version_drift_rejected(self):
+        for kwargs in ({"exact": False}, {"ancestor": False}, {"retirement": "b" * 40}):
+            self.assertFalse(self.project([self.session()], **kwargs)["unresolved_parent_references"])
+        for status in ("legacy-unknown", "parent-unverified-unknown"):
+            self.assertFalse(self.project([self.session(status=status)])["unresolved_parent_references"])
+        invalid = self.session(); invalid["lineage"]["task_base_oid"] = "invalid"
+        self.assertFalse(self.project([invalid])["unresolved_parent_references"])
+
+    def test_self_and_cycles_rejected(self):
+        for sessions in ([self.session("A", "A")], [self.session("A", "B"), self.session("B", "A")]):
+            result = self.project(sessions)
+            self.assertFalse(result["records"])
+            self.assertFalse(result["unresolved_parent_references"])
+
+    def test_parent_resolution_replaces_reference_with_strict_record(self):
+        child = self.session()
+        result = self.project([child, self.session("PARENT", status="legacy-unknown")])
+        self.assertFalse(result["unresolved_parent_references"])
+        record, = result["records"]
+        self.assertEqual(record["evidence"]["status"], "confirmed")
+        self.assertEqual(result["diagnostics"]["recovered_edge_count"], 1)
+        self.assertFalse(self.project([child], exact=False)["unresolved_parent_references"])
+
+
+class PreservationNativeReferenceTests(unittest.TestCase):
+    def test_exact_native_versions_deduplicate_without_restoring_current_authority(self):
+        from tests.fixtures.collaboration.git_fixture import CollaborationGitFixture
+        from project_orrery_core import collaboration as c, workstream_history as h, workstream_relations as r
+        with CollaborationGitFixture() as fixture:
+            child = fixture.root / "native-child"
+            fixture.git(fixture.repository, "worktree", "add", "-b", "codex/native-child", str(child), "main")
+            c.write_workstream_session(fixture.worktree_b, workstream_id="native-parent",
+                primary_subsystem_id="project-structure", expected_writes=["README.md"], lifecycle_phase="implementing")
+            head = fixture.git(child, "rev-parse", "HEAD").stdout.strip()
+            c.write_workstream_session(child, workstream_id="native-child",
+                primary_subsystem_id="project-structure", expected_writes=["README.md"], lifecycle_phase="implementing",
+                base_workstream_id="native-parent", task_base_oid=head)
+            event = r.build_relation_record(relation_id="native-preserved", event_id="native-preserved-1", revision=1,
+                relation_type="derived_from", source_workstream_id="native-child", target_workstream_id="native-parent",
+                lifecycle="active", recorded_at="2026-09-08T06:00:00Z", actor_kind="tool", actor_id=None,
+                origin="native", reason="isolated native evidence", writes_performed=True, evidence=r.default_relation_evidence(status="confirmed",
+                    source_head_oid=head, target_head_oid=head, task_base_oid=head, source_head_status="current",
+                    target_head_status="current", scope_status="current", ancestry_status="confirmed"))
+            r.append_relation_event(child, event)
+            proposal = r.build_relation_record(relation_id="native-unconfirmed", event_id="native-unconfirmed-1", revision=1,
+                relation_type="derived_from", source_workstream_id="native-child", target_workstream_id="native-parent",
+                lifecycle="proposed", recorded_at="2026-09-08T06:00:00Z", actor_kind="tool", actor_id=None,
+                origin="native", reason="isolated unconfirmed input", writes_performed=True)
+            r.append_relation_event(child, proposal)
+            original_events = [e for chain in r.load_relation_history(child)["histories"] for e in chain["events"]]
+            for target in (fixture.worktree_b, child):
+                result = c.transition_workstream_session(target, lifecycle_phase="closed", closure_reason="abandoned",
+                    runtime_condition="offline", reason="isolated native preservation", occurred_at="2026-09-08T06:01:00Z")
+                self.assertTrue(result["preservation"]["history_snapshot_ready"])
+                self.assertEqual(target.resolve().parent, fixture.root.resolve())
+                self.assertTrue(fixture.root.name.startswith("orrery-collaboration-"))
+                fixture.git(fixture.repository, "worktree", "remove", "--", str(target.resolve()))
+            r.append_relation_event(fixture.repository, {**event, "revision": 2, "event_id": "native-preserved-2",
+                "lifecycle": "cancelled", "recorded_at": "2026-09-08T06:02:00Z", "reason": "isolated later cancellation"})
+            graph = r.load_relation_graph(fixture.repository, include_legacy=False)
+            events = graph["historical_relation_events"]
+            self.assertEqual(len(events), len(original_events) + 1)
+            self.assertFalse(any(e["origin"] == "workstream-preservation-v1" for e in events))
+            self.assertEqual([e["evidence"]["status"] for e in events if e["relation_id"] == "native-unconfirmed"], ["unknown"])
+            self.assertTrue(graph["edges"])
+            self.assertTrue(all("effective_active_succession" in e for e in graph["edges"]))
+            self.assertFalse(any(e["effective_active_succession"] for e in graph["edges"]))
+            records = h.inspect_preservations(fixture.repository)["records"]
+            self.assertTrue(all(len(e["snapshot"]["native_relation_refs"]) == len(original_events) for e in records))
+            path = next((r.relation_storage_root(fixture.repository) / "native-preserved").glob("00000001-*.json"))
+            original = path.read_bytes()
+            path.write_bytes(original.replace(b"isolated native evidence", b"altered native evidence"))
+            with self.assertRaisesRegex(ValueError, "exact reference"):
+                h.inspect_preservations(fixture.repository)
+
+
 if __name__ == "__main__":
     unittest.main()
