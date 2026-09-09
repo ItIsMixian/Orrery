@@ -39,3 +39,13 @@ query仍以自己的真实Local read能力重读完整前缀，只有对应绑�
 不以永久代码模块依赖作为永久显示理由，不改原关系/历史。若存在来源中指向域外或未登记消费者的线索，相关否定判断降Unknown。新登记/输入变化/操作close/reopen在下次query重新判定；不能缓存旧none跨版本使用。
 
 输出仅为既有Graph收拢规则提供证据。实际折叠还需producer明确有效收尾、无未完成范围、用户未选中/搜索/展开；这些不能仅由consumer none替代。本轮不修改Graph，后续由其owner消费冻结接口。
+
+## 2026-09-09 后续Graph只读消费
+
+前述Core阶段已整合；Graph由服务所有者显式传可选consumer-domain-path读取既有域，默认未配置保持Unknown。路径按Core安全docs相对路径核验，复用同一个已签发Local read context；无read context、坏域或过期不签发、补授权或猜完整。健康旧进程不能静默接受新参数，需明确owner重启；本轮不操作真实服务或持久保存设置。
+
+准备沿既有Graph后台生命周期，重用Core prepare/query_consumer_domain，不在HTTP/snapshot调用Git或writer，不新增调度器/常驻服务。证明绑定当前图来源代际、当前integration来源及操作完整cursor；消费者结果与操作快照cursor不同则暂留，不能把更新的消费者结果与旧producer close拼成可收起。失效/缺失恢复Unknown。
+
+执行图仅对以下全部成立的工作包给可收起标记：唯一精确有效的正式绑定、ready且无作者冲突的记录；明确完整close及交付覆盖、无remaining scope/未完成范围；当前完整域中该producer的consumer_status为none；来源/代际/cursor一致。partial、pending、新版本/重开、坏源/缺域/未知/多绑定不自动收起。有当前消费者则保留交付锚点，不把永久代码依赖当永久显示理由。
+
+标记只控制绘图可见性，节点、身份、交付/验收和连线历史全部保留；历史继续原任务演化入口，不增工作包记录子栏目。选中、搜索命中、显式展开及所选连线必要端点在执行图暂留，解除交互后才按证据收起。布局/动效/缩放/焦点沿已验收实现，不增close/delete/批准按钮；实际交互未体验不得称通过，数据依据可独立验证。

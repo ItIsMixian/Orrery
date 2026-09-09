@@ -1,5 +1,9 @@
 # 已登记范围消费者完整性：隔离实现验证
 
+## 2026-09-09 Graph只读收拢接线：Pending
+
+Core及跨提交证明已整合，后续八路径按Plan/Design接线：显式可选域、与操作cursor/图代际一致的当前none及完整producer close才可收起，交互暂留和原历史保留。代码/数据验证未完成，真实配置与视觉验收未进行，不由Core PASS外推Graph收拢已实现。
+
 Date: 2026-09-09
 
 Status: Plan-version targeted verification passed; prior five-case evidence retained; not enabled
