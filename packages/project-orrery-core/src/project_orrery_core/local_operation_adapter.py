@@ -352,7 +352,7 @@ def _committed(root, revision, ref):
     return raw.decode("utf-8").replace("\r\n", "\n")
 
 
-_MAX_LINKED = 16
+_MAX_LINKED = 32
 _RECORDING_PROFILE = "metadata-recording-v1"
 
 
@@ -385,7 +385,7 @@ def _members(common):
 
 
 def _layout(root):
-    """Conventional primary plus at most 16 reciprocal linked worktrees."""
+    """Conventional primary plus at most 32 reciprocal linked worktrees."""
     root = Path(root).absolute()
     _ancestors(root)
     _safe(root, directory=True)

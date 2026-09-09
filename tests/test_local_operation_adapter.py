@@ -695,16 +695,16 @@ class DirectoryBoundTests(unittest.TestCase):
         scandir.assert_called_once_with(directory)
         scan.__exit__.assert_called_once()
 
-    def test_layout_stops_at_17th_linked_peer(self):
+    def test_layout_stops_at_33rd_linked_peer(self):
         from project_orrery_core import local_operation_adapter as local
         with tempfile.TemporaryDirectory(prefix="orrery-bound-layout-") as directory:
             root = Path(directory)
             peers = root / ".git/worktrees"
             peers.mkdir(parents=True)
             self.assertEqual(local._layout(root), (root, root / ".git"))
-            self.assert_stops(peers, 17, lambda: local._layout(root))
+            self.assert_stops(peers, 33, lambda: local._layout(root))
 
-    def test_linked_layout_accepts_one_peer_and_stops_at_17th(self):
+    def test_linked_layout_accepts_one_peer_and_stops_at_33rd(self):
         from project_orrery_core import local_operation_adapter as local
         with tempfile.TemporaryDirectory(prefix="orrery-bound-linked-") as directory:
             base = Path(directory)
@@ -716,7 +716,82 @@ class DirectoryBoundTests(unittest.TestCase):
             (gitdir / "commondir").write_text("../..", encoding="utf-8")
             (gitdir / "gitdir").write_text(str(root / ".git"), encoding="utf-8")
             self.assertEqual(local._layout(root), (root, common))
-            self.assert_stops(gitdir.parent, 17, lambda: local._layout(root))
+            self.assert_stops(gitdir.parent, 33, lambda: local._layout(root))
+
+    def linked_layout(self, base, count):
+        primary = base / "primary"
+        common = primary / ".git"
+        (common / "worktrees").mkdir(parents=True)
+        members = []
+        for index in range(count):
+            root = base / f"member-{index:02d}"
+            gitdir = common / "worktrees" / root.name
+            root.mkdir()
+            gitdir.mkdir()
+            (root / ".git").write_text("gitdir: " + str(gitdir), encoding="utf-8")
+            (gitdir / "commondir").write_text("../..", encoding="utf-8")
+            (gitdir / "gitdir").write_text(str(root / ".git"), encoding="utf-8")
+            members.append((root, gitdir))
+        return primary, common, members
+
+    def test_primary_and_every_linked_member_accept_18_and_32(self):
+        from project_orrery_core import local_operation_adapter as local
+        for count in (18, 32):
+            with self.subTest(count=count), tempfile.TemporaryDirectory(prefix="orrery-capacity-") as directory:
+                primary, common, members = self.linked_layout(Path(directory), count)
+                with mock.patch("subprocess.run", side_effect=AssertionError("layout launched process")):
+                    self.assertEqual(local._members(common), [(primary, common), *members])
+                    for root in (primary, *(root for root, _ in members)):
+                        self.assertEqual(local._layout(root), (root, common))
+
+    def test_real_33_member_directory_rejects_primary_and_linked(self):
+        from project_orrery_core import local_operation_adapter as local
+        with tempfile.TemporaryDirectory(prefix="orrery-capacity-") as directory:
+            primary, _, members = self.linked_layout(Path(directory), 33)
+            with mock.patch("subprocess.run", side_effect=AssertionError("layout launched process")):
+                for root in (primary, members[-1][0]):
+                    with self.subTest(root=root.name), self.assertRaisesRegex(oc.NeedsRevalidation, "directory entry bound"):
+                        local._layout(root)
+
+    def test_invalid_last_member_is_not_filtered_or_redirected(self):
+        from project_orrery_core import local_operation_adapter as local
+        with tempfile.TemporaryDirectory(prefix="orrery-capacity-") as directory:
+            primary, common, members = self.linked_layout(Path(directory), 18)
+            root, gitdir = members[-1]
+            mutations = ((gitdir / "commondir", "../../elsewhere"),
+                         (gitdir / "gitdir", str(members[0][0] / ".git")),
+                         (root / ".git", "gitdir: " + str(members[0][1])))
+            with mock.patch("subprocess.run", side_effect=AssertionError("layout launched process")):
+                for path, changed in mutations:
+                    original = path.read_bytes()
+                    path.write_text(changed, encoding="utf-8")
+                    try:
+                        for target in (primary, members[0][0]):
+                            with self.subTest(path=path, target=target), self.assertRaisesRegex(oc.NeedsRevalidation, "locator"):
+                                local._layout(target)
+                    finally:
+                        path.write_bytes(original)
+                self.assertEqual(local._layout(root), (root, common))
+
+    def test_reparse_member_metadata_fails_closed(self):
+        from types import SimpleNamespace
+        from project_orrery_core import local_operation_adapter as local
+        from project_orrery_core.feedback_coverage import FeedbackCoverageError
+        with tempfile.TemporaryDirectory(prefix="orrery-capacity-") as directory:
+            primary, _, members = self.linked_layout(Path(directory), 18)
+            unsafe = members[-1][1]
+            original_lstat = Path.lstat
+            def lstat(path, *args, **kwargs):
+                info = original_lstat(path, *args, **kwargs)
+                if path == unsafe:
+                    # Inject the OS reparse flag, retaining the actual directory mode.
+                    return SimpleNamespace(st_mode=info.st_mode, st_file_attributes=1024)
+                return info
+            with mock.patch.object(Path, "lstat", lstat), \
+                    mock.patch("subprocess.run", side_effect=AssertionError("layout launched process")):
+                for target in (primary, members[0][0]):
+                    with self.subTest(target=target), self.assertRaisesRegex(FeedbackCoverageError, "unsafe"):
+                        local._layout(target)
 
     def test_participation_preflight_stops_before_native_scan(self):
         from project_orrery_core import local_operation_adapter as local

@@ -2,17 +2,41 @@
 
 Date: 2026-09-08
 
-Status: Reviewed and locally integrated; real project activation pending
+Status: Capacity repair validated in EXCL candidate; prior adapter locally integrated; real project activation pending
 
 ## 2026-09-09 实际布局容量检查
 
-容量修复Pending：local-operation-adapter Plan新增三路径，拟由空闲EXCL原执行者承接；18个规范布局及32/33边界尚未验证。当前仍是16上限，不能将派发当修复完成。
+容量修复已在 EXCL Worktree 完成，尚未中央整合。任务说明版本
+`a12ff23ab6bb9c68b4ef04383d6d6f039ee3857f`；中央非破坏导入后的起始 HEAD
+`5a048b134eecc79d8ded6508e9232f06626135c2` 保留旧 `f0c8f84` 候选历史。首次 Scope13
+发现两个 participation Unknown 后停止产品写入；协调台处理 peer 后，标准 fresh/L2 确认得到
+Scope14、findings=[]、local_work_allowed=true、review_ready_blocked=false，integration观察为
+`dad21b4856125bcec60dd7015263e0a656bc7761`。原任务绑定、三路径登记与 participation31保留。
+
+产品仅将 `_MAX_LINKED` 从16改为32并同步布局说明；双向定位、成员逐项安全检查、Unknown/原生准入、
+独立256输入总量门均未修改。没有过滤未知成员或删除peer。验证命令：
+`python -m unittest tests.test_local_operation_adapter.DirectoryBoundTests -v`，Windows本机 **9/9 PASS，7.827s**。
+
+- 临时文件系统分别建立18和32个完整双向linked定位，primary及每个linked成员全部通过布局解析。
+- 真实33成员目录在primary与linked入口拒绝；惰性枚举回归断言仅消费第33项即停止并关闭scandir。
+- 第18个成员的commondir重定向、gitdir错指、反向定位错指分别拒绝，不能只检查当前目标而漏掉其它成员。
+- 重解析负例在真实临时目录的lstat结果注入OS reparse标志，原路径安全门拒绝；此项是故障注入，
+  不冒称创建/竞态验证了真实Windows junction。
+- 原participation第257项、feedback目录第257项、context archive第512项早停回归全部通过。
+
+所有布局检查期间拦截`subprocess.run`并在调用时使测试失败；本轮测试未启动Git，也未运行真实prepare、
+原生review或完整旧矩阵。没有当前项目锚/grant/key/真实操作记录/服务/网络写入。仅证明布局容量和保留的
+目录安全边界，不代表实际项目授权、完整准入或跨平台验证已通过。产品/测试/本Validation三路径以外不写，
+全局State/DEVLOG由中央整合时同步。
+
+以下保留容量修复前的检查及前序整合证据：
 
 中央只读`Get-ChildItem -LiteralPath '.git/worktrees' -Directory | Measure-Object`得到18；现有local_operation_adapter.py:355仍为`_MAX_LINKED = 16`，tests/test_local_operation_adapter.py:698/707明确覆盖第17项拒绝。由代码与实际目录数可确认真实布局超过当前支持容量；未调用真实prepare或读取授权/密钥，不声称已完成真实原生准入测试。后续需有界容量修复、18项规范双向布局正例及新边界早停负例，保留其它身份/Scope/审阅和输入总量门；不能删除或忽略peer使测试看似通过。
 
 候选0d17ca01b78976a42464bee6d8186571e5e121c6经协调台独立限定源码复核未发现阻塞；维护者已明确确认ADR0053，中央读取完整产品diff后在干净integration树合流为44ebdef116f5896deda282d5896dba644256ab01。整合树DirectoryBoundTests五项及query不授源码权限一项共6/6 PASS 0.960s，diff检查通过。真实多linked/原生review耗时矩阵复用Worker逐阶段证据，中央未重复运行，不称跨平台或整个真实项目通过。
 
-支持至多16规范linked与有界显式记录，metadata-recording-v1不授源码权限；消费者仍bounded-grant-only/Unknown，真实grant/key及Graph绑定未启用，无发布。
+前序已整合版本支持至多16规范linked；本次候选扩至32，metadata-recording-v1仍不授源码权限。
+消费者仍bounded-grant-only/Unknown，真实grant/key及Graph绑定未启用，无发布。
 
 当前契约按ADR-0053明确记录currentness与源码准入分离；原“相关变化”指本操作实际消费的授权/来源/身份/审阅证据，不承诺普通Git0发现全部未登记peer源码。待验证：新签名快照profile/旧context拒绝静默升级、输出not-granted源码权限、无关peer未登记文件不误阻断不相关记录，但显式prepare仍真实发现冲突；相关来源hash/Scope/author/grant/native target或决定变化保持拒绝。无运行watcher或真实项目放权。
 
