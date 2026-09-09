@@ -577,6 +577,54 @@ Date: 2026-09-08
       "primary_subsystem_id": "context-routing-research",
       "affected_subsystem_ids": [],
       "purpose": "按需读取与当前工作有关的变化，发现登记遗漏或过期时通过受支持入口补齐。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 5,
+      "package_id": "E",
+      "observation_revision": 6,
+      "delivery_state": "partial",
+      "integration_state": "partial",
+      "acceptance_state": "pending",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+        "docs/validation/2026-09-08-multi-worktree-operation-adapter.md",
+        "docs/PROGRESS.md",
+        "docs/implementation/plans/2026-09-08-debt-closeout.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": "44ebdef116f5896deda282d5896dba644256ab01",
+      "recorded_at": "2026-09-09T15:00:55Z",
+      "current_note": "共同CAS、旧夹具迁移及正规Scope释放3a65927已本地整合，24项纯检查通过；后续原执行者按Plan接显式本机同步封装，Scope/participation按真实门分别更新。宿主自动调用与真实Graph读源尚未接通，非整包完成或真实启用。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": [],
+      "purpose": "让规划和执行复用同一套项目事实，只核对相关变化，减少重复扫描和重复安排。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 5,
+      "package_id": "Q4",
+      "observation_revision": 6,
+      "delivery_state": "partial",
+      "integration_state": "partial",
+      "acceptance_state": "not-requested",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+        "docs/validation/2026-09-08-graph-operation-reader.md",
+        "docs/PROGRESS.md",
+        "docs/implementation/plans/2026-09-08-debt-closeout.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": "693bff8ba56ae32e195bfb3c0a51cfd6059532ea",
+      "recorded_at": "2026-09-09T15:00:55Z",
+      "current_note": "共同CAS、旧夹具迁移及正规Scope释放3a65927已本地整合，24项纯检查通过；后续原执行者按Plan接显式本机同步封装，Scope/participation按真实门分别更新。宿主自动调用与真实Graph读源尚未接通，非整包完成或真实启用。",
+      "primary_subsystem_id": "context-routing-research",
+      "affected_subsystem_ids": [],
+      "purpose": "按需读取与当前工作有关的变化，发现登记遗漏或过期时通过受支持入口补齐。"
     }
   ]
 }
