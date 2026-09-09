@@ -1,10 +1,36 @@
 # 正式记录到Graph隔离联调
 
-## 当前来源跨提交：Pending
+## 2026-09-09 当前来源跨提交：限定实现与定向证据
 
-中央源码复核：_plan_purposes把当前来源commit写入sha；attach_operation_records仍要求它等于旧操作绑定authority_sha，现有六项测试固定ORRERY_PLANNING_AUTHORITY_SHA。无关提交且Plan内容未变的正常跟随尚未验证，不能由固定SHA PASS外推。已在父Design/本Plan限定六路径补内容证明与后台准备；真实负例、修复及Git0/非阻塞数据层证据尚待执行，不涉及真实配置或权限启用。
+Exact author：`505fdda1353d4f998ea2eeb67e67f86ef2f9dddb`，父Design的绑定内容证明与graph-operation-reader Plan六路径。恢复树FF到该版本，保留ad729b5/45e2aca/CRLF基线。完整Git-private session字节备份后仅维护准入字段、六路径与定向验证登记，非相关字段逐值保留；初次fresh因两peer participation Unknown阻塞，没有确认Unknown。原owner维护后会话68210正常fresh返回L0 allowed=true、findings=[]、local_work_allowed=true、review_ready_blocked=false。未重建session、写旧历史或更改真实操作授权。
+
+真实负例会话90314：`tests.test_graph_operation_pipeline.GraphOperationPipelineTests.test_normal_current_source_keeps_progress_across_unrelated_commit`，**1 test / 37.894s / exit1**。临时Local真实bind/delivery后仅增加无关文件并推进配置的integration ref；没有固定SHA覆盖，实际provider来源模式为committed-integration-ref、Plan内容不变，卡片却是“记录：待核对”，断言预期“记录：已交付 · 验收未核实”失败。此前固定SHA六项PASS不能覆盖这个问题。
+
+实现：Core在既有operation_consumer_sources提炼共用的绑定Plan版本核验，并提供独立opaque `PreparedBindingPlans`。路径/旧版本仅来自同ROOT/common/project真实Local read能力的完整bind前缀；当前版本只取配置integration ref；核regular blob、正式Package anchor及内容一致，当前文档128/历史版本128/单份256KiB有界。原始commit内容hash与工作副本CRLF/LF字节hash分开保留，不改作者字节。普通query重核opaque/read/source/prefix，Git0；输出仅为内容一致证据，消费者继续Unknown，不产生收拢能力，也不要求consumer-domain声明。
+
+Observatory仅在现有Graph后台刷新/失效检查生命周期准备证明；失败沿该后台最多每30秒重试，不新增线程/服务/轮询器，交付/反馈不因其receipt变化重建整个provider。慢Git阶段不持有Graph或reader锁；普通快照按原5秒read预算查询且不调用Git。证明绑定Graph generation、来源fingerprint、当前Plan SHA，合并期间代际变化即移除；固定预览不使用当前证明。卡片继续保留原registry revision、task mapping、path/anchor、ready与作者冲突门，跨提交还需精确内容hash；原同SHA分支不变，执行/整合维度和Unknown消费者锚不变。
+
+会话15466：以下两项 **2 tests / 106.826s / exit0**。全部在既有临时Local夹具中用真实签发/记录及Git提交；没有用户项目事件或服务配置变更。
+
+```text
+python -B -X utf8 -u -m unittest tests.test_task_operation_projection.TaskOperationProjectionTests.test_binding_plan_proofs_require_real_context_and_prepared_completed_binding tests.test_graph_operation_pipeline.GraphOperationPipelineTests.test_normal_current_source_keeps_progress_across_unrelated_commit -v -f
+```
+
+- Core：新绑定未预核保持unknown；伪造版本表、consumer-domain对象与write能力不能冒充绑定证明；撤销read后unknown；修改返回dict不污染opaque状态；query与拒绝非法能力期间拦截subprocess，Git0。当前文档/历史版本预算用缩小为0的阈值证明拒绝，不冒充实际128/129矩阵。
+- Graph：真实正常来源冷启动已有旧绑定，无关提交同Plan恢复正式卡片进度；故意让真实committed-document读取在后台阻塞/失败，快照在5秒断言内返回并保留交付记录/待核对；后台重试恢复而provider仍仅1次。实际UnifiedState数据方法生成的卡片状态与panel_html一致，普通请求线程禁止subprocess；非HTTP/浏览器验证。
+- 相同registry/IDs下只改Plan内容后证明unknown，原交付记录保留；合并快照时模拟代际发布竞争会丢弃旧证明；真实固定旧版本预览不混用当前证明。磁盘Graph缓存不含task_operations/read能力。
+
+最后追加已验证磁盘缓存再次启动与错内容hash的分支，单项复验会话22271：**1 test / 94.574s / exit0**。实际cached-current启动后后台重获证明，provider_runs_since_start=0；仅篡改投影中的内容hash时卡片待核对。该次同时重过上述Graph正常来源/失败在途/变更/代际/固定旧预览分支；Core定向项沿15466结果，产品源码未在两次通过之间改变。不重复旧411秒六项或消费者全矩阵。未运行UI/浏览器/几何/lint/compile/全suite，不启动loopback服务，不调用模型或改真实grant/key/read locator，不解决一小时read失效/长期续读/生产启用，不执行自动收拢。
 
 ## 2026-09-09 中央卡片候选整合
+
+### 跨提交候选的乱序发布复核
+
+中央审阅2d89971指出：两个不同target准备重叠时，旧请求晚完成可能覆盖新proof，且新attempt的无限重试预算阻止恢复。此次在相同六路径内仅改reader发布/失败重试门、测试和本记录：每次真正开始准备生成独立attempt token，成功发布与失败重试时间更新均须仍是最新token；A→B→A也不能误认第一次A为最新。Git/核验仍在锁外，普通snapshot接口和后台生命周期不变。
+
+轻量调度用例 `tests.test_task_operation_projection.TaskOperationProjectionTests.test_out_of_order_preparation_cannot_replace_latest_proof_or_retry` 用Event精确控制乱序，mock仅限准备/查询接缝，所有subprocess拒绝；不冒充真实Local签发证据。修复前chunk b199f3：1项0.015s/exit1，实际断言旧proof覆盖新proof失败。修复后最终chunk262491：**1项0.017s/exit0**，含旧请求成功/失败以及A→B→A共四子例；新proof、target、成功后的无限重试预算保持，重复新target不再准备。之前0.016s通过为前两子例的中间结果。
+
+本修订未重跑原生长测试；15466与22271仍是2d89971主体的真实Local数据/API证据，本次新增证据仅覆盖乱序调度修复。没有UI/服务/真实权限变更。
 
 usage中断后确认所有相关旧turn已终止，不再沿用旧稳定窗口等待；中央保全两份自有待提交文档后，将45e2acab5ab786efda28e5b559b717fbf7f48a26合流为7cacae6915c38b122de4500ffbd001e8ecedccb3。协调台与中央已分别审阅限定产品/测试变化；复用Worker会话89094六项411.444s/exit0证据，不重复长批次。未启动/重启服务、配置真实locator、运行UI自动测试或生成用户操作记录。LF测试输入边界与CRLF缺口继续保留，不将源码合流称真实启用。
 

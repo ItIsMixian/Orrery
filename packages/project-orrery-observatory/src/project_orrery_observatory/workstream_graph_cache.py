@@ -480,6 +480,9 @@ class WorkstreamGraphDelivery:
                     return
                 if self._worker is not None and self._worker.is_alive():
                     continue
+            # Same existing background lifecycle, also on validated cold cache hits.
+            # This does not rebuild the provider for each operation receipt.
+            self._prepare_plan_proofs()
             try:
                 manifest = build_input_manifest(self.project_root)
             except Exception:
@@ -655,6 +658,7 @@ class WorkstreamGraphDelivery:
                 self._state = "ready"
                 self._reason_codes = ["atomic-refresh-complete"]
             self.logger("Graph cache refresh completed")
+            self._prepare_plan_proofs()
         except TimeoutError:
             with self._lock:
                 if self._cancel.is_set():
@@ -670,9 +674,33 @@ class WorkstreamGraphDelivery:
                 self._reason_codes = ["provider-or-cache-refresh-failed"]
             self.logger("Graph cache refresh failed with a sanitized local error")
 
-    def snapshot(self) -> dict[str, Any]:
-        operations = self._operation_reader.snapshot()
+    def _plan_proof_target(self):
+        """Called under the delivery lock; no I/O or mutable proof in disk caches."""
+        context = (self._projection or {}).get('planning_context') or {}
+        planning = context.get('planning') or {}
+        if (self._state not in ('ready', 'cached-current')
+                or context.get('source_mode') != 'committed-integration-ref'
+                or planning.get('status') != 'ready' or not planning.get('authority_sha')):
+            return None
+        return (self._generation, self._delivered_source_fingerprint, planning['authority_sha'])
+
+    def _prepare_plan_proofs(self):
         with self._lock:
+            if self._cancel.is_set():
+                return
+            target = self._plan_proof_target()
+        # In particular, never hold the Graph lock over a slow historical Git read.
+        self._operation_reader.prepare_plan_proofs(target)
+
+    def snapshot(self) -> dict[str, Any]:
+        with self._lock:
+            target = self._plan_proof_target()
+        operations = self._operation_reader.snapshot(target)
+        with self._lock:
+            if target != self._plan_proof_target():
+                # A concurrently published generation cannot inherit the old proof.
+                operations.pop('bound_plan_proofs', None)
+                operations['fingerprint'] = _digest({k: v for k, v in operations.items() if k != 'fingerprint'})
             state = self._state
             projection = dict(self._projection) if self._projection is not None else None
             if projection is not None:
