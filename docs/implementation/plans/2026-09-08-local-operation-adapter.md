@@ -38,6 +38,12 @@ prepare一次定向核对policy/grant、真实session/Scope/participation、显�
 
 ## 验收与下一步
 
+### 2026-09-08 当前性阻塞收口（覆盖前段歧义）
+
+消费[ADR-0053](../../decisions/0053-operation-scoped-currentness.md)及Design记录当前性修正，继续多worktree完整结果；不再等待不存在的实时peer源码generation接口。原5路径增补Core task_operations.py及tests/test_task_operations.py，共7路径，仅为返回声明边界和对应检查。无新增schema/运行服务/平台watcher，不改collaboration.py、review.py或原生执行门。新context签名快照profile与query标识按Design固定，不由调用者自选。
+
+原6178/分支/模型/stash不变，保全已有Validation/草稿，读取exact后登记7路径并fresh准入。临时primary+至少3linked验证原多peer矩阵，加无关未登记源码不误阻断元数据、显式prepare实际冲突拒绝、目标相关来源/原生review/撤销仍失效、旧context不能静默升级、结果不授源码权限。普通Git0，不重跑不相关全suite/采样；真实项目不启用。缺口只允许报仍未能由本边界表达的具体反例，不再把“无法监测所有peer源码”当本段阻塞。
+
 ### 2026-09-08 下一完整交付：有界多工作树布局
 
 前序e30b031已本地整合5186f31，总CLI已接线0f00f88。复用原6178、原分支/模型/工作树，不新建managed树；本次写集严格限定Core local_operation_adapter.py、operation_context.py，tests/test_local_operation_adapter.py、tests/fixtures/task-operations/local-adapter.json，以及原docs/validation/2026-09-08-task-operation-recording.md共5路径。只读复用collaboration.py/worktree_participation.py/review.py；若现有支持接口确实缺少所需证据，返回确切缺口而不私改其安全语义或新增helper。

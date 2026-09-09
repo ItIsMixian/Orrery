@@ -63,8 +63,6 @@ receipts的record_sha256排除自身和signature；signature覆盖含record_sha2
 
 临时真实Local项目：在candidate及native target不动的条件下，生成原生review并在独立作者ref登记exact映射，prepare→technical-review→后续操作成功；再由独立CLI进程resume/read。同时验证任意expected SHA不能切换来源、anchor缺失/撤销/错项目/越界文档、author ref等于candidate或target、ref更新旧context失效、新prepare遇grant撤销拒绝、已观察到的回退/同版本锚冲突、packed-only/symbolic/ref竞争拒绝。只复用原bounded测试文件，不运行真实项目操作或UI测试。
 
-## 完整交付
-
 ## 2026-09-08 后续：有界多工作树适配
 
 本段扩展首轮standalone/单linked的支持布局，不改变ADR-0052作者信任或原生Scope、overlap、exclusive门。不得简单删除_layout的额外peer拒绝或提高256上限后称完成。
@@ -75,6 +73,17 @@ prepare复用已有collaboration.inspect_worktree_overlap、Scope及participatio
 
 本段不扩大消费者覆盖：relation_scope仍bounded-grant-only，Unknown继续保留锚，不从空数组推出none。不启用真实项目锚/grant/key、真实反馈或清理。Graph消费仍待独立exact接口安排。
 
-## 完整交付（续）
+## 2026-09-08 修正：记录操作当前性边界
+
+依据[ADR-0053](../decisions/0053-operation-scoped-currentness.md)，本节取代上节可能被理解为“普通记录实时发现任意未登记peer源码变化”的要求，不改变原生执行安全门。
+
+1. 新签发记录上下文在受签名快照中写入 `currentness_profile: metadata-recording-v1`，不是客户端任选开关。缺该标记的旧快照不得自动获得多peer新语义：沿旧窄支持读/写限制，或明确needs-revalidation后prepare。context-v3格式不加无关字段，快照hash已经受签名保护。
+2. prepare对当前目标复用实际Scope/participation/overlap/exclusive检查，Unknown/Direct/L3仍按原门阻断。只签发已批准的task-operation kinds，不允许将context交给源码写入、原生review决策/整合/清理入口。准备时实际源码观察作为来源保存，不宣称之后一直current。
+3. 普通record/source继续核当前锚/ref/高水位、grant/mode/kind、目标session/Scope/身份、绑定Plan、受控账本CAS/锁、精确交付和验证输入，以及所消费原生review的candidate HEAD、target ref、Scope、决定集合与期限。已有本目标相关文件hash/集合检查保留，不能借分层删掉自身验证输入漂移检测。原生review按现支持入口prepare核验，后续与它直接相关的证据失效照常阻断。
+4. 对peer仅监测签发实际依赖的显式身份/参与/claims/Scope记录、必要refs、gitdir/commondir和有界成员集合变更；不读取peer源码正文或推断未登记改动不存在。无关peer unstaged/untracked改动不影响一个不消费它的既有交付/反馈记录；与当前验证来源或native target直接有关的变化仍按相关证据检查。要写源码或重新声称当前无冲突，回原生准入，不复用此元数据context作为证明。
+5. query/prepare结果明确附 `currentness_scope: metadata-recording-v1` 和 `source_write_authority: not-granted`（旧上下文用明确legacy/historical标签），保留execution_capability=false。现有authority_currentness=validated-current只指受声明范围约束的记录权限；read仍historical-not-revalidated。Graph或调用方不得将这些字段解释成“当前所有peer无冲突”；包close不等于原生Workstream closed或remove。
+6. 不新增watcher、journal、后台服务、平台依赖或第二准入器；多peer普通路径Git0。临时测试应同时证明：无关peer新增未登记文件仍可登记不相关元数据；显式prepare能发现新实际冲突并拒绝源码相关准入；grant/相关输入/native review变化仍拒绝旧记录context。不能只测“不误失效”而漏掉真实相关拒绝。
+
+## 完整交付
 
 在临时本地项目跨独立CLI进程走真实adapter，安全失败与恢复、包close/reopen及历史查询可用，普通路径Git0。Graph随后只读context消费正式query/cursor，不拉旧provider作“刷新”。本机启用、实际用户反馈和Graph运行体验仍独立记录；不能把fixture通过直接写成真实项目已启用。
