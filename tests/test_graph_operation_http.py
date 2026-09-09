@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from contextlib import ExitStack, contextmanager
+import copy
 import hashlib
 import http.client
 import json
@@ -116,6 +117,163 @@ def isolated_io():
                 if child.poll() is None:
                     child.kill()
                     child.wait(timeout=5)
+
+
+class CurrentBindingSelectionTests(unittest.TestCase):
+    """Pure projection inputs only; not new Local/HTTP issuance evidence."""
+
+    def setUp(self):
+        self.enterContext(patch('subprocess.Popen', side_effect=AssertionError('pure input test launched a child')))
+        self.enterContext(patch('subprocess.run', side_effect=AssertionError('pure input test launched Git')))
+
+    def inputs(self, revisions=(1, 2)):
+        from project_orrery_core.task_operations import binding_reference
+        identity = 'planned:plan-one:package-a'
+        work = {'id': identity, 'plan_id': 'plan-one', 'package_id': 'package-a',
+                'task_ids': ['task-one'], 'source': {'revision': 2},
+                'plan_source': {'sha': 'a' * 40, 'path': 'docs/plan.md',
+                                'anchor': 'package-a', 'status': 'available', 'sha256': 'content'},
+                'status': '作者状态', 'visual': 'recorded'}
+        nodes = {identity: {'id': identity, 'status': '作者状态', 'visual': 'recorded',
+                            'current': False, 'historical': False, 'runtime_status': 'unchanged'}}
+        snapshot = {'status': 'ready', 'packages': [], 'events': [], 'history': [],
+                    'currentness_scope': 'historical-not-revalidated', 'source_write_authority': 'not-granted',
+                    'relation_scope': 'bounded-grant-only'}
+        for number, revision in enumerate(revisions):
+            binding = {'plan_id': 'plan-one', 'package_id': 'package-a', 'registry_revision': revision,
+                       'authority_sha': ('a' if revision == 2 else 'b') * 40,
+                       'plan_path': 'docs/plan.md', 'anchor': 'package-a',
+                       'scope_ref': 'scope', 'scope_revision': 999 - number, 'purpose': 'Bound purpose'}
+            ref = binding_reference('task-one', binding)
+            record = {**{k: binding[k] for k in ('plan_id', 'package_id', 'registry_revision', 'authority_sha', 'purpose')},
+                      'workstream_id': 'task-one', 'binding_ref': ref, 'closed': False,
+                      'delivery': {'completeness': 'partial' if revision == 2 else 'complete',
+                                   'coverage': [{'scope_ref': 'delivered'}],
+                                   'remaining_scope': ['pending'] if revision == 2 else []},
+                      'acceptance': []}
+            event = {'kind': 'bind', 'workstream_id': 'task-one', 'binding_ref': ref,
+                     'operation_id': f'bind-{number}', 'payload': binding}
+            snapshot['packages'].append(record)
+            snapshot['events'].append(event)
+            snapshot['history'].append({'operation_ref': event['operation_id'], 'kind': 'bound'})
+        return nodes, [work], snapshot
+
+    def project(self, inputs):
+        from project_orrery_observatory.task_operation_projection import attach_operation_records
+        nodes, works, snapshot = copy.deepcopy(inputs)
+        original = copy.deepcopy(snapshot)
+        attach_operation_records(nodes, works, snapshot)
+        self.assertEqual(snapshot, original)
+        node = nodes[works[0]['id']]
+        self.assertEqual(len(node['operation_records']), len(snapshot['packages']))
+        self.assertEqual([e['record'] for e in node['operation_records']], snapshot['packages'])
+        self.assertEqual(sorted(h['operation_ref'] for e in node['operation_records'] for h in e['history']),
+                         sorted(h['operation_ref'] for h in snapshot['history']))
+        self.assertEqual(node['current'], False)
+        self.assertEqual(node['runtime_status'], 'unchanged')
+        self.assertFalse(node['operation_visibility']['can_collapse'])
+        return node
+
+    def test_verified_old_and_unique_current_are_order_independent(self):
+        inputs = self.inputs()
+        summaries = []
+        for reverse in (False, True):
+            value = copy.deepcopy(inputs)
+            if reverse:
+                for key in ('packages', 'events', 'history'):
+                    value[2][key].reverse()
+            node = self.project(value)
+            self.assertTrue(node['operation_progress']['eligible'])
+            self.assertEqual(node['operation_progress']['delivery'], 'partial')
+            self.assertEqual(sorted(e['binding_role'] for e in node['operation_records']), ['current', 'historical'])
+            summaries.append((node['status'], node['visual'], node['operation_progress'], node['current_note']))
+        self.assertEqual(*summaries)
+
+    def test_ambiguous_future_all_old_and_missing_evidence_stay_unknown(self):
+        for revisions in ((2, 2), (1, 2, 3), (1,), (1, 1)):
+            with self.subTest(revisions=revisions):
+                node = self.project(self.inputs(revisions))
+                self.assertFalse(node['operation_progress']['eligible'])
+                self.assertEqual(node['visual'], 'unknown')
+        for gap in ('bind', 'revision', 'plan-status', 'plan-sha', 'path', 'anchor', 'mapping', 'old-bind'):
+            value = self.inputs()
+            if gap == 'bind': value[2]['events'].pop()
+            elif gap == 'old-bind': value[2]['events'].pop(0)
+            elif gap == 'revision': value[1][0]['source'].clear()
+            elif gap == 'plan-status': value[1][0]['plan_source'].pop('status')
+            elif gap == 'plan-sha': value[1][0]['plan_source'].pop('sha')
+            elif gap in ('path', 'anchor'): value[1][0]['plan_source'][gap] = 'other'
+            elif gap == 'mapping': value[1][0]['task_ids'] = []
+            # Missing bind evidence also means its history cannot be associated;
+            # retain the original records and the global history, not invented links.
+            if gap in ('bind', 'old-bind'):
+                remaining = {e['operation_id'] for e in value[2]['events']}
+                value[2]['history'] = [h for h in value[2]['history'] if h['operation_ref'] in remaining]
+            with self.subTest(gap=gap):
+                self.assertFalse(self.project(value)['operation_progress']['eligible'])
+
+    def test_current_cross_commit_content_proof_must_match(self):
+        value = self.inputs()
+        source = value[1][0]['plan_source']
+        source['sha'] = 'c' * 40
+        current = value[2]['packages'][1]
+        value[2]['bound_plan_proofs'] = {
+            'evidence_kind': 'bound-plan-content-consistency', 'status': 'ready', 'authority_sha': source['sha'],
+            'bindings': {current['binding_ref']: {'status': 'matched', 'authority_sha': current['authority_sha'],
+                'current_sha': source['sha'], 'sha256': source['sha256'],
+                'plan_path': source['path'], 'anchor': source['anchor']}}}
+        self.assertTrue(self.project(value)['operation_progress']['eligible'])
+        for gap in ('sha256', 'anchor', 'current_sha'):
+            bad = copy.deepcopy(value)
+            bad[2]['bound_plan_proofs']['bindings'][current['binding_ref']][gap] = 'wrong'
+            with self.subTest(gap=gap):
+                self.assertFalse(self.project(bad)['operation_progress']['eligible'])
+
+    def test_single_current_and_compatible_author_keep_partial_progress(self):
+        for revisions in ((2,), (1, 2)):
+            value = self.inputs(revisions)
+            value[1][0]['progress'] = {'status': 'recorded', 'observation': {'delivery_state': 'partial'}}
+            with self.subTest(revisions=revisions):
+                node = self.project(value)
+                self.assertTrue(node['operation_progress']['eligible'])
+                self.assertEqual(node['operation_progress']['delivery'], 'partial')
+                self.assertEqual(node['authored_display']['status'], '作者状态')
+                for entry in node['operation_records']:
+                    self.assertEqual(entry['source_write_authority'], 'not-granted')
+                    self.assertEqual(entry['currentness_scope'], 'historical-not-revalidated')
+                    if entry['binding_role'] == 'historical':
+                        self.assertEqual(entry['progress']['delivery'], 'delivered')
+                        self.assertNotIn('author-delivery-observation-differs', entry['conflicts'])
+
+    def test_future_and_duplicate_current_summaries_are_order_independent(self):
+        for revisions in ((1, 2, 3), (2, 2), (1, 1)):
+            value = self.inputs(revisions)
+            first = self.project(value)
+            for key in ('packages', 'events', 'history'):
+                value[2][key].reverse()
+            second = self.project(value)
+            with self.subTest(revisions=revisions):
+                self.assertFalse(first['operation_progress']['eligible'])
+                self.assertEqual(first['operation_progress'], second['operation_progress'])
+                self.assertEqual(first['current_note'], second['current_note'])
+
+    def test_current_author_and_acceptance_conflicts_and_stale_stay_unknown(self):
+        for case in ('author-delivery', 'author-acceptance', 'formal-conflict', 'stale', 'author-unresolved'):
+            value = self.inputs()
+            work, current = value[1][0], value[2]['packages'][1]
+            if case == 'stale': value[2]['status'] = 'stale'
+            elif case == 'author-unresolved': work['progress'] = {'status': 'unknown'}
+            elif case == 'author-delivery':
+                work['progress'] = {'status': 'recorded', 'observation': {'delivery_state': 'delivered'}}
+            else:
+                current['acceptance'] = [{'coverage': current['delivery']['coverage'][0],
+                                         'decision': 'conflicted' if case == 'formal-conflict' else 'changes-requested'}]
+                if case == 'author-acceptance':
+                    work['progress'] = {'status': 'recorded', 'observation': {'acceptance_state': 'accepted'}}
+            with self.subTest(case=case):
+                node = self.project(value)
+                self.assertFalse(node['operation_progress']['eligible'])
+                self.assertEqual(node['visual'], 'unknown')
 
 
 class GraphOperationHTTPTests(unittest.TestCase):

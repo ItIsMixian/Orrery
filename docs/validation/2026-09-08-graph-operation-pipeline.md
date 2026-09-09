@@ -1,5 +1,21 @@
 # 正式记录到Graph隔离联调
 
+## 2026-09-09 当前绑定与历史版本选择：纯投影验证
+
+独立任务说明 author：`230d1b39be006a16b57e2def596701c8ead67982`，`docs/implementation/plans/2026-09-09-current-binding-version-selection.md`；最初产品 base `581fb466ada9763adeff4920d631ba974aa700e6`，中央同内容登记后的最终 base 为 `44462a6b5fb1049abd3bd83c4db8afdb80b7387a`。没有将独立 author 分支合入 integration。原恢复树快进保留全部候选，原 expected 已覆盖三路径，未追加/释放。旧基线准入会话 38254 因 integration 推进被 CAS 拒绝；最终基线下本人 currentness 完成后，11 个 peer Unknown 由协调台另行处理，本人没有维护他树或确认 Unknown。随后会话 **96895 / 9ac024** 正常本机 L2 准入：Scope **41**、expected10 原值保留、findings=[]、local_work_allowed=true、review_ready_blocked=false。首写前读取上述 exact 说明并登记。
+
+修改只涉及当前 summary 选择：先保留全部 operation_records 及各自回执/历史，按当前 registry revision、显式任务映射、真实 bind 引用匹配、Plan path/anchor、来源 ready 及内容证明区分 current/historical/unverified。可验证较旧 registry 的原 Plan 内容不必等于今天；它只作为历史，不能覆盖当前摘要。唯一 current 且没有未核实版本才可选；同当前版本重复、未来版本、缺必要证据、全旧、来源过期保持 Unknown。当前正式验收冲突和当前作者观察冲突仍阻止 eligible。不按数组位置、时间或最大 Scope 选版本，不把历史读取提升成写授权。消费者完整性与收拢函数未修改；保留全部历史 entry 也保留既有保守多 entry 门。
+
+新增 `CurrentBindingSelectionTests` 为明确的纯投影输入测试；类内拦截 `subprocess.Popen` 和 `subprocess.run`，不签发 Local context、不调用 HTTP、socket 或真实服务。首先在修复前运行顺序置换正例，**chunk 3ba5b9：1 test / 0.001s / exit1**，旧+唯一当前仍 eligible=false，复现旧 blanket 多绑定判断。修复后初始四项 **62a09e：4 tests / 0.007s / PASS**；追加兼容单绑定与 Unknown 组顺序置换后最终运行：
+
+```text
+C:/Users/1/anaconda3/python.exe -B -X utf8 -u -m unittest tests.test_graph_operation_http.CurrentBindingSelectionTests -v
+```
+
+**chunk db2720：6 tests / 0.009s / exit0，PASS**。覆盖旧+唯一当前及反序、两份当前、未来/全旧及反序、bind/revision/Plan状态/SHA/path/anchor/任务映射缺口、跨提交匹配内容证明及三个错证明分支、正式验收/作者交付与验收冲突、作者来源未决、过期、单当前及相容作者部分交付。每次核对输入不变、全部 record 仍附着、已关联 history 未丢、current/runtime 身份不变、未获收拢能力；旧版 complete 不能覆盖当前 partial，原作者显示与只读来源维度保留。
+
+本轮没有重跑下方 HTTP/真实 Local/旧矩阵、UI/浏览器/几何或 lint；没有改 Core writer/schema、消费者门、真实 grant、服务、模型、订阅或发布新 bind/delivery。纯输入 PASS 不能外推当前用户服务已经消费新逻辑。State/DEVLOG 与全局入口由中央整合者同步，本分支仅三路径。
+
 2026-09-09后继：独立 HTTP 单项隔离验证已通过，实际请求/响应证明交付增量与引用拒绝；不重跑原直接数据方法矩阵、不触用户服务、不做UI自动验收。两路径边界见Graph reader Plan。
 
 ## 2026-09-09 HTTP 后继：限定两场景通过
