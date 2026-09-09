@@ -44,21 +44,26 @@ def _ids(values: Sequence[str]) -> list[str]:
 def _selected_sources(context: Mapping[str, Any], selected: list[str]) -> dict[str, Any]:
     """Expand relevant explicit prerequisites; never silently drop endpoints."""
     planning = context["planning"]
-    packages = [p for plan in planning.get("plans", []) for p in plan["packages"]]
-    by_package = {p["package_id"]: p for p in packages}
+    # Package IDs and dependency endpoints are local to their owning Plan.
+    # Keep that ownership through closure, hashing and the returned references.
+    packages = [{**p, "plan_id": plan["plan_id"]}
+                for plan in planning.get("plans", []) for p in plan["packages"]]
+    by_package = {(p["plan_id"], p["package_id"]): p for p in packages}
     related = set(selected)
-    selected_packages: set[str] = set()
+    selected_packages: set[tuple[str, str]] = set()
     dependencies = context.get("blocking_dependencies", [])
     changed = True
     while changed:
         before = (len(related), len(selected_packages))
         for package in packages:
-            if related.intersection(package["task_ids"]) or package["package_id"] in selected_packages:
-                selected_packages.add(package["package_id"])
+            key = (package["plan_id"], package["package_id"])
+            if related.intersection(package["task_ids"]) or key in selected_packages:
+                selected_packages.add(key)
                 related.update(package["task_ids"])
                 for edge in package["depends_on"]:
-                    selected_packages.add(edge["package_id"])
-                    related.update(by_package.get(edge["package_id"], {}).get("task_ids", []))
+                    endpoint = (package["plan_id"], edge["package_id"])
+                    selected_packages.add(endpoint)
+                    related.update(by_package.get(endpoint, {}).get("task_ids", []))
         for edge in dependencies:
             if edge["source_workstream_id"] in related:
                 related.add(edge["target_workstream_id"])
@@ -70,7 +75,7 @@ def _selected_sources(context: Mapping[str, Any], selected: list[str]) -> dict[s
         "selected": selected, "related": sorted(related),
         "tasks": [actual.get(i, {"workstream_id": i, "record_present": False,
                                 "diagnostics": ["task-source-missing"]}) for i in sorted(related)],
-        "packages": [p for p in packages if p["package_id"] in selected_packages],
+        "packages": [p for p in packages if (p["plan_id"], p["package_id"]) in selected_packages],
         "dependencies": [e for e in dependencies if e["source_workstream_id"] in related],
         "planning_status": planning.get("status", "unknown"),
         "authority_sha": planning.get("authority_sha"),
@@ -111,7 +116,7 @@ def _arrangements(facts: Mapping[str, Any]) -> list[dict[str, Any]]:
             reasons.append("explicit-package-mapping-missing")
         # Plan prerequisites are conditions to satisfy, not invented completion
         # facts. Mere delivery/closed observations cannot satisfy interface-ready.
-        prerequisites = [dict(edge) for p in packages for edge in p["depends_on"]]
+        prerequisites = [{**edge, "plan_id": p["plan_id"]} for p in packages for edge in p["depends_on"]]
         native = [e for e in facts["dependencies"] if e["source_workstream_id"] == identifier]
         if any(not t.get("record_present") or t.get("source_conflicts") or t.get("diagnostics")
                for t in tasks.values()):
@@ -131,6 +136,7 @@ def _arrangements(facts: Mapping[str, Any]) -> list[dict[str, Any]]:
             "reason_codes": sorted(set(reasons + (["explicit-prerequisite-needs-verification"]
                                                   if prerequisites or native else []))),
             "package_ids": [p["package_id"] for p in packages],
+            "package_refs": [{"plan_id": p["plan_id"], "package_id": p["package_id"]} for p in packages],
             "plan_prerequisites": prerequisites, "native_dependency_observations": native,
             "candidate_bindings": task.get("candidate_bindings", []),
             "participation": task.get("participation_declarations", []),

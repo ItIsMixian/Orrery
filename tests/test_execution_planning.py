@@ -113,7 +113,7 @@ class NativeExecutionPreflightTests(unittest.TestCase):
 
 def source():
     return {"planning": {"status": "ready", "authority_sha": "a" * 40, "sources": [],
-        "plans": [{"packages": [{"package_id": "A", "task_ids": ["task-one"], "depends_on": []}]}]},
+        "plans": [{"plan_id": "one", "packages": [{"package_id": "A", "task_ids": ["task-one"], "depends_on": []}]}]},
         "actual_tasks": [{"workstream_id": "task-one", "record_present": True,
             "graph_observation": {"lifecycle_phase": "implementing", "evidence_freshness": "current"},
             "candidate_bindings": [{"session_id": "old-session", "binding_state": "released"}]}],
@@ -159,6 +159,56 @@ class ExecutionPlanningTests(unittest.TestCase):
         self.assertEqual(result["arrangements"][0]["arrangement"], "wait-for-input")
         self.assertIn("upstream", result["related_workstream_ids"])
         self.assertEqual(result["coverage"]["consumer_completeness"], "unknown")
+
+    def two_plan_source(self):
+        facts = source()
+        facts["planning"]["plans"][0]["packages"].append(
+            {"package_id": "X", "task_ids": ["upstream-one"], "depends_on": []})
+        facts["planning"]["plans"].append({"plan_id": "two", "packages": [
+            {"package_id": "A", "task_ids": ["task-two"],
+             "depends_on": [{"package_id": "X", "condition": "interface-ready"}]},
+            {"package_id": "X", "task_ids": ["upstream-two"], "depends_on": []}]})
+        facts["actual_tasks"].extend({"workstream_id": identifier, "record_present": True}
+                                    for identifier in ("task-two", "upstream-one", "upstream-two"))
+        return facts
+
+    def test_same_package_ids_in_unrelated_plans_do_not_expand_selection(self):
+        facts = self.two_plan_source()
+        with patch.object(ep.planning_context, "collect_project_planning_context", return_value=facts):
+            result = ep.collect_execution_planning(ROOT, workstream_ids=["task-one"])
+        self.assertEqual(result["related_workstream_ids"], ["task-one"])
+        row = result["arrangements"][0]
+        self.assertEqual(row["arrangement"], "reuse")
+        self.assertEqual(row["package_refs"], [{"plan_id": "one", "package_id": "A"}])
+        self.assertEqual(row["plan_prerequisites"], [])
+
+    def test_dependency_expansion_uses_its_own_plan_package(self):
+        facts = self.two_plan_source()
+        facts["planning"]["plans"][0]["packages"][0]["depends_on"] = [
+            {"package_id": "X", "condition": "interface-ready"}]
+        with patch.object(ep.planning_context, "collect_project_planning_context", return_value=facts):
+            result = ep.collect_execution_planning(ROOT, workstream_ids=["task-one"])
+        self.assertEqual(result["related_workstream_ids"], ["task-one", "upstream-one"])
+        row = result["arrangements"][0]
+        self.assertEqual(row["arrangement"], "wait-for-input")
+        self.assertEqual(row["package_refs"], [{"plan_id": "one", "package_id": "A"}])
+        self.assertEqual(row["plan_prerequisites"], [
+            {"plan_id": "one", "package_id": "X", "condition": "interface-ready"}])
+
+    def test_multiple_plans_selected_keep_each_dependency_and_package_reference(self):
+        facts = self.two_plan_source()
+        facts["planning"]["plans"][0]["packages"][0]["depends_on"] = [
+            {"package_id": "X", "condition": "interface-ready"}]
+        with patch.object(ep.planning_context, "collect_project_planning_context", return_value=facts):
+            result = ep.collect_execution_planning(ROOT, workstream_ids=["task-two", "task-one"])
+        self.assertEqual(result["related_workstream_ids"], ["task-one", "task-two", "upstream-one", "upstream-two"])
+        self.assertEqual(len(result["arrangements"]), 2)
+        for row, plan_id in zip(result["arrangements"], ("one", "two")):
+            self.assertEqual(row["workstream_id"], "task-" + plan_id)
+            self.assertEqual(row["arrangement"], "wait-for-input")
+            self.assertEqual(row["package_refs"], [{"plan_id": plan_id, "package_id": "A"}])
+            self.assertEqual(row["plan_prerequisites"], [
+                {"plan_id": plan_id, "package_id": "X", "condition": "interface-ready"}])
 
     def test_proposed_dependency_and_unknown_shared_source_stay_conditional(self):
         facts = source()

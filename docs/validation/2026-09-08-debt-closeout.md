@@ -4,6 +4,33 @@ Date: 2026-09-08
 
 Status: Bounded D/E implementation locally verified; central candidate review pending
 
+## 2026-09-09 中央审阅修复：Plan局部包身份
+
+保留原候选`d9b936dbf59d9f0313f89c7a7db8483bdee47012`，本次仅修改原11路径内的
+execution_planning.py、test_execution_planning.py和本Validation。恢复原生准入后
+Scope29/session current/participation29 current/findings=[]，local_work_allowed=true、
+review_ready_blocked=false；未重建session、未确认Unknown。
+
+中央指出的选择器缺陷已用纯单元输入复现：两个Plan分别有A/X时，裸package_id索引和
+选择集合把另一Plan的任务/依赖卷入。现改为(plan_id, package_id)索引、选择及局部依赖
+展开；保留旧package_ids字段，新增可追溯package_refs，plan_prerequisites附plan_id。
+MAX_RELATED仍64，其它限额未改，native门/操作writer/D恢复逻辑未改。
+
+先执行三个新增回归，旧产品得到2 FAIL/1 ERROR（0.002s，exit1）：前两项捕获错误相关集合，
+第三项指出输出尚无package_refs。修复后的实际定向命令：
+
+```text
+python -m unittest tests.test_execution_planning.ExecutionPlanningTests.test_same_package_ids_in_unrelated_plans_do_not_expand_selection tests.test_execution_planning.ExecutionPlanningTests.test_dependency_expansion_uses_its_own_plan_package tests.test_execution_planning.ExecutionPlanningTests.test_multiple_plans_selected_keep_each_dependency_and_package_reference tests.test_execution_planning.ExecutionPlanningTests.test_reuse_and_unchanged_projection_do_not_create_identity tests.test_execution_planning.ExecutionPlanningTests.test_explicit_dependency_expands_endpoint_and_waits tests.test_execution_planning.ExecutionPlanningTests.test_missing_inputs_only_allow_conditional_arrangement tests.test_execution_planning.ExecutionPlanningTests.test_unrelated_task_change_reuses_but_relevant_change_invalidates tests.test_execution_planning.ExecutionPlanningTests.test_proposed_dependency_and_unknown_shared_source_stay_conditional tests.test_coordination_transport -v
+```
+
+11/11 PASS（0.027s，exit0），各test的setUp禁止Popen，Git/子进程0；两受影响Python文件AST
+及git diff --check通过。不重跑D/E原生单项或旧矩阵；下节两原生PASS只属于d9b936d产品版本，
+不能改写成本次选择器版本的原生完整重跑。
+
+源边界：当前只读复用的planning_context.py在全体plans间仍以planning-duplicate-package拒绝
+重名包（本地第539–541行）；本轮按中央要求修正选择器并用纯单元source验证，不修改该
+共享reader或宣称真实多Plan重名输入已通过整个collector。此项供中央审阅/其owner处理。
+
 ## 2026-09-09 最终版本定向收口
 
 本节为当前结论，下文保留各历史失败/修复与当时停点，不作为当前阻塞。
