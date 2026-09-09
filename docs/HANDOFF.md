@@ -9,7 +9,8 @@ Updated: 2026-09-08
 | 执行线 | 位置与身份 | 当前范围/停点 |
 | --- | --- | --- |
 | D与E/Q4 | 原6178；任务01a0671b-3759-7d40-a9f1-0ef6231c2c4e | debt-closeout十一路径；9da6934明确E不等待D，a438437明确D新执行环境组合；已核实任务仍在运行，不做真实清理 |
-| 消费者完整性 | 恢复树D:/coding warehouse/project-orrery-recovery/w7-4-20260908；任务01a05d61-c0fb-7de1-b9ab-867a38ec3b58 | 8f9416767fcf1bd65ec0f5694a74c55484989017与consumer-completeness Plan四路径，已核实任务仍在运行；UI交付已合流03bf761，不再派重做 |
+| Graph正式卡片进度（最高优先级） | 恢复树D:/coding warehouse/project-orrery-recovery/w7-4-20260908；任务01a05d61-c0fb-7de1-b9ab-867a38ec3b58 | dad21b4与graph-operation-reader Plan卡片五路径；消费者四路径及通过的临时验证保全后移，不作进度更新前置；卡片实际实现/隔离复验进行中 |
+| CRLF兼容修复 | 原6a37；任务01a07e62-62d0-75e3-919c-b68ead2138f1 | fc813b8073ab261a78e6bc569aa3e275251a2ecf，graph-operation-reader Plan CRLF三路径；与Graph/6178无交集。禁止重建session作维护，保全当前字段后走标准准入 |
 | 离线演示 | 本会话子代理offline_showcase_closeout，仅既定visualizations | author69133b5，已完成并停止写入；generation18、68身份含14包，最终HTML hash592f9e2b174950d5ef757107341a2591b461c3b73068cb0bcfb0e50631b8b47b；中央已核成品，人工体验不外推 |
 
 协调台01a06ef1-b5dd-7280-b922-4790dd453b3e负责真实准入阻塞、测试窗口及回执三分流，不代替Worker写产品。当前690/691类SHA以exact已派发消息与Plan为准，不因作者文档后来更新自动扩大产品写集；必要currentness定向维护，不循环全树Git。旧1192目录不可写，Graph必须显式正确恢复目录。
@@ -30,7 +31,9 @@ Updated: 2026-09-08
 维护者明确本会话01a06c88-8547-72d3-929a-1d729aa2176c继续产品/决策中央与唯一整合者，原01a063ed-30b8-7a72-8e76-01feac553b43改辅助（作者9122bc9）。新ADR必须先在讨论中明确其新增决定、与旧决定的差异和代价，再取得具体确认。“继续/处理”不默认接受未披露的选择。
 0052/0053由维护者在复盘后明确接受（d5457ec接受澄清），不能倒写为最初已充分授权。0054已明确确认并正式化，不再重复申请相同决定。
 
-真实启用前另有已核实兼容缺口：当前.git/worktrees有18个目录，Local adapter的_MAX_LINKED仍为16，现状会在布局枚举阶段拒绝。该缺口需修复和定向边界验证，不能通过忽略peer或删除目录绕过；尚未修改上限或授予真实启用。
+容量缺口已修复并整合6da1c1d，上限32，中央9项边界检查通过，实际根布局只读检查得到含primary共19成员、supported；不外推完整prepare/授权通过。EXCL候选后的session重建曾丢失旧准入字段，未恢复，见多工作树Validation；不得补造。后续维护仅完整对象备份/白名单字段更新/非白名单逐值核对，再走正常门，不把新current冒充历史完整。
+
+真实长期读取仍有独立待确认边界：普通BAT/VBS冷启动不保存read locator，当前Local context一小时过期且绑定root；worker/root共享common不足以直接跨root使用。中央已向维护者询问保存来源与原范围自动续读的方案，尚未收到接受，不启用或新增Accepted ADR。Graph卡片与CRLF/D/E实现不因该讨论暂停。
 
 ## 安全与续接
 
