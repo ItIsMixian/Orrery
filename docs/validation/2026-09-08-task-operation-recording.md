@@ -4,6 +4,27 @@
 
 ## 2026-09-09 prepare显式组合本机同步候选
 
+### 中央审阅补验：真实成功签发与原reader
+
+保留`47f1612aabeb8f6dabb6907c0e78d0af5028338b`，通过普通merge `6f84522b4ea620d5f39addf18e58ee0cfdd60ca9`
+保全该候选与稳定中央`75c1825415cccee5fdc6889cb6b2d5a9c3f1e74e`双边历史。当前同一四路径授权，补写仅本Validation与新组合测试文件，产品实现不变。
+首轮fresh遇中央集成ref变化，被actual identity CAS拒绝，未当产品缺陷；稳定后peer Unknown经owner公开维护解决，
+合并后的实际fresh findings=[]、原范围L2本机明确确认、local_work_allowed=true，Scope37/expected23/participation40 current。
+
+仅新增并执行：
+
+`python -m unittest tests.test_operation_prepare_sync.NativeOperationPrepareSyncTests.test_valid_grant_sync_prepare_ready_and_original_reader -v`
+
+结果：**1/1 PASS，35.288s，344/500总子进程**。分阶段fixture20、linked目标与独立作者grant10、公开原生准入135、实际sync+prepare179；原reader读取Git0。
+复用真实LocalProject(admit=False)，在其独立临时clone内建单linked目标；临时独立作者分支提供有效grant，本机身份和Scope精确匹配。
+公开原生准入后，实际sync_local_execution走already-current/no-op（确认不重复维护写入），实际prepare_operation_context签发ready/write context，
+再由原resume_local_context及require_context读取，record与返回descriptor完全一致；执行权限仍为false，不把记录签发当产品执行授权。
+未mock prepare、sync或原生门为ready；仅Popen计数与隔离Git环境，无全局配置/hooks/外部远端。临时issuer确实存在于临时Git-private根，随fixture正常清理。
+此正例验证真实有效授权成功组合，不新增“脏态同步后成功签发”结论；维护发生后prepare拒绝的保全路径仍使用下方既有独立证据。
+未重跑已通过拒绝原生或旧矩阵，500上限未提高，窗口结束即释放；未触用户grant/key/服务或发布。`git diff --check` PASS。
+
+### 原候选实现与验证记录
+
 权威/父基线：`478d9b3c5276609ee7042460ca708c1ca53168b6`，本Plan“后继：准备入口组合本机同步”。
 原6178以公开append只新增原段缺失的CLI operations.py、新测试及本Validation，原20 expected/全部历史保留；
 append与独立后继fresh均findings=[]，各自L2本机明确确认，最终Scope36、expected23、participation38 current、local_work_allowed=true。
@@ -36,7 +57,8 @@ python -m project_orrery_cli task-operations prepare --sync-native --project "<�
 纯验证覆盖默认路径、参数拒绝、实际完整条件、调用顺序、部分/Unknown不prepare、写后异常保守回执、prepare失败维护保全、CLI退出码/不序列化opaque context，
 并复用真实同步器与临时原生元数据验证already-current不重复Scope/participation写入。
 最小原生组合先由真实同步器修复临时脏工作树的Scope/participation，再由真实prepare拒绝无授权的临时目标；检查维护仍在、无context/issuer key伪造。
-原生组合成功签发路径未运行，纯测试的ready回执来自受控替身，不外推为真实授权成功；未重跑旧原生审阅、全矩阵或真实服务。
+原候选阶段成功签发路径尚未运行，纯测试ready回执来自受控替身；本次中央审阅补验的真实成功证据见上节，不将替身证据外推。
+未重跑旧原生审阅、全矩阵或真实服务。
 重Git窗口结束即释放。未操作真实grant/key/source/反馈/发布；opt-in不是无人干预自动化，跨存储原子事务/进程中断恢复也不在本次保证内。
 
 Status: Isolated backend implemented and verified; frozen Candidate review and Graph/real-host integration pending

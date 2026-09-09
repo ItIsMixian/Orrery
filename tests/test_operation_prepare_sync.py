@@ -201,6 +201,69 @@ class OperationPrepareSyncTests(unittest.TestCase):
 
 
 class NativeOperationPrepareSyncTests(unittest.TestCase):
+    def test_valid_grant_sync_prepare_ready_and_original_reader(self):
+        from tests.test_local_operation_adapter import LocalProject
+        from project_orrery_core.local_operation_adapter import resume_local_context
+        native_popen, calls, phase_counts = subprocess.Popen, [], {}
+        phase = "fixture"
+        def counted(*args, **kwargs):
+            if len(calls) >= 500:
+                raise AssertionError(f"native success 500-process budget exceeded during {phase}")
+            calls.append(args[0])
+            phase_counts[phase] = phase_counts.get(phase, 0) + 1
+            return native_popen(*args, **kwargs)
+        environment = {k: v for k, v in os.environ.items() if not k.upper().startswith("GIT_")}
+        environment.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
+            GIT_CONFIG_COUNT="2", GIT_CONFIG_KEY_0="core.hooksPath", GIT_CONFIG_VALUE_0="",
+            GIT_CONFIG_KEY_1="init.templateDir", GIT_CONFIG_VALUE_1="")
+        with patch.dict(os.environ, environment, clear=True), patch("subprocess.Popen", side_effect=counted):
+            project = None
+            try:
+                project = LocalProject(admit=False)
+                phase = "linked-target-and-author-grant"
+                primary = project.root
+                target = project.fixture.root / "prepared-worker"
+                project.git("worktree", "add", "-b", "codex/prepared-worker", str(target), "HEAD")
+                # Independent temporary author update, not a user grant or a
+                # substituted native gate. The initial explicit L2 below yields 2.
+                project.grant.update(member_id="local-owner", host_id="local-host", scope_revision=2)
+                project.author_update()
+                phase = "initial-native-admission"
+                c.write_workstream_session(target, workstream_id="task-one", primary_subsystem_id="project-structure",
+                    expected_writes=["feature.txt"], governing_docs=[project.plan_path], lifecycle_phase="implementing",
+                    platform_session={"adapter": "codex", "session_id": "temporary-native-binding"})
+                initial = c.refresh_workstream_scope(target, confirm_l2=True,
+                    reason="Explicit temporary fixture authority and approved scope")
+                self.assertTrue(initial["local_work_allowed"], initial)
+                self.assertEqual(initial["findings"], [])
+                self.assertEqual(initial["session"]["scope_revision"], project.grant["scope_revision"])
+                p.declare_worktree_participation(target, participant_kind="workstream", workstream_id="task-one",
+                                                workstream_role="primary")
+                session_path = Path(initial["session_path"])
+                before = session_path.read_bytes()
+                phase = "actual-sync-and-prepare"
+                result = ep.prepare_operation_with_native_sync(target, policy_path=project.policy_path,
+                    grant_id="grant-one", actor_ref="local-owner", host_ref="local-host")
+                self.assertEqual(result["native_sync"]["status"], "synchronized", result)
+                self.assertFalse(result["native_sync"]["writes_performed"])  # Actual-current no-op path.
+                self.assertEqual(result["status"], "ready", result)
+                self.assertTrue(result["prepare_completed"])
+                self.assertEqual(session_path.read_bytes(), before)
+                descriptor = result["descriptor"]
+                self.assertEqual(descriptor["mode"], "write")
+                self.assertFalse(result["execution_capability"])
+                self.assertTrue((primary / ".git/orrery/operation-issuer-v1/issuer.key").is_file())
+                phase = "original-reader"
+                count_before_read = len(calls)
+                restored = resume_local_context(target, descriptor["context_id"])
+                state = oc.require_context(restored)
+                self.assertEqual(state["record"], descriptor)
+                self.assertEqual(len(calls), count_before_read)
+            finally:
+                if project is not None:
+                    project.close()
+                print("native success subprocesses:", len(calls), "phases:", phase_counts, flush=True)
+
     def test_sync_then_real_prepare_refusal_keeps_native_maintenance(self):
         native_popen, calls = subprocess.Popen, []
         def counted(*args, **kwargs):
