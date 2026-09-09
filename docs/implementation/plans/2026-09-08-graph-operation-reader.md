@@ -26,6 +26,14 @@ packages/project-orrery-observatory/src/project_orrery_observatory/下新增task
 
 ## 交付与验证
 
+### 2026-09-09 未完成结果：卡片进度的正式来源投影
+
+中央源码复核发现当前attach_operation_records仅附operation_records与current_note，不修改卡片status/visual；现有隔离测试只证明记录内容和hash变化。因此不能把它称为“当前卡片交付/验收进度自动更新”已完成。本段落实父Plan第45行的同源增量显示，不新增事实优先权或放宽历史来源边界。由原Graph完成当前消费者核验并交候选后顺序实施；尚未交付前不切换当前四路径Scope，不追加第四Worker。
+
+精确写集：Observatory task_operation_projection.py、workstream_experience.py，tests/test_task_operation_projection.py、tests/test_graph_operation_pipeline.py，以及docs/validation/2026-09-08-graph-operation-pipeline.md共5路径。消费真实完整receipt前缀，在唯一、精确匹配的当前包绑定且来源ready时，把正式记录明确标成“记录中的交付/验收/收尾”维度，卡片可见而非只藏在详情；不将历史read提升为当前执行/源码权限，运行和整合维度仍取各自来源。作者兼容观察与正式记录的真实冲突须在卡片明确显示待核对并保留双方，不用last-write-wins；缺失/多binding/错版本/过期不升级完成，pending不推动完成。收拢判断沿ADR0054的独立消费者来源，不从上述卡片状态推定可以归档。
+
+验收必须断言正式delivery、局部/完整feedback、close、reopen导致的对应卡片可见进度内容，而非仅hash或详情数组变化；分别覆盖作者观察缺失、相容、冲突、局部coverage、stale和错binding。复用已有真实Local管线，不造用户项目事件；数据层隔离测试按debt-closeout授权，UI自动测试继续禁。相同节点身份、focus/zoom与已验收动效保留，不重做全图。若正式记录缺少完成维度的证据，不补猜字段，应准确显示已有记录和未知部分。
+
 用户禁UI/tests/lint/自动检查先视觉继续；允许正常必要生成与自有43872更新，不动43871，不运行模型或更改网络设置。可交未配置/明确过期的真实界面及源码接线，不捏造生产操作来演示；正式跨操作自动更新的受控验证仍待对应用户授权，不因这次任务自动写当前项目事件/反馈/close。Pending逐项标注，正常提交保存代码不伪造正式freeze receipt。
 
 首写前读取本exact Plan、登记7路径并fresh准入；普通排错/同范围实现继续到完整可交付代码及明确限制。原协调台只处理真实准入阻塞，不代替Worker实现或再写总准备。
