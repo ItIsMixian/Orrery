@@ -526,6 +526,76 @@ class LocalAdapterTests(unittest.TestCase):
         self.assertEqual(op.query_operations(reader)["cursor"]["revision"], 1)
 
 
+class DirectoryBoundTests(unittest.TestCase):
+    """Lazy synthetic entries test enumeration only, not project admission."""
+
+    def assert_stops(self, directory, rejecting_entry, action):
+        from types import SimpleNamespace
+        consumed = []
+        def entries():
+            for index in range(rejecting_entry):
+                consumed.append(index)
+                # Non-receipts still count toward the total directory bound.
+                name = (".hidden-", "unknown-", ".writer.lock-")[index % 3] + str(index)
+                yield SimpleNamespace(path=str(directory / name))
+            raise AssertionError("enumeration continued after the rejecting entry")
+        scan = mock.MagicMock()
+        scan.__enter__.return_value = entries()
+        with mock.patch("os.scandir", return_value=scan) as scandir, \
+                mock.patch("subprocess.run", side_effect=AssertionError("directory check launched process")), \
+                self.assertRaisesRegex(oc.NeedsRevalidation, "directory entry bound"):
+            action()
+        self.assertEqual(len(consumed), rejecting_entry)
+        scandir.assert_called_once_with(directory)
+        scan.__exit__.assert_called_once()
+
+    def test_layout_stops_at_first_extra_peer(self):
+        from project_orrery_core import local_operation_adapter as local
+        with tempfile.TemporaryDirectory(prefix="orrery-bound-layout-") as directory:
+            root = Path(directory)
+            peers = root / ".git/worktrees"
+            peers.mkdir(parents=True)
+            self.assertEqual(local._layout(root), (root, root / ".git"))
+            self.assert_stops(peers, 1, lambda: local._layout(root))
+
+    def test_linked_layout_accepts_one_peer_and_stops_at_second(self):
+        from project_orrery_core import local_operation_adapter as local
+        with tempfile.TemporaryDirectory(prefix="orrery-bound-linked-") as directory:
+            base = Path(directory)
+            root, common = base / "candidate", base / "primary/.git"
+            gitdir = common / "worktrees/candidate"
+            root.mkdir()
+            gitdir.mkdir(parents=True)
+            (root / ".git").write_text("gitdir: " + str(gitdir), encoding="utf-8")
+            (gitdir / "commondir").write_text("../..", encoding="utf-8")
+            (gitdir / "gitdir").write_text(str(root / ".git"), encoding="utf-8")
+            self.assertEqual(local._layout(root), (root, common))
+            self.assert_stops(gitdir.parent, 2, lambda: local._layout(root))
+
+    def test_context_archive_stops_at_512th_entry(self):
+        from project_orrery_core import local_operation_adapter as local
+        with tempfile.TemporaryDirectory(prefix="orrery-bound-context-") as directory:
+            issuer = mock.Mock(directory=Path(directory) / "issuer")
+            archive = local._ContextArchive(issuer)
+            archive.directory.mkdir()
+            catalog = {}
+            record = {"context_id": "context-" + "1" * 32}
+            with mock.patch.object(op, "validate_catalog"), mock.patch.object(local, "_seal", return_value=record), \
+                    mock.patch.object(local, "publish", side_effect=AssertionError("overfull archive wrote")):
+                self.assert_stops(archive.directory, 512,
+                    lambda: archive.store({"registry_sha256": oc.digest(catalog)}, catalog))
+
+    def test_feedback_source_stops_before_filtering_non_receipts(self):
+        with tempfile.TemporaryDirectory(prefix="orrery-bound-feedback-") as directory:
+            archive = mock.Mock(directory=Path(directory))
+            current = {"record": {"adapter": "local", "mode": "write"},
+                       "snapshot": {"grant": {"permitted_operation_kinds": ["feedback"]}},
+                       "host": mock.Mock(sources_archive=archive)}
+            with mock.patch.object(op, "require_context", return_value=current):
+                self.assert_stops(archive.directory, 257, lambda: op.authorize_feedback_append(None, {}))
+            archive.load.assert_not_called()
+
+
 class LocalIssuerTests(unittest.TestCase):
     def test_private_persistent_issuer_and_independent_process(self):
         with tempfile.TemporaryDirectory(prefix="orrery-local-issuer-") as directory:

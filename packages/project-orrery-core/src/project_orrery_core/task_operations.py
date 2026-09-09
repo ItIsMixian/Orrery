@@ -440,10 +440,13 @@ def authorize_feedback_append(context, record):
         archive = current["host"].sources_archive
         source_found = False
         if archive.directory.is_dir():
-            paths = list(archive.directory.glob("*.json"))
-            if len(paths) > 256:
-                raise OperationError("source archive bound exceeded")
+            from .local_operation_adapter import _entries
+            # Enforce the total bound before filtering receipts: hidden,
+            # unknown and lock entries cannot evade the bounded enumeration.
+            paths = _entries(archive.directory, 256)
             for path in paths:
+                if path.suffix != ".json":
+                    continue
                 candidate = read_json(path)
                 if candidate.get("source_type") != "user-feedback":
                     continue

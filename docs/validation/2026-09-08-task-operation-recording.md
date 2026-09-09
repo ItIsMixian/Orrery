@@ -242,3 +242,25 @@ read不补pending、不调用owner写步骤；完整精确回执可只读重放�
 真实项目仍default-off：未创建本项目锚/ref/grant/key，未执行真实反馈/审阅/close/reopen/remove、
 通知、端口/UI、网络或发布。所有原生审阅、密钥和linked helper仅位于模块拥有的自动清理临时项目。
 本分支只维护本Validation；State、DEVLOG与全局PROGRESS/HANDOFF交唯一整合者同步，原stash原样保留。
+
+## 2026-09-08 候选复审：目录枚举超限早停
+
+中央对`4ee6eba4e8afe8e534dba0f4c61aa65aa6fc2c2c`定向源码复审指出三处先全量枚举再检查上限：
+`_layout`的peer列表、`_ContextArchive.store`的上下文目录、`authorize_feedback_append`的receipt glob。
+该发现来自源码审阅，不能记作中央动态复现。本次沿原12路径普通修正，不增加作者修订或产品权限。
+续接定向准入仍为L0/scope-unchanged、local_work_allowed=true、review_ready_blocked=false、findings=[]。
+
+三处改用已有`_entries`受控scandir枚举，在发现首个超限项时抛needs-revalidation并关闭迭代器，
+不先分配完整列表。standalone只允许空peer集合，linked最多一个正确peer；上下文目录保持第512项拒绝；
+feedback来源目录在第257个总目录项拒绝，再筛选JSON收据，隐藏/未知/锁项不会通过文件名过滤逃过总量上限。
+
+新增`DirectoryBoundTests`四项使用惰性模拟迭代器：一旦消费超过拒绝项就直接AssertionError，
+同时核对实际消费数与scandir退出；无海量实际文件。覆盖空peer正常、linked单peer正常、额外peer早停、
+context第512项早停且不publish、非JSON来源第257项早停且不load。测试中的codec/context替身只用于定位
+枚举边界，不证明准入或授权。三处受影响Python文件内存compile与git diff --check PASS。
+
+最终定向命令：`python -m unittest tests.test_local_operation_adapter.DirectoryBoundTests
+tests.test_local_operation_adapter.LocalAdapterTests.test_independent_cli_complete_lifecycle_and_revoked_writer -v`
+（同一命令行），5/5 PASS，44.037s。独立CLI真实Local完整链再次覆盖prepare/source/bind/delivery、
+授权代录owner故障恢复、close/reopen、撤销与历史只读及普通路径Git0；未重跑全suite、native审阅完整链
+或无变化issuer矩阵。前候选证据保留，不扩大消费者/多peer支持，不进行真实项目启用、服务或发布。

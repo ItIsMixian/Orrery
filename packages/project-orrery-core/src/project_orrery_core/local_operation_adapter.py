@@ -246,8 +246,10 @@ class _ContextArchive:
             if previous != record or previous_catalog != catalog:
                 raise OperationError("context issuance id conflict")
             return previous
-        if self.directory.exists() and len(list(self.directory.iterdir())) >= 512:
-            raise OperationError("context archive bound reached")
+        if self.directory.exists():
+            # Count every entry, including hidden/unknown files, and stop at
+            # the rejecting 512th entry instead of materializing the directory.
+            _entries(self.directory, 511)
         # A crash between these publications leaves a harmless orphan snapshot.
         # Exact recovery never replaces it or trusts it without the signed hash.
         if os.path.lexists(snapshot):
@@ -380,7 +382,8 @@ def _layout(root):
     peers = common / "worktrees"
     if peers.exists():
         _ancestors(peers)
-        if list(peers.iterdir()) != ([gitdir] if gitdir != common else []):
+        allowed = [gitdir] if gitdir != common else []
+        if _entries(peers, len(allowed)) != allowed:
             raise NeedsRevalidation("needs-revalidation: additional peer layout unsupported")
     return root, common
 
