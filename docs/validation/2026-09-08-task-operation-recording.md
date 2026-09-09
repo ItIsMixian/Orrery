@@ -1,6 +1,43 @@
 # 自动记录链与包历史：Pending
 
-2026-09-09后继Pending：正式prepare显式组合本机sync，四路径Plan内实现默认不改、失败不prepare/不丢维护成果、真实条件采集、顺序与最小临时原生组合。尚无该组合交付，原入口通过不外推。
+2026-09-09后继：正式prepare显式组合本机sync已完成下述四路径本地候选验证，待中央审阅整合；无真实服务接线、权限签发或发布。
+
+## 2026-09-09 prepare显式组合本机同步候选
+
+权威/父基线：`478d9b3c5276609ee7042460ca708c1ca53168b6`，本Plan“后继：准备入口组合本机同步”。
+原6178以公开append只新增原段缺失的CLI operations.py、新测试及本Validation，原20 expected/全部历史保留；
+append与独立后继fresh均findings=[]，各自L2本机明确确认，最终Scope36、expected23、participation38 current、local_work_allowed=true。
+未release或引入scope_release_history；实际产品仅CLI operations.py、Core execution_planning.py、新tests/test_operation_prepare_sync.py及本Validation。
+
+`task-operations prepare --sync-native`是显式opt-in：Core从实际目标取得完整旧session版本、Scope revision及七字段actual identity，
+调用既有sync_local_execution(apply=True)，只有status=synchronized且local_work_allowed=true才调用原prepare。
+不接受调用者构造条件/owner/确认JSON；无自动L2确认或grant生成。默认prepare、普通record/query保持原路径。
+opt-in拒绝非prepare、无显式project、read/history/context/fixture/request组合；缺policy/grant/actor/host必要输入在本机观察前拒绝。
+实际已经current时同步不重复写入；prepare本身仍沿原签发语义，不声称连续prepare不会产生新的合法context。
+
+输出保留完整native_sync回执（包括部分/未知及原续接条件），分别报告prepare_attempted/prepare_completed。
+同步拒绝/未知不prepare，CLI非零；同步成功而prepare拒绝/异常不回滚维护、不伪造context，报告准备未确认完成。
+原生调用异常不能推断未写：保守native_sync.status=indeterminate/writes_performed=null并保留采集的原条件，无自动重放。
+prepare仍验证独立作者来源与既有精确grant；同步不是执行授权，未增加持久协议、后台事件或自动调度。
+
+最短调用示例（替换为项目已有批准信息；本轮未对真实项目执行）：
+
+```text
+python -m project_orrery_cli task-operations prepare --sync-native --project "<项目路径>" --policy-path "docs/<已有授权文档>.md" --grant-id "<已有grant>" --actor-ref "<member>" --host-ref "<host>"
+```
+
+已有执行记录：
+
+- `python -m unittest tests.test_operation_prepare_sync.OperationPrepareSyncTests -v`：首轮9项中8 PASS/1 ERROR，0.050s；原因是新增测试引用LocalExecutionSyncTests.identity而非其fixture.identity，已修测试引用，未放松产品门。
+- `python -m unittest tests.test_operation_prepare_sync.OperationPrepareSyncTests tests.test_execution_planning.LocalExecutionSyncTests -v`：17/17 PASS，0.451s；补充默认bind不维护断言后同命令17/17 PASS，0.455s。纯fixture禁止Popen，Git0。
+- 唯一原生：`python -m unittest tests.test_operation_prepare_sync.NativeOperationPrepareSyncTests.test_sync_then_real_prepare_refusal_keeps_native_maintenance -v`：1/1 PASS，34.319s，总子进程414/500；临时repo及单linked worktree，无全局Git配置/hooks/远端。
+- `git diff --check`：PASS。
+
+纯验证覆盖默认路径、参数拒绝、实际完整条件、调用顺序、部分/Unknown不prepare、写后异常保守回执、prepare失败维护保全、CLI退出码/不序列化opaque context，
+并复用真实同步器与临时原生元数据验证already-current不重复Scope/participation写入。
+最小原生组合先由真实同步器修复临时脏工作树的Scope/participation，再由真实prepare拒绝无授权的临时目标；检查维护仍在、无context/issuer key伪造。
+原生组合成功签发路径未运行，纯测试的ready回执来自受控替身，不外推为真实授权成功；未重跑旧原生审阅、全矩阵或真实服务。
+重Git窗口结束即释放。未操作真实grant/key/source/反馈/发布；opt-in不是无人干预自动化，跨存储原子事务/进程中断恢复也不在本次保证内。
 
 Status: Isolated backend implemented and verified; frozen Candidate review and Graph/real-host integration pending
 

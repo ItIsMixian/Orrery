@@ -7,6 +7,7 @@ from project_orrery_core.operation_context import OperationError, NeedsRevalidat
 from project_orrery_core.local_operation_adapter import resume_local_context
 from project_orrery_core.operation_source_evidence import record_source
 from project_orrery_core.task_operations import record_operation, query_operations
+from project_orrery_core.execution_planning import prepare_operation_with_native_sync
 
 
 def execute(context, action, **arguments):
@@ -30,10 +31,19 @@ def main(argv=None):
     parser.add_argument("--history-ref")
     parser.add_argument("--author-sha", help="Expected configured author revision, never an authority selector")
     parser.add_argument("--request", help="Bounded JSON arguments, never a descriptor or grant")
+    parser.add_argument("--sync-native", action="store_true",
+                        help="Explicit write prepare only: maintain native Scope/participation before authority checks")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     try:
-        if args.action == "prepare" and args.project is None:
+        if args.sync_native:
+            if (args.action != "prepare" or not args.project or args.mode != "write" or
+                    args.context_ref is not None or args.history_ref is not None or args.request is not None):
+                raise OperationError("--sync-native requires explicit project write prepare, without context/history/request")
+            result = prepare_operation_with_native_sync(Path(args.project), policy_path=args.policy_path,
+                grant_id=args.grant_id, actor_ref=args.actor_ref, host_ref=args.host_ref, author_sha=args.author_sha)
+            result.pop("context", None)
+        elif args.action == "prepare" and args.project is None:
             result = prepare_operation_context(context_ref=args.context_ref)
         elif args.action == "prepare":
             result = prepare_operation_context(project_root=Path(args.project), policy_path=args.policy_path,
