@@ -2642,13 +2642,13 @@ def acknowledge_overlap_finding(
     acknowledged_at: str | None = None,
     source: str = "member-local",
 ) -> dict[str, Any]:
-    """Record a local human acknowledgement; Direct/L3 and remote/Agent sources fail closed."""
+    """Record a local acknowledgement; Unknown/Direct/L3 fail closed."""
     value = dict(finding)
     validate_collaboration_contract(value)
     if source != "member-local":
         raise ValueError("finding acknowledgement must be confirmed by a member locally")
-    if value["kind"] == "direct" or value["severity"] == "l3":
-        raise ValueError("Direct and L3 findings cannot be acknowledged or waived")
+    if value["kind"] in {"unknown", "direct"} or value["severity"] == "l3":
+        raise ValueError("Unknown, Direct and L3 findings cannot be acknowledged or waived")
     if value["disposition"] in {"resolved", "stale"}:
         raise ValueError("resolved or stale findings cannot be acknowledged")
     if member_id not in value["required_member_ids"]:
@@ -3153,6 +3153,9 @@ def refresh_workstream_scope(
     )
     overlap["findings"] = current_findings["active"]
     overlap["retired_findings"] = current_findings["retired"]
+    if confirm_l2 and any(f["kind"] in {"unknown", "direct"} or f["severity"] == "l3"
+                          for f in overlap["findings"]):
+        raise ValueError("Unknown, Direct and L3 findings prohibit scope confirmation")
     observation = overlap["current_scope"]
     decision = evaluate_scope_expansion(observation, session, overlap["findings"])
     timestamp = _utc_timestamp(occurred_at)
@@ -3199,6 +3202,11 @@ def refresh_workstream_scope(
         overlap["retired_findings"] = reconciled["retired"]
         overlap["current_scope"] = observation
 
+    # The accepted observation is recomputed above. A newly appearing unsafe
+    # finding must stop before *any* acknowledgement or session publication.
+    if confirm_l2 and any(f["kind"] in {"unknown", "direct"} or f["severity"] == "l3"
+                          for f in overlap["findings"]):
+        raise ValueError("Unknown, Direct and L3 findings prohibit scope confirmation")
     if decision["level"] == "l2" and confirm_l2:
         confirmed: list[dict[str, Any]] = []
         for finding in overlap["findings"]:
