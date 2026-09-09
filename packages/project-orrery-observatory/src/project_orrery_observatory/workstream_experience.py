@@ -5,6 +5,7 @@ import copy
 import json
 import re
 from typing import Any, Mapping
+from .unified_observatory import render_source_notice
 
 MODULES = {
     "authority-meta-model": ("AUTH", "权威与契约"),
@@ -319,14 +320,14 @@ def build_experience_model(projection: Mapping[str, Any]) -> dict[str, Any]:
             "historical_incident_ids": sorted(historical_incident),
             "groups": copy.deepcopy(conditions.get("groups", [])), "missing_conditions": missing,
             "planning": copy.deepcopy(context.get("planning", {})), "coverage": copy.deepcopy(context.get("coverage", {})),
-            "source_version": context.get("source_version"), "status": projection.get("status"),
+            "source_version": context.get("source_version"), "source_mode": context.get("source_mode"), "status": projection.get("status"),
             "read_only": True, "execution_capability": False}
 
 
 def render_workstream_experience(projection: Mapping[str, Any]) -> str:
     source = json.dumps(build_experience_model(projection), ensure_ascii=False).replace("<", "\\u003c")
     return '''<article class="page wide on wx-page" id="workstream-relation-graph" data-wg-layout-ready="false">
-<script type="application/json" data-wx-source>''' + source + '''</script>
+<script type="application/json" data-wx-source>''' + source + '</script>' + render_source_notice(projection.get("planning_context") or {}) + '''
 <div class="wx-heading"><h1>工作图</h1><button data-wx-nav-toggle aria-label="展开项目导航">☰ 项目导航</button></div>
 <nav class="wx-tabs" aria-label="工作图视图"><button data-wx-tab="execution" aria-pressed="true">执行视图</button><button data-wx-tab="history" aria-pressed="false">历史脉络</button></nav>
 <details class="wx-work-index" data-wx-work-index aria-label="全局执行安排"><summary><strong data-wx-work-count></strong></summary><div data-wx-work-list></div></details>
@@ -502,6 +503,12 @@ function experienceEdgeClass(e){return !e?'':e.historical_view?'package-history-
 WORKSTREAM_EXPERIENCE_JS = WORKSTREAM_EXPERIENCE_MODEL_JS + r'''
 (()=>{'use strict';const page=document.getElementById('workstream-relation-graph');if(!page||page.dataset.wxInitialized)return;page.dataset.wxInitialized='true';
 const model=JSON.parse(page.querySelector('[data-wx-source]').textContent),q=s=>page.querySelector(s),all=s=>[...page.querySelectorAll(s)],nodes=new Map(model.nodes.map(n=>[n.id,n])),edges=new Map(model.edges.map(e=>[e.id,e]));
+// The shared loader owns delivery status; keep its successful label honest about this source mode.
+let liveSourceNode=null;
+function labelLiveSource(){const node=q('[data-wg-live-status]');if(!node)return;const prefix=model.source_mode==='fixed-authority'?'固定版本预览 · 快照已载入':model.source_mode==='committed-integration-ref'?'最新已发布来源':'来源待核对 · 快照已载入';if(node.textContent.startsWith('当前已发布快照'))node.textContent=prefix+node.textContent.slice('当前已发布快照'.length);else if(page.dataset.wgDeliveryState==='refreshing'&&node.textContent.startsWith('上次快照，尚未核实更新'))node.textContent='正在更新，当前保留上次快照'+node.textContent.slice('上次快照，尚未核实更新'.length)}
+const liveSourceText=new MutationObserver(labelLiveSource);
+function bindLiveSource(){const node=q('[data-wg-live-status]');if(node!==liveSourceNode){liveSourceText.disconnect();liveSourceNode=node;if(node)liveSourceText.observe(node,{childList:true,characterData:true,subtree:true})}labelLiveSource()}
+const liveSourceMount=new MutationObserver(bindLiveSource);liveSourceMount.observe(page,{childList:true,attributes:true,attributeFilter:['data-wg-delivery-state','data-wg-cache-state']});bindLiveSource();
 const state={tab:'execution',sub:'lineage',module:null,query:'',language:'en',focus:null,selection:null,workSelection:null,showCheck:false,showIsolated:false,zoom:1},viewport=q('[data-wg-viewport]'),svg=q('[data-wx-svg]'),inspector=q('[data-wx-inspector]');let revision=0,layout=null,currentView=null,drag=null;const viewPositions=new Map();
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e},se=(tag,attrs={},text)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const[k,v]of Object.entries(attrs))e.setAttribute(k,String(v));if(text!==undefined)e.textContent=text;return e};
 const activate=(e,fn)=>{e.addEventListener('click',fn);e.addEventListener('keydown',k=>{if(k.key==='Enter'||k.key===' '){k.preventDefault();fn()}})};
@@ -656,7 +663,7 @@ document.addEventListener('visibilitychange',updateMotion,{signal:motionAbort.si
 window.addEventListener('pagehide',()=>{motionLeaving=true;updateMotion()},{signal:motionAbort.signal});
 window.addEventListener('pageshow',()=>{motionLeaving=false;updateMotion()},{signal:motionAbort.signal});
 motionMedia.addEventListener('change',updateMotion,{signal:motionAbort.signal});
-const motionRemoval=new MutationObserver(()=>{if(!page.isConnected){stopStructure();entryObserver.disconnect();motionObserver.disconnect();motionRemoval.disconnect();motionAbort.abort()}});motionRemoval.observe(document.documentElement,{childList:true,subtree:true});
+const motionRemoval=new MutationObserver(()=>{if(!page.isConnected){stopStructure();entryObserver.disconnect();motionObserver.disconnect();liveSourceText.disconnect();liveSourceMount.disconnect();motionRemoval.disconnect();motionAbort.abort()}});motionRemoval.observe(document.documentElement,{childList:true,subtree:true});
 q('[data-wx-nav-toggle]').onclick=()=>document.body.classList.toggle('wx-navigation-open');
 const moduleLabel=id=>{const m=model.modules.find(m=>m.id===id);return !m||m.code==='UNMAPPED'?'未标注':state.language==='zh'?m.title:m.code};
 const moduleChips=n=>{const extra=(n.additional||[]).filter(id=>id!==n.module),limit=state.language==='zh'?0:2;return moduleLabel(n.module)+(extra.slice(0,limit).length?' · '+extra.slice(0,limit).map(moduleLabel).join(' / '):'')+(extra.length>limit?' +'+(extra.length-limit):'')};
