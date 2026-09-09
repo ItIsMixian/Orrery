@@ -8,6 +8,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- 当前/历史绑定选择0892e68已本地合流，保留全部历史/事件，消除有效旧registry绑定对唯一当前记录的无条件干扰；同版多绑定等未知门保持。consumer多entry保守门未变，未部署新服务或新delivery。
+
 - 真实最小接入已核：ROOT服务8765读取同common正式Q4 bind，HTTP reader ready/cursor1/唯一匹配binding，14计划包保留；read_only=true/execution_capability=false，delivery null/closed false。当前短期ROOT只读引用到UTC18:15:36过期，无自动续期/重启持久读取；本次进程关闭AI生成，保存配置未改。容量候选c978a91已审阅并本地合流，不外推所有记录自动上线。
 
 - prepare --sync-native组合已合流401150d；默认prepare/普通record/query不变，真实目标条件由程序采集、同步通过才进入原prepare授权核查。中央9纯检查通过；临时真实成功为已current不写维护的路径，另有写维护后拒绝保全证据，覆盖不混写。当前用户服务与正式项目授权未部署。
