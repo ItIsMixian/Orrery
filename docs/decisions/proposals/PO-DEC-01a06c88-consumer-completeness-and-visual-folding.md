@@ -1,6 +1,8 @@
 # 提案：在明确的已登记范围内判断消费者与收起任务
 
-Status: Proposed — awaiting maintainer review of this draft before formalization
+Status: Historical proposal — formalized as ADR-0054
+
+本草案经维护者讨论后收窄并正式化为[ADR-0054](../0054-bounded-consumer-completeness.md)。以下保留起草时原文供追溯，不作为另一份当前规则；最终决定只补消费者完整性判断，既有收尾原则不重复新增。
 
 Date: 2026-09-08
 

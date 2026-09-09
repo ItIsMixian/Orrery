@@ -18,6 +18,8 @@ For new drafts, ensure the current authoring guidance is available in context: r
 
 ## Project Orrery decisions
 
+- [ADR-0054: 已登记范围的消费者完整性判断](0054-bounded-consumer-completeness.md) — Accepted；经维护者逐项讨论确认，仅补否定判断的证据边界，引用既有收尾/历史保留原则。
+
 - [ADR-0053: 按操作区分当前性](0053-operation-scoped-currentness.md) — Accepted；记录权限不等于源码准入，保留相关证据/授权失效，普通记录不新增全体源码监测。
 
 - [ADR-0052: 独立操作作者来源](0052-independent-operation-authority-source.md) — Accepted；显式本机来源、与候选/审阅目标分离、撤销和回退检查；本轮仅临时项目实现。
