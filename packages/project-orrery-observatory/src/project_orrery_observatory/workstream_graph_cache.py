@@ -352,9 +352,13 @@ def build_input_manifest(project_root: Path) -> dict[str, Any]:
 class WorkstreamGraphDelivery:
     """Own one cache generation and at most one background provider refresh."""
 
-    def __init__(self, project_root: Path, *, logger: Callable[[str], None] | None = None):
+    def __init__(self, project_root: Path, *, logger: Callable[[str], None] | None = None,
+                 operation_context_ref: str | None = None):
         self.project_root = Path(project_root).resolve()
         self.cache_root = _ensure_private_root(self.project_root)
+        from .task_operation_projection import TaskOperationReader
+        self._operation_reader = TaskOperationReader(
+            self.project_root, self.cache_root.parents[2], operation_context_ref)
         self.logger = logger or (lambda _message: None)
         self._lock = threading.RLock()
         self._cancel = threading.Event()
@@ -667,9 +671,13 @@ class WorkstreamGraphDelivery:
             self.logger("Graph cache refresh failed with a sanitized local error")
 
     def snapshot(self) -> dict[str, Any]:
+        operations = self._operation_reader.snapshot()
         with self._lock:
             state = self._state
             projection = dict(self._projection) if self._projection is not None else None
+            if projection is not None:
+                # Overlay only in service memory, never grant a persisted cache new trust.
+                projection["task_operations"] = operations
             cache_state = (
                 "cached-current" if state == "cached-current" else
                 "cached-stale" if projection is not None and state in {"refreshing", "failed", "degraded"} else
@@ -681,7 +689,8 @@ class WorkstreamGraphDelivery:
                 "status": state,
                 "cache_state": cache_state,
                 "generation": self._generation,
-                "source_fingerprint": self._delivered_source_fingerprint,
+                "source_fingerprint": _digest([self._delivered_source_fingerprint, operations["fingerprint"]]),
+                "operation_reader_status": operations["status"],
                 "captured_at": self._captured_at,
                 "refreshed_at": self._refreshed_at,
                 "provider_schema_version": PROVIDER_SCHEMA_VERSION,
@@ -704,6 +713,8 @@ class WorkstreamGraphDelivery:
         return {
             "status": value["status"], "cache_state": value["cache_state"],
             "generation": value["generation"], "reason_codes": value["reason_codes"],
+            "source_fingerprint": value["source_fingerprint"],
+            "operation_reader_status": value["operation_reader_status"],
         }
 
     def close(self, *, timeout: float = 1.0) -> bool:
