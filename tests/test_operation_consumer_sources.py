@@ -94,6 +94,80 @@ class DomainProject(LocalProject):
 
 
 class ConsumerDomainTests(unittest.TestCase):
+    def test_current_closure_stop_and_feedback_rules(self):
+        coverage = {'plan_id': 'p', 'package_id': 'a', 'scope_ref': 's', 'delivery_ref': 'd', 'version': 'v'}
+        key = op._coverage_key(coverage)
+        state = {'closed': True, 'closed_coverage': [coverage], 'current_delivery': 'd',
+                 'deliveries': {'d': {'completeness': 'complete', 'coverage': [coverage], 'remaining_scope': []}},
+                 'last_close': {'revision': 3, 'operation_id': 'close', 'payload': {'reason': 'completed', 'coverage': [coverage]}},
+                 'binding_ref': 'binding', 'workstream_id': 'task', 'feedback': {},
+                 'acceptance': {key: [{'feedback_id': 'accepted', 'revision': 1, 'decision': 'accepted', 'active': True}]}}
+        def feedback(reason, *, old=False, verified=True, supersedes=False):
+            item = {**coverage, **({'version': 'old'} if old else {})}
+            state['feedback']['f'] = {'source': 'agent-transcribed' if verified else 'unverified', 'coverage': [item],
+                'feedback': {'coverage': [{'workstream_id': 'task', 'delivery_ref': item['delivery_ref'],
+                    'head_oid': item['version'], 'scope_ref': item['scope_ref'], 'decision': reason}],
+                    'supersedes': [{'feedback_id': 'accepted', 'revision': 1}] if supersedes else []}}
+            return [{'kind': 'feedback', 'binding_ref': 'binding', 'revision': 4, 'payload': {'feedback_ref': 'f'}}]
+        for close_reason in ('completed', 'cancelled', 'superseded'):
+            state['last_close']['payload']['reason'] = close_reason
+            with self.subTest(close_reason=close_reason):
+                self.assertEqual(consumer.current_closure(state, [])['status'], 'closed')
+                for decision in ('rejected', 'changes-requested'):
+                    events = feedback(decision)
+                    self.assertEqual(consumer.current_closure(state, events)['status'], 'unknown')
+                    state['last_close']['revision'] = 5
+                    self.assertEqual(consumer.current_closure(state, events)['status'], 'closed')
+                    state['last_close']['revision'] = 3
+                self.assertEqual(consumer.current_closure(state, feedback('rejected', old=True))['status'], 'closed')
+                self.assertEqual(consumer.current_closure(state, feedback('rejected', verified=False))['status'], 'closed')
+                self.assertEqual(consumer.current_closure(state, feedback('accepted', supersedes=True))['status'],
+                                 'unknown' if close_reason == 'completed' else 'closed')
+                for gap in ('partial', 'remaining', 'coverage'):
+                    invalid = copy.deepcopy(state)
+                    if gap == 'partial': invalid['deliveries']['d']['completeness'] = 'partial'
+                    elif gap == 'remaining': invalid['deliveries']['d']['remaining_scope'] = ['s']
+                    else: invalid['closed_coverage'] = []
+                    self.assertEqual(consumer.current_closure(invalid, [])['status'], 'open')
+                state['acceptance'][key][0]['decision'] = 'conflicted'
+                self.assertEqual(consumer.current_closure(state, [])['status'], 'unknown' if close_reason == 'completed' else 'closed')
+                state['acceptance'][key][0]['decision'] = 'accepted'
+
+    def test_post_close_negative_feedback_requires_new_valid_closure(self):
+        p = self.project()
+        p.call('bind', p.binding)
+        prepared = p.prepared_domain()
+        close = p.accepted_close()
+        self.assertEqual(self.statuses(self.query(prepared, p.read))['package-b'], 'none')
+        feedback = fb.build_feedback(feedback_id='consumer-negative', revision=1, previous_event_sha256=None,
+            idempotency_key='consumer-negative', recorded_at='2026-09-09T00:00:01Z',
+            source={'kind': 'unverified-external', 'member_id': 'agent-one', 'evidence_ref': 'user:negative'},
+            coverage=[{'workstream_id': 'task-one', 'delivery_ref': x['delivery_ref'], 'head_oid': x['version'],
+                       'scope_ref': x['scope_ref'], 'decision': 'changes-requested'} for x in p.coverage],
+            supersedes=[{'feedback_id': 'consumer-feedback', 'revision': 1}], note='')
+        receipt = record_source(p.context, source_type='user-feedback', source_ref='feedback:negative',
+            payload={'feedback': feedback, 'coverage': p.coverage}, user_feedback_ref='user:negative')
+        p.call('feedback', {'feedback_ref': 'feedback:negative#feedback', 'feedback_sha256': oc.digest(feedback),
+            'source_receipt_ref': 'feedback:negative', 'source_receipt_sha256': receipt['source_sha256'],
+            'policy_ref': p.policy_path, 'actor_ref': 'agent-one', 'user_feedback_ref': 'user:negative', 'coverage': p.coverage})
+        raw = op.query_operations(p.read)
+        self.assertTrue(raw['packages'][0]['closed'])
+        invalid = self.query(prepared, p.read)
+        self.assertEqual(self.statuses(invalid)['package-b'], 'unknown')
+        producer = next(row for row in invalid['packages'] if row['package_id'] == 'package-a')
+        self.assertEqual(producer['current_closure']['status'], 'unknown')
+        self.assertEqual(producer['consumer_status'], 'none')
+        request = {'close_event_sha256': close['event_sha256'], 'coverage': p.coverage, 'reason': 'Explicit new stop decision'}
+        record_source(p.context, source_type='reopen-request', source_ref='reopen:negative', payload=request, user_feedback_ref='user:reopen')
+        p.call('reopen', {**request, 'close_operation_id': close['operation_id'], 'close_revision': close['revision'],
+                          'evidence_refs': ['reopen:negative']})
+        p.call('close', {'coverage': p.coverage, 'reason': 'cancelled', 'evidence_refs': ['delivery:consumer']})
+        stopped = self.query(prepared, p.read)
+        self.assertEqual(self.statuses(stopped)['package-b'], 'none')
+        stopped_producer = next(row for row in stopped['packages'] if row['package_id'] == 'package-a')
+        self.assertEqual(stopped_producer['current_closure']['reason'], 'cancelled')
+        self.assertEqual(op.query_operations(p.read)['packages'][0]['acceptance'][0]['decision'], 'changes-requested')
+
     def test_formal_plan_anchor_rejects_fenced_and_headingless_blocks(self):
         binding = {'package_id': 'package-a', 'anchor': 'package-package-a'}
         raw = '<a id="package-package-a"></a>\n### Package package-a: 工作\n\nPackage ID: package-a\nPurpose: Bounded work\n'

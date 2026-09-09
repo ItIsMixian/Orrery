@@ -309,15 +309,10 @@ def _consumer_visibility(work, node, snapshot):
     record, binding = entries[0]['record'], entries[0].get('binding') or {}
     proof = (domain.get('binding_plan_versions') or {}).get(record['binding_ref']) or {}
     plan_version = versions.get(binding.get('plan_path')) or {}
-    delivery = record.get('delivery') or {}
-    closes = [e for e in entries[0]['events'] if e['kind'] == 'close']
-    close_reason = closes[-1]['payload']['reason'] if closes else None
-    valid_close = (close_reason in ('cancelled', 'superseded')
-                   or close_reason == 'completed' and node['operation_progress'].get('acceptance') == 'accepted')
-    if (rows[0]['consumer_status'] == 'none' and record.get('closed') is True
-            and valid_close
-            and delivery.get('completeness') == 'complete' and delivery.get('coverage')
-            and not delivery.get('remaining_scope') and record.get('closed_coverage') == delivery['coverage']
+    closure = rows[0].get('current_closure') or {}
+    # Core's same-cursor closure result is shared with consumer evaluation;
+    # Graph must not independently reinterpret acceptance or stop reasons.
+    if (rows[0]['consumer_status'] == 'none' and closure.get('status') == 'closed'
             and proof.get('anchor_valid') is True and proof.get('blob')
             and proof['blob'] == plan_version.get('blob')
             and proof.get('authority_sha') == record['authority_sha']

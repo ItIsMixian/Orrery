@@ -44,29 +44,26 @@ class GraphOperationPipelineTests(unittest.TestCase):
                         'binding_plan_versions': {'b': {'anchor_valid': True, 'blob': 'same',
                                                        'authority_sha': 'old', 'anchor': 'a', 'plan_path': 'plan'}}}}
         with patch('subprocess.run', side_effect=AssertionError('pure display branch launched Git')):
-            for reason in ('completed', 'cancelled', 'superseded', 'unknown'):
-                entry['events'][0]['payload']['reason'] = reason
+            for reason in ('closed', 'open', 'unknown'):
+                snapshot['consumer_domain']['packages'][0]['current_closure'] = {'status': reason}
                 before = copy.deepcopy((work, node, snapshot))
                 with self.subTest(reason=reason):
                     self.assertEqual(_consumer_visibility(work, node, snapshot)['can_collapse'],
-                                     reason in ('cancelled', 'superseded'))
+                                     reason == 'closed')
                     self.assertEqual((work, node, snapshot), before)
-                if reason not in ('cancelled', 'superseded'):
+                if reason != 'closed':
                     continue
-                for gap in ('partial', 'remaining', 'coverage', 'pending', 'cursor', 'version', 'present'):
+                for gap in ('closure-missing', 'pending', 'cursor', 'version', 'present'):
                     n, s = copy.deepcopy(node), copy.deepcopy(snapshot)
                     record = n['operation_records'][0]['record']
-                    if gap == 'partial': record['delivery']['completeness'] = 'partial'
-                    elif gap == 'remaining': record['delivery']['remaining_scope'] = ['unfinished']
-                    elif gap == 'coverage': record['closed_coverage'] = []
+                    if gap == 'closure-missing': s['consumer_domain']['packages'][0].pop('current_closure')
                     elif gap == 'pending': s['pending_operations'] = ['pending']
                     elif gap == 'cursor': s['cursor'] = {'revision': 3}
                     elif gap == 'version': s['consumer_domain']['source_versions']['plan']['blob'] = 'changed'
                     else: s['consumer_domain']['packages'][0]['consumer_status'] = 'present'
                     with self.subTest(reason=reason, gap=gap):
                         self.assertFalse(_consumer_visibility(work, n, s)['can_collapse'])
-            entry['events'][0]['payload']['reason'] = 'completed'
-            node['operation_progress']['acceptance'] = 'accepted'
+            snapshot['consumer_domain']['packages'][0]['current_closure'] = {'status': 'closed'}
             self.assertTrue(_consumer_visibility(work, node, snapshot)['can_collapse'])
 
     def test_consumer_domain_option_requires_owner_restart_of_healthy_service(self):

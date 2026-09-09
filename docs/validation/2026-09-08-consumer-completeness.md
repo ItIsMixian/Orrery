@@ -1,8 +1,24 @@
 # 已登记范围消费者完整性：隔离实现验证
 
-## 收尾后反馈有效性补齐：Pending
+## 收尾后反馈有效性补齐：定向验证通过，未启用
 
 中央源码核对task_operations允许closed后的feedback且反馈不清closed，而consumer当前fully_closed未核接受状态变化。新十路径范围补共用的只读收尾有效性判定及真实回归；未验证前不将旧closed布尔外推当前消费者none。cancelled/superseded沿已有停止语义，partial门不放宽，不改变writer/权限。
+
+作者 `8ab79b8370d884b6193d8bae0c2ff78040cf3d97` 已与原八路径候选 `1a1f16a2a19d98b9291bfe7d4c96d23ecb04fb1e` 合并保全于 `8b5ec0239074d7c2619134fea0aa1c5bb1aa1a02`；只有本Validation冲突，保留中央Pending及原候选全部证据。新增两路径为Core operation_consumer_sources.py及其测试，writer/schema未改。无损登记备份 `.before-current-close-scope-2547c64f-dd4b-416e-9cf2-09f9d53976c1.bak`；首轮53706仅两peer Unknown阻断且未确认/写产品，owner维护后91435正常本机确认/最终fresh L0、findings=[]、local_work_allowed=true、review_ready_blocked=false。
+
+当前增量：Core `current_closure` 仅处理原Core receipt replay已验证的状态，不签发能力、执行close或修改生命周期。domain query对自身当次完整cursor前缀复用原 `_states` 取得有效反馈及其supersession，而非从UI状态词推断；这是同一有限前缀的一次额外只读重放，非新provider/后台/Git。来源与read能力在重放后继续核对。完整覆盖/无remaining/完整closed coverage成立后，completed需当前精确接受，并拒绝其后同覆盖的有效负反馈或接受依据替代；cancelled/superseded不要求虚假的accepted，但之后同覆盖有效负反馈仍使旧收尾unknown。旧版本、其它绑定和未核实反馈不触发本规则；新的有效收尾明确重新建立判断界限。
+
+输出每包 `current_closure`（状态、原因，成立时有close操作/修订与reason），消费者状态与Graph producer共享这个Core结果。Graph删除独立close.reason/acceptance解释，只在同cursor、图代际、域来源、唯一有效绑定等原门通过后消费该结果；无该字段的旧结果不能自动收起。旧311秒证据不覆盖此修订。
+
+新增验证命令：
+
+```text
+python -B -X utf8 -u -m unittest tests.test_operation_consumer_sources.ConsumerDomainTests.test_current_closure_stop_and_feedback_rules tests.test_graph_operation_pipeline.GraphOperationPipelineTests.test_consumer_close_reason_display_gate tests.test_operation_consumer_sources.ConsumerDomainTests.test_post_close_negative_feedback_requires_new_valid_closure -v -f
+```
+
+协调台单项重Git窗口会话 **85340 / exit0 / 3 tests / 161.074s / PASS**，结束即释放。前两项为纯规则/显示边界：三种既有close reason、后续同覆盖rejected/changes-requested、更新close、旧版本/未核反馈忽略、接受证据替代、partial/remaining/closed coverage不足，以及Graph仅消费Core closed结果并保留cursor/版本/域消费者门。后项为真实临时Local项目、真实作者域与read、bind→完整交付/accepted→completed close→同覆盖有效changes-requested supersede旧接受但尚未rework：raw closed仍true，域内上游消费者状态现在unknown，当前producer虽consumer none但current_closure unknown，不能折叠；显式真实临时reopen再cancelled close后恢复none/current_closure closed，原验收仍changes-requested，未伪造accepted。每次消费者普通query禁止subprocess，证明Git0。
+
+实际superseded stop及其后负反馈为纯规则证据，非另跑真实生命周期；此轮Graph共享结果为纯显示分支和源码复核，未重跑311秒整条Graph/API链。未改变UI源码或运行浏览器/视觉/几何验收，未操作真实用户配置/授权/事件/服务。原候选、历史失败及先前PASS全部保留，本增量为技术复核候选，不是启用或发布。
 
 ## 2026-09-09 Graph只读收拢接线：候选实现与定向数据验证完成，未启用
 
