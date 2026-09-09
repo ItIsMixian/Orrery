@@ -14,6 +14,14 @@ Date: 2026-09-08
 
 ### 2026-09-09 续接：E/Q4关键操作后的无损登记同步
 
+**准入兼容修复：恢复安全的显式范围追加。** b2b8bc3派发暴露原create-only收紧后缺少既有任务expected追加入口。原6178保留当前二十路径，不先缩减；在其中collaboration.py、tests/test_metadata_sync_concurrency.py及本Validation三路径完成此修复，不需要先得到尚未登记的新四路径。原两个后继目标仍有效，但本修复交回并整合之前不写新增文件、不私helper改真实登记。
+
+提供公开、本机显式、追加限定的Scope修订入口，完整旧session/Scope revision/actual identity为条件，复用共同CAS与backup。不得重建对象，原历史/候选/绑定/生命周期/角色保持；只能表达当前已批准Plan对应的精确新增expected路径，不能把调用参数当批准。沿既有Scope Expansion B评价新观察、peer/独占/未知和确认门；L3/Direct/Unknown不写为已允许，L2沿现有本机明确确认语义，不自动确认或降级。旧Scope观察不能覆盖新增范围，返回必须fresh，不能追加即允许产品写入。
+
+复用既有last_scope_expansion、Scope修订及完整bytes备份表达追加；不新增schema或引入scope_release_history，不默默删除旧expected。目标是修复已有本机登记能力被create-only收紧切断的兼容性，不创造新审批/权限体系。历史表达不足以诚实使用现有字段时报具体约束，不塞JSON文本或伪造finding。覆盖并发旧版本、重复/不安全路径、真实保留非范围字段、未知/L3拒绝和正常后继fresh的纯/最小临时原生验证；500子进程上限与既定隔离不变。
+
+本修复后再安排原四路径与Graph两路径登记；先不强制缩减旧expected或在真实session启用释放历史字段。新字段真实兼容部署仍独立待核，不能拿本次追加修复隐式启用。协调台不私写登记、不重复换基线/唤全体，中央保持包含本段的稳定版本至本子结果准入结束。
+
 **后继接线：显式本机同步入口，不复用记录凭证授权。** 中央已核ADR0053及operation_context.currentness_claims：not-granted表示该记录凭证不授源码/原生执行权，不能将其当授权；也不意味着既有本机原生维护入口被取消。本轮复用公开refresh_workstream_scope、transition_worktree_participation以及已整合完整CAS，提供coordination CLI显式sync/预演入口，沿既有Personal本机owner/member/host/exact root语义与实际检查，不增加HTTP/Team远程能力、后台可信事件或签发新权限。入口接受当前目标、旧完整session版本、Scope revision、已核实际identity及本次维护理由；这些是并发/目标条件，不是权限凭证。不能接受外部对象自己声称owner；实际本机配置/身份/绑定及原生门决定是否可执行。
 
 只刷新可由真实本机来源机械验证的观察，保留原expected、角色、历史、候选、生命周期；缺唯一身份/未授权范围变化/冲突/Unknown拒绝并保全。普通本机提交后显式调用或接续前调用此封装，不承诺自动捕获全部外部Git、宿主事件完成或自动写交付/验收。未验证为current的旧观察不可被当已授权执行依据；原生检查应重新评价，遇到需人工L2确认不自动确认。旧会话停止或HEAD变化不是交付/授权事件。

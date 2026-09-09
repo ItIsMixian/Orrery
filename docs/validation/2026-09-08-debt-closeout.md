@@ -1,5 +1,7 @@
 # D与E/Q4：本地候选验证与保留边界
 
+当前追加入口兼容修复Pending：b2b8bc3后继新增文件不能经create-only/仅缩减API登记，原6178先保留旧20路径，在其中三路径修安全追加入口；尚未部署scope_release_history或对真实session追加。需验证原Scope Expansion门、CAS、历史保全和后继fresh，不能追加即允许。
+
 中央整合补记：ea339be及01f825d已合流ebd92e28d1d6b298d566d0c75c2e0a2043854461；限定审阅写入未知回执后，整合树LocalExecutionSyncTests 8/8 PASS0.354s。未重跑主体原生/完整CLI矩阵，不声称自动调用、真实部署或全部故障恢复。
 
 ## 2026-09-09 显式本机同步封装候选
