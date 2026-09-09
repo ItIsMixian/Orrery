@@ -6,6 +6,10 @@ Status: Bounded D/E implementation locally verified; central candidate review pe
 
 ## 中央有限整合（2026-09-09）
 
+### 新增未完成项：关键操作登记同步
+
+只读审计确认现有reconcile_execution_records仅重放已有pending操作；提交/绑定后的session、Scope、participation自动同步尚未实现，旧D/E通过不覆盖此结果。原6178按本轮Plan续接，Pending：合法同步、可信授权/唯一目标、完整历史保留、并发版本拒绝、部分失败恢复、幂等及Unknown不自动确认。无真实项目写入或新增通过声明。
+
 中央及协调台分别审阅d9b936d和c6917b9后，将最终候选合流为8b824437daf8e88e48aba3188e065fd21deb92a5。中央按Plan保留项补总CLI的resumption路由；整合树coordination_transport与ResumptionRefusalTests共16项PASS（0.058s），不重跑D/E原生矩阵。直接入口检查最初因未设置源码PYTHONPATH而失败，第二次补Core/CLI后仍缺Observatory导入；最终以三包src路径设置临时PYTHONPATH，delegate参数/退出码断言及resumption --help均exit0。未安装包、启动服务或执行真实恢复，入口检查不冒充wheel安装验证。
 
 真实原生正向证据仍归属d9版本，选择器修正归属c691版本及其11项纯单元。collector仍拒绝跨Plan重名package，选择器健壮性不提升该输入契约；默认execute无受信host仍unsupported。主工作树本地整合不等于发布、真实宿主支持、消费者收拢或实际自动启用。

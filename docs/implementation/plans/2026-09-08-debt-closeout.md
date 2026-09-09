@@ -12,6 +12,16 @@ Date: 2026-09-08
 
 ## 实施线一：原6178顺序交付D，再E/Q4
 
+### 2026-09-09 续接：E/Q4关键操作后的无损登记同步
+
+维护者要求继续完成实际自动链。既有Design quiet-coordination-and-current-context第5.1节及对应Plan已要求提交/接入版本/绑定后自动同步；当前reconcile_execution_records仅重放pending task-operation，不能作为本结果完成证据。本次沿原E/Q4身份、原6178目录/分支/模型续接，不新建任务或ADR。对应全局索引E/Q4属于“自动记录与Graph进度”线，C消费其结果；中央维护登记与进度，原Worker仅写产品/验证。
+
+完整结果：提供并接入已有coordination CLI的显式受控收尾/接续前同步操作；读取可信的本机操作/身份及授权依据，保留完整session对象与旧candidate/validation/findings历史，通过公开的Scope与participation接口更新真实观察，最终返回fresh门的实际结果。无可靠宿主完成事件时明确要求调用该封装，不声称自动捕获任意外部Git提交。inspect保持只读，不把字符串角色、请求JSON或过期能力当授权。
+
+精确写集沿本Plan十一文件，允许实际需要的execution_planning.py、coordination.py及对应tests/Validation修改；collaboration.py、worktree_participation.py、schema、Hooks和服务配置仍只读。先定向核实公开refresh_workstream_scope与transition_worktree_participation及调用权限/版本条件；不得调用write_workstream_session重建已有session，也不得以私有写入代替缺失的并发门。需要L2人工确认或Unknown/新范围/所有权冲突时保留并返回，不自动confirm。受支持接口若无法提供所需安全原子性或恢复能力，交具体符号/失败序列/最小接口修订给中央，继续独立可完成部分；仅返回unsupported骨架不算本结果交付。
+
+同步须验证唯一目标、当前本机权限、已授权操作证据及记录revision；保留全对象备份和可核查的逐步结果，部分成功后只在版本仍有效时幂等续接剩余步骤，不回滚用户提交、不重复创建身份/事件或迁移旧验收。测试覆盖合法提交后同步、绑定变化、字段/历史保留、并发漂移拒绝、Scope成功而participation失败后恢复、重复调用及Unknown不自动确认。先纯测试，真实原生仅临时项目有界单项，重Git与其它Worker串行，不扫真实全部工作树，不改真实grant/key/session或启动用户服务。完成交exact候选、已测/未测与实际入口，不反复发送过程消息。
+
 ### 排程纠正：局部阻塞不暂停独立范围
 
 原durable-task-retention-and-resumption Plan已明确D/E无必须整包串行的依赖。本Plan的“D再E”只是同owner的默认工作次序，不构成E实施门。D合法恢复入口存在当前写面无法解决的缺口时，保全其改动/证据，继续已授权E/Q4实现，仍用下方相同11路径，不扩权、不新ADR。D的查询/预演/unsupported不计完整交付；中央负责其明确接口差异，不能让E等待重复解释。重Git测试仅按窗口协调，不阻止已获准的独立源码开发。

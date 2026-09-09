@@ -15,7 +15,7 @@ A/Q1/K0有界准备与C0首段契约已交回，作为前置准备来源保留�
 {
   "schema_version": 1,
   "plan_id": "global-execution-registry",
-  "revision": 4,
+  "revision": 5,
   "packages": [
     {
       "package_id": "K0",
@@ -56,8 +56,8 @@ A/Q1/K0有界准备与C0首段契约已交回，作为前置准备来源保留�
     {
       "package_id": "C",
       "label": "全局工作图与共享读取",
-      "line": "全局实施安排",
-      "scope_ref": "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md",
+      "line": "自动记录与Graph进度",
+      "scope_ref": "docs/implementation/plans/2026-09-08-graph-operation-reader.md",
       "depends_on": [
         {
           "package_id": "B",
@@ -76,7 +76,7 @@ A/Q1/K0有界准备与C0首段契约已交回，作为前置准备来源保留�
       "package_id": "D",
       "label": "回收后的通用接续",
       "line": "全局实施安排",
-      "scope_ref": "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md",
+      "scope_ref": "docs/implementation/plans/2026-09-08-debt-closeout.md",
       "depends_on": [
         {
           "package_id": "B",
@@ -87,13 +87,15 @@ A/Q1/K0有界准备与C0首段契约已交回，作为前置准备来源保留�
           "condition": "interface-ready"
         }
       ],
-      "task_ids": []
+      "task_ids": [
+        "W8.4-event-driven-execution-coordination"
+      ]
     },
     {
       "package_id": "E",
       "label": "统一规划与增量复核",
-      "line": "全局实施安排",
-      "scope_ref": "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md",
+      "line": "自动记录与Graph进度",
+      "scope_ref": "docs/implementation/plans/2026-09-08-debt-closeout.md",
       "depends_on": [
         {
           "package_id": "B",
@@ -104,7 +106,9 @@ A/Q1/K0有界准备与C0首段契约已交回，作为前置准备来源保留�
           "condition": "interface-ready"
         }
       ],
-      "task_ids": []
+      "task_ids": [
+        "W8.4-event-driven-execution-coordination"
+      ]
     },
     {
       "package_id": "Q2",
@@ -141,8 +145,8 @@ A/Q1/K0有界准备与C0首段契约已交回，作为前置准备来源保留�
     {
       "package_id": "Q4",
       "label": "按需读取与状态对账",
-      "line": "全局实施安排",
-      "scope_ref": "docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md",
+      "line": "自动记录与Graph进度",
+      "scope_ref": "docs/implementation/plans/2026-09-08-debt-closeout.md",
       "depends_on": [
         {
           "package_id": "B",
@@ -157,7 +161,9 @@ A/Q1/K0有界准备与C0首段契约已交回，作为前置准备来源保留�
           "condition": "interface-ready"
         }
       ],
-      "task_ids": []
+      "task_ids": [
+        "W8.4-event-driven-execution-coordination"
+      ]
     },
     {
       "package_id": "Q5",
@@ -247,3 +253,5 @@ A/Q1/K0有界准备与C0首段契约已交回，作为前置准备来源保留�
 2026-09-08 revision3：14项可见工作含K0/C0两项已完成准备与原12包；原文关于准备不入图的安排由本轮用户指示更新，不新建Worker。输入分组见package-input-groups，不能把包已交付当所有阶段ready。
 
 2026-09-08登记revision4：范围验收与短过程记录改由已完成投递切片的原执行者承接，原稳定包身份不变；仅执行映射/安排更新，不宣称开工或完成，旧版本保留在Git历史。
+
+2026-09-09 revision5：保留14个稳定工作包，C/E/Q4显式归“自动记录与Graph进度”线，更新Graph接线和债务续接Plan引用；D/E/Q4映射原6178真实执行身份，映射不代表三个包同时运行或完成。自动记录链是既有包的端到端接线，不重复建立一个重叠Worker/包。未接受的长期订阅提案不冒充已批准实施项。

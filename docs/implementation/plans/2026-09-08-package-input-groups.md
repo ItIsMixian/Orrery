@@ -12,7 +12,7 @@ Date: 2026-09-08
   "schema_version": 1,
   "contract_type": "workstream-package-inputs",
   "plan_id": "global-execution-registry",
-  "registry_revision": 4,
+  "registry_revision": 5,
   "source_class": "author-recorded",
   "groups": [
     {
@@ -339,3 +339,5 @@ Date: 2026-09-08
 最新人工维护：11项已有可用记录及7项等待交付保持；C→K6的旧“体验未通过”已过时，现改Unknown：现有页面已接受，但总体汇总要求的真实读取/自动归档完整性未验证，不自动改为全部ready。C→D/E/Q4仍缺完整消费范围依据而保留Unknown。未改native批准或任务生命周期，未运行测试。
 
 2026-09-08登记revision4：范围验收与短过程记录改由已完成投递切片的原执行者承接，原稳定包身份不变；仅执行映射/安排更新，不宣称开工或完成，旧版本保留在Git历史。
+
+2026-09-09：输入分组绑定registry revision5，包身份与原列出的接口条件不变；未提升任何输入就绪、消费者完整性或运行授权。

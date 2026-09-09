@@ -31,6 +31,7 @@
 - 修改发布契约、文档架构或跨模块安全边界时必须新增 ADR，不得只改 README。
 - ADR写作与正式化遵守[ADR-0042](docs/decisions/0042-focused-adr-authoring-and-formalization.md)：一篇聚焦一个独立决定；已接受且当前Agent有唯一整合授权、无相关并发竞争时，完成编号/引用检查后正常提交正式ADR，不长期停留PO。并发、未接受或无整合权限时仍使用PO；正式化不授予产品写入或发布权。
 - 创建 Workstream 任务或追加实质范围前，唯一协调者必须先提交对应 ADR／Approved Design／Plan（含 dated scope amendment）与 Pending Validation；任务消息只传 exact authority SHA、路径、执行配置与安全边界。Agent 在首次或恢复产品写入前必须读取并登记该 scope revision；Prompt／transcript 不得成为需求、批准或验证事实。
+- Graph登记是计划交付的必经检查（ADR-0048）：每次确定新的实施计划或实质范围修订，唯一协调者必须同步全局执行登记索引、可定位的Plan范围引用及必要的包进度/输入来源，随权威文档提交；未派发的工作也须可见，不能等有会话才登记。已有包内修订更新原范围引用，不为每份Plan重复创建任务。派发前核对登记覆盖；完成/阻塞/验收变化须核对图的实际消费来源，自动链未接通时维护明确标注的作者观察，不伪造正式操作或批准。只有确认用户服务已消费对应版本，才能声称“图已更新”；代码或隔离测试通过不能称为真实自动更新已启用。
 - 分发粒度遵守[ADR-0044](docs/decisions/0044-outcome-scoped-dispatch-and-material-amendments.md)：按完整可验收结果授权；已批准边界内的实现/排错/测试和普通恢复不自动要求新作者修订，运行登记与产品授权分开。仅实质范围变化修订；现有精确白名单、并发/独占安全门与人工检查点不得绕过。
 - 并发 Workstream 必须各自使用独立分支和 linked worktree／clone；主 worktree 只用于集成。不得让两个 Agent 共享同一工作目录或把 Candidate／Worktree State 表述为 canonical。
 - 普通功能分支不持续改写根 `docs/PROGRESS.md` 与 `docs/HANDOFF.md`；受影响的 subsystem State、实现和验证在分支同行，由唯一整合者在干净 integration worktree 中同步全局入口。
