@@ -513,6 +513,71 @@ class MetadataSyncConcurrencyTests(unittest.TestCase):
         self.assertEqual(result["findings"][0]["kind"], "unknown")
         self.assertEqual(result["findings"][0]["acknowledgements"], [])
 
+    def test_confirmation_guard_refuses_initial_unsafe_findings_without_writes(self):
+        for kind in ("unknown", "direct"):
+            with self.subTest(kind=kind):
+                overlap = self.overlap()
+                scope = overlap["current_scope"]
+                finding = c._finding_material(kind, scope, {**scope, "workstream_id": "peer"})
+                overlap["findings"] = [finding]
+                raw = self.path.read_bytes()
+                with patch.object(c, "inspect_worktree_overlap", return_value=overlap), \
+                     patch.object(c, "_write_private_session", side_effect=AssertionError("unexpected write")), \
+                     patch.object(c, "acknowledge_overlap_finding", side_effect=AssertionError("unexpected ack")):
+                    with self.assertRaisesRegex(ValueError, "prohibit scope confirmation"):
+                        c.refresh_workstream_scope(self.root, confirm_l2=True, reason="explicit local check")
+                self.assertEqual(self.path.read_bytes(), raw)
+                self.assertEqual(finding["acknowledgements"], [])
+
+    def test_confirmation_guard_refuses_unsafe_actual_recompute_before_any_ack(self):
+        self.append_observations(authority=True)
+        original = c.compute_overlap_findings
+        for kind, severity in (("unknown", "l2"), ("direct", "l3"), ("authority", "l3")):
+            with self.subTest(kind=kind, severity=severity):
+                calls, produced = [], []
+                def recompute(scopes, **kwargs):
+                    result = original(scopes, **kwargs)
+                    calls.append(len(result["findings"]))
+                    if len(calls) == 2:
+                        scope = scopes[0]
+                        finding = c._finding_material(kind, scope, {**scope, "workstream_id": "late-peer"})
+                        finding["severity"] = severity
+                        produced.append(copy.deepcopy(finding))
+                        result["findings"].append(finding)
+                    return result
+                raw = self.path.read_bytes()
+                files = sorted(str(x) for x in self.path.parent.rglob("*"))
+                with patch.object(c, "compute_overlap_findings", side_effect=recompute), \
+                     patch.object(c, "_write_private_session", side_effect=AssertionError("unexpected write")), \
+                     patch.object(c, "acknowledge_overlap_finding", side_effect=AssertionError("unexpected ack")):
+                    with self.assertRaisesRegex(ValueError, "prohibit scope confirmation"):
+                        c.refresh_workstream_scope(self.root, confirm_l2=True, reason="explicit local check")
+                self.assertEqual(calls, [0, 0])
+                self.assertEqual(produced[0]["acknowledgements"], [])
+                self.assertEqual(self.path.read_bytes(), raw)
+                self.assertEqual(sorted(str(x) for x in self.path.parent.rglob("*")), files)
+
+    def test_confirmation_guard_public_ack_unknown_preserves_session(self):
+        old = self.read()
+        scope = self.overlap()["current_scope"]
+        finding = c._finding_material("unknown", scope, {**scope, "workstream_id": "unknown-peer"})
+        c._write_private_session(self.root, {**old, "findings": [finding]}, expected_session=old)
+        raw = self.path.read_bytes()
+        with patch.object(c, "_write_private_session", side_effect=AssertionError("unexpected write")):
+            with self.assertRaisesRegex(ValueError, "Unknown, Direct and L3"):
+                c.acknowledge_workstream_finding(self.root, finding_id=finding["finding_id"], reason="local check")
+        self.assertEqual(self.path.read_bytes(), raw)
+        self.assertEqual(self.read()["findings"][0]["acknowledgements"], [])
+
+    def test_confirmation_guard_preserves_explicit_safe_l2(self):
+        self.append_observations(authority=True)
+        raw = self.path.read_bytes()
+        result = c.refresh_workstream_scope(self.root, confirm_l2=True, reason="safe local L2")
+        self.assertTrue(result["local_work_allowed"])
+        self.assertFalse(result["review_ready_blocked"])
+        self.assertEqual(result["session"]["last_scope_expansion"]["decision"], "confirmed-local")
+        self.assertEqual(Path(result["backup_path"]).read_bytes(), raw)
+
     def test_identity_drift_during_scope_refuses_without_replacing_session(self):
         before = self.path.read_bytes()
         def drift(*args, **kwargs):

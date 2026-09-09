@@ -4,6 +4,8 @@ Updated: 2026-09-09
 
 ## 当前控制状态
 
+确认守卫fcf5963已整合检查：refresh实际重算出现Unknown/Direct/L3时禁止confirm，公开ack也拒绝Unknown。6178及Graph各发生一次旧实现错误Unknown ack，原备份与错误历史保留，未追认/删除；产品未在该错误门下写入。后续都使用修正版公开入口，正常无确认重算可将已消失finding保留为resolved历史，不豁免仍存在的阻塞。A完整workflow与Graph名称冲突返工继续既有范围，不重新等待产品方向批准。
+
 最新真实结果：Q4 partial已写并由8765 HTTP/卡片模型核实cursor3、eligible true、historical/current两绑定。只有容量修复已交；普通记录/长期读取未交，无验收/关闭。服务新PID239088仅作线索，ROOT read截止20:49:41Z，AI只进程临时关闭。不要再重复prepare/bind/delivery、九树维护或重写旧Plan；当前子阶段可交用户看Q4卡，后续整体目标仍未完成。
 
 会话/line新版已实际部署8765（启动PID40860，仅线索需重核），HTTP generation42/ready/reader ready，原6178绑定available、navigation unsupported。用户可验收主详情“关联会话”与执行页工作线按钮；未做UI自动验收。当前ROOT read引用到19:30:11Z，AI仅进程临时关闭；不要称长期续期或真实partial交付已完成。
