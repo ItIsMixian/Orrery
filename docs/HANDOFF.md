@@ -12,7 +12,7 @@ Updated: 2026-09-08
 | --- | --- | --- |
 | D与E/Q4 | 原6178；任务01a0671b-3759-7d40-a9f1-0ef6231c2c4e | debt-closeout十一路径；9da6934明确E不等待D，a438437明确D新执行环境组合；已核实任务仍在运行，不做真实清理 |
 | Graph正式卡片进度（最高优先级） | 恢复树D:/coding warehouse/project-orrery-recovery/w7-4-20260908；任务01a05d61-c0fb-7de1-b9ab-867a38ec3b58 | dad21b4与graph-operation-reader Plan卡片五路径；消费者四路径及通过的临时验证保全后移，不作进度更新前置；卡片实际实现/隔离复验进行中 |
-| CRLF兼容修复 | 原6a37；任务01a07e62-62d0-75e3-919c-b68ead2138f1 | fc813b8073ab261a78e6bc569aa3e275251a2ecf，graph-operation-reader Plan CRLF三路径；与Graph/6178无交集。禁止重建session作维护，保全当前字段后走标准准入 |
+| CRLF兼容修复已交 | 原6a37；任务01a07e62-62d0-75e3-919c-b68ead2138f1 | 候选4e657df已合流b7ea155，中央8项纯解析回归通过，保持idle；不为收口刷新旧session或补历史 |
 | 离线演示 | 本会话子代理offline_showcase_closeout，仅既定visualizations | author69133b5，已完成并停止写入；generation18、68身份含14包，最终HTML hash592f9e2b174950d5ef757107341a2591b461c3b73068cb0bcfb0e50631b8b47b；中央已核成品，人工体验不外推 |
 
 协调台01a06ef1-b5dd-7280-b922-4790dd453b3e负责真实准入阻塞、测试窗口及回执三分流，不代替Worker写产品。当前690/691类SHA以exact已派发消息与Plan为准，不因作者文档后来更新自动扩大产品写集；必要currentness定向维护，不循环全树Git。旧1192目录不可写，Graph必须显式正确恢复目录。

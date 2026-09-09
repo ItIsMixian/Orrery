@@ -8,6 +8,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- Plan用途解析CRLF与相邻Package边界修复已合流b7ea155；仅规范化解析视图，原文/hash/blob和版本权限门不变。整合树8项纯解析测试通过，非Graph全链或真实启用证明。见[reader验证](../validation/2026-09-08-graph-operation-reader.md)。
+
 - Graph卡片正式进度候选45e2aca已本地合流7cacae6：唯一精确绑定和ready完整回执驱动status/visual，局部coverage不升整包验收，冲突/过期/错绑定保持待核对；运行/整合轴与Unknown消费者锚不变。Worker六项真实Local数据/API测试411.444s通过，中央核完整产品与测试diff，未重复该批次或运行UI检查。CRLF Plan解析仍待独立修复，真实服务读取配置/长期读取未启用。见[管线验证](../validation/2026-09-08-graph-operation-pipeline.md)。
 
 - Graph只读操作reader及精确binding_ref修正已本地合流693bff8；五项真实Core→reader→Graph的隔离数据/API证据已随33ca6c7合流。服务可接受显式已有read locator，不在请求内prepare/签发。实际来源未配置，HTTP浏览器及真实项目启用未验证；消费者核验正在实施，未知消费者不收拢。见[接线记录](../validation/2026-09-08-graph-operation-reader.md)与[隔离联调](../validation/2026-09-08-graph-operation-pipeline.md)。
