@@ -69,7 +69,8 @@ class LocalExecutionSyncTests(unittest.TestCase):
     def test_scope_success_participation_failure_resumes_only_remaining_step(self):
         with patch.object(worktree_participation, "transition_worktree_participation", side_effect=OSError("fixture failure")):
             failed = self.sync(apply=True)
-        self.assertEqual(failed["status"], "partial", failed)
+        self.assertEqual(failed["status"], "indeterminate", failed)
+        self.assertIsNone(failed["writes_performed"])
         self.assertEqual(failed["steps_completed"], ["scope"])
         with patch.object(ep.collaboration, "refresh_workstream_scope", side_effect=AssertionError("Scope replay")):
             resumed = self.sync(apply=True, resume=failed["resume"])
@@ -119,13 +120,60 @@ class LocalExecutionSyncTests(unittest.TestCase):
             raise OSError("receipt lost after durable event")
         with patch.object(worktree_participation, "transition_worktree_participation", side_effect=lost):
             failed = self.sync(apply=True)
-        self.assertEqual(failed["status"], "partial")
+        self.assertEqual(failed["status"], "indeterminate")
         with patch.object(ep.collaboration, "refresh_workstream_scope", side_effect=AssertionError("Scope replay")), \
              patch.object(worktree_participation, "transition_worktree_participation", side_effect=AssertionError("duplicate event")):
             result = self.sync(apply=True, resume=failed["resume"])
         self.assertEqual(result["status"], "synchronized", result)
         self.assertFalse(result["writes_performed"])
         self.assertEqual(result["final_participation_revision"], 2)
+
+    def test_scope_helper_publishes_then_raises_reports_unknown_not_unwritten(self):
+        c, f = ep.collaboration, self.fixture
+        writer = c._write_private_session
+        def lost(*args, **kwargs):
+            writer(*args, **kwargs)
+            raise ValueError("scope receipt lost after atomic publication")
+        with patch.object(c, "_write_private_session", side_effect=lost) as write:
+            result = self.sync(apply=True)
+        write.assert_called_once()
+        self.assertNotEqual(c.workstream_session_version(f.read()), self.arguments["expected_session_version"])
+        self.assertEqual(result["status"], "indeterminate")
+        self.assertIsNone(result["writes_performed"])
+        self.assertFalse(result["local_work_allowed"])
+        self.assertFalse(result["automatic_retry_allowed"])
+        self.assertEqual(result["steps_completed"], [])
+        self.assertIsNone(result["resume"])
+        self.assertEqual(result["pending_write"]["step"], "scope")
+        self.assertEqual(result["pending_write"]["expected_session_version"], self.arguments["expected_session_version"])
+        self.assertEqual(result["pending_write"]["session_path"], str(f.path))
+        self.assertEqual(result["original_conditions"], {**self.arguments, "expected_identity": {
+            key: self.arguments["expected_identity"][key] for key in c._SESSION_IDENTITY_FIELDS}})
+
+    def test_resumed_participation_publishes_then_raises_reports_unknown(self):
+        with patch.object(worktree_participation, "transition_worktree_participation", side_effect=OSError("before append")):
+            first = self.sync(apply=True)
+        append = worktree_participation.transition_worktree_participation
+        def lost(*args, **kwargs):
+            append(*args, **kwargs)
+            raise OSError("resumed receipt lost after durable append")
+        with patch.object(ep.collaboration, "refresh_workstream_scope", side_effect=AssertionError("Scope replay")), \
+             patch.object(worktree_participation, "transition_worktree_participation", side_effect=lost):
+            result = self.sync(apply=True, resume=first["resume"])
+        self.assertEqual(result["status"], "indeterminate")
+        self.assertIsNone(result["writes_performed"])
+        self.assertFalse(result["local_work_allowed"])
+        self.assertEqual(result["pending_write"]["step"], "participation")
+        self.assertEqual(result["pending_write"]["expected_participation_revision"], 1)
+        self.assertEqual(result["resume"], first["resume"])
+        self.assertEqual(result["original_conditions"], {**self.arguments, "expected_identity": {
+            key: self.arguments["expected_identity"][key] for key in ep.collaboration._SESSION_IDENTITY_FIELDS}})
+        with patch.object(ep.collaboration, "refresh_workstream_scope", side_effect=AssertionError("Scope replay")), \
+             patch.object(worktree_participation, "transition_worktree_participation", side_effect=AssertionError("duplicate")):
+            checked = self.sync(apply=True, resume=result["resume"])
+        self.assertEqual(checked["status"], "synchronized", checked)
+        self.assertEqual(checked["final_participation_revision"], 2)
+        self.assertFalse(checked["writes_performed"])
 
 
 class NativeExecutionPreflightTests(unittest.TestCase):

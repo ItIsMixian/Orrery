@@ -316,6 +316,7 @@ def sync_local_execution(project_root: Path, *, expected_session_version: str,
               "local_work_allowed": False, "execution_capability": False, "automatic": False,
               "network_performed": False, "model_calls": 0, "resume": None, "reason_codes": [],
               "maintenance_reason": reason}
+    pending_write = None
     try:
         status = c.inspect_worktree_status(root)
         identity, session = status["identity"], status["session"]["record"]
@@ -388,8 +389,13 @@ def sync_local_execution(project_root: Path, *, expected_session_version: str,
                           current_session_version=version, current_scope_revision=session["scope_revision"])
             return result
         if not scope_done and not already_current:
+            pending_write = {"step": "scope", "expected_session_version": version,
+                             "expected_scope_revision": session["scope_revision"],
+                             "expected_identity": {key: identity[key] for key in c._SESSION_IDENTITY_FIELDS},
+                             "session_path": status["session"].get("path")}
             refreshed = c.refresh_workstream_scope(root, expected_session_version=version,
                                                    expected_identity=identity, reason=reason)
+            pending_write = None
             result["steps_completed"].append("scope")
             result["writes_performed"] = True
             session, version = refreshed["session"], refreshed["session_version"]
@@ -403,8 +409,13 @@ def sync_local_execution(project_root: Path, *, expected_session_version: str,
             part = participation.inspect_participation_identity(root, identity=status["identity"],
                 session=status["session"]["record"], session_state=status["session"]["state"])
         if not already_current and part["status"] != "current":
+            pending_write = {"step": "participation", "expected_session_version": version,
+                             "expected_participation_revision": event["revision"],
+                             "expected_identity": {key: identity[key] for key in c._SESSION_IDENTITY_FIELDS},
+                             "session_path": status["session"].get("path")}
             participation.transition_worktree_participation(root, expected_revision=event["revision"],
                 expected_session_version=version, expected_identity=identity)
+            pending_write = None
             result["writes_performed"] = True
             result["steps_completed"].append("participation")
         end = c.inspect_worktree_status(root)
@@ -428,4 +439,12 @@ def sync_local_execution(project_root: Path, *, expected_session_version: str,
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         result.update(status="partial" if result["steps_completed"] else "refused",
                       reason_codes=[str(error)[:512]], error_type=type(error).__name__)
+        if pending_write is not None:
+            # A native writer can publish before losing its return value. Never
+            # infer no write from an exception, including a resumed append.
+            result.update(status="indeterminate", writes_performed=None, local_work_allowed=False,
+                          pending_write=pending_write, automatic_retry_allowed=False,
+                          original_conditions={"expected_session_version": expected_session_version,
+                              "expected_scope_revision": expected_scope_revision,
+                              "expected_identity": dict(pending_write["expected_identity"]), "reason": reason})
     return result

@@ -2,6 +2,23 @@
 
 ## 2026-09-09 显式本机同步封装候选
 
+### 中央审阅返工：写后丢回执不能报告确定未写
+
+保留ea339be3c5a07f252c90908e56513864e7e78903。原实现只在native返回后记录writes/steps，
+因而Scope已原子落盘后抛错可误报refused/false，resume的participation落盘后抛错也可误报false。
+现于每次native写调用前登记pending_write，正常返回才清除；调用期间异常明确返回
+status=indeterminate、writes_performed=null、local_work_allowed=false、automatic_retry_allowed=false，
+保留已知步骤、原请求有效条件（identity为实际使用的七字段）、当前尝试的版本/identity/revision/session定位及已有resume。
+这是保守未知，不能因异常推断没有落盘；不会自动重试Scope，也不会把未知步骤标成完成。
+正常返回后的已确认写入仍报告true，写入前已知拒绝仍false；普通只读预演不变。
+
+新增两项纯故障注入分别让真实_scope writer原子发布后抛ValueError、让resume的真实participation
+事件落盘后抛OSError，验证记录确实变化而返回不称未写/成功；第二条进一步只读核已有事件后续接，
+不再调用Scope或重复append。命令沿本节纯测试入口，12/12 PASS0.369s，Popen禁止/Git0。
+原条件断言初次误将identity展示字段也视为并发条件，12项中2 FAIL（0.362s）；修正为核对实际七字段，
+不改产品语义，最终同命令-q 12/12 PASS0.370s、exit0。未重跑原生或旧矩阵、未部署真实记录。
+本节下方“Scope写后丢回执未注入”仅是ea339be历史停点，本次已覆盖异常返回路径；真实强杀/断电仍未验证。
+
 沿13efddb9be28745ea9b7565539e3eda3995e3bbe（含6d13c5e后继接线）续接，保留全部既有候选。
 两peer公开维护后一次fresh findings=[]，仅原20路径正常L2，Scope33/session current/participation36 current、
 allowed=true，HEAD/integration均13efddb；没有确认Unknown或以record凭证授native权。
