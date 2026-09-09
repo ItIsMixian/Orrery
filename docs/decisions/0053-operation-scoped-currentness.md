@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Acceptance clarification (2026-09-08): 最初由Agent直接登记Accepted的过程已向维护者复盘；维护者随后明确“这次我就确认了”。当前接受依据为本次后续确认，不追认早先派发时已经充分披露/确认。
+
 Date: 2026-09-08
 
 Preserves: [ADR-0007](0007-multi-worktree-collaboration-and-branch-fact-scopes.md)、[ADR-0044](0044-outcome-scoped-dispatch-and-material-amendments.md)、[ADR-0052](0052-independent-operation-authority-source.md)

@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+Acceptance clarification (2026-09-08): 最初由Agent直接登记Accepted的过程已向维护者复盘；维护者随后明确“这次我就确认了”。当前接受依据为本次后续确认，不追认早先派发时已经充分披露/确认。
+
 Date: 2026-09-08
 
 Preserves: [ADR-0051](0051-agent-transcribed-user-acceptance.md)、[ADR-0018](0018-authority-first-workstream-dispatch.md)
