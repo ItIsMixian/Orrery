@@ -39,3 +39,19 @@ python -X utf8 -m unittest tests.test_task_operation_projection tests.test_graph
 # 2026-09-09 卡片进度覆盖复核
 
 中央读取task_operation_projection.py的attach_operation_records与GraphOperationPipelineTests：前者附正式记录和说明但未投影卡片status/visual；后者验证receipt数据、hash、历史与Unknown锚点，未断言卡片交付/验收进度自动变化。原五项PASS仍有效，但不能证明当前卡片自动进度完整结果。graph-operation-reader Plan追加后续五路径收口范围；待原Graph当前消费者候选交付后顺序执行，本段尚未实现/测试，也未修改真实来源配置。
+
+## 2026-09-09 优先接入卡片进度（隔离数据验证通过）
+
+维护者最新优先级以 exact author `dad21b4856125bcec60dd7015263e0a656bc7761` 为准：消费者四处未提交改动与已结束验证保全，先完成本段五路径。原恢复树 HEAD `4537af67baddd11c005ad51f47dbeaeec7082832`；fresh 原会话 79464 正常结束，findings=[]、local_work_allowed=true、review_ready_blocked=false，正常 L2 确认后 Scope 38。没有重启或豁免 Unknown。
+
+实现把唯一、精确当前绑定的 ready 完整回执前缀投影到卡片 status/visual 与短摘要，明确使用“记录：”维度。分别呈现交付、局部/完整验收、收尾、重开；验收逐项匹配交付版本与 coverage，不以少量 accepted 行推定全包验收。作者观察独立保留，缺少反馈不等于拒绝作者观察；明确冲突、过期、多 binding、错版本的卡片显示待核对。不更改运行身份、运行观察、整合轴、消费者判断或节点 ID；不修改布局/动效/缩放/聚焦代码。
+
+测试夹具扩展为真实临时项目的已提交 Plan、注册文档与独立作者观察，真实受控 Local bind/delivery/feedback/close/reopen，经 reader 和既有 API 交付；断言卡片 status/visual 和 panel_html 中对应可见文案。补充缺失/相容/冲突观察、局部 coverage、pending、stale、错注册版本和多 binding；accepted + changes-requested 混合范围显示待返工，与作者 accepted 的冲突显示待核对并保留双方。
+
+在协调台后续独占重 Git 窗口运行 `python -B -X utf8 -u -m unittest tests.test_task_operation_projection tests.test_graph_operation_pipeline -v -f`，会话 89094 正常 exit0：**6 tests / 411.444s / OK**，结束立即释放窗口。完整链路断言卡片依次显示“记录：已交付 · 验收未核实”“记录：已交付 · 部分验收”“记录：已交付 · 已验收”“记录：已收尾”“记录：已重开”，相应 visual 为 ready/ready/accepted/accepted/review；同一 planned identity、current=false、Unknown 消费者锚点保持。来源过期或错绑定降为待核对，不用最后一份 binding 覆盖多版本汇总。
+
+没有更改真实 grant/key/read locator、用户项目记录、服务启动配置或自有 43872 服务。UI 自动测试、浏览器与几何检查继续未运行；真实启用由中央另行准备，这里不声称当前用户页已消费正式记录。
+
+首批会话 38077：6 tests / 262.223s / exit1，越权和多绑定通过，4 项卡片进度断言得到“记录：待核对”，未达到本段通过条件。静态定位新夹具的 Windows 文本写入将 Plan 变成 CRLF；已把本测试文件内的临时作者文档写入明确限定为 LF，再排队复验，没有修改产品绑定门。
+
+兼容限制：Core `planning_context.py` 的 `_plan_blocks`（Package ID 抽取第 41 行与 `ids != [identity]` 精确比较第 44 行）使用 `[^\n]+`，对最小 `Package ID: package-a\r\n` 会保留尾部 CR。若正常作者 Plan blob 同样为 CRLF，严格段落提取也可能报 `plan-purpose-ambiguous-block`，使当前绑定缺少 anchor。本段 LF 夹具的 PASS 不能证明 CRLF Plan 兼容；这是五路径外的 Core 兼容缺口，已报协调台，不在这里扩大修改或放宽版本匹配。

@@ -16,8 +16,46 @@ from project_orrery_observatory.task_operation_projection import TaskOperationRe
 
 
 class PipelineRun:
-    def __init__(self):
+    def __init__(self, *, card_sources=False):
         self.project = LocalProject()
+        if card_sources:
+            p = self.project
+            def source_document(path, raw):
+                # Match the repository's LF author documents. Windows text-mode
+                # CRLF changes the strict anchored Package ID in the Plan reader.
+                target = p.root / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(raw, encoding='utf-8', newline='\n')
+            self.registry_path = 'docs/card-registry.md'
+            source_document(p.plan_path, '<a id="package-package-a"></a>\n### Package package-a: 临时卡片\n\nPackage ID: package-a\nPurpose: Build the bounded feature\n')
+            registry = {'schema_version': 1, 'plan_id': 'plan-one', 'revision': 1, 'packages': [
+                {'package_id': 'package-a', 'label': '临时卡片', 'line': '隔离工作线',
+                 'scope_ref': p.plan_path, 'depends_on': [], 'task_ids': ['task-one']}]}
+            for name, revision in (('card-registry', 1), ('wrong-registry', 2)):
+                source_document('docs/' + name + '.md', '<!-- orrery:plan-packages:v1 -->\n```json\n' +
+                        json.dumps({**registry, 'revision': revision}) + '\n```\n')
+            for name, delivery in (('compatible', 'delivered'), ('conflicting', 'not-started'), ('accepted', 'delivered')):
+                row = {'plan_id': 'plan-one', 'package_id': 'package-a', 'registry_revision': 1,
+                       'observation_revision': 1, 'delivery_state': delivery, 'integration_state': 'not-integrated',
+                       'acceptance_state': 'accepted' if name == 'accepted' else 'pending' if delivery == 'delivered' else 'not-requested',
+                       'source_class': 'author-recorded', 'evidence_refs': [p.plan_path], 'candidate_oid': None,
+                       'integration_oid': None, 'recorded_at': '2026-09-08T00:00:00Z',
+                       'current_note': '独立作者观察', 'primary_subsystem_id': 'project-structure',
+                       'affected_subsystem_ids': []}
+                source_document('docs/' + name + '.md', '<!-- orrery:package-progress:v1 -->\n```json\n' +
+                        json.dumps({'schema_version': 1, 'contract_type': 'workstream-package-progress',
+                                    'observations': [row]}) + '\n```\n')
+            p.commit('Temporary exact card sources and independent observations')
+            self.plan_source_sha = p.git('rev-parse', 'HEAD').strip()
+            p.grant.update(plan_sha=self.plan_source_sha, anchor='package-package-a',
+                           required_scope_refs=['scope-a', 'scope-b'])
+            p.review.update(plan_sha=self.plan_source_sha, anchor='package-package-a')
+            p.coverage.append({**p.coverage[0], 'scope_ref': 'scope-b'})
+            p.validation['coverage'] = p.coverage
+            p.write('docs/validation-input.json', json.dumps(p.validation))
+            p.author_documents()
+            p.author_update()
+            p.admit()
         self.prepared = self.project.prepare()
         self.context = self.prepared['context']
         self.host = oc.require_context(self.context)['host']
@@ -57,10 +95,40 @@ class PipelineRun:
         self.reader._next_read = 0
         return self.reader.snapshot()
 
+    def card_model(self, *, snapshot=None, observation=None, registry=None):
+        from project_orrery_core.planning_context import read_planning_inputs
+        from project_orrery_observatory.workstream_experience import build_experience_model
+        inputs = [registry or self.registry_path]
+        if observation:
+            inputs.append('docs/' + observation + '.md')
+        planning = read_planning_inputs(self.project.root, inputs=inputs, authority_sha=self.plan_source_sha)
+        if planning['status'] != 'ready':
+            raise AssertionError(planning)
+        return build_experience_model({'nodes': [], 'edges': [], 'planning_context': {'planning': planning},
+                                       'task_operations': snapshot if snapshot is not None else self.snapshot()})
+
+    def card(self, **kwargs):
+        return next(n for n in self.card_model(**kwargs)['nodes'] if n['id'] == 'planned:plan-one:package-a')
+
+    def accept(self, coverage, number=1, previous=None, decision='accepted'):
+        from project_orrery_core import feedback_coverage as fb
+        ref = 'acceptance:' + str(number)
+        feedback = fb.build_feedback(feedback_id='card-feedback', revision=number,
+            previous_event_sha256=previous, idempotency_key=ref, recorded_at='2026-09-08T00:00:00Z',
+            source={'kind': 'unverified-external', 'member_id': 'agent-one', 'evidence_ref': 'user:isolated'},
+            coverage=[{'workstream_id': 'task-one', 'delivery_ref': x['delivery_ref'], 'head_oid': x['version'],
+                       'scope_ref': x['scope_ref'], 'decision': decision} for x in coverage], supersedes=[], note='')
+        receipt = self.source('user-feedback', ref, {'feedback': feedback, 'coverage': coverage}, 'user:isolated')
+        self.call('feedback', {'feedback_ref': ref + '#feedback', 'feedback_sha256': oc.digest(feedback),
+            'source_receipt_ref': ref, 'source_receipt_sha256': receipt['source_sha256'],
+            'policy_ref': self.project.policy_path, 'actor_ref': 'agent-one', 'user_feedback_ref': 'user:isolated',
+            'coverage': coverage})
+        return feedback
+
 
 class TaskOperationProjectionTests(unittest.TestCase):
-    def run_fixture(self):
-        run = PipelineRun()
+    def run_fixture(self, **kwargs):
+        run = PipelineRun(**kwargs)
         self.addCleanup(run.close)
         return run
 
@@ -79,7 +147,7 @@ class TaskOperationProjectionTests(unittest.TestCase):
         self.assertTrue(all('context_ref' not in event for event in value['events']))
 
     def test_pending_delivery_not_projected_and_replay_does_not_duplicate(self):
-        r = self.run_fixture()
+        r = self.run_fixture(card_sources=True)
         r.bind()
         payload = r.delivery()
         original = oc.os.replace
@@ -96,17 +164,21 @@ class TaskOperationProjectionTests(unittest.TestCase):
         self.assertEqual(len(pending['pending_operations']), 1)
         self.assertIsNone(pending['packages'][0]['delivery'])
         self.assertEqual(len(pending['events']), 1)
+        self.assertEqual(r.card(snapshot=pending)['operation_progress']['delivery'], 'unknown')
+        self.assertNotIn('已交付', r.card(snapshot=pending)['status'])
         self.assertTrue(r.call('delivery', payload, 'pending-delivery')['deduplicated'])
         finished = r.snapshot()
         self.assertEqual(finished['cursor']['revision'], 2)
         self.assertEqual(finished['pending_operations'], [])
         self.assertEqual(finished['packages'][0]['delivery'], payload)
+        self.assertIn('记录：已交付', r.card(snapshot=finished)['status'])
         self.assertTrue(r.call('delivery', payload, 'pending-delivery')['deduplicated'])
         self.assertEqual(r.snapshot()['fingerprint'], finished['fingerprint'])
 
     def test_revoked_read_source_retains_stale_snapshot(self):
-        r = self.run_fixture()
+        r = self.run_fixture(card_sources=True)
         r.bind()
+        r.call('delivery', r.delivery())
         before = r.snapshot()
         marker = r.host.issuer.directory / ('revoked-' + oc.digest(r.ref))
         marker.write_text('revoked isolated read locator', encoding='utf-8')
@@ -116,9 +188,47 @@ class TaskOperationProjectionTests(unittest.TestCase):
         self.assertEqual(after['events'], before['events'])
         self.assertNotEqual(after['fingerprint'], before['fingerprint'])
         self.assertFalse(after['execution_capability'])
+        self.assertIn('已交付', r.card(snapshot=before)['status'])
+        stale = r.card(snapshot=after)
+        self.assertEqual((stale['status'], stale['visual']), ('记录：待核对', 'unknown'))
+        self.assertFalse(stale['operation_progress']['eligible'])
+
+    def test_card_exact_sources_missing_compatible_conflicting_and_wrong_binding(self):
+        r = self.run_fixture(card_sources=True)
+        r.bind()
+        r.call('delivery', r.delivery())
+        snapshot = r.snapshot()
+        missing = r.card(snapshot=snapshot)
+        self.assertEqual(missing['status'], '记录：已交付 · 验收未核实', missing['operation_records'])
+        self.assertEqual(missing['visual'], 'ready')
+        self.assertFalse(missing['current'])
+        compatible = r.card(snapshot=snapshot, observation='compatible')
+        self.assertEqual(compatible['status'], missing['status'])
+        self.assertEqual(compatible['axes']['integration'], '尚未整合')
+        self.assertEqual(compatible['authored_display']['status'], '已交付 · 待验收')
+        conflicting = r.card(snapshot=snapshot, observation='conflicting')
+        self.assertEqual(conflicting['status'], '记录：待核对')
+        self.assertEqual(conflicting['authored_display']['status'], '尚未开始')
+        self.assertEqual(conflicting['operation_progress']['delivery'], 'delivered')
+        self.assertIn('author-delivery-observation-differs', conflicting['operation_records'][0]['conflicts'])
+        wrong = r.card(snapshot=snapshot, registry='docs/wrong-registry.md')
+        self.assertEqual((wrong['status'], wrong['visual']), ('记录：待核对', 'unknown'))
+        self.assertFalse(wrong['operation_progress']['eligible'])
+        self.assertIn('current-package-binding-version-mismatch', wrong['operation_records'][0]['conflicts'])
+        first = r.accept(r.project.coverage[:1])
+        r.accept(r.project.coverage[1:], number=2, previous=first['event_sha256'], decision='changes-requested')
+        negative = r.snapshot()
+        card = r.card(snapshot=negative)
+        self.assertEqual((card['status'], card['visual']), ('记录：已交付 · 待返工', 'rejected'))
+        self.assertEqual(card['operation_progress']['acceptance'], 'rework-requested')
+        self.assertEqual(card['operation_progress']['accepted_scope_count'], 1)
+        conflict = r.card(snapshot=negative, observation='accepted')
+        self.assertEqual(conflict['status'], '记录：待核对')
+        self.assertEqual(conflict['authored_display']['status'], '已验收')
+        self.assertIn('author-acceptance-observation-differs', conflict['operation_records'][0]['conflicts'])
 
     def test_multiple_real_bindings_keep_exact_provenance_and_unknown_anchors(self):
-        r = self.run_fixture()
+        r = self.run_fixture(card_sources=True)
         r.bind()
         first = r.binding_ref
         r.project.grant['scope_revision'] = 2
@@ -151,6 +261,9 @@ class TaskOperationProjectionTests(unittest.TestCase):
             self.assertEqual(op.binding_reference('task-one', entry['binding']), entry['record']['binding_ref'])
             self.assertIn('multiple-operation-bindings', entry['conflicts'])
         self.assertEqual(nodes['planned:plan-one:package-a']['operation_anchor'], 'unknown')
+        card = r.card(snapshot=value)
+        self.assertEqual((card['status'], card['visual']), ('记录：待核对', 'unknown'))
+        self.assertFalse(card['operation_progress']['eligible'])
 
 
 if __name__ == '__main__':

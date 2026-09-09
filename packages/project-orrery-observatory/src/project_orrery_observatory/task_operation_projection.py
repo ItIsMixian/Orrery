@@ -97,6 +97,50 @@ class TaskOperationReader:
             self._view["reason"] = "read-context-or-source-unavailable"
 
 
+def _recorded_progress(record, history):
+    """Describe receipt-backed history, never infer runtime or integration."""
+    delivery = record.get("delivery")
+    coverage = delivery.get("coverage", []) if delivery else []
+    acceptance = record.get("acceptance", [])
+    # Count exact delivery/version/scope tuples, not just positive feedback rows.
+    decisions = []
+    for item in coverage:
+        matches = [a["decision"] for a in acceptance if a.get("coverage") == item]
+        decisions.append(matches[0] if len(matches) == 1 else "unverified")
+    accepted = decisions.count("accepted")
+    complete = bool(delivery and delivery.get("completeness") == "complete" and coverage)
+    full_acceptance = complete and accepted == len(coverage)
+    delivery_state = "delivered" if complete else "partial" if delivery else "unknown"
+    delivery_label = {"delivered": "已交付", "partial": "部分交付", "unknown": "交付未记录"}[delivery_state]
+    acceptance_state, acceptance_label = "unknown", "验收未核实"
+    if "conflicted" in decisions:
+        acceptance_state, acceptance_label = "conflicted", "验收冲突"
+    elif "rejected" in decisions:
+        acceptance_state, acceptance_label = "rejected", "验收未通过"
+    elif "changes-requested" in decisions:
+        acceptance_state, acceptance_label = "rework-requested", "待返工"
+    elif full_acceptance:
+        acceptance_state, acceptance_label = "accepted", "已验收"
+    elif accepted:
+        acceptance_state, acceptance_label = "partial", "部分验收"
+    reopened = bool(history and history[-1]["kind"] == "reopened" and not record.get("closed"))
+    closure = "closed" if record.get("closed") else "reopened" if reopened else "open"
+    closure_label = {"closed": "已收尾", "reopened": "已重开", "open": "未收尾"}[closure]
+    status = delivery_label + " · " + acceptance_label
+    visual = "accepted" if full_acceptance else "ready" if complete else "recorded" if delivery else "unknown"
+    if acceptance_state in ("rejected", "rework-requested", "conflicted"):
+        visual = "unknown" if acceptance_state == "conflicted" else "rejected"
+    if closure != "open":
+        status = closure_label
+        if reopened:
+            visual = "review"
+    return {"basis": "completed-operation-receipts", "delivery": delivery_state,
+            "acceptance": acceptance_state, "closure": closure,
+            "accepted_scope_count": accepted, "delivery_scope_count": len(coverage),
+            "axes": {"delivery": delivery_label, "acceptance": acceptance_label, "closure": closure_label},
+            "status": "记录：" + status, "visual": visual}
+
+
 def attach_operation_records(nodes, work_items, snapshot):
     """Associate exact package bindings, keeping historical and authored axes apart."""
     from project_orrery_core.task_operations import binding_reference
@@ -113,6 +157,7 @@ def attach_operation_records(nodes, work_items, snapshot):
         events = [e for e in snapshot.get("events", []) if e.get("binding_ref") == record["binding_ref"]]
         refs = {e["operation_id"] for e in events}
         history = [h for h in snapshot.get("history", []) if h.get("operation_ref") in refs]
+        progress = _recorded_progress(record, history)
         binding = next((e["payload"] for e in snapshot.get("events", [])
                         if e["kind"] == "bind" and e["workstream_id"] == record["workstream_id"]
                         and (e["payload"]["plan_id"], e["payload"]["package_id"]) == key
@@ -134,6 +179,8 @@ def attach_operation_records(nodes, work_items, snapshot):
                                "planned_work": True, "work_items": [identity], "source": {},
                                "observations": {}, "execution_task_ids": []}
         conflicts = []
+        if progress["acceptance"] == "conflicted":
+            conflicts.append("formal-acceptance-conflict")
         if counts[key] != 1:
             conflicts.append("multiple-operation-bindings")
         if not binding:
@@ -146,6 +193,8 @@ def attach_operation_records(nodes, work_items, snapshot):
                     or source.get("anchor") != binding["anchor"]
                     or record["workstream_id"] not in work.get("task_ids", [])):
                 conflicts.append("current-package-binding-version-mismatch")
+            if work.get("progress") and work["progress"].get("status") != "recorded":
+                conflicts.append("author-progress-source-unresolved")
             observation = work.get("progress", {}).get("observation") or {}
             delivery = record.get("delivery")
             observed_delivery = observation.get("delivery_state")
@@ -153,19 +202,38 @@ def attach_operation_records(nodes, work_items, snapshot):
                 formal = "delivered" if delivery["completeness"] == "complete" else "partial"
                 if formal != observed_delivery:
                     conflicts.append("author-delivery-observation-differs")
-            decisions = {a["decision"] for a in record.get("acceptance", [])}
             authored = observation.get("acceptance_state")
-            if decisions and authored == "accepted" and decisions != {"accepted"}:
+            # No feedback is absence of evidence, not a rejection of an authored
+            # observation. Conversely an explicit contradictory decision is a conflict.
+            if authored == "accepted" and progress["acceptance"] in ("rejected", "rework-requested", "conflicted"):
                 conflicts.append("author-acceptance-observation-differs")
-            elif decisions == {"accepted"} and authored not in (None, "unknown", "accepted"):
+            elif progress["acceptance"] == "accepted" and authored == "rework-requested":
                 conflicts.append("author-acceptance-observation-differs")
         entry = {"record": copy.deepcopy(record), "binding": copy.deepcopy(binding),
+                 "progress": copy.deepcopy(progress),
                  "binding_status": "available" if binding is not None else "unavailable",
                  "events": copy.deepcopy(events), "history": copy.deepcopy(history), "conflicts": conflicts,
                  **{k: snapshot.get(k) for k in ("status", "currentness_scope", "source_write_authority",
                                                 "relation_scope", "authority_currentness", "cursor")}}
         node = nodes[identity]
         node.setdefault("operation_records", []).append(entry)
+        # Preserve both source dimensions. Never change identity, current,
+        # runtime_status, integration axes, or consumer/folding decisions.
+        if "authored_display" not in node:
+            node["authored_display"] = {k: copy.deepcopy(node.get(k)) for k in
+                                       ("status", "visual", "current_note", "axes")}
+            work["authored_display"] = {k: copy.deepcopy(work.get(k)) for k in
+                                       ("status", "visual", "current_note", "axes")}
+        progress["eligible"] = not conflicts and snapshot.get("status") == "ready" and not work.get("operation_only")
+        if counts[key] != 1:
+            # No arbitrary last binding in the summary. Each version remains
+            # separately available in operation_records, including its axes.
+            progress = {"eligible": False, "basis": "multiple-operation-bindings",
+                        "delivery": "unknown", "acceptance": "unknown", "closure": "unknown",
+                        "axes": {"binding": "多份绑定记录，待核对"},
+                        "status": "记录：待核对", "visual": "unknown"}
+        node["operation_progress"] = copy.deepcopy(progress)
+        work["operation_progress"] = copy.deepcopy(progress)
         # A bounded grant cannot prove absence of consumers. Keep all existing anchors.
         node["operation_anchor"] = "unknown"
         if conflicts:
@@ -178,3 +246,9 @@ def attach_operation_records(nodes, work_items, snapshot):
             node["current_note"] = "历史记录已重开；当前执行状态仍按原来源展示。"
         else:
             node["current_note"] = "已有正式交付或反馈记录，具体版本与范围见详情。"
+        if progress["eligible"]:
+            node.update(status=progress["status"], visual=progress["visual"],
+                        current_note="记录中：" + " · ".join(progress["axes"].values()))
+        elif not work.get("operation_only"):
+            node.update(status="记录：待核对", visual="unknown")
+        work.update({k: node[k] for k in ("status", "visual", "current_note")})
