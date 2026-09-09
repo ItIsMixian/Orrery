@@ -1,12 +1,90 @@
-# 已登记范围消费者完整性：Pending
+# 已登记范围消费者完整性：隔离实现验证
 
-Date: 2026-09-08
+Date: 2026-09-09
 
-Status: Accepted decision; implementation pending
+Status: Plan-version targeted verification passed; prior five-case evidence retained; not enabled
 
-实施范围见[消费者核验Plan](../implementation/plans/2026-09-09-consumer-completeness.md)和[Design](../design/consumer-completeness.md)。中央bootstrap domain/coverage两个schema供只读消费；原Graph顺序承接四路径，不与D/E并写。真实项目未建立domain/coverage声明或启用配置，临时验证后才判断实现交付。
+作者依据：8f9416767fcf1bd65ec0f5694a74c55484989017；[消费者核验Plan](../implementation/plans/2026-09-09-consumer-completeness.md)、[Design](../design/consumer-completeness.md)、[ADR-0054](../decisions/0054-bounded-consumer-completeness.md)。原 W7.4 恢复树/分支，author 合入基线39b648de；真实 fresh 清除 peer Unknown 后，原生本机 L2 确认 Scope37 / local_work_allowed=true / findings=[] / review_ready_blocked=false。只写新 Core 模块、定向测试、一个隔离 fixture 及本文四路径，中央 bootstrap 的两个 schema 只读。
 
+## 中央先前待验证记录（历史，不代表下文最终状态）
 依据[ADR-0054](../decisions/0054-bounded-consumer-completeness.md)。待精确实现范围：明确登记域/任务集合/来源版本，全部必要来源有效才可给域内none；漏包/未知/过期/冲突不收拢，新增需求/重开使旧结论失效。长期产品代码使用不等于任务永久留图；收尾、未完成范围、用户查看与历史保留沿既有设计。当前没有产品实现或测试PASS，不启用真实配置，不把局部read结果提升完整。
-# 2026-09-09 绑定Plan内容有效性：Pending补齐
+### 2026-09-09 绑定Plan内容有效性：当时Pending
 
 原Graph真实Local负例51052报告1项65.933s/exit1：无关提交且Plan blob未变仍none为正确对照；Plan用途/范围变更而registry revision/path/IDs未变时，旧close仍返回none，未满足版本有效要求。中央源码复核确认旧prepare缺少绑定版本输入，已在Design/Plan限定原四路径补显式已有read_context及绑定Plan blob预核；新正负例未完成，旧五项PASS不能抵消此缺陷。没有接受新的权限政策或启用真实项目。
+## 实现与接口
+
+- `prepare_consumer_domain(project_root, domain_path, *, read_context=None)` 只从项目配置的 integration_ref 读取指定 docs 域、registry、package-inputs 和各 scope Plan。核验 committed regular blob、源文档字节、ROOT/common、ref 前后一致；以当前配置和源 hash 保存在模块内部 opaque 对象中，不落盘能力/缓存。cf9025f 补充允许显式已有同项目 Local read context，为实际绑定定向预核旧 Plan blob；未提供/未预核不能使用旧收尾解除需要。
+- `query_consumer_domain(prepared, read_context)` 只接受同 ROOT/common 的真实 Local read context。每次调用真实 query_operations 取得当次完整 receipt 前缀，并在前后核对域来源；普通 query 的 Git/模型调用为0。历史 read 的 `historical-not-revalidated` 仍单独保留，不升级为当前 grant。
+- 完整性来自全部包的严格 coverage 声明与实际输入ID精确匹配；listed-only、unknown/ready观察字段不授予完整性。缺声明/重复/额外包/悬空端点/版本不一致阻止 none。包状态缺失、旧registry binding或多 binding 保持 unknown；明确仍需者 present，完整域内全部消费者明确完整收尾才 none。
+- 来源变化后旧 prepared 对象永久失效，即使旧字节恢复也必须显式重新 prepare。操作 close/reopen 通过下一次真实查询更新，pending 前缀不能提前给 none。输出带域/registry/authority/source版本、cursor和原因；展示证据不关闭、删除或授予执行权。
+- 上限：每文档256KiB、去重文档130份、总输入1024；外层包上限128，复用既有 registry parser 的更严格64包规则，不私改原注解契约。源读取先核大小再读blob；只支持受控 conventional/reciprocal Local layout 和直接 loose integration ref，packed/symbolic/越界/非普通文档失败关闭，不在 query 偷用Git。
+
+## 隔离证据
+
+命令（仅此模块，协调台串行重Git窗口）：
+
+```text
+PYTHONPATH=packages/project-orrery-core/src
+python -B -u -m unittest tests.test_operation_consumer_sources -v
+```
+
+临时 LocalProject、真实提交的作者文档、真实 Local prepare/read、正式 bind/delivery/feedback/close/reopen。未使用 mock complete/ready 或假的操作 projection。普通 query 用 subprocess.run 禁行断言；故障仅在临时项目注入。
+
+首轮5项通过，224.945秒。随后补齐 pending reopen、多真实binding、registry版本恢复后旧binding仍Unknown、缺整个coverage注解及非普通源文件场景；最终会话40838退出0，5 tests / 267.863s / OK。
+
+最终批次运行期间维护者调整优先级：正式来源到Graph卡片进度先行，消费者自动收拢后移。按中央dad21b4顺序修订，正常结束已有测试后停止新消费者实施，四路径原地保全为dirty，未作为已审阅/已整合候选提交；不等待此包结项再做卡片进度。重Git窗口立即交回协调台供6178单项使用。
+
+## 未覆盖与启用边界
+
+未修改/配置真实项目domain或coverage，未写真实grant/key/反馈/close，未启动服务、模型或网络调用；未改Graph、UI、现有reader、其它Core/CLI或schema。未运行视觉/浏览器/几何、全项目suite或平台矩阵。文件目录替换与unsafe路径有定向例，不冒称穷尽所有OS级并发重解析攻击。此模块提供域内消费者证据，不实现Graph折叠；producer有效收尾/未完成范围/用户选中搜索展开/历史保留仍由既有Graph规则另判。普通候选不是正式Freeze、真实启用或发布。
+
+## 恢复后的绑定 Plan 版本负例（未通过）
+
+中央恢复原四路径后，无损恢复 session 的 expected_writes/验证面；原生会话 56494 exit0，Scope38、L0、findings=[]、local_work_allowed=true、review_ready_blocked=false。未重建 session 或丢弃原历史，未重新运行旧 5 项矩阵。当前只新增下列获准的真实 Local 回归，产品模块和接口未修改。
+
+```text
+python -B -X utf8 -u -m unittest tests.test_operation_consumer_sources.ConsumerDomainTests.test_changed_plan_cannot_reuse_closed_binding -v
+```
+
+协调台重 Git 窗口中会话 51052 正常结束：**1 test / 65.933s / exit1 / FAIL**。临时项目真实 bind→delivery→feedback→close，随后每步重新 prepare 消费者域；所有普通 query 均以 subprocess.run 禁行断言保证 Git0。
+
+- 对照组：无关提交推进 integration，但 Plan blob 不变，仍返回 none；这一步通过，说明不能用整个仓库 SHA 必须等于绑定 SHA 作为修复。
+- 缺陷组：仅把 scope Plan 的 Purpose 改为扩大的工作范围，registry revision=1、包/任务 ID、scope_ref/Plan path 全部保持，操作 cursor 仍为 revision4 的原 close。新 prepare 后实际仍为 none，而应为 unknown，断言失败。
+- 实际绑定 Plan SHA：`70d98662fa77c76208fe5a780a5415113c4075f7`；Plan blob 从 `b8b02aeac6bdace068d2282642cafcf16b7d84b4` 变为 `2d0913f92c2e588d71a4e1b4a8eb2a91492e29e6`。真实临时 close cursor event SHA 为 `f8d96549622a13f5d68b17bfd4a79c49d605ef81155e6d1f2dae20edef6ae8d9`。没有变更当前用户项目的事件。
+
+最小接口缺口：`prepare_consumer_domain(project_root, domain_path)` 只有当前作者文档，不知道真实操作绑定的旧 Plan SHA；`query_consumer_domain(prepared, read_context)` 才获得签发记录和完整 receipt 前缀，当前仅比较 registry revision/task ID/Plan path。真实 binding 含 authority_sha/path/anchor，但无对应 Plan blob/hash；历史 read context 的 snapshot.inventory 为空，不能把当前工作树 hash 当成旧绑定 Plan 的内容证据。普通 query 禁 Git，不能临时补 Git 读取，也不能扫描私有上下文猜授权。
+
+待中央选择的最小方案：允许 prepare 显式接收已有同项目真实 Local read context，按其完整前缀中的绑定版本定向预核 regular Plan blob，并在 opaque 状态内保存 binding→已核 blob 证据；query 比较内容而非全仓 SHA，新出现且未预核的绑定返回 Unknown/需重新 prepare。该输入扩展尚未实施，不擅改 Design、schema 或签发记录。本新增失败证据使整个消费者结果仍未完成；旧五项 PASS 不覆盖或抵消本缺陷，四处改动继续保全，不宣称可启用自动收拢。
+
+## cf9025f 绑定版本补齐（后续定向验证通过）
+
+以上接口等待已由 exact author `cf9025f65fc4092376db48a075ffe4211ebe90b9` 的 Design/Plan 修订解除，原四路径不变。首次 fresh 5163 遇到两 peer Unknown 时未确认或写产品；两 owner 同步并稳定在 integration `3b3794a273453fe374275c7e7ffb39afc17f79ee` 后，最终 fresh 1864 exit0、Scope38、L0、findings=[]、local_work_allowed=true、review_ready_blocked=false。未用旧确认豁免新 Unknown。
+
+实际实现：prepare 校验传入的真实同 ROOT/common/project Local mode=read 能力，调用完整 query_operations 前缀，仅对域内映射的实际 bind 按 `(commit, path)` 去重预核 regular Plan blob 与大小，并保留 anchor/包映射、binding_ref 和当次 cursor。历史版本独立上限128，每份256KiB；只读 Git 元数据，不必重复读取历史正文。未核实/不可读版本不能解除消费者。普通 query 重读真实完整前缀，只复用已核绑定且 Plan blob 与当前作者 Plan 相同的状态，前后保留来源和能力校验；Plan变更/新绑定返回 Unknown 和 `consumer-binding-plan-needs-revalidation`，不比较整个 integration SHA 是否相等。准备证据与 cursor 纳入指纹和可追溯返回字段，不保留能力 locator。
+
+后续仅运行两个受影响定向用例，命令为：
+
+```text
+python -B -X utf8 -u -m unittest tests.test_operation_consumer_sources.ConsumerDomainTests.test_changed_plan_cannot_reuse_closed_binding tests.test_operation_consumer_sources.ConsumerDomainTests.test_prepared_binding_context_and_version_budget -v -f
+```
+
+协调台串行窗口中会话 **7127 / exit0 / 2 tests / 175.786s / OK**；结束立即释放窗口。
+
+- 原失败反例改为通过：相同 Plan blob 跨无关提交仍 none；Plan blob改变但 registry/path/IDs不变，旧 close 现在 unknown。操作 cursor仍revision4，普通查询Git0。
+- 未传read context、prepare后新出现而未预核的binding保持unknown；显式新prepare后active为present，后续close无需重新prepare即可none。返回的绑定版本映射是副本。
+- write context、foreign Local read context拒绝；在历史Git读取后撤销真实临时read能力，prepare拒绝发布对象。
+- 默认历史版本上限断言为128；在缩小的0/1阈值下，0预算于历史读取前拒绝，1预算接受实际单份绑定版本。未构造128/129份完整原生历史矩阵，不把这一机制证据写成已运行该全量边界。
+
+旧5项267.863s保留为补齐前证据，没有重跑整批；旧生命周期用例已按新binding必须重新prepare的约定更新相应断言，其对应行为由新增定向用例覆盖。未增加schema、签发/续签/写权限、真实配置/事件/服务或Graph收拢。失败反例与中间准入结果保留在上文；普通四路径候选供独立技术审阅，仍不是当前用户项目完整性声明、正式Freeze或启用。
+
+### 正式 Package 段落语义收口
+
+中央同范围源码审阅指出宽松的 anchor + Package ID 搜索可误认围栏代码。后续改为复用 `planning_context._plan_blocks` 的正式用途块解析，并要求绑定 anchor 唯一；围栏伪块、缺正式 Package 标题、旧宽松标题、重复/错误 anchor 均不能授予版本有效。临时 Local Plan 同步使用正式 `### Package package-a: ...` 与 `package-package-a` anchor，不用宽松夹具冒充该语义。
+
+最终命令：
+
+```text
+python -B -X utf8 -u -m unittest tests.test_operation_consumer_sources.ConsumerDomainTests.test_formal_plan_anchor_rejects_fenced_and_headingless_blocks tests.test_operation_consumer_sources.ConsumerDomainTests.test_changed_plan_cannot_reuse_closed_binding tests.test_operation_consumer_sources.ConsumerDomainTests.test_prepared_binding_context_and_version_budget -v -f
+```
+
+会话 **59460 / exit0 / 3 tests / 175.003s / OK**，对应上述正式段落修正后的产品版本；7127两项PASS保留为修正前证据，不混称同版。最终真实负例的 Plan blob 从 `1e8ff4d0a612215bbae4d54369a7e1153f3dd8b8` 变为 `14c981e6edd938265474feea0f738d2159f58cf7`，无关提交仍none、Plan变更为unknown、query Git0；另外两项确认正式段落与能力/预算边界。结束立即释放重Git窗口，未跑其它矩阵/浏览器/服务，未消费reset或购买额度。

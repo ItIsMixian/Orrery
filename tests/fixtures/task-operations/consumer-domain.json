@@ -1,0 +1,36 @@
+{
+  "domain": {
+    "schema_version": 1,
+    "contract_type": "consumer-domain",
+    "project_ref": "project-orrery",
+    "domain_id": "temporary-consumers",
+    "revision": 1,
+    "registry_path": "docs/consumer-registry.md",
+    "input_groups_path": "docs/consumer-inputs.md"
+  },
+  "registry": {
+    "schema_version": 1,
+    "plan_id": "plan-one",
+    "revision": 1,
+    "packages": [
+      {"package_id": "package-a", "label": "消费者工作", "line": "临时验证", "scope_ref": "docs/plan.md", "depends_on": [{"package_id": "package-b", "condition": "delivery"}], "task_ids": ["task-one"]},
+      {"package_id": "package-b", "label": "上游交付", "line": "临时验证", "scope_ref": "docs/plan.md", "depends_on": [], "task_ids": []}
+    ]
+  },
+  "inputs": {
+    "schema_version": 1,
+    "contract_type": "workstream-package-inputs",
+    "plan_id": "plan-one",
+    "registry_revision": 1,
+    "source_class": "author-recorded",
+    "groups": [{"group_id": "group-a", "consumer_package_id": "package-a", "stage": "delivery", "operator": "all", "coverage": "listed-only", "inputs": [{"input_id": "input-b-a", "producer_package_id": "package-b", "label": "上游接口", "observation": "unknown", "evidence_refs": []}]}]
+  },
+  "coverage": {
+    "schema_version": 1,
+    "contract_type": "consumer-input-coverage",
+    "declarations": [
+      {"plan_id": "plan-one", "package_id": "package-a", "registry_revision": 1, "input_ids": ["input-b-a"]},
+      {"plan_id": "plan-one", "package_id": "package-b", "registry_revision": 1, "input_ids": []}
+    ]
+  }
+}
