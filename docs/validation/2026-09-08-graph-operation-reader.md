@@ -34,3 +34,6 @@ Plan: [只读接线](../implementation/plans/2026-09-08-graph-operation-reader.m
 源码语义：同Plan/registry但Scope不同会进入各自binding_ref的精确匹配，各条entry保留自己的完整Scope/Plan/anchor；multiple-operation-bindings仍明确保留。没有精确匹配时binding为null、binding_status=unavailable并保留binding-version-unavailable，不回退到近似首条。以上是源码说明，不是动态PASS或用例执行结果。
 
 首写前支持fresh为l0/allowed=true/findings=[]/review_ready_blocked=false。仅修改projection adapter和本Validation；未跑tests/lint/自动检查，未启用真实locator/grant/key或重启服务。之前generation31交付的是修正前进程，不以旧服务回执声称本补丁已加载或验收。
+# 2026-09-09 CRLF用途解析兼容：Pending
+
+Graph实际管线暴露合法CRLF Plan在_plan_blocks的Package ID捕获中带尾部CR而被误拒绝；改测试为LF不能证明真实输入已修。按graph-operation-reader Plan的三路径独立修复范围，待等价换行及严格拒绝回归；不修改原始来源指纹或版本门，尚未实现/验证。
