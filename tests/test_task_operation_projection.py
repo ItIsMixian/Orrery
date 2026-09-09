@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import sys
+import threading
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -131,6 +132,65 @@ class TaskOperationProjectionTests(unittest.TestCase):
         run = PipelineRun(**kwargs)
         self.addCleanup(run.close)
         return run
+
+    def test_out_of_order_preparation_cannot_replace_latest_proof_or_retry(self):
+        # Scheduling-only unit seam: no claim of real authority or Local issuance.
+        for old_fails, return_to_old_target in ((False, False), (True, False), (False, True), (True, True)):
+            with self.subTest(old_fails=old_fails, return_to_old_target=return_to_old_target):
+                reader = TaskOperationReader(ROOT, ROOT, 'isolated-scheduling-seam')
+                reader._view = reader._empty('ready')
+                reader._next_read = float('inf')
+                old_target = (1, 'old-generation', 'a' * 40)
+                new_target = (2, 'new-generation', 'b' * 40)
+                entered, release = threading.Event(), threading.Event()
+                failures = []
+                old_thread = None
+                old_proof, new_proof = object(), object()
+                def prepare(*args, **kwargs):
+                    if threading.current_thread() is old_thread:
+                        entered.set()
+                        if not release.wait(5):
+                            raise AssertionError('test did not release old preparation')
+                        if old_fails:
+                            raise OSError('older preparation failed after newer publication')
+                        return old_proof
+                    return new_proof
+                def query(proof, context):
+                    return {'status': 'ready', 'authority_sha': old_target[2] if proof is old_proof else new_target[2]}
+                def old_run():
+                    try:
+                        reader.prepare_plan_proofs(old_target)
+                    except BaseException as error:
+                        failures.append(error)
+                with patch('project_orrery_core.local_operation_adapter.resume_local_context', return_value=object()), \
+                     patch('project_orrery_core.operation_consumer_sources.prepare_binding_plans', side_effect=prepare) as prepares, \
+                     patch('project_orrery_core.operation_consumer_sources.query_binding_plans', side_effect=query), \
+                     patch('subprocess.run', side_effect=AssertionError('scheduling unit test launched Git')):
+                    old_thread = threading.Thread(target=old_run)
+                    old_thread.start()
+                    try:
+                        self.assertTrue(entered.wait(5))
+                        reader.prepare_plan_proofs(new_target)
+                        self.assertIs(reader._prepared_plans, new_proof)
+                        if return_to_old_target:
+                            # A -> B -> A still denotes a new preparation, not
+                            # permission for the first A to publish late.
+                            new_target = old_target
+                            reader._next_read = float('inf')
+                            reader.prepare_plan_proofs(new_target)
+                    finally:
+                        release.set()
+                        old_thread.join(5)
+                    self.assertFalse(old_thread.is_alive())
+                    self.assertEqual(failures, [])
+                    self.assertIs(reader._prepared_plans, new_proof)
+                    self.assertEqual(reader._proof_target, new_target)
+                    self.assertEqual(reader._proof_view['authority_sha'], new_target[2])
+                    self.assertEqual(reader._proof_retry_at, float('inf'))
+                    reader._next_read = float('inf')
+                    reader.prepare_plan_proofs(new_target)
+                    self.assertEqual(prepares.call_count, 3 if return_to_old_target else 2)
+                    self.assertEqual(reader.snapshot(new_target)['bound_plan_proofs']['authority_sha'], new_target[2])
 
     def test_binding_plan_proofs_require_real_context_and_prepared_completed_binding(self):
         from project_orrery_core import operation_consumer_sources as sources

@@ -31,6 +31,7 @@ class TaskOperationReader:
         self._proof_target = None
         self._proof_view = None
         self._proof_attempt = None
+        self._proof_attempt_token = None
         self._proof_retry_at = 0.0
 
     @staticmethod
@@ -75,6 +76,7 @@ class TaskOperationReader:
             if attempt == self._proof_attempt and time.monotonic() < self._proof_retry_at:
                 return
             self._proof_attempt = attempt
+            token = self._proof_attempt_token = object()
             self._proof_retry_at = float('inf')
         try:
             context = resume_local_context(self.root, self._context_ref)
@@ -84,9 +86,15 @@ class TaskOperationReader:
                 raise ValueError('proof does not match this Graph source')
         except (OSError, ValueError, KeyError, TypeError, RecursionError):
             with self._lock:
-                self._proof_retry_at = time.monotonic() + 30.0
+                if self._proof_attempt_token is token:
+                    self._proof_retry_at = time.monotonic() + 30.0
             return
         with self._lock:
+            # Preparation is outside the lock. A superseded attempt must not
+            # overwrite either the newer proof or its successful retry budget.
+            # Unique tokens also distinguish A -> B -> A from the original A.
+            if self._proof_attempt_token is not token:
+                return
             self._prepared_plans, self._proof_target, self._proof_view = prepared, target, proof
             self._next_read = 0.0
 
