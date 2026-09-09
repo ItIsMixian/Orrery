@@ -24,6 +24,16 @@ query要求既有正式Local read context且ROOT/common一致，调用真实quer
 
 ## 消费者与显示结果
 
+### 2026-09-09 绑定Plan版本证据补齐
+
+原接口在query阶段才得到旧绑定SHA，无法在Git0条件下核对它对应的Plan内容。prepare_consumer_domain增加仅关键字可选参数read_context=None，显式复用调用方已有、同ROOT/common/project且真实Local mode=read的能力；不扫描上下文、不生成授权、不改签发记录。未提供时仍可准备作者域，但没有绑定版本证据的消费状态不能解除需要，保持unknown；不能退回仅比较registry revision/path的旧判断。
+
+提供有效read_context时，prepare调用原query_operations获取完整receipt前缀，从其中实际bind提取binding_ref/authority_sha/plan_path/anchor。只对域内合法映射定向核验该SHA中的regular Plan blob及大小，保存binding到已核blob的映射和当次cursor；不接受caller另传的版本表或complete声明。按(commit,path)去重，历史绑定Plan版本最多128份、每份256KiB，独立于现有当前作者源130份上限；超限拒绝或unknown，不能截断后说完整。若只需比较Git blob身份，不必重复读取正文；所有必要Git仅在显式prepare。
+
+query仍以自己的真实Local read能力重读完整前缀，只有对应绑定已预核，且旧绑定Plan blob与当前scope Plan已核blob相同、anchor/映射仍有效，才可使用该绑定收尾记录解除消费者。无关提交而Plan内容相同可复用，不比较整个integration SHA相等。Plan内容变化、绑定新出现/未预核、错路径/版本/来源不可核均unknown并要求重新prepare；新prepare不能将旧Plan的close洗成新版完成。prepare前后、query前后仍保留当前源及能力核验，pending不解除需要。
+
+此补充落实ADR0054既有版本有效要求，仅扩展内部只读prepare输入，原四产品路径不变；不新增schema、写能力、自动续签或真实启用。
+
 依原明确输入逐个查当前消费者：消费者未结束或有未结束覆盖，则该交付仍被需要；明确完整收尾后才可解除这项当前显示需要。没有消费者状态、多个矛盾binding或无法对应当前registry版本时不能猜它已结束。已知仍需者可返回present，域不完整或所需状态无法核实时其余返回unknown；只有域完整且没有仍需/未核实消费者才返回none。
 
 不以永久代码模块依赖作为永久显示理由，不改原关系/历史。若存在来源中指向域外或未登记消费者的线索，相关否定判断降Unknown。新登记/输入变化/操作close/reopen在下次query重新判定；不能缓存旧none跨版本使用。
