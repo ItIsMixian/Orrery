@@ -318,6 +318,16 @@ def append_feedback(project_root: Path, record: Mapping[str, Any], *, expected_r
         if fixture is not None:
             raise FeedbackCoverageError("conflicting controlled contexts")
         root = controlled_feedback_root(operation_context, project_root)
+        from .operation_context import require_context
+        if require_context(operation_context)["record"].get("mode") == "read":
+            # Read-only exact replay must not create a directory or writer lock.
+            for existing in _read(root):
+                if existing["idempotency_key"] == record["idempotency_key"]:
+                    if _semantic_hash(existing) != _semantic_hash(record):
+                        raise FeedbackCoverageError("idempotency key conflicts with another payload")
+                    return {"record": existing, "deduplicated": True, "writes_performed": False,
+                            "execution_capability": False, "network_performed": False}
+            raise FeedbackCoverageError("read context cannot append feedback")
     else:
         if type(fixture) is not FeedbackFixture:
             raise FeedbackCoverageError("feedback writer supports owned isolated fixtures only")

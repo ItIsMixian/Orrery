@@ -1,0 +1,872 @@
+"""Local issuer primitives. Signatures establish integrity, not human identity.
+
+The key is confined to an explicitly located Git-common-private directory. No
+key is created at import time, and this module never discovers a project by
+walking the current working directory.
+"""
+from __future__ import annotations
+
+import ctypes
+import hashlib
+import hmac
+import os
+import stat
+import copy
+import datetime as dt
+import json
+import re
+import subprocess
+import uuid
+from contextlib import contextmanager
+from pathlib import Path
+
+from .operation_context import OperationError, NeedsRevalidation, canonical, digest, privacy, publish, read_json, shape, timestamp
+from .feedback_coverage import _ancestors, _safe
+from .schema import _read_schema
+
+
+def _windows_security(path, *, create=False):
+    """Create/check a private DACL using Win32, without launching a process."""
+    from ctypes import wintypes as w
+
+    adv = ctypes.WinDLL("advapi32", use_last_error=True)
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    pointer = ctypes.c_void_p
+    adv.OpenProcessToken.argtypes = [w.HANDLE, w.DWORD, ctypes.POINTER(w.HANDLE)]
+    adv.GetTokenInformation.argtypes = [w.HANDLE, ctypes.c_int, pointer, w.DWORD, ctypes.POINTER(w.DWORD)]
+    adv.ConvertSidToStringSidW.argtypes = [pointer, ctypes.POINTER(w.LPWSTR)]
+    adv.ConvertStringSecurityDescriptorToSecurityDescriptorW.argtypes = [w.LPCWSTR, w.DWORD, ctypes.POINTER(pointer), pointer]
+    adv.GetNamedSecurityInfoW.argtypes = [w.LPWSTR, ctypes.c_int, w.DWORD, ctypes.POINTER(pointer), pointer, ctypes.POINTER(pointer), pointer, ctypes.POINTER(pointer)]
+    adv.GetNamedSecurityInfoW.restype = w.DWORD
+    adv.GetAclInformation.argtypes = [pointer, pointer, w.DWORD, ctypes.c_int]
+    adv.GetAce.argtypes = [pointer, w.DWORD, ctypes.POINTER(pointer)]
+    kernel.GetCurrentProcess.restype = w.HANDLE
+    kernel.CloseHandle.argtypes = [w.HANDLE]
+    kernel.LocalFree.argtypes = [pointer]
+    kernel.LocalFree.restype = pointer
+
+    def sid_text(sid):
+        out = w.LPWSTR()
+        if not adv.ConvertSidToStringSidW(sid, ctypes.byref(out)):
+            raise OperationError("local issuer SID unavailable")
+        try:
+            return out.value
+        finally:
+            kernel.LocalFree(ctypes.cast(out, pointer))
+
+    token = w.HANDLE()
+    if not adv.OpenProcessToken(kernel.GetCurrentProcess(), 8, ctypes.byref(token)):
+        raise OperationError("local issuer token unavailable")
+    try:
+        length = w.DWORD()
+        adv.GetTokenInformation(token, 1, None, 0, ctypes.byref(length))
+        if not 0 < length.value <= 65536:
+            raise OperationError("local issuer token size invalid")
+        buffer = ctypes.create_string_buffer(length.value)
+        if not adv.GetTokenInformation(token, 1, buffer, length, ctypes.byref(length)):
+            raise OperationError("local issuer token unavailable")
+        user_sid = sid_text(pointer.from_buffer(buffer))
+    finally:
+        kernel.CloseHandle(token)
+
+    if create:
+        class SecurityAttributes(ctypes.Structure):
+            _fields_ = [("length", w.DWORD), ("descriptor", pointer), ("inherit", w.BOOL)]
+        descriptor = pointer()
+        sddl = f"D:P(A;OICI;FA;;;{user_sid})(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)"
+        if not adv.ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl, 1, ctypes.byref(descriptor), None):
+            raise OperationError("local issuer security descriptor unavailable")
+        try:
+            attrs = SecurityAttributes(ctypes.sizeof(SecurityAttributes), descriptor, False)
+            kernel.CreateDirectoryW.argtypes = [w.LPCWSTR, ctypes.POINTER(SecurityAttributes)]
+            if not kernel.CreateDirectoryW(str(path), ctypes.byref(attrs)) and ctypes.get_last_error() != 183:
+                raise OperationError("local issuer private directory creation failed")
+        finally:
+            kernel.LocalFree(descriptor)
+
+    owner, acl, descriptor = pointer(), pointer(), pointer()
+    if adv.GetNamedSecurityInfoW(str(path), 1, 5, ctypes.byref(owner), None, ctypes.byref(acl), None, ctypes.byref(descriptor)):
+        raise OperationError("local issuer permissions unavailable")
+    try:
+        if sid_text(owner) != user_sid or not acl:
+            raise OperationError("local issuer ownership or DACL unsafe")
+        class AclInfo(ctypes.Structure):
+            _fields_ = [("count", w.DWORD), ("used", w.DWORD), ("free", w.DWORD)]
+        info = AclInfo()
+        if not adv.GetAclInformation(acl, ctypes.byref(info), ctypes.sizeof(info), 2) or not 1 <= info.count <= 16:
+            raise OperationError("local issuer DACL unavailable")
+        for index in range(info.count):
+            ace = pointer()
+            if not adv.GetAce(acl, index, ctypes.byref(ace)):
+                raise OperationError("local issuer ACE unavailable")
+            # Only ordinary access-allowed ACEs for the owner, SYSTEM or admins.
+            # Unknown/object/callback/conditional ACEs are not interpreted.
+            header = (ctypes.c_ubyte * 4).from_address(ace.value)
+            size = header[2] | header[3] << 8
+            if header[0] != 0 or size < 20:
+                raise OperationError("local issuer unsupported ACE")
+            if sid_text(pointer(ace.value + 8)) not in {user_sid, "S-1-5-18", "S-1-5-32-544"}:
+                raise OperationError("local issuer permissions too broad")
+    finally:
+        kernel.LocalFree(descriptor)
+
+
+def _private_permissions(path, *, directory):
+    _ancestors(path.parent)
+    _safe(path, directory=directory)
+    info = path.stat()
+    if not directory and info.st_nlink != 1:
+        raise OperationError("local issuer linked key rejected")
+    if os.name == "nt":
+        _windows_security(path)
+    elif info.st_uid != os.getuid() or stat.S_IMODE(info.st_mode) & 0o077:
+        raise OperationError("local issuer permissions too broad")
+
+
+class _LocalIssuer:
+    """Private implementation detail, not an operation-context capability."""
+
+    def __init__(self, common_directory: Path, *, create=False):
+        common = Path(common_directory).absolute()
+        _ancestors(common)
+        _safe(common, directory=True)
+        parent = common / "orrery"
+        _ancestors(parent)
+        if create:
+            parent.mkdir(exist_ok=True)
+        _safe(parent, directory=True)
+        self.directory = parent / "operation-issuer-v1"
+        if create:
+            if os.name == "nt":
+                _windows_security(self.directory, create=True)
+            else:
+                self.directory.mkdir(mode=0o700, exist_ok=True)
+        _private_permissions(self.directory, directory=True)
+        self.path = self.directory / "issuer.key"
+        if create and not os.path.lexists(self.path):
+            # O_EXCL prevents adopting/overwriting a competing issuer. A racing
+            # creator must explicitly retry, never replace the existing key.
+            flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+            descriptor = os.open(self.path, flags, 0o600)
+            try:
+                key = os.urandom(32)
+                with os.fdopen(descriptor, "wb") as stream:
+                    _private_permissions(self.path, directory=False)
+                    stream.write(key)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+            except BaseException:
+                # Preserve a partial key for diagnosis; do not silently rotate.
+                raise
+        self._read_key()
+        self._identity = self._identities()
+
+    def _identities(self):
+        return tuple((p.stat().st_dev, p.stat().st_ino) for p in (self.directory, self.path))
+
+    def _read_key(self):
+        _private_permissions(self.directory, directory=True)
+        _private_permissions(self.path, directory=False)
+        with self.path.open("rb") as stream:
+            key = stream.read(33)
+        if len(key) != 32:
+            raise OperationError("local issuer key length invalid")
+        if hasattr(self, "_identity") and self._identities() != self._identity:
+            raise OperationError("local issuer storage identity changed")
+        return key
+
+    @property
+    def key_id(self):
+        return "issuer-" + hashlib.sha256(self._read_key()).hexdigest()[:32]
+
+    def sign(self, value):
+        return hmac.new(self._read_key(), canonical(value), hashlib.sha256).hexdigest()
+
+    def verify(self, value, signature):
+        if not isinstance(signature, str) or not hmac.compare_digest(self.sign(value), signature):
+            raise OperationError("local issuer signature invalid")
+
+
+def _signed_material(value, hash_field):
+    return {k: v for k, v in value.items() if k not in {hash_field, "signature"}}
+
+
+def _seal(issuer, material, *, schema, hash_field):
+    """Internal codec only; callers still owe admission and semantic validation."""
+    if hash_field in material or "signature" in material:
+        raise OperationError("caller cannot supply signature or self hash")
+    value = {**material, "issuer_key_id": issuer.key_id}
+    value[hash_field] = digest(value)
+    value["signature"] = issuer.sign(value)
+    shape(value, schema)
+    privacy(value)
+    return value
+
+
+def _verify(issuer, value, *, schema, hash_field):
+    shape(value, schema)
+    privacy(value)
+    if value["issuer_key_id"] != issuer.key_id or value[hash_field] != digest(_signed_material(value, hash_field)):
+        raise OperationError("local issuer record hash or identity mismatch")
+    issuer.verify({k: v for k, v in value.items() if k != "signature"}, value["signature"])
+    return value
+
+
+class _ContextArchive:
+    """Signed issuance history. Loading an archive never grants a capability.
+
+    Current scope, policy, modes, store identity and fingerprints must be checked
+    independently before an adapter can register an opaque OperationContext.
+    Expired or superseded issuances remain verifiable as historical evidence.
+    """
+
+    def __init__(self, issuer):
+        self.issuer = issuer
+        self.directory = issuer.directory.parent / "operation-contexts-v2"
+        self.schema = _read_schema("task-operation-context-v3.json")
+
+    def _path(self, context_id):
+        shape(context_id, self.schema["properties"]["context_id"])
+        privacy(context_id)
+        # Hash-based filenames also avoid Windows device names and ADS syntax.
+        return self.directory / (digest(context_id) + ".json")
+
+    def store(self, material, catalog):
+        from .task_operations import validate_catalog
+        validate_catalog(catalog)
+        privacy(catalog)
+        if material["registry_sha256"] != digest(catalog):
+            raise OperationError("signed registry snapshot hash mismatch")
+        schema = _read_schema("task-operation-context-v2.json") if material.get("schema_version") == 2 else self.schema
+        record = _seal(self.issuer, material, schema=schema, hash_field="context_sha256")
+        path = self._path(record["context_id"])
+        snapshot = path.with_suffix(".catalog.json")
+        if os.path.lexists(path):
+            previous, previous_catalog = self.load(record["context_id"])
+            if previous != record or previous_catalog != catalog:
+                raise OperationError("context issuance id conflict")
+            return previous
+        if self.directory.exists() and len(list(self.directory.iterdir())) >= 512:
+            raise OperationError("context archive bound reached")
+        # A crash between these publications leaves a harmless orphan snapshot.
+        # Exact recovery never replaces it or trusts it without the signed hash.
+        if os.path.lexists(snapshot):
+            if read_json(snapshot) != catalog:
+                raise OperationError("context snapshot id conflict")
+        else:
+            publish(snapshot, catalog)
+        publish(path, record)
+        return record
+
+    def load(self, context_id):
+        from .task_operations import validate_catalog
+        path = self._path(context_id)
+        record = read_json(path)
+        schema = _read_schema("task-operation-context-v2.json") if record.get("schema_version") == 2 else self.schema
+        record = _verify(self.issuer, record, schema=schema, hash_field="context_sha256")
+        if record["context_id"] != context_id:
+            raise OperationError("context locator identity mismatch")
+        catalog = read_json(path.with_suffix(".catalog.json"))
+        validate_catalog(catalog)
+        privacy(catalog)
+        if record["registry_sha256"] != digest(catalog):
+            raise OperationError("signed registry snapshot changed")
+        return record, catalog
+
+
+def _relative(value):
+    if (not isinstance(value, str) or len(value) > 512
+            or not re.fullmatch(r"[A-Za-z0-9._/-]+", value)
+            or any(part in {"", ".", ".."} for part in value.split("/"))):
+        raise OperationError("unsafe local relative source")
+    return value
+
+
+def _entries(path, limit=512):
+    _ancestors(path)
+    result = []
+    with os.scandir(path) as entries:
+        for entry in entries:
+            if len(result) >= limit:
+                raise NeedsRevalidation("needs-revalidation: controlled directory entry bound")
+            result.append(Path(entry.path))
+    return result
+
+
+def _bounded_bytes(path):
+    _ancestors(path.parent)
+    _safe(path, directory=False)
+    with path.open("rb") as stream:
+        value = stream.read(2 * 1024 * 1024 + 1)
+    if len(value) > 2 * 1024 * 1024:
+        raise NeedsRevalidation("needs-revalidation: source byte bound")
+    return value
+
+
+def _schema_shape(value, schema):
+    def expand(rule):
+        if isinstance(rule, list):
+            return [expand(x) for x in rule]
+        if not isinstance(rule, dict):
+            return rule
+        if "$ref" in rule:
+            reference = rule["$ref"]
+            if not reference.startswith("#/$defs/") or reference[8:] not in schema.get("$defs", {}):
+                raise OperationError("unsupported schema reference")
+            return expand(schema["$defs"][reference[8:]])
+        return {k: expand(v) for k, v in rule.items() if k != "$defs"}
+    shape(value, expand(schema))
+    privacy(value)
+
+
+def _annotation(raw, marker, schema):
+    if raw.count(marker) != 1:
+        raise OperationError("author annotation missing or duplicated")
+    match = re.match(r"\s*```json\s*\n(.*?)\n```", raw.split(marker)[1], re.S)
+    if not match:
+        raise OperationError("author annotation fence invalid")
+    from .feedback_coverage import _no_duplicates
+    value = json.loads(match[1], object_pairs_hook=_no_duplicates)
+    _schema_shape(value, schema)
+    return value
+
+
+def _git(root, *args):
+    completed = subprocess.run(["git", "-C", str(root), *args], capture_output=True,
+        timeout=20, env={**os.environ, "GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0"},
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if completed.returncode or len(completed.stdout) > 2 * 1024 * 1024:
+        raise OperationError("committed author source unavailable")
+    return completed.stdout
+
+
+def _committed(root, revision, ref):
+    _relative(ref)
+    if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", revision):
+        raise OperationError("exact committed source revision required")
+    raw = _git(root, "cat-file", "blob", f"{revision}:{ref}")
+    if raw.replace(b"\r\n", b"\n") != _bounded_bytes(root / ref).replace(b"\r\n", b"\n"):
+        raise NeedsRevalidation("needs-revalidation: author source differs from committed version")
+    return raw.decode("utf-8").replace("\r\n", "\n")
+
+
+def _layout(root):
+    """Files backend: standalone or one reciprocal linked candidate + primary."""
+    root = Path(root).absolute()
+    _ancestors(root)
+    _safe(root, directory=True)
+    dotgit = root / ".git"
+    if dotgit.is_dir():
+        common = dotgit
+        gitdir = dotgit
+    else:
+        raw = _bounded_bytes(dotgit).decode().strip()
+        if not raw.startswith("gitdir: ") or len(raw) > 1024:
+            raise NeedsRevalidation("needs-revalidation: unsupported Git locator")
+        gitdir = Path(raw[8:])
+        if not gitdir.is_absolute():
+            raise NeedsRevalidation("needs-revalidation: relative linked locator unsupported")
+        _ancestors(gitdir)
+        if gitdir.parent.name != "worktrees" or _bounded_bytes(gitdir / "commondir").strip() != b"../..":
+            raise NeedsRevalidation("needs-revalidation: linked common locator unsupported")
+        if Path(_bounded_bytes(gitdir / "gitdir").decode().strip()).absolute() != dotgit:
+            raise NeedsRevalidation("needs-revalidation: nonreciprocal linked locator")
+        common = gitdir.parent.parent
+    _ancestors(common)
+    _safe(common, directory=True)
+    for name in ("commondir", "gitdir", "modules"):
+        if os.path.lexists(common / name):
+            raise NeedsRevalidation("needs-revalidation: linked/peer Git layout unsupported")
+    peers = common / "worktrees"
+    if peers.exists():
+        _ancestors(peers)
+        if list(peers.iterdir()) != ([gitdir] if gitdir != common else []):
+            raise NeedsRevalidation("needs-revalidation: additional peer layout unsupported")
+    return root, common
+
+
+def _input_path(root, common, ref):
+    _relative(ref)
+    prefix = "git-private/orrery/operation-validation-inputs/"
+    if ref.startswith("git-private/"):
+        if not ref.startswith(prefix):
+            raise OperationError("unsupported private input namespace")
+        return common / ref[len("git-private/"):]
+    return root / ref
+
+
+_DYNAMIC_PRIVATE = {"operation-issuer-v1", "operation-contexts-v2", "operation-inputs-v1",
+                    "operation-sources-v1", "task-operations-v1", "feedback-coverage-v1", "operation-authority-v1"}
+
+ANCHOR_REF = "orrery/operation-authority-anchor-v1.json"
+
+
+def _anchor(common, *, allow_revoked=False):
+    path = common / ANCHOR_REF
+    try:
+        value = read_json(path)
+    except (OSError, ValueError) as exc:
+        raise NeedsRevalidation("needs-revalidation: explicit authority anchor unavailable") from exc
+    _schema_shape(value, _read_schema("task-operation-authority-anchor-v1.json"))
+    if value["status"] != "active" and not allow_revoked:
+        raise NeedsRevalidation("needs-revalidation: operation authority anchor revoked")
+    for ref in [value["authorization_path"], *value["review_policy_paths"]]:
+        _relative(ref)
+    ref = value["author_ref"]
+    _relative(ref)
+    if (not ref.startswith("refs/heads/") or ".." in ref or "@{" in ref
+            or any(p.startswith(".") or p.endswith((".", ".lock")) for p in ref.split("/"))):
+        raise OperationError("unsafe full author ref")
+    try:
+        raw_oid = _bounded_bytes(common / ref)
+    except (OSError, ValueError) as exc:
+        raise NeedsRevalidation("needs-revalidation: regular loose author ref unavailable") from exc
+    if not re.fullmatch(rb"(?:[0-9a-f]{40}|[0-9a-f]{64})\n?", raw_oid):
+        raise NeedsRevalidation("needs-revalidation: author ref must be regular direct loose ref")
+    source = {"anchor_ref": ANCHOR_REF, "anchor_id": value["anchor_id"], "anchor_revision": value["revision"],
+              "anchor_sha256": hashlib.sha256(_bounded_bytes(path)).hexdigest(),
+              "author_ref": ref, "author_sha": raw_oid.decode().strip()}
+    return value, source
+
+
+def _author_blob(root, source, path):
+    _relative(path)
+    revision = source["author_sha"]
+    tree = _git(root, "ls-tree", "-z", revision, "--", path).split(b"\0")
+    expected = [row for row in tree if row]
+    if len(expected) != 1:
+        raise OperationError("author blob missing or ambiguous")
+    header, actual_path = expected[0].split(b"\t", 1)
+    mode, kind, oid = header.split()
+    if mode not in {b"100644", b"100755"} or kind != b"blob" or actual_path.decode() != path:
+        raise OperationError("author source is not a regular blob")
+    if int(_git(root, "cat-file", "-s", oid.decode()).strip()) > 256 * 1024:
+        raise OperationError("author document byte bound")
+    return _git(root, "cat-file", "blob", oid.decode()).decode("utf-8").replace("\r\n", "\n")
+
+
+def _highwater(common, issuer):
+    directory = common / "orrery/operation-authority-v1"
+    _ancestors(directory)
+    paths = []
+    if directory.exists():
+        for path in _entries(directory, 257):
+            if path.name == ".writer.lock":
+                continue
+            if not re.fullmatch(r"[0-9]{10}\.json", path.name):
+                raise NeedsRevalidation("needs-revalidation: unknown authority history entry")
+            paths.append(path)
+    paths.sort()
+    if len(paths) > 256:
+        raise NeedsRevalidation("needs-revalidation: authority history bound")
+    previous = None
+    for index, path in enumerate(paths, 1):
+        value = read_json(path)
+        if (path.name != f"{index:010d}.json" or set(value) != {"revision", "author_source", "previous_sha256", "issuer_key_id", "record_sha256", "signature"}
+                or value["revision"] != index or value["previous_sha256"] != (previous["record_sha256"] if previous else None)
+                or value["issuer_key_id"] != issuer.key_id
+                or value["record_sha256"] != digest(_signed_material(value, "record_sha256"))):
+            raise NeedsRevalidation("needs-revalidation: authority high-water history invalid")
+        issuer.verify({k: v for k, v in value.items() if k != "signature"}, value["signature"])
+        previous = value
+    # Existing v3 issuances prove this is not first activation, even if history
+    # was removed/truncated. Never repair that absence by treating it as new.
+    archive = _ContextArchive(issuer)
+    if archive.directory.exists():
+        for path in _entries(archive.directory):
+            if path.name.endswith(".catalog.json"):
+                continue
+            record = read_json(path)
+            if record.get("schema_version") == 3:
+                archive.load(record["context_id"])
+                if not previous or record["author_source"] not in [read_json(p)["author_source"] for p in paths]:
+                    raise NeedsRevalidation("needs-revalidation: issued authority missing from high-water history")
+    return previous
+
+
+@contextmanager
+def _authority_guard(root, common, anchor, source):
+    issuer = _LocalIssuer(common, create=True)
+    directory = common / "orrery/operation-authority-v1"
+    _ancestors(directory)
+    directory.mkdir(exist_ok=True)
+    lock = directory / ".writer.lock"
+    try:
+        descriptor = os.open(lock, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except OSError as exc:
+        raise OperationError("authority source writer locked") from exc
+    try:
+        previous = _highwater(common, issuer)
+        if previous:
+            old = previous["author_source"]
+            if (source["anchor_revision"] < old["anchor_revision"] or source["anchor_revision"] == old["anchor_revision"]
+                    and source["anchor_sha256"] != old["anchor_sha256"]):
+                raise NeedsRevalidation("needs-revalidation: anchor rollback or same-version conflict")
+            try:
+                _git(root, "merge-base", "--is-ancestor", old["author_sha"], source["author_sha"])
+            except OperationError as exc:
+                raise NeedsRevalidation("needs-revalidation: observed author rollback or divergence") from exc
+        try:
+            _git(root, "merge-base", "--is-ancestor", anchor["minimum_authority_sha"], source["author_sha"])
+        except OperationError as exc:
+            raise NeedsRevalidation("needs-revalidation: author source precedes configured minimum") from exc
+        if _anchor(common, allow_revoked=True) != (anchor, source):
+            raise NeedsRevalidation("needs-revalidation: authority source raced")
+        if previous is None or previous["author_source"] != source:
+            index = previous["revision"] + 1 if previous else 1
+            if index > 256:
+                raise OperationError("authority history bound reached")
+            record = {"revision": index, "author_source": source, "previous_sha256": previous["record_sha256"] if previous else None,
+                      "issuer_key_id": issuer.key_id}
+            record["record_sha256"] = digest(record)
+            record["signature"] = issuer.sign(record)
+            publish(directory / f"{index:010d}.json", record)
+        yield
+        if _anchor(common, allow_revoked=True) != (anchor, source):
+            raise NeedsRevalidation("needs-revalidation: authority source raced")
+    finally:
+        os.close(descriptor)
+        lock.unlink(missing_ok=True)
+
+
+def _file_identity(path):
+    info = path.stat()
+    return [info.st_dev, info.st_ino]
+
+
+def _fixed_inputs(root, common, session, grant):
+    files = {"project/.project-orrery.json", "project/AGENTS.md", "project/" + grant["plan_path"],
+             "git/HEAD", "git/index", "git/config", "git/packed-refs", "git/orrery/worktree.json"}
+    directories = {"project/", "git/", "git/orrery/"}
+    if not (root / ".git").is_dir():
+        gitdir = Path(_bounded_bytes(root / ".git").decode().strip()[8:])
+        files.discard("git/orrery/worktree.json")
+        for name in ("HEAD", "index", "commondir", "gitdir", "orrery/worktree.json"):
+            files.add("git/" + (gitdir / name).relative_to(common).as_posix())
+        files.add("project/.git")
+        directories.add("git/worktrees/")
+    for ref in [*grant["input_source_refs"], *session.get("governing_docs", []), *session.get("expected_writes", [])]:
+        if ref.startswith("git-private/"):
+            _input_path(root, common, ref)
+            files.add("git/" + ref[len("git-private/"):])
+        else:
+            files.add("project/" + _relative(ref))
+    for prefix in ("refs", "orrery/worktree-participation-v1", "orrery/reviews"):
+        pending = [common / prefix]
+        while pending:
+            path = pending.pop()
+            relative = path.relative_to(common).as_posix()
+            if not path.exists():
+                files.add("git/" + relative)
+                continue
+            _ancestors(path)
+            directories.add("git/" + relative + "/")
+            children = _entries(path, 256)
+            if len(children) > 256 or len(files) + len(directories) > 256:
+                raise NeedsRevalidation("needs-revalidation: related source set bound")
+            for child in children:
+                _safe(child, directory=child.is_dir())
+                if child.is_dir():
+                    pending.append(child)
+                else:
+                    files.add("git/" + child.relative_to(common).as_posix())
+    for ref in list(files):
+        prefix, relative = ref.split("/", 1)
+        parent = Path(relative).parent
+        while parent.as_posix() != ".":
+            directories.add(prefix + "/" + parent.as_posix() + "/")
+            parent = parent.parent
+    if len(files) + len(directories) > 256:
+        raise NeedsRevalidation("needs-revalidation: related source set bound")
+    return [{"ref": ref, "sha256": _input_hash(root, common, ref)} for ref in sorted(files | directories)]
+
+
+def _input_hash(root, common, ref):
+    namespace, relative = ref.split("/", 1)
+    if namespace not in {"project", "git"}:
+        raise NeedsRevalidation("needs-revalidation: unsupported input namespace")
+    directory = ref.endswith("/")
+    relative = relative.rstrip("/")
+    if relative:
+        _relative(relative)
+    path = (root if namespace == "project" else common) / relative
+    _ancestors(path.parent)
+    if not os.path.lexists(path):
+        return digest("absent")
+    _safe(path, directory=directory)
+    if directory:
+        children = _entries(path)
+        if len(children) > 512:
+            raise NeedsRevalidation("needs-revalidation: watched directory bound")
+        names = [p.name for p in children if not (namespace == "git" and relative == "orrery" and p.name in _DYNAMIC_PRIVATE)]
+        return digest(sorted(names))
+    return hashlib.sha256(_bounded_bytes(path)).hexdigest()
+
+
+class _LocalHost:
+    def __init__(self, root):
+        self.root, self.common = _layout(root)
+        self.private = self.common / "orrery"
+        self.store = self.private / "task-operations-v1"
+        self.issuer = _LocalIssuer(self.common)
+        self.archive = _ContextArchive(self.issuer)
+        from .operation_source_evidence import _SourceArchive
+        self.sources_archive = _SourceArchive(self.issuer)
+
+    def issuance(self, ref):
+        return self.archive.load(ref)
+
+    def evidence(self, context, reference, expected_hash=None):
+        from .operation_source_evidence import resolve_source
+        return resolve_source(context, reference, expected_hash)
+
+    def validate(self, state):
+        record, catalog = self.archive.load(state["record"]["context_id"])
+        if record != state["record"] or catalog != self.catalog:
+            raise NeedsRevalidation("needs-revalidation: issuance changed")
+        if dt.datetime.now(dt.timezone.utc) >= timestamp(record["expires_at"]):
+            raise NeedsRevalidation("needs-revalidation: context expired")
+        if record["schema_version"] != 3 and record["mode"] != "read":
+            raise NeedsRevalidation("needs-revalidation: legacy local context is read-only")
+        _layout(self.root)
+        _ancestors(self.store)
+        snapshot_ref = record["source_fingerprints"][0]
+        prefix = "git/orrery/operation-inputs-v1/"
+        if not snapshot_ref["ref"].startswith(prefix):
+            raise NeedsRevalidation("needs-revalidation: unsupported input locator")
+        path = self.common / _relative(snapshot_ref["ref"][4:])
+        snapshot = read_json(path)
+        if digest(snapshot) != snapshot_ref["sha256"] or snapshot != state["snapshot"]:
+            raise NeedsRevalidation("needs-revalidation: signed input snapshot changed")
+        if (snapshot["root_identity"] != _file_identity(self.root)
+                or snapshot["store_identity"] != _file_identity(self.store)):
+            raise NeedsRevalidation("needs-revalidation: target or store identity changed")
+        revoked = self.issuer.directory / ("revoked-" + digest(record["context_id"]))
+        if os.path.lexists(revoked):
+            raise NeedsRevalidation("needs-revalidation: context revoked")
+        if record["schema_version"] == 3:
+            highwater = _highwater(self.common, self.issuer)
+            if record["mode"] == "write":
+                _, source = _anchor(self.common)
+                if source != record["author_source"] or not highwater or highwater["author_source"] != source:
+                    raise NeedsRevalidation("needs-revalidation: authority anchor, version or high-water changed")
+        if record["mode"] == "write" and any(_input_hash(self.root, self.common, row["ref"]) != row["sha256"] for row in snapshot["inventory"]):
+            raise NeedsRevalidation("needs-revalidation: related scope, session or source changed")
+        if record["mode"] == "write" and any(dt.datetime.now(dt.timezone.utc) >= timestamp(entry["package"]["validation_fresh_until"])
+                                              for entry in snapshot["reviews"]):
+            raise NeedsRevalidation("needs-revalidation: native review evidence expired")
+        return state
+
+
+def resume_local_context(project_root, context_ref):
+    """Restore only a locally signed controlled locator; ordinary path is Git0."""
+    from .operation_context import OperationContext, _CAPABILITIES
+    host = _LocalHost(project_root)
+    record, host.catalog = host.archive.load(context_ref)
+    fingerprints = record["source_fingerprints"]
+    if len(fingerprints) != 1 or not fingerprints[0]["ref"].startswith("git/orrery/operation-inputs-v1/"):
+        raise NeedsRevalidation("needs-revalidation: unsupported signed input set")
+    snapshot = read_json(host.common / _relative(fingerprints[0]["ref"][4:]))
+    state = {"host": host, "record": record, "snapshot": snapshot}
+    host.validate(state)
+    context = OperationContext()
+    _CAPABILITIES[context] = state
+    return context
+
+
+def _review_policy(root, source, anchor, grant):
+    reference = grant["review_policy_ref"]
+    if reference.count("#") != 1:
+        raise OperationError("review policy needs an exact author fragment")
+    path, fragment = reference.split("#")
+    if not path.startswith("docs/") or not path.endswith(".md"):
+        raise OperationError("review policy must be an author Markdown source")
+    if path not in anchor["review_policy_paths"]:
+        raise OperationError("review policy outside authority anchor whitelist")
+    raw = _author_blob(root, source, path)
+    value = _annotation(raw, "<!-- orrery:task-operation-review-policy:v1 -->",
+                        _read_schema("task-operation-review-policy-v1.json"))
+    if value["policy_id"] != fragment or any(value[k] != grant[k] for k in ("plan_id", "package_id", "plan_sha", "plan_path", "anchor")):
+        raise OperationError("review policy exact package binding mismatch")
+    from . import review
+    verified = []
+    for mapping in value["mappings"]:
+        freshness = review.inspect_review_package_freshness(root, mapping["review_package_id"])
+        package = freshness["package"]
+        if package["binding"]["target_ref"] == source["author_ref"]:
+            raise OperationError("author ref cannot be native review target")
+        decisions = review._load_decisions(root, package)
+        decision = review._evaluate_decision_policy(package, decisions)
+        if (not freshness["fresh"] or not decision["passed"] or package["workstream_id"] != grant["workstream_id"]
+                or package["binding"]["candidate_head"] != mapping["candidate_head"]
+                or package["content_hash"] != mapping["review_package_content_hash"]
+                or set(mapping["decision_ids"]) != {d["decision_id"] for d in decision["latest_decisions"]}
+                or not set(mapping["coverage"]) <= set(grant["required_scope_refs"])):
+            raise NeedsRevalidation("needs-revalidation: native review mapping invalid or stale")
+        verified.append({"mapping": mapping, "package": package, "decisions": decisions})
+    return value, verified, {"path": path, "sha256": hashlib.sha256(raw.encode()).hexdigest()}
+
+
+def prepare_local_context(project_root, *, policy_path, grant_id, actor_ref, host_ref, mode="write", history_ref=None, author_sha=None):
+    """Explicit admission. Unsupported Git layouts never fall back to fixtures."""
+    if mode not in {"read", "write"}:
+        raise OperationError("invalid context mode")
+    root, common = _layout(project_root)
+    if mode == "read" and history_ref is not None:
+        host = _LocalHost(root)
+        original, catalog = host.archive.load(history_ref)
+        if original["schema_version"] != 3:
+            raise NeedsRevalidation("needs-revalidation: legacy issuance cannot be upgraded")
+        if (original["actor_ref"], original["host_ref"]) != (actor_ref, host_ref):
+            raise OperationError("historical reader identity mismatch")
+        material = _signed_material(original, "context_sha256")
+        material["mode"] = "read"
+        snapshot = {"root_identity": _file_identity(root), "store_identity": _file_identity(host.store), "inventory": []}
+        return _issue_context(root, common, material, catalog, snapshot)
+    from . import collaboration as c
+    from .worktree_participation import inspect_participation_identity
+    # One complete status/scope observation, reused for both participation and
+    # scope verification. Peer layouts are rejected above rather than ignored.
+    status = c.inspect_worktree_status(root)
+    session = status["session"]["record"]
+    if status["session"]["state"] != "current" or not session:
+        raise NeedsRevalidation("needs-revalidation: current Workstream session required")
+    scope = c.collect_scope_observation(root, session=session, worktree_status=status)
+    participation = inspect_participation_identity(root, identity=status["identity"], session=session, session_state="current")
+    if (participation["status"] != "current" or participation["participant_effect"] != "workstream-peer"
+            or not c._session_scope_gate(session)["allowed"] or scope["scope_fingerprint"] != session.get("scope_fingerprint")
+            or session["runtime_condition"] != "active" or session["lifecycle_phase"] not in {"implementing", "validating", "review-ready"}
+            or any(f.get("kind") == "unknown" and f.get("disposition") in {"open", "acknowledged"} for f in session.get("findings", []))):
+        raise NeedsRevalidation("needs-revalidation: participation or Scope not admitted")
+    head = status["identity"]["head"]
+    anchor, source = _anchor(common, allow_revoked=True)
+    if author_sha is not None and author_sha != source["author_sha"]:
+        raise OperationError("expected author SHA does not match configured source")
+    if source["author_ref"] in {status["identity"]["branch"], status["identity"]["integration_ref"]}:
+        raise OperationError("author ref must be independent of candidate and integration target")
+    located = Path(_git(root, "rev-parse", "--git-common-dir").decode().strip())
+    if not located.is_absolute():
+        located = root / located
+    if located.resolve() != common.resolve():
+        raise OperationError("Git common locator mismatch")
+    _git(root, "check-ref-format", source["author_ref"])
+    if _git(root, "rev-parse", "--verify", source["author_ref"] + "^{commit}").decode().strip() != source["author_sha"]:
+        raise NeedsRevalidation("needs-revalidation: loose author ref and Git resolution differ")
+    config = _git(root, "config", "--list").decode().lower()
+    if re.search(r"(?m)^extensions\.refstorage=(?!files$)", config):
+        raise NeedsRevalidation("needs-revalidation: unsupported Git ref backend")
+    if policy_path != anchor["authorization_path"]:
+        raise OperationError("authorization path is selected only by the configured anchor")
+    if (common / "orrery/operation-issuer-v1/issuer.key").exists():
+        # Observe authenticated source advancement even when the new policy
+        # revokes a grant. A later prepare cannot launder that observed rollback.
+        with _authority_guard(root, common, anchor, source):
+            pass
+    if anchor["status"] != "active":
+        raise NeedsRevalidation("needs-revalidation: operation authority anchor revoked")
+    if not policy_path.startswith("docs/") or not policy_path.endswith(".md"):
+        raise OperationError("author policy must be a project Markdown document")
+    policy_raw = _author_blob(root, source, policy_path)
+    policy = _annotation(policy_raw, "<!-- orrery:operation-authorizations:v1 -->",
+                         _read_schema("task-operation-authorization-v1.json"))
+    if read_json(root / ".project-orrery.json").get("name") != policy["project_ref"] or policy["project_ref"] != anchor["project_ref"]:
+        raise OperationError("author policy project identity mismatch")
+    grants = [g for g in policy["grants"] if g["grant_id"] == grant_id]
+    if policy["status"] != "active" or len(grants) != 1 or grants[0]["status"] != "active":
+        raise OperationError("no active exact project grant")
+    grant = grants[0]
+    for key, actual in (("member_id", actor_ref), ("host_id", host_ref), ("workstream_id", session["workstream_id"]),
+                        ("scope_revision", session["scope_revision"])):
+        if grant[key] != actual or key in {"member_id", "host_id"} and session[key] != actual:
+            raise OperationError("grant executor or scope mismatch")
+    platform = session.get("platform_session") or {}
+    if grant["platform_session_ref"] is not None and grant["platform_session_ref"] != platform.get("session_id"):
+        raise OperationError("grant platform session mismatch")
+    before_inputs = _fixed_inputs(root, common, session, grant)
+    if read_json(Path(status["session"]["path"])) != session:
+        raise NeedsRevalidation("needs-revalidation: prepared session raced")
+    _committed(root, policy["decision_sha"], policy["decision_ref"])
+    plan = _committed(root, grant["plan_sha"], grant["plan_path"])
+    plan_anchor = '<a id="' + grant["anchor"] + '"></a>'
+    if plan.count(plan_anchor) != 1:
+        raise OperationError("exact Plan anchor missing or duplicated")
+    section = plan.split(plan_anchor)[1].split('<a id="')[0]
+    package_ids = re.findall(r"(?m)^Package ID:\s*(\S+)\s*$", section)
+    purposes = re.findall(r"(?m)^Purpose:\s*([^\r\n]+)$", section)
+    if package_ids != [grant["package_id"]] or len(purposes) != 1:
+        raise OperationError("Plan package purpose missing or ambiguous")
+    review_policy, reviews, review_blob = _review_policy(root, source, anchor, grant)
+    binding = {k: grant[k] for k in ("plan_id", "package_id", "registry_revision", "plan_path", "anchor", "scope_ref", "scope_revision")}
+    binding.update(authority_sha=grant["plan_sha"], purpose=purposes[0].strip(), evidence_refs=[grant["plan_path"]])
+    catalog = {"policy": {"ref": policy_path, "actors": [actor_ref], "agent_transcription": "feedback" in grant["permitted_operation_kinds"]},
+               "packages": [{"workstream_id": grant["workstream_id"], "binding": binding,
+                             "required_scopes": grant["required_scope_refs"], "requires_review": review_policy["mode"] == "required",
+                             "input_refs": grant["input_source_refs"]}]}
+    store = common / "orrery/task-operations-v1"
+    _ancestors(store)
+    store.mkdir(parents=True, exist_ok=True)
+    validation_heads = []
+    for ref in grant["input_source_refs"]:
+        value = read_json(_input_path(root, common, ref))
+        version = value.get("head_oid") if isinstance(value, dict) else None
+        if version is not None:
+            if not isinstance(version, str) or not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", version):
+                raise OperationError("input candidate version invalid")
+            _git(root, "cat-file", "-e", version + "^{commit}")
+            validation_heads.append(version)
+    after_inputs = _fixed_inputs(root, common, session, grant)
+    if before_inputs != after_inputs:
+        raise NeedsRevalidation("needs-revalidation: related source set raced during prepare")
+    snapshot = {"root_identity": _file_identity(root), "store_identity": _file_identity(store), "head": head,
+                "inventory": after_inputs, "policy": policy, "grant": grant,
+                "review_policy": review_policy, "reviews": reviews, "validation_heads": validation_heads,
+                "author_blobs": [{"path": policy_path, "sha256": hashlib.sha256(policy_raw.encode()).hexdigest()}, review_blob]}
+    material = {"schema_version": 3, "contract_type": "task-operation-context", "context_revision": 1,
+        "project_ref": policy["project_ref"], "worktree_ref": session["worktree_id"], "actor_ref": actor_ref, "host_ref": host_ref,
+        "policy_ref": policy_path, "policy_sha256": digest(policy), "scope_ref": grant["scope_ref"],
+        "scope_revision": grant["scope_revision"], "scope_sha256": scope["scope_fingerprint"], "authority_sha": grant["plan_sha"],
+        "registry_ref": grant["plan_path"], "registry_sha256": digest(catalog), "store_ref": "task-operations-v1",
+        "evidence_refs": [policy_path, grant["plan_path"]], "mode": mode, "adapter": "local",
+        "grant_ref": grant_id, "grant_revision": grant["revision"], "grant_sha256": digest(grant), "author_source": source}
+    result = None
+    try:
+        with _authority_guard(root, common, anchor, source):
+            result = _issue_context(root, common, material, catalog, snapshot)
+        return result
+    except BaseException:
+        if result is not None:
+            _revoke_issuance(common, result["descriptor"]["context_id"])
+        raise
+
+
+def _revoke_issuance(common, identity):
+    issuer = _LocalIssuer(common)
+    marker = issuer.directory / ("revoked-" + digest(identity))
+    if not os.path.lexists(marker):
+        with marker.open("xb") as stream:
+            stream.flush()
+            os.fsync(stream.fileno())
+
+
+def _issue_context(root, common, material, catalog, snapshot):
+    issuer = _LocalIssuer(common, create=True)
+    identity = "context-" + uuid.uuid4().hex
+    now = dt.datetime.now(dt.timezone.utc)
+    ref = "orrery/operation-inputs-v1/" + digest(snapshot) + ".json"
+    path = common / ref
+    if not os.path.lexists(path):
+        publish(path, snapshot)
+    elif read_json(path) != snapshot:
+        raise OperationError("input snapshot content conflict")
+    material = {**material, "context_id": identity, "prepared_at": now.isoformat(),
+                "expires_at": (now + dt.timedelta(hours=1)).isoformat(),
+                "source_fingerprints": [{"ref": "git/" + ref, "sha256": digest(snapshot)}]}
+    record = _ContextArchive(issuer).store(material, catalog)
+    try:
+        context = resume_local_context(root, identity)
+    except BaseException:
+        _revoke_issuance(common, identity)
+        raise
+    return {"status": "ready", "context": context, "descriptor": copy.deepcopy(record),
+            "execution_capability": False, "local_write_capability": record["mode"] == "write",
+            "git_calls": None, "git_cost_scope": "explicit-prepare-unmetered", "model_calls": 0}

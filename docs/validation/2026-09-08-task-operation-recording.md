@@ -149,3 +149,96 @@ host提供，不代表真实授权或宿主认证。真实Graph必须先取得�
 不能把fixture进程内来源登记当永久认证。当前consumer完整性仅指受支持registry；外部未接入关联保持
 Unknown，不能据此宣布真实全图无消费者。Graph消费/视觉验收/真实历史整链由中央及原Graph阶段接续。
 没有关闭/回收原任务或工作树，没有修改资源、权限、根入口或发布；旧候选和两份stash保留。
+
+## 2026-09-08 本机适配工作树阶段记录（未冻结）
+
+Authority：813ca4dd8a06a2c6f36411edd4508998152ab279；随后导入审阅策略补充
+391d287ff09e38154f09970f20605d651d3c18ef。导入补充时两个peer Unknown导致确认前停止；
+协调台修复后一次fresh准入返回local_work_allowed=true、review_ready_blocked=false、findings=[]，
+继续原12路径。该阶段为未提交工作树实现，不替换上方隔离候选及历史验证。
+
+已验证的临时本机路径：真实Local adapter读取临时项目作者grant、Plan用途、Scope和participation；
+独立CLI进程依次prepare/bind/source-validation/delivery/授权代录/close/reopen/read-query。
+没有使用IsolatedOperationHost替代本机链；普通子进程内拦截subprocess.run，调用即失败。
+prepare成本单列且未精确计数；普通record/query/resume的Git0由拦截验证，不外推为所有平台或布局。
+
+分阶段结果（仅对应执行时文件版本）：
+
+- LocalIssuerTests两项PASS，0.226s：Windows原生DACL、32字节独占密钥、跨独立进程验签、篡改及替换拒绝。
+- real_prepare_resume_bind_query_and_read_mode PASS，9.504s：真实准入/绑定、只读重放、新增来源使旧writer失效。
+- independent_cli_complete_lifecycle_and_revoked_writer PASS，32.305s：五个操作完整落盘、close/reopen历史保留、
+  授权撤销后的旧writer拒绝和已签发历史reader读取。该用例显式not-required，不冒充技术审阅映射通过。
+- SourceEvidenceTests两项PASS，7.835s：持久收据/原时间幂等回读、收据与payload篡改、越权来源/错误head/
+  越界coverage/伪造authorized声明拒绝、read context不可签发。
+- pending-intent恢复与required空mapping/缺失策略两项PASS，24.542s：授权不足不补pending，恢复精确来源后仅补一次；
+  required无证据仍要求审阅，缺失策略不降级免审。
+- 旧隔离后端受影响8项PASS，6.887s：完整链、pending owner当前授权、撤销后只读重放、carry-forward以及原context四项。
+
+后续改动仍须对应验证。当前原生required审阅的非循环作者版本定位问题已提交中央：原生freshness要求候选HEAD
+不变，提交含candidate_head/content_hash的后置mapping不能直接推进该HEAD；不得绕过原生检查。该段尚非完整候选。
+本机consumer查询仅覆盖当前grant，完整消费者保持Unknown。当前支持有界standalone Git布局，linked/bare/peer布局
+明确拒绝；不冒充真实Graph已接通、工作树删除后任意定位或完整仓库支持。真实项目未创建issuer key或激活授权，
+未启动Graph/端口、真实反馈、原生审阅决定、通知、收尾、删除、网络或发布。所有测试key仅在自动清理的临时项目。
+
+本阶段后续定向验证：
+
+- 跨进程完整链补入feedback owner发布后故障，下一进程query保持completed cursor、显式pending；
+  相同请求恢复只补剩余回执，随后close/reopen正常。撤销后read context对feedback owner精确回读不创建锁。
+  该受影响用例PASS，40.068s；未重跑无改动的两项issuer基础测试。
+- 来源库增加独占writer lock和payload/receipt数量上限，保存原锁而不抢占；签发在持久收据前复核当前context。
+  两项SourceEvidenceTests PASS，7.580s。
+- 追加本机签名descriptor篡改、有效签名但过期、context撤销标记、store替换、peer布局新增，以及来源锁保留负例；
+  对应两项定向测试PASS，8.421s。未授权actor提前失败且没有创建issuer目录。
+- git diff --check PASS。以上仍非正式freeze、发布门或native required-review正向验收。
+
+停止点：其余有界本机链已写入并取得上述分阶段证据；原生required-review正向映射仍待中央明确“不改变候选HEAD的
+exact committed author revision”读取契约。版本循环最小反例已同时送协调台及唯一整合者；未自行新增特殊版本语义、
+放松freshness、提交候选或调用真实审批。恢复时保留全部当前改动和旧Validation，读取中央exact补充后继续余下映射与验证。
+
+## 2026-09-08 独立作者来源补齐与重启续接
+
+本节更新上述工作树停止点，不改写历史测试证据。作者补充exact
+`218f0af02c9c746565f73497dc1d4a88b5a43681`（ADR-0052、Design、Plan及中央anchor-v1/context-v3资源）
+已正常导入，执行树HEAD为`66b8a2340e8893630d1a912ee225d0619f40d00a`。原12路径准入Scope 18；
+后续仅维护integration-oid当前性，没有导入Graph产品或扩展写集。重启后原10dirty仍在；
+本任务定向refresh返回L0/scope-unchanged、allowed=true、local_work_allowed=true、
+review_ready_blocked=false、findings=[]。全局其他peer之间的提示不冒充本任务冲突，也未代其确认。
+
+当前工作树实现：固定Git-common-private维护者锚与独立author ref；新Local签发context-v3，绑定
+原Plan SHA以及单独的author_source；签名追加高水位拒绝已观察回退/分叉、低版本锚、同版本不同内容、
+已签发历史丢失。expected author_sha只作断言，不选择来源；普通prepare不创建锚或默认作者ref。
+grant/策略只读当前author commit的白名单regular blob，不改candidate/原生target。
+
+原生required-review正例已不依赖版本循环：临时项目真实生成review-package和原生review-decision，
+在独立作者分支提交精确包级映射，candidate/target保持不变；真实Local prepare、validation、delivery、
+technical-review、授权代录、close，以及独立CLI只读query可串行执行。原生loader、freshness、Scope、
+content hash、全部现行决定与期限检查保留，后续reject使旧writer失效、新prepare拒绝；历史reader保留当时闭合记录。
+
+分阶段有界证据（只对应各次执行时工作树版本，不是immutable SHA/公开发布验收）：
+
+- native required-review完整链、错hash/decision/head/coverage拒绝，加锚/来源回退与撤销矩阵，2项PASS，249.386s。
+- descriptor签名/存储、旧v2兼容读取与失去高水位，以及source两项，合计3项PASS，33.880s。
+- 签发尾部ref竞争、pending恢复、缺失策略/required空映射，3项PASS，62.316s。
+- 历史query显式author_source/context_mode/historical-not-revalidated，1项PASS，26.277s。
+- 独立CLI context-v3完整链（含owner已写但回执未写故障、下一进程pending查询与只补一次、
+  close/reopen、撤销后历史读取、feedback owner只读回放不建锁），1项PASS，67.808s。
+- 重启后修正最后新增竞态测试插入位置，补跑related-input竞争拒绝、ref布局/签发竞争拒绝、
+  prepare/resume/bind/query/read三项，3/3 PASS，40.762s。暂停时中断的测试不计PASS。
+- 最终签发前后检查下，native required-review完整正负链定向重跑1/1 PASS，101.591s；
+  8个受影响Python文件内存compile PASS（未生成bytecode），git diff --check PASS。
+
+签发前后比较相同的已定位输入集合，防止原生审阅/验证输入在检查与快照间变化后被签成当前。
+普通resume/record/query只读固定文件hash及已知目录集合，不做全工作树递归或Git调用；上述普通路径
+在实际执行子进程内部拦截subprocess.run，调用即失败。prepare允许必要定向Git，成本单列且未精确计数。
+未重跑无变化的issuer基础测试或全部旧隔离矩阵，沿用上节分阶段证据，不作性能/掉电可靠性保证。
+
+当前窄支持：standalone files-backend Git，或同一common dir下primary与一个具有双向gitdir/commondir
+验证的linked candidate。author ref必须安全regular direct loose ref；symbolic、packed-only、reftable、
+重定向、不明确布局及新增额外peer失败关闭。受控输入/目录/历史有数量与字节界限，超界需要重新验证或明确不支持。
+旧v2仅保留兼容读，旧writer不自动升级；新reader可持有原签发历史，不因当前grant撤销恢复写权限。
+read不补pending、不调用owner写步骤；完整精确回执可只读重放。消费者范围仍为bounded-grant-only，
+未接入消费者Unknown；物理删除工作树后的任意定位恢复、跨机器、Linux真实运行与Graph体验没有据此通过。
+
+真实项目仍default-off：未创建本项目锚/ref/grant/key，未执行真实反馈/审阅/close/reopen/remove、
+通知、端口/UI、网络或发布。所有原生审阅、密钥和linked helper仅位于模块拥有的自动清理临时项目。
+本分支只维护本Validation；State、DEVLOG与全局PROGRESS/HANDOFF交唯一整合者同步，原stash原样保留。

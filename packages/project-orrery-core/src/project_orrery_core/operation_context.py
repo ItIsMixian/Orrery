@@ -1,4 +1,4 @@
-"""Opaque, revocable operation capabilities; only a disposable host is supported."""
+"""Opaque, revocable capabilities for isolated and explicitly admitted local hosts."""
 from __future__ import annotations
 
 import copy
@@ -193,7 +193,13 @@ class IsolatedOperationHost:
         self.close()
 
 
-def prepare_operation_context(*, fixture=None, actor_ref=None, host_ref="fixture-host", context_ref=None):
+def prepare_operation_context(*, fixture=None, actor_ref=None, host_ref="fixture-host", context_ref=None,
+                              project_root=None, **local_arguments):
+    if project_root is not None:
+        if fixture is not None or context_ref is not None:
+            raise OperationError("local prepare cannot adopt a fixture or caller descriptor")
+        from .local_operation_adapter import prepare_local_context
+        return prepare_local_context(project_root, actor_ref=actor_ref, host_ref=host_ref, **local_arguments)
     if type(fixture) is not IsolatedOperationHost:
         return {"status": "unsupported", "reason": "real-project/source adapter unavailable",
                 "context": None, "execution_capability": False, "git_calls": 0}
@@ -239,6 +245,12 @@ def require_context(context):
         raise NeedsRevalidation("needs-revalidation: opaque capability required")
     state = _CAPABILITIES[context]
     host, record = state["host"], state["record"]
+    from .local_operation_adapter import _LocalHost
+    if type(host) is _LocalHost:
+        try:
+            return host.validate(state)
+        except (OSError, ValueError) as exc:
+            raise NeedsRevalidation("needs-revalidation: local context input or storage changed") from exc
     if (host.root != host._fixture._owned_root or host.private != host.root / ".git" / "orrery"
             or host.store != host.private / "task-operations-v1"):
         raise NeedsRevalidation("needs-revalidation: controlled locator changed")
@@ -259,6 +271,9 @@ def require_context(context):
 def evidence(context, reference, expected_hash=None):
     state = require_context(context)
     host = state["host"]
+    from .local_operation_adapter import _LocalHost
+    if type(host) is _LocalHost:
+        return host.evidence(context, reference, expected_hash)
     path = host.sources.get(reference)
     if path is None:
         return None
@@ -273,6 +288,9 @@ def evidence(context, reference, expected_hash=None):
 def issuance(context, context_ref):
     """Resolve independently issued fixture evidence, never trust a descriptor alone."""
     host = require_context(context)["host"]
+    from .local_operation_adapter import _LocalHost
+    if type(host) is _LocalHost:
+        return host.issuance(context_ref)
     issued = host.issuances.get(context_ref)
     if issued is None:
         raise NeedsRevalidation("needs-revalidation: original issuer unsupported")

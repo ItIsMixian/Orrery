@@ -138,6 +138,9 @@ def _check_coverage(state, coverage):
 
 
 def _feedback_result(context, payload, state, origin):
+    if require_context(context)["record"].get("adapter") == "local":
+        from .operation_source_evidence import local_feedback_result
+        return local_feedback_result(context, payload, state, origin)
     record = evidence(context, payload["feedback_ref"], payload["feedback_sha256"])
     if record is None:
         return {"source": "unverified", "feedback": None}
@@ -204,6 +207,12 @@ def _apply(context, event, states):
         for ref in payload["validation_refs"]:
             if evidence(context, ref) is None:
                 raise OperationError("validation evidence unresolved")
+            if require_context(context)["record"].get("adapter") == "local":
+                from .operation_source_evidence import operation_source
+                _, validation = operation_source(context, ref, "validation", event["context_ref"])
+                if (validation["delivery_ref"] != payload["delivery_ref"] or validation["head_oid"] != payload["head_oid"]
+                        or validation["coverage"] != payload["coverage"] or validation["result"] != "passed"):
+                    raise OperationError("validation source exact delivery mismatch")
         if payload["review_refs"]:
             raise OperationError("technical review must use the explicit verified review operation")
         state["deliveries"][payload["delivery_ref"]] = payload
@@ -214,6 +223,12 @@ def _apply(context, event, states):
         if any(item["delivery_ref"] != payload["delivery_ref"] for item in payload["coverage"]):
             raise OperationError("review delivery mismatch")
         review = evidence(context, payload["review_ref"], payload["review_sha256"])
+        if require_context(context)["record"].get("adapter") == "local":
+            from .operation_source_evidence import operation_source
+            _, native = operation_source(context, payload["review_ref"], "technical-review", event["context_ref"])
+            if native["coverage"] != payload["coverage"] or native["delivery_ref"] != payload["delivery_ref"]:
+                raise OperationError("native review exact coverage mismatch")
+            review = {"authorized": True, "result": "passed", "delivery_ref": native["delivery_ref"], "coverage": native["coverage"]}
         if review != {"authorized": True, "result": "passed", "delivery_ref": payload["delivery_ref"], "coverage": payload["coverage"]}:
             raise OperationError("authorized technical review evidence unavailable")
         state["reviews"][payload["review_ref"]] = review
@@ -267,7 +282,15 @@ def _apply(context, event, states):
         _check_coverage(state, payload["unchanged_coverage"])
         expected = {"old_delivery_sha256": digest(old), "new_delivery_sha256": digest(new),
                     "unchanged_coverage": payload["unchanged_coverage"], "verified": True}
-        if old is new or not payload["evidence_refs"] or not any(evidence(context, ref) == expected for ref in payload["evidence_refs"]):
+        if require_context(context)["record"].get("adapter") == "local":
+            from .operation_source_evidence import operation_source
+            verified = False
+            for ref in payload["evidence_refs"]:
+                _, source = operation_source(context, ref, "carry-forward", event["context_ref"])
+                verified = verified or {k: source[k] for k in expected if k != "verified"} == {k: v for k, v in expected.items() if k != "verified"}
+        else:
+            verified = any(evidence(context, ref) == expected for ref in payload["evidence_refs"])
+        if old is new or not payload["evidence_refs"] or not verified:
             raise OperationError("carry-forward evidence unresolved")
         for item in payload["unchanged_coverage"]:
             if item not in new["coverage"]:
@@ -293,7 +316,15 @@ def _apply(context, event, states):
                     "actor_ref": descriptor["actor_ref"], "policy_ref": descriptor["policy_ref"],
                     "policy_sha256": descriptor["policy_sha256"], "close_event_sha256": payload["close_event_sha256"],
                     "coverage": payload["coverage"], "reason": payload["reason"]}
-        if not any(evidence(context, ref) == expected for ref in payload["evidence_refs"]):
+        if require_context(context)["record"].get("adapter") == "local":
+            from .operation_source_evidence import operation_source
+            matched = False
+            for ref in payload["evidence_refs"]:
+                _, request = operation_source(context, ref, "reopen-request", event["context_ref"])
+                matched = matched or request == {k: payload[k] for k in ("close_event_sha256", "coverage", "reason")}
+        else:
+            matched = any(evidence(context, ref) == expected for ref in payload["evidence_refs"])
+        if not matched:
             raise OperationError("reopen requires authorized explicit request evidence")
         state["closed_coverage"] = [x for x in state["closed_coverage"] if x not in payload["coverage"]]
         state["closed"] = False
@@ -359,6 +390,30 @@ def _states(context, records):
 def _authorize_write(context, event, states):
     """Historical issuances permit reading; current exact grants permit mutation."""
     current = require_context(context)
+    if current["record"].get("adapter") == "local":
+        if current["record"]["mode"] != "write" or event["kind"] not in current["snapshot"]["grant"]["permitted_operation_kinds"]:
+            raise OperationError("current write authority: operation kind or mode not granted")
+        if event["kind"] == "delivery" and (event["payload"]["head_oid"] not in current["snapshot"]["validation_heads"]
+                or event["payload"]["artifact_sha256"] is not None or not event["payload"]["validation_refs"]):
+            raise OperationError("current write authority: delivery needs exact prepared head and validation")
+        from .operation_source_evidence import _review_matches, _authorized_input
+        if event["kind"] == "delivery":
+            for ref in event["payload"]["validation_refs"]:
+                _, proof = current["host"].sources_archive.load(ref)
+                _authorized_input(current, proof["evidence_ref"], {k: v for k, v in proof.items() if k != "evidence_ref"})
+        if event["kind"] == "technical-review":
+            _, proof = current["host"].sources_archive.load(event["payload"]["review_ref"])
+            if not any(_review_matches(entry["mapping"], proof) for entry in current["snapshot"]["reviews"]):
+                raise OperationError("current write authority: native review mapping changed")
+        if event["kind"] == "close" and event["payload"]["reason"] == "completed" and current["snapshot"]["review_policy"]["mode"] == "required":
+            bound = states.get(event["binding_ref"])
+            covered = []
+            for ref in bound["reviews"] if bound else []:
+                _, proof = current["host"].sources_archive.load(ref)
+                if any(_review_matches(entry["mapping"], proof) for entry in current["snapshot"]["reviews"]):
+                    covered.extend(proof["coverage"])
+            if any(x not in covered for x in event["payload"]["coverage"]):
+                raise OperationError("current write authority: current required native review missing")
     if event["kind"] == "bind":
         required = _package(context, event)
     else:
@@ -378,6 +433,27 @@ def _authorize_write(context, event, states):
 def authorize_feedback_append(context, record):
     """Guard the controlled owner adapter too, including direct calls to it."""
     current = require_context(context)
+    if current["record"].get("adapter") == "local":
+        if current["record"]["mode"] != "write" or "feedback" not in current["snapshot"]["grant"]["permitted_operation_kinds"]:
+            raise OperationError("current write authority: feedback mode or grant denied")
+        from .operation_source_evidence import _bind_receipt
+        archive = current["host"].sources_archive
+        source_found = False
+        if archive.directory.is_dir():
+            paths = list(archive.directory.glob("*.json"))
+            if len(paths) > 256:
+                raise OperationError("source archive bound exceeded")
+            for path in paths:
+                candidate = read_json(path)
+                if candidate.get("source_type") != "user-feedback":
+                    continue
+                receipt, payload = archive.load(candidate["source_ref"])
+                if payload.get("feedback") == record:
+                    _bind_receipt(context, receipt, current["record"])
+                    source_found = True
+                    break
+        if not source_found:
+            raise OperationError("current write authority: independently signed feedback source required")
     if record["source"]["member_id"] != current["record"]["actor_ref"]:
         raise OperationError("current write authority: feedback executor mismatch")
     states = _states(context, _load(context))
@@ -416,6 +492,20 @@ def record_operation(context, *, workstream_id, kind, payload, idempotency_key, 
     state = require_context(context)
     if type(expected_revision) is not int or expected_revision < 0:
         raise OperationError("invalid CAS revision")
+    if state["record"].get("mode") == "read":
+        # Complete replays are reads: do not create a lock or call an owner.
+        intent = {"workstream_id": workstream_id, "binding_ref": binding_ref, "kind": kind,
+                  "payload": payload, "idempotency_key": idempotency_key}
+        records = _load(context)
+        for event in records:
+            if event["idempotency_key"] == idempotency_key:
+                if {k: event[k] for k in intent} != intent:
+                    raise OperationError("operation idempotency conflict")
+                result = _receipt(context, event)
+                if result is not None:
+                    _states(context, records[:event["revision"]])
+                    return {"event": event, "result": result, "deduplicated": True, "git_calls": 0, "model_calls": 0}
+        raise OperationError("current write authority: read context cannot write or finish pending operations")
     lock = state["host"].store / ".writer.lock"
     try:
         fd = os.open(lock, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -501,9 +591,10 @@ def query_operations(context, *, cursor=None, selected_packages=()):
     if offset > completed:
         raise OperationError("cursor points beyond completed durable operations")
     catalog = require_context(context)["host"].catalog
+    local = require_context(context)["record"].get("adapter") == "local"
     input_refs = {ref for package in catalog["packages"] for ref in package["input_refs"]}
     relations = [_relation(context, ref) for ref in sorted(input_refs)]
-    relation_unknown = any(x["status"] == "unknown" for x in relations)
+    relation_unknown = local or any(x["status"] == "unknown" for x in relations)
     packages, history = [], []
     for state in states.values():
         package_id = state["binding"]["package_id"]
@@ -526,6 +617,10 @@ def query_operations(context, *, cursor=None, selected_packages=()):
             "cursor": {"revision": completed, "event_sha256": records[completed-1]["event_sha256"] if completed else None},
             "intent_revision": len(records),
             "pending_operations": [r["operation_id"] for r in records if _receipt(context, r) is None],
-            "relations": relations, "relation_scope": "complete-supported-registry",
-            "source": "isolated-controlled-adapter", "execution_capability": False,
-            "git_calls": 0, "model_calls": 0, "writes_performed": False}
+            "relations": relations, "relation_scope": "bounded-grant-only" if local else "complete-supported-registry",
+            "source": "local-controlled-adapter" if local else "isolated-controlled-adapter", "execution_capability": False,
+            "git_calls": 0, "model_calls": 0, "writes_performed": False,
+            **({"context_mode": require_context(context)["record"]["mode"],
+                "author_source": copy.deepcopy(require_context(context)["record"].get("author_source")),
+                "authority_currentness": "historical-not-revalidated" if require_context(context)["record"]["mode"] == "read" else "validated-current"}
+               if local else {})}
