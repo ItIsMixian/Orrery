@@ -377,16 +377,56 @@ def retain_uncovered_native_consumers(nodes, work_items, snapshot, projection):
                     node['operation_anchor'] = 'unknown'
 
 
+def _binding_role(work, record, binding, snapshot):
+    """Classify verified receipt bindings, never rank them by time or Scope.
+
+    A lower registry revision is historical only with a matching bind receipt
+    and explicit package/task/path/anchor association. Its old Plan content need
+    not equal today's Plan. A current revision still needs the current content
+    check; unknown/future records cannot be silently discarded as history.
+    """
+    if not work or work.get('operation_only') or not binding or snapshot.get('status') != 'ready':
+        return 'unverified'
+    source = work.get('plan_source') or {}
+    revision = work.get('source', {}).get('revision')
+    bound_revision = record.get('registry_revision')
+    if (type(revision) is not int or revision < 1 or type(bound_revision) is not int or bound_revision < 1
+            or source.get('status') != 'available' or not source.get('sha')
+            or not source.get('path') or source['path'] != binding.get('plan_path')
+            or not source.get('anchor') or source['anchor'] != binding.get('anchor')
+            or record.get('workstream_id') not in work.get('task_ids', [])):
+        return 'unverified'
+    if bound_revision < revision:
+        return 'historical'
+    if bound_revision == revision and _plan_version_matches(source, record, snapshot):
+        return 'current'
+    return 'unverified'
+
+
 def attach_operation_records(nodes, work_items, snapshot):
     """Associate exact package bindings, keeping historical and authored axes apart."""
     from project_orrery_core.task_operations import binding_reference
 
     index = {(w["plan_id"], w["package_id"]): w for w in work_items}
-    counts = {}
+    associations = []
+    groups = {}
     for record in snapshot.get("packages", []):
         key = (record["plan_id"], record["package_id"])
-        counts[key] = counts.get(key, 0) + 1
-    for record in snapshot.get("packages", []):
+        binding = next((e["payload"] for e in snapshot.get("events", [])
+                        if e["kind"] == "bind" and e["workstream_id"] == record["workstream_id"]
+                        and (e["payload"]["plan_id"], e["payload"]["package_id"]) == key
+                        and e["payload"]["authority_sha"] == record["authority_sha"]
+                        and e["payload"]["registry_revision"] == record["registry_revision"]
+                        and binding_reference(e["workstream_id"], e["payload"]) == record["binding_ref"]), None)
+        role = _binding_role(index.get(key), record, binding, snapshot)
+        associations.append((record, binding, role))
+        groups.setdefault(key, []).append((record, role))
+    selected = {}
+    for key, group in groups.items():
+        current = [record for record, role in group if role == 'current']
+        if len(current) == 1 and all(role != 'unverified' for _, role in group):
+            selected[key] = current[0]
+    for record, binding, role in associations:
         key = (record["plan_id"], record["package_id"])
         identity = "planned:" + key[0] + ":" + key[1]
         work = index.get(key)
@@ -394,12 +434,6 @@ def attach_operation_records(nodes, work_items, snapshot):
         refs = {e["operation_id"] for e in events}
         history = [h for h in snapshot.get("history", []) if h.get("operation_ref") in refs]
         progress = _recorded_progress(record, history)
-        binding = next((e["payload"] for e in snapshot.get("events", [])
-                        if e["kind"] == "bind" and e["workstream_id"] == record["workstream_id"]
-                        and (e["payload"]["plan_id"], e["payload"]["package_id"]) == key
-                        and e["payload"]["authority_sha"] == record["authority_sha"]
-                        and e["payload"]["registry_revision"] == record["registry_revision"]
-                        and binding_reference(e["workstream_id"], e["payload"]) == record["binding_ref"]), None)
         if work is None:
             # Retain packages that left the current registry. Never invent a task mapping.
             work = {"id": identity, "plan_id": key[0], "package_id": key[1], "label": key[1],
@@ -417,18 +451,13 @@ def attach_operation_records(nodes, work_items, snapshot):
         conflicts = []
         if progress["acceptance"] == "conflicted":
             conflicts.append("formal-acceptance-conflict")
-        if counts[key] != 1:
+        if key not in selected and len(groups[key]) > 1:
             conflicts.append("multiple-operation-bindings")
         if not binding:
             conflicts.append("binding-version-unavailable")
-        if not work.get("operation_only"):
-            source = work.get("plan_source", {})
-            if (work["source"].get("revision") != record["registry_revision"]
-                    or not _plan_version_matches(source, record, snapshot)
-                    or not binding or source.get("path") != binding["plan_path"]
-                    or source.get("anchor") != binding["anchor"]
-                    or record["workstream_id"] not in work.get("task_ids", [])):
-                conflicts.append("current-package-binding-version-mismatch")
+        if role == 'unverified':
+            conflicts.append("current-package-binding-version-mismatch")
+        if not work.get("operation_only") and role != 'historical':
             if work.get("progress") and work["progress"].get("status") != "recorded":
                 conflicts.append("author-progress-source-unresolved")
             observation = work.get("progress", {}).get("observation") or {}
@@ -446,6 +475,7 @@ def attach_operation_records(nodes, work_items, snapshot):
             elif progress["acceptance"] == "accepted" and authored == "rework-requested":
                 conflicts.append("author-acceptance-observation-differs")
         entry = {"record": copy.deepcopy(record), "binding": copy.deepcopy(binding),
+                 "binding_role": role,
                  "progress": copy.deepcopy(progress),
                  "binding_status": "available" if binding is not None else "unavailable",
                  "events": copy.deepcopy(events), "history": copy.deepcopy(history), "conflicts": conflicts,
@@ -453,6 +483,10 @@ def attach_operation_records(nodes, work_items, snapshot):
                                                 "relation_scope", "authority_currentness", "cursor")}}
         node = nodes[identity]
         node.setdefault("operation_records", []).append(entry)
+        # History remains attached in either input order, but only the uniquely
+        # evidenced current binding can supply the current card summary.
+        if key in selected and selected[key] is not record:
+            continue
         # Preserve both source dimensions. Never change identity, current,
         # runtime_status, integration axes, or consumer/folding decisions.
         if "authored_display" not in node:
@@ -461,18 +495,21 @@ def attach_operation_records(nodes, work_items, snapshot):
             work["authored_display"] = {k: copy.deepcopy(work.get(k)) for k in
                                        ("status", "visual", "current_note", "axes")}
         progress["eligible"] = not conflicts and snapshot.get("status") == "ready" and not work.get("operation_only")
-        if counts[key] != 1:
-            # No arbitrary last binding in the summary. Each version remains
-            # separately available in operation_records, including its axes.
-            progress = {"eligible": False, "basis": "multiple-operation-bindings",
+        if key not in selected:
+            # An unknown group has no last-record-wins summary, even when every
+            # available binding is old. Preserve per-version progress above.
+            progress = {"eligible": False, "basis": "current-operation-binding-unavailable",
                         "delivery": "unknown", "acceptance": "unknown", "closure": "unknown",
-                        "axes": {"binding": "多份绑定记录，待核对"},
+                        "axes": {"binding": "当前绑定未唯一核实，历史版本保留"},
                         "status": "记录：待核对", "visual": "unknown"}
         node["operation_progress"] = copy.deepcopy(progress)
         work["operation_progress"] = copy.deepcopy(progress)
         # A bounded grant cannot prove absence of consumers. Keep all existing anchors.
         node["operation_anchor"] = "unknown"
-        if conflicts:
+        if key not in selected:
+            node["current_note"] = ("正式操作来源已过期；保留上次可读记录。" if snapshot.get("status") != "ready"
+                                    else "当前绑定未唯一核实；详情保留全部历史版本与证据。")
+        elif conflicts:
             node["current_note"] = "正式历史记录与当前作者来源存在差异，详情保留双方版本。"
         elif snapshot.get("status") != "ready":
             node["current_note"] = "正式操作来源已过期；保留上次可读记录。"
