@@ -28,7 +28,9 @@ packages/project-orrery-observatory/src/project_orrery_observatory/下新增task
 
 ### 2026-09-09 未完成结果：卡片进度的正式来源投影
 
-中央源码复核发现当前attach_operation_records仅附operation_records与current_note，不修改卡片status/visual；现有隔离测试只证明记录内容和hash变化。因此不能把它称为“当前卡片交付/验收进度自动更新”已完成。本段落实父Plan第45行的同源增量显示，不新增事实优先权或放宽历史来源边界。由原Graph完成当前消费者核验并交候选后顺序实施；尚未交付前不切换当前四路径Scope，不追加第四Worker。
+维护者随后明确要求优先完成真实正式记录驱动的Graph进度。当前消费者四路径在安全边界保全，运行中的有界测试可结束，不丢弃工作；本段卡片进度优先切入，消费者自动收拢后移，不再等待其整包完成。原Graph继续原恢复树/身份/模型，登记本段五路径并完成fresh准入后写入，不将旧消费者Scope当本段授权。中央负责既有正式只读来源的真实启用准备与入口整合，18/16容量修复由第三Worker独立继续；实际grant/key和用户项目事件仍不得在准备中偷写，最后启用前明确必要权限和影响。此优先级不要求先完成自动归档，亦不把只读详情接线冒充完整自动进度。
+
+中央源码复核发现当前attach_operation_records仅附operation_records与current_note，不修改卡片status/visual；现有隔离测试只证明记录内容和hash变化。因此不能把它称为“当前卡片交付/验收进度自动更新”已完成。本段落实父Plan第45行的同源增量显示，不新增事实优先权或放宽历史来源边界。按上段维护者最新优先级，在保全消费者后切换精确Scope，不追加第四Worker。
 
 精确写集：Observatory task_operation_projection.py、workstream_experience.py，tests/test_task_operation_projection.py、tests/test_graph_operation_pipeline.py，以及docs/validation/2026-09-08-graph-operation-pipeline.md共5路径。消费真实完整receipt前缀，在唯一、精确匹配的当前包绑定且来源ready时，把正式记录明确标成“记录中的交付/验收/收尾”维度，卡片可见而非只藏在详情；不将历史read提升为当前执行/源码权限，运行和整合维度仍取各自来源。作者兼容观察与正式记录的真实冲突须在卡片明确显示待核对并保留双方，不用last-write-wins；缺失/多binding/错版本/过期不升级完成，pending不推动完成。收拢判断沿ADR0054的独立消费者来源，不从上述卡片状态推定可以归档。
 
