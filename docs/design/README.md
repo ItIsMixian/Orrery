@@ -6,6 +6,10 @@ Design documents turn accepted direction into coherent specifications. Mark each
 
 Draft Design may explore options. Only Approved Design can constrain an Implementation Plan.
 
+## Active discussion drafts
+
+- [Orrery Skill 操作入口与交接边界](orrery-skill-workflow-boundaries.md) — Draft；沿现有职责评审入口拆分，保留单一安装体验，不授予新 Skill 安装或产品实施权限。
+
 ## Current designs — accepted direction, staged execution
 
 - [安静协调与按需更新项目上下文](quiet-coordination-and-current-context.md) — Approved 2026-09-06; Q1 preparation authorized, product scopes still gated.

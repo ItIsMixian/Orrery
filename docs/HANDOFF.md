@@ -4,6 +4,8 @@ Updated: 2026-09-09
 
 ## 当前控制状态
 
+当前设计讨论：[Skill 操作入口与交接边界](design/orrery-skill-workflow-boundaries.md)已起草，仍Draft。维护者已确认一次安装、内部按需加载；入口数量/职责拆分未接受。本次只授权设计，不安装、不新增Accepted ADR、不派发实施。先讨论独立执行协调入口与保留Dispatch窄交接的取舍，再讨论验证/整合入口。当前Graph展示体验已明确通过（见visible-session-and-automation-goal Validation），不重复索要同一体验；正式事件验收未代录。
+
 最终已核：实际8765 cursor5/fresh/proof ready，Q4卡片eligible=true、“运行待核对 · 已交付”；真实CLI→持续读取→卡片闭环完成，不再重新派发/写交付/更换订阅。本机实际v2订阅同包选择保留，验收unknown/open不替用户确认。待用户看体验；其它工作包需按各自范围另核，不外推已完成。
 
 最新停止点：真实registry7 CLI已成功，cursor5/三scope complete/remaining[]/acceptance unverified/open；ROOT订阅已合法更新rev2至新binding，HTTPreader/proof ready已核。3159238修旧作者partial挡正式complete已审阅25纯PASS并合流d3c4d22，接下来仅普通启动8765核最终卡片（不重新CLI/签发/更新订阅）。旧步骤“待prepare/Scope/grant”均已完成，禁止重复。最终体验待用户，不自动验收/close；其它工作包与全宿主Hook仍分开。
