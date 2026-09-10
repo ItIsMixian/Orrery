@@ -258,13 +258,11 @@ class CurrentBindingSelectionTests(unittest.TestCase):
                 self.assertEqual(first['current_note'], second['current_note'])
 
     def test_current_author_and_acceptance_conflicts_and_stale_stay_unknown(self):
-        for case in ('author-delivery', 'author-acceptance', 'formal-conflict', 'stale', 'author-unresolved'):
+        for case in ('author-acceptance', 'formal-conflict', 'stale', 'author-unresolved'):
             value = self.inputs()
             work, current = value[1][0], value[2]['packages'][1]
             if case == 'stale': value[2]['status'] = 'stale'
             elif case == 'author-unresolved': work['progress'] = {'status': 'unknown'}
-            elif case == 'author-delivery':
-                work['progress'] = {'status': 'recorded', 'observation': {'delivery_state': 'delivered'}}
             else:
                 current['acceptance'] = [{'coverage': current['delivery']['coverage'][0],
                                          'decision': 'conflicted' if case == 'formal-conflict' else 'changes-requested'}]
@@ -274,6 +272,54 @@ class CurrentBindingSelectionTests(unittest.TestCase):
                 node = self.project(value)
                 self.assertFalse(node['operation_progress']['eligible'])
                 self.assertEqual(node['visual'], 'unknown')
+
+    def test_current_formal_delivery_overrides_only_delivery_observation(self):
+        for authored, completeness, expected in (('partial', 'complete', 'delivered'),
+                                                  ('delivered', 'partial', 'partial')):
+            value = self.inputs((2,))
+            progress = {'status': 'recorded', 'source': {'path': 'docs/old-observation.md', 'sha': 'old'},
+                        'observation': {'delivery_state': authored, 'acceptance_state': 'unknown'}}
+            value[1][0]['progress'] = progress
+            value[2]['fresh'] = True
+            value[2]['packages'][0]['delivery']['completeness'] = completeness
+            value[2]['packages'][0]['delivery']['remaining_scope'] = [] if completeness == 'complete' else ['pending']
+            node = self.project(value)
+            self.assertTrue(node['operation_progress']['eligible'])
+            self.assertEqual(node['operation_progress']['delivery'], expected)
+            self.assertEqual(node['operation_progress']['acceptance'], 'unknown')
+            entry = node['operation_records'][0]
+            self.assertIn('author-delivery-observation-differs', entry['conflicts'])
+            self.assertEqual(entry['blocking_conflicts'], [])
+            self.assertEqual(entry['source_differences'][0]['author_progress'], progress)
+            self.assertEqual(entry['source_differences'][0]['formal_delivery'], value[2]['packages'][0]['delivery'])
+            self.assertIn('作者交付观察差异', node['current_note'])
+            self.assertEqual(node['authored_display']['status'], '作者状态')
+
+    def test_delivery_difference_does_not_bypass_other_rejection_gates(self):
+        for case in ('stale', 'not-fresh', 'proof', 'ambiguous', 'author-unresolved', 'acceptance'):
+            value = self.inputs((2, 2) if case == 'ambiguous' else (2,))
+            value[1][0]['progress'] = {'status': 'recorded', 'observation': {'delivery_state': 'delivered'}}
+            if case == 'stale': value[2]['status'] = 'stale'
+            elif case == 'not-fresh': value[2]['fresh'] = False
+            elif case == 'proof': value[1][0]['plan_source']['sha'] = 'wrong'
+            elif case == 'author-unresolved': value[1][0]['progress']['status'] = 'unknown'
+            elif case == 'acceptance':
+                value[1][0]['progress']['observation']['acceptance_state'] = 'accepted'
+                current = value[2]['packages'][0]
+                current['acceptance'] = [{'coverage': current['delivery']['coverage'][0], 'decision': 'changes-requested'}]
+            with self.subTest(case=case):
+                node = self.project(value)
+                self.assertFalse(node['operation_progress']['eligible'])
+                self.assertTrue(node['operation_records'][0]['source_differences'])
+
+    def test_absent_formal_source_keeps_authored_fallback(self):
+        value = self.inputs(())
+        value[2]['status'] = 'unavailable'
+        from project_orrery_observatory.task_operation_projection import attach_operation_records
+        attach_operation_records(*value)
+        node = value[0][value[1][0]['id']]
+        self.assertEqual(node['status'], '作者状态')
+        self.assertNotIn('operation_progress', node)
 
 
 class CachedPlanProofRulesTests(unittest.TestCase):

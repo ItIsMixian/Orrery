@@ -625,6 +625,7 @@ def attach_operation_records(nodes, work_items, snapshot):
                                "planned_work": True, "work_items": [identity], "source": {},
                                "observations": {}, "execution_task_ids": []}
         conflicts = []
+        source_differences = []
         if progress["acceptance"] == "conflicted":
             conflicts.append("formal-acceptance-conflict")
         if key not in selected and len(groups[key]) > 1:
@@ -643,6 +644,9 @@ def attach_operation_records(nodes, work_items, snapshot):
                 formal = "delivered" if delivery["completeness"] == "complete" else "partial"
                 if formal != observed_delivery:
                     conflicts.append("author-delivery-observation-differs")
+                    source_differences.append({"kind": "author-delivery-observation-differs",
+                        "author_progress": copy.deepcopy(work.get("progress")),
+                        "formal_binding_ref": record["binding_ref"], "formal_delivery": copy.deepcopy(delivery)})
             authored = observation.get("acceptance_state")
             # No feedback is absence of evidence, not a rejection of an authored
             # observation. Conversely an explicit contradictory decision is a conflict.
@@ -650,11 +654,18 @@ def attach_operation_records(nodes, work_items, snapshot):
                 conflicts.append("author-acceptance-observation-differs")
             elif progress["acceptance"] == "accepted" and authored == "rework-requested":
                 conflicts.append("author-acceptance-observation-differs")
+        # A verified current delivery supersedes the authored delivery observation,
+        # not its evidence, nor any acceptance, trust or binding rejection gate.
+        current_ready = (selected.get(key) is record and role == 'current'
+                         and snapshot.get('status') == 'ready' and snapshot.get('fresh') is not False)
+        blocking_conflicts = [reason for reason in conflicts
+                              if not (current_ready and reason == 'author-delivery-observation-differs')]
         entry = {"record": copy.deepcopy(record), "binding": copy.deepcopy(binding),
                  "binding_role": role,
                  "progress": copy.deepcopy(progress),
                  "binding_status": "available" if binding is not None else "unavailable",
                  "events": copy.deepcopy(events), "history": copy.deepcopy(history), "conflicts": conflicts,
+                 "blocking_conflicts": blocking_conflicts, "source_differences": source_differences,
                  **{k: snapshot.get(k) for k in ("status", "currentness_scope", "source_write_authority",
                                                 "relation_scope", "authority_currentness", "cursor")}}
         node = nodes[identity]
@@ -670,7 +681,7 @@ def attach_operation_records(nodes, work_items, snapshot):
                                        ("status", "visual", "current_note", "axes")}
             work["authored_display"] = {k: copy.deepcopy(work.get(k)) for k in
                                        ("status", "visual", "current_note", "axes")}
-        progress["eligible"] = not conflicts and snapshot.get("status") == "ready" and not work.get("operation_only")
+        progress["eligible"] = current_ready and not blocking_conflicts and not work.get("operation_only")
         if key not in selected:
             # An unknown group has no last-record-wins summary, even when every
             # available binding is old. Preserve per-version progress above.
@@ -700,6 +711,8 @@ def attach_operation_records(nodes, work_items, snapshot):
         if progress["eligible"]:
             node.update(status=progress["status"], visual=progress["visual"],
                         current_note="记录中：" + " · ".join(progress["axes"].values()))
+            if source_differences:
+                node['current_note'] += "；交付采用正式记录，作者交付观察差异保留在详情。"
         elif not work.get("operation_only"):
             node.update(status="记录：待核对", visual="unknown")
         work.update({k: node[k] for k in ("status", "visual", "current_note")})
