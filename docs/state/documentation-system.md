@@ -8,6 +8,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- 01:08:20Z真实持续读取已越旧引用到期仍ready/fresh。非Plan提交导致缓存SHA与当前证明SHA不同的卡片错配由84a1837修复并合流f5015e8；保留Core当前证明、独立缓存版本及path/anchor/hash/blob核对，Unknown不得由旧exact-SHA绕过。中央13纯PASS，01:19Z重启部署待卡片核实；没有新增正式交付/验收/close。
+
 - 持续读取83403dfc已整合6e8d598；签名本机选择、停用终态、内存短lease和Graph后台恢复已有代码及分层测试。当前Q4既有绑定启用include_future=true，独立进程读取ready/cursor3；8765已无临时引用参数重启，实际Graph接入/真实到期恢复待核。不扩新包/新绑定，不写验收或收尾；本版不提供停用后重新启用入口。
 
 - 维护者已接受ADR-0055，持续读取Plan/验收入口已建立，产品仍未实现。8765临时恢复并实际返回cursor3及新版Q4“运行待核对 · 部分交付”卡片模型；运行证据不足不造蓝色。读取到2026-09-10T01:07:45Z，仍非长期续期；仅本进程AI生成关闭，保存设置不变。

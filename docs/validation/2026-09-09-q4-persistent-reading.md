@@ -4,6 +4,10 @@ Status: Locally integrated; current Q4 subscription enabled; live service accept
 
 ## 中央审阅与首次真实启用
 
+后续中央事实：2026-09-10T01:08:20Z已超过旧临时引用01:07:45Z及多次300秒lease，8765实际HTTP仍ready/fresh=true/cursor3、execution_capability=false，无手工续签。但卡片缺少内容证明，故未把reader存活称为完整通过。
+
+定点候选84a1837经中央逐读两个产品diff和新增测试，复跑CachedPlanProofRulesTests/CurrentBindingSelectionTests/SubscriptionProjectionRulesTests共13纯PASS0.034s，复用Owner单次原生72.482s/297Git证据、不冒称中央重跑。已合流f5015e81d3d4bebf2dcd06f54f6ff49e0c151bae。01:19Z受控重启原8765，无临时locator、无重新启用订阅、无新事件；待冷缓存完成后核实际卡片。
+
 候选83403dfc2d2e61989d4210b6ebccbae583452d0d经中央逐读订阅模块、adapter/CLI/Graph/启动器改动及分层证据；复跑19纯规则PASS0.061s，未重复两项原生测试。本地整合6e8d598e6123413025db89077a9085a3fa03d964，不代表main发布。
 
 2026-09-10T00:51Z：经已接受ADR0055/Plan的首次启用授权，中央核本机尚未配置、现有Q4当前binding确实存在且pending为空，再通过enable_subscription仅选择该Q4绑定，include_future=true仅含此绑定未来事件，不含新包/新绑定；返回enabled/revision1/execution_capability=false。未写正式交付/反馈/验收/close。

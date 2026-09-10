@@ -4,6 +4,8 @@ Updated: 2026-09-09
 
 ## 当前控制状态
 
+最新修复：84a1837卡片proof/cache版本分离已中央13纯PASS并合流f5015e8；01:19Z无locator重启8765，沿既有订阅（不重启用、不续签），待实际卡片核对。旧引用过期后01:08:20Z读接口ready已实证；不要再派本修复/维护九树。下一步是实际卡片与normal-recording完整链，不代表全Q4验收/关闭。
+
 最新：83403dfc已技术审阅并整合6e8d598；原6178该代码结果已交，不再重复派发或做九树维护。中央已真实启用当前Q4绑定持续读取并在00:51Z重启8765（无--operation-context-ref）；独立进程ready/cursor3，继续核Graph实际接入和五分钟lease/旧01:07:45Z期限后仍可读，不再手工续签。不得为验证停用真实终态订阅、造事件或改用户时钟。下段临时读取状态已被此次配置取代，完整normal-recording仍未完成。
 
 当前控制：维护者已明确允许恢复服务并采用持续只读方案，正式化为[ADR-0055](decisions/0055-project-local-persistent-read-subscription.md)。8765已恢复，HTTP正式cursor3、reader ready，新卡片实际模型“运行待核对 · 部分交付”；不能从共享会话推断Q4正在运行。临时读取到2026-09-10T01:07:45Z，尚无自动续期。当前优先交付[Q4持续读取完整范围](implementation/plans/2026-09-09-q4-persistent-reading.md)，原6178单一owner，协调台只转交/窗口。e9e18d/36ea1de已整合不重做，Q4整体未完成/未验收/未关闭。以下旧阶段记录不覆盖本段。
