@@ -2,6 +2,29 @@
 
 Status: Locally integrated; current Q4 subscription enabled; live service acceptance in progress
 
+## 同包显式选择更新：6178候选证据
+
+任务权威与代码起点均为 `ceb2b31b88e8dce938df35f0ac3c5776c57f0fac`，落实本Plan的2026-09-10实施修订。当前结果仅候选，不代表真实订阅已更新、服务已部署或Q4已验收。只改Core订阅、CLI、两个既有测试文件和本Validation；既有Graph后台/快照接口足以接续，不改其产品文件。State及全局入口由中央整合同步。
+
+恢复时11条participation Unknown先阻止产品写入；协调台完成一次定向维护后，本树公开refresh(False) findings空，再正常明确L2至Scope53/expected36，local_work_allowed=true、review_ready_blocked=false。实际模块来自本树且schema支持scope_release_history；备份 `f2986c0adaa91544d205f459c31eacbba3111a1d791fd7a656f387b1e97fde02.json`。未自行维护其他树、确认Unknown或循环维护。
+
+实现边界：
+
+- `subscription-update --project ... --context-ref ... --request ...` 接受新当前有效read context及 `{selection: [...], expected_revision: N, include_future?: boolean}`。从真实签名source/catalog和已完成bind核对同一plan/package/workstream、实际root/common/store、actor/host和anchor/issuer边界，required scopes只可保持或缩小。不接受调用方声明同包；本接口保守拒绝任何false→true的include_future提升。
+- v1继续可读；更新采用v2、签名previous_sha256和精确旧字节历史，不以丢字段兼容旧reader。最多16次更新，每份签名订阅不超过128KiB，完整连续历史核验，不裁剪或删除。任一前驱来源被撤销也停止读取，不能通过更新洗掉撤销证据。停用为终态，旧revision/已停用不能更新。
+- 复用平台锁，在锁内重新核对current、有效context和停用证据，先保留前驱再原子替换current。中断返回indeterminate/writes_performed=null；未确认历史或临时发布证据保留并阻止fresh，不自动清理/重试。仅保证合作式写入，不声称抵抗同用户直接绕过私有目录的修改。
+- 新revision立即使旧lease失效；现有后台下次刷新使用新签名选择并建立进程内lease。HTTP snapshot只返回stale旧投影，不调用query/续签/Git。没有新增线程、常驻服务、context schema或依赖。
+
+分层执行（全部临时夹具；未改真实订阅、grant、事件或用户服务）：
+
+1. 初始纯规则组合23 PASS，0.115秒；新增发布保全3 PASS，0.025秒。覆盖同包/错包/身份/信任/范围边界、历史链、CLI路由、旧revision、次数/字节限制、锁冲突和中断保全；源/准入替身明确不冒充原生证据。
+2. 首次 `python -B -m unittest tests.test_read_subscription.NativeSubscriptionUpdateTests -v`：1 FAIL，44.628秒（夹具44.442秒），299个本地Git子进程。更新返回indeterminate而非updated；保留此失败记录。
+3. 随后零Git的 `SignedSubscriptionHistoryTests` 用真实issuer/HMAC/私有文件编解码定位：Windows普通mkdir(0700)生成的history目录ACL被现有权限检查拒绝，1 ERROR，0.061秒。改用项目现有私有目录创建函数后，与SubscriptionUpdatePublicationTests合跑4 PASS，0.125秒。未修改adapter权限规则。
+4. 同一个原生用例修正后重验：1 PASS，53.966秒（夹具53.806秒），299个本地Git子进程，500硬上限，外网0。真实临时签发/绑定从revision1推进到新Scope/registry binding；未更新前仍只读旧binding，显式更新后旧lease立即stale、后台刷新选新binding，新delivery实际进入cursor3并可见。核对旧字节保留、旧revision/次数上限/旧源撤销/停用后拒绝；快照路径禁止Popen，实际0。fixture finally关闭临时资源。没有重跑其它原生或旧HTTP/proof矩阵。
+5. 最终纯规则命令：`python -B -m unittest tests.test_read_subscription.SubscriptionUpdateRulesTests tests.test_read_subscription.SubscriptionUpdatePublicationTests tests.test_read_subscription.SignedSubscriptionHistoryTests tests.test_read_subscription.SubscriptionRulesTests tests.test_read_subscription.PublicationRulesTests tests.test_read_subscription.SubscriptionSourceRulesTests tests.test_graph_operation_http.SubscriptionProjectionRulesTests -v`：30 PASS，0.166秒，测试内子进程0。包括新选择尚未被后台消费时不得标fresh。最后两项退出0的结果从原执行记录恢复确认，没有因会话输出缺失再跑原生测试。
+
+限制：中断留下不完整历史时停读并保全，本次无自动恢复或历史清理API；达到16次上限需另行明确处理，不能删订阅重建。多包旧选择不支持本“同单包”更新。Linux权限/锁与真实掉电未在本机验证；不是用户HTTP/浏览器或生产完整验收。中央仍须技术审阅/整合，独立作者先提交下一registry/current grant和对应真实验证input，再实际调用正常workflow及显式选择更新、核实8765消费新记录；不得用旧实现证据覆盖后续代码，或先写不可见事件再称完成。
+
 ## 中央审阅与首次真实启用
 
 2026-09-10约01:35Z真实8765经普通无locator启动、沿已有设置恢复后，HTTP reader ready/fresh/cursor3、bound_plan_proofs ready、Q4 eligible=true/partial/open，卡片跨提交修复实际通过；无新事件。前一次进程退出原因日志未明，不归因于凭据过期。

@@ -353,6 +353,30 @@ class CachedPlanProofRulesTests(unittest.TestCase):
 
 
 class SubscriptionProjectionRulesTests(unittest.TestCase):
+    def test_changed_selection_cannot_appear_fresh_before_background_consumes_it(self):
+        from project_orrery_observatory.task_operation_projection import TaskOperationReader
+        with patch('subprocess.Popen', side_effect=AssertionError('request process')), \
+             patch('project_orrery_core.read_subscription.SubscriptionReader') as factory:
+            subscription = factory.return_value
+            reader = TaskOperationReader(ROOT, ROOT)
+            reader._view = {**reader._empty('ready'), 'fresh': True, 'packages': [{'binding_ref': 'old'}]}
+            subscription.check_current.return_value = False  # Signed revision changed externally.
+            value = reader.snapshot()
+            self.assertEqual(value['packages'], [{'binding_ref': 'old'}])
+            self.assertEqual(value['status'], 'stale')
+            self.assertFalse(value['fresh'])
+            subscription.query.assert_not_called()
+            subscription.query.return_value = {'status': 'ready', 'fresh': True,
+                'snapshot': {**reader._empty('ready'), 'packages': [{'binding_ref': 'new'}], 'cursor': {'revision': 2}}}
+            subscription.check_current.return_value = True
+            with patch('project_orrery_core.operation_context.require_context',
+                       return_value={'host': SimpleNamespace(root=reader.root, common=reader.common)}):
+                reader.refresh_subscription()
+            value = reader.snapshot()
+            self.assertTrue(value['fresh'])
+            self.assertEqual(value['packages'], [{'binding_ref': 'new'}])
+            subscription.query.assert_called_once()
+
     def test_http_snapshot_does_not_renew_and_invalidates_immediately(self):
         from project_orrery_observatory.task_operation_projection import TaskOperationReader
         with patch('subprocess.Popen', side_effect=AssertionError('request process')), \
