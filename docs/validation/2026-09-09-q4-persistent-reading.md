@@ -2,6 +2,18 @@
 
 Status: Locally integrated; current Q4 subscription enabled; live service acceptance in progress
 
+## 正式交付与旧作者观察差异：6178候选
+
+exact任务说明 `b7c8e4657b07f854de5c5b3084ecfcfb79c53c9a` 的formal-delivery-projection Plan已读；代码起点 `89420d9838d9831fc0633a14afd2391abd3bea24`。仅task_operation_projection.py、tests/test_graph_operation_http.py与本Validation。公开refresh(False)为L0/allowed、findings空、review_ready_blocked=false，既有Scope55/expected36保持；备份 `0bcf00c4e1ee37f2c061fb51ea28c3d418a9c628cee30dda3e70468d9b3a7c0f.json`。未维护peer、确认Unknown或变更作者观察。
+
+中央报告真实cursor5/registry7新binding已ready/fresh/proof ready，正式complete被旧作者partial的author-delivery-observation-differs阻止；本候选只用匿名纯输入重现并修复，不冒称Worker再次核真实HTTP。唯一已验证current binding且来源ready、未显式fresh=false时，只将交付观察差异降为非阻塞。原conflicts保留，新blocking_conflicts明确剩余拒绝项，source_differences保留完整author_progress（含原source/observation）及正式binding/delivery，卡片current_note提示差异仍在详情。作者原字段/展示快照不改，不宣称作者来源已同步。
+
+接受/拒绝冲突、author源未核实、绑定歧义/未验证group、真Plan/proof不匹配和过期仍不eligible；无正式记录继续作者fallback，有无效记录继续Unknown。交付状态不改变runtime/验收/消费者/close。旧内部snapshot仅有status而无fresh字段时沿用ready契约；显式fresh=false不允许正式摘要。
+
+纯回归命令：`python -B -m unittest tests.test_graph_operation_http.CurrentBindingSelectionTests tests.test_graph_operation_http.CachedPlanProofRulesTests tests.test_graph_operation_http.RuntimeDeliverySummaryTests -v` 最终25 PASS，0.039秒；测试内无Git子进程，绑定测试显式禁止subprocess.run/Popen。覆盖旧partial→正式complete、作者delivered→正式partial、来源差异及作者展示保留、无源fallback、接受冲突/过期/证明/歧义等门，以及既有运行/交付独立性。首次25项0.045秒有1 FAIL/1 ERROR，均新增测试输入问题：complete未清pending、无记录用例复用了要求operation_records存在的辅助断言；修正测试后本组通过，未为此放宽产品判定。git diff --check通过。
+
+无新prepare/CLI/source/事件/订阅/服务/作者progress或input改动，无原生HTTP/UI矩阵。待中央审阅整合后使用已有cursor5核实际页面，不生成重复交付；此纯候选不代表用户体验/验收或Q4关闭。
+
 ## 原生session读取容量兼容：6178候选
 
 2026-09-10精确任务权威 `ba2ea3260ad6a969560bc433fe45f9c698f50800`，已读取其native-session-read-compat Plan及activation Plan返工节；代码起点/integration保持 `812a20429a9b884f9001e836d9e4a637d302840a`。仅adapter、其测试及本Validation三路径。公开refresh(False)为L0/allowed、findings空、review_ready_blocked=false，Scope54/expected36保持；备份 `32dc7fb10247752e459a0d3e8e8da57025daf89649cbfd17e0a0c42274cc9476.json`。无Unknown确认、无追加路径/peer维护，State和全局入口由中央整合。
