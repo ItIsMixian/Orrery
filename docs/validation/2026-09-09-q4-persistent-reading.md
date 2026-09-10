@@ -2,6 +2,14 @@
 
 Status: Locally integrated; current Q4 subscription enabled; live service acceptance in progress
 
+## 2026-09-10 真实registry7交付与读取接续
+
+- 原6178在实际Scope55/participation50、author850b5efa及integration89420d9下，固定请求真实CLI prepare/delivery-workflow/query均exit0。先前primary/自身participation过期拒绝均未签发或写事件；随后通过公开transition补齐，不将旧Scope current误称完整准入。
+- 新binding da022af4a4daab05c837be12adea5d81为registry7，bind rev4与delivery rev5追加；中央独立受控读取核cursor5/hash ec329abbf64cd25137da1b5b1a55fc97e42aabfe4f83e1598c36a3911ca0c2f5、pending为空、三个scope complete/remaining为空。验收均unverified、closed=false/consumer unknown。旧1–3前缀保留，没有feedback/acceptance/close。
+- 中央按Plan签发ROOT read并公开subscription-update预期revision1→2，仅选择新同包binding，旧选择原bytes在历史保留；无删除重建或范围扩大。独立新进程ready/fresh/cursor5，16:04Z普通无locator启动8765后HTTP也ready/fresh/cursor5、proof ready。
+- 实际页面唯一冲突是旧作者partial与正式complete不同，故曾eligible=false。3159238专门修正此来源差异为保留提示而非阻断正式delivery；其它信任/版本/绑定/验收冲突门保持。中央逐读diff，25纯PASS0.083s，已整合d3c4d22；最终部署后卡片显示仍须HTTP核实，不将旧页面当通过。
+- input passed仅已有e465160整合功能的分层验证；本段记录随后实际CLI和读取成功，不倒写输入。没有用户人工接受、自动Hook捕获所有会话、其它包全量启用、Linux/真实掉电或main发布结论。
+
 ## 正式交付与旧作者观察差异：6178候选
 
 exact任务说明 `b7c8e4657b07f854de5c5b3084ecfcfb79c53c9a` 的formal-delivery-projection Plan已读；代码起点 `89420d9838d9831fc0633a14afd2391abd3bea24`。仅task_operation_projection.py、tests/test_graph_operation_http.py与本Validation。公开refresh(False)为L0/allowed、findings空、review_ready_blocked=false，既有Scope55/expected36保持；备份 `0bcf00c4e1ee37f2c061fb51ea28c3d418a9c628cee30dda3e70468d9b3a7c0f.json`。未维护peer、确认Unknown或变更作者观察。

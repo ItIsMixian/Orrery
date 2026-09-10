@@ -8,6 +8,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- Q4真实CLI交付已完成，registry7/cursor5/coverage3/remaining[]；ROOT同包订阅revision2已更新，实际HTTP reader/proof ready。未写验收/close。正式delivery与旧作者观察差异现保留独立提示，3159238已合流d3c4d22/中央25纯PASS；最终卡片部署待核。
+
 - 同包显式subscription-update已整合e465160，v1可读、v2有界前驱历史、锁内条件替换/停用撤销保持，中央30纯PASS0.156s。真实订阅仍v1旧binding；registry7真实CLI接续准备中，不提前声明新事件/全Q4完成。
 
 - 01:08:20Z真实持续读取已越旧引用到期仍ready/fresh。非Plan提交导致缓存SHA与当前证明SHA不同的卡片错配由84a1837修复并合流f5015e8；保留Core当前证明、独立缓存版本及path/anchor/hash/blob核对，Unknown不得由旧exact-SHA绕过。中央13纯PASS，01:19Z重启部署待卡片核实；没有新增正式交付/验收/close。

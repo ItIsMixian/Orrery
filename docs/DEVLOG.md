@@ -1,5 +1,11 @@
 # 开发日志
 
+## 2026-09-10 — 真实CLI到持续Graph读取闭环
+
+- 原6178正常CLI source/bind/delivery/readback完成，正式cursor5；中央独立读取复核三范围complete、remaining空、未验收未关闭。
+- ROOT公开subscription-update从1到2并普通无locator启动，HTTP消费新binding/交付成功；没有重写旧事件或作者progress。
+- 3159238将有效正式delivery与旧作者观察差异分层，中央25纯PASS0.083s、整合d3c4d22；待最终卡片部署验证。其它能力/人类接受/发布未外推。
+
 ## 2026-09-09 — 同包读取更新整合及真实CLI准备
 
 - 97bcbe3经中央产品审阅与30纯PASS0.156s合流e465160；未重复Owner原生测试。

@@ -8,6 +8,8 @@ Updated: 2026-09-09
 
 ## 已实现并本地合流
 
+**Q4真实交付已登记：** 正式CLI已完成registry7三scope交付，cursor5、remaining为空；中央已显式更新持续读取选择并通过真实HTTP读到新记录，验收仍unverified、未收尾。旧作者观察partial挡新记录的展示缺陷3159238已审阅整合，最终卡片部署检查进行中。不是其它包完成，也不是所有会话无调用自动记录或公开发布。
+
 同包读取选择更新97bcbe3已整合e465160，中央30纯PASS。当前进入[真实CLI交付与Graph接续](implementation/plans/2026-09-10-q4-normal-workflow-activation.md)：registry7已编排，等待实际条件与独立作者授权后执行；还没有新交付/读取选择更新，不称全Q4完成。
 
 持续读取已在真实8765越过旧凭证期限仍ready/fresh（01:08:20Z），无需手工续签。卡片跨非Plan提交的证明错配已修84a1837并整合f5015e8，中央13纯PASS，01:19Z已重启部署，实际卡片待冷加载核对；这不完成normal-recording真实完整交付。
