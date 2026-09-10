@@ -713,7 +713,11 @@ class WorkstreamGraphDelivery:
         with self._lock:
             if target != self._plan_proof_target():
                 # A concurrently published generation cannot inherit the old proof.
-                operations.pop('bound_plan_proofs', None)
+                # Keep an explicit unknown, not absence: otherwise the old
+                # exact-SHA compatibility path could accept the stale source.
+                operations['bound_plan_proofs'] = {
+                    'evidence_kind': 'bound-plan-content-consistency', 'status': 'unknown',
+                    'bindings': {}, 'reason': 'graph-generation-mismatch'}
                 operations['consumer_domain'] = self._operation_reader._unknown_consumers('graph-generation-mismatch')
                 operations['fingerprint'] = _digest({k: v for k, v in operations.items() if k != 'fingerprint'})
             state = self._state

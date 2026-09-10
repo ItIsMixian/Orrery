@@ -11,6 +11,27 @@ Status: Locally integrated; current Q4 subscription enabled; live service accept
 中央受控停止原8765、确认旧listener消失，以普通serve_orrery.py --port 8765 --no-browser启动，无--operation-context-ref，保存AI设置未改，仅进程DOCSITE_AI_ENABLED=0。独立Python进程实际读取本机设置ready/fresh=true/cursor3/1包；用户服务初始冷加载not-configured，须等Graph后台实际接入后再判断。真实五分钟lease恢复及超过旧01:07:45Z引用期限尚待后续观察；不在用户进程注入时钟、停用真实订阅或制造新交付。
 
 本版停用是终态，无重新启用接口；仅原绑定范围连续读取，不自动接新binding。完整normal-recording真实工作流仍未验收，下文Owner候选限制继续适用。
+
+## 定点返工：缓存底图与当前绑定证明版本分离
+
+任务权威仍为 `d014e1c9b9195bdde3555c3f86b6ac9ac7209431` 的本Plan；代码起点解析并ff至 `0614373a508bec5d8317f07fd79877f622dc540b`。中央实际运行发现reader可读但卡片缺少bound_plan_proofs，返工仅改两个Observatory文件、既有HTTP测试文件和本Validation。没有修改Core证明接口、作者Plan、真实配置/服务/事件、State或根入口。
+
+恢复准入首次出现11条participation Unknown，未确认、未写产品；协调台完成定向维护后，原任务公开refresh(False)为findings空，再正常明确L2确认至Scope52/expected36，local_work_allowed=true、review_ready_blocked=false。实际进程的collaboration/schema来自本树且正确`$defs`支持scope_release_history；备份`5d01ce010a42e3688da9be4d7f0f2e3b4085c8d37db105308d79871a597671de.json`。未自行维护其他树或循环准入。
+
+确认问题与修复：
+
+- 原prepare阶段要求当前Core proof.authority_sha等于缓存target SHA，projection join又要求current_sha等于缓存source SHA；无关提交导致SHA不同便无法利用同内容证明。现在保留Core原始current authority_sha，另附graph_authority_sha标识当前缓存目标，不改写任何源SHA或签名。
+- 复用必须仍是Core真实当前proof，且原binding authority、当前proof版本、缓存目标版本、exact path/anchor/content hash一致；跨版本还必须有相同的非空bound/current blob。Core原有root/common/config、integration ref、工作内容及历史绑定核验均未删减。
+- 当前proof为Unknown、缺失/冷准备失败、或Graph代际竞态时显式保留Unknown，不能退回旧exact-SHA快捷路径。仅无live proof target的旧兼容投影保留原exact-source行为。消费者完整性仍Unknown，不增加执行权。
+
+分层执行：
+
+1. 修改前 `python -B -m unittest tests.test_graph_operation_http.CachedPlanProofRulesTests -v`：4项用例复现失败，0.026秒（含12个失败断言及1个缺失proof错误），子进程0。覆盖当前/缓存SHA失配及原exact-SHA对未知/被改proof的错误放行。
+2. 修改后最终纯规则与相关回归：`python -B -m unittest tests.test_graph_operation_http.CachedPlanProofRulesTests tests.test_graph_operation_http.CurrentBindingSelectionTests tests.test_graph_operation_http.SubscriptionProjectionRulesTests tests.test_task_operation_projection.TaskOperationProjectionTests.test_out_of_order_preparation_cannot_replace_latest_proof_or_retry -v`：14 PASS，0.037秒，测试内子进程0。含Graph代际竞态保留Unknown、旧/新异步证明不能乱序覆盖。
+3. `python -B -m unittest tests.test_graph_operation_http.CachedPlanProofNativeTests -v`：1 PASS，72.482秒（夹具内72.324秒），297个本地Git子进程，500硬上限，外网0。使用真实临时LocalProject签名订阅、绑定与delivery；保留真实已提交planning输入原样，再提交无关临时State并推进integration：当前proof SHA变化、cached SHA不变、真实binding proof matched且卡片delivery=delivered；再修改临时Plan并推进integration：proof binding=unknown、即使cached SHA仍等于原binding SHA也不eligible，操作cursor未变。snapshot与卡片投影路径禁止Popen，实际0。只运行这一个定点原生用例，未重复原生全矩阵。
+
+这项原生证据明确验证真实缓存输入/当前proof/卡片数据的join，不冒充缓存守护器自动失效/重建政策或用户HTTP/浏览器上线验收；测试只推进reader调度预算，未伪造ready源、签名、身份、内容或正式操作。未复跑旧HTTP套件；真实服务由中央在修复整合后继续核验。原Q4 normal-recording与真实长期到期观察仍按中央记录，不据此验收/close。
+
 Plan: [完整交付范围](../implementation/plans/2026-09-09-q4-persistent-reading.md)
 
 用户已接受ADR-0055。以下是6178候选工作树的分层证据，不是Canonical、真实服务上线或Q4整体结项。任务/代码起点均为 `d014e1c9b9195bdde3555c3f86b6ac9ac7209431`；原Graph四文件已公开释放并通过原生接续检查（Scope51、expected36、findings空、local-work allowed），State由中央独占同步，本候选不改根入口或State。
