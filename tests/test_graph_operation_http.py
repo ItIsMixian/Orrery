@@ -276,6 +276,117 @@ class CurrentBindingSelectionTests(unittest.TestCase):
                 self.assertEqual(node['visual'], 'unknown')
 
 
+class SubscriptionProjectionRulesTests(unittest.TestCase):
+    def test_http_snapshot_does_not_renew_and_invalidates_immediately(self):
+        from project_orrery_observatory.task_operation_projection import TaskOperationReader
+        with patch('subprocess.Popen', side_effect=AssertionError('request process')), \
+             patch('project_orrery_core.read_subscription.SubscriptionReader') as factory:
+            subscription = factory.return_value
+            subscription.check_current.return_value = True
+            reader = TaskOperationReader(Path('C:/fixture'), Path('C:/fixture/.git'))
+            # Pure projection input, not native-ready evidence.
+            reader._view = {**reader._empty('ready'), 'fresh': True}
+            self.assertEqual(reader.snapshot()['status'], 'ready')
+            subscription.query.assert_not_called()
+            subscription.check_current.return_value = False
+            self.assertEqual(reader.snapshot()['status'], 'stale')
+            self.assertFalse(reader.snapshot()['fresh'])
+            subscription.query.assert_not_called()
+
+    def test_explicit_locator_never_becomes_subscription(self):
+        from project_orrery_observatory.task_operation_projection import TaskOperationReader
+        with patch('project_orrery_core.read_subscription.SubscriptionReader') as factory:
+            reader = TaskOperationReader(Path('C:/fixture'), Path('C:/fixture/.git'), 'one-shot')
+            reader.refresh_subscription()
+            factory.assert_not_called()
+            self.assertIsNone(reader._subscription)
+
+
+class SubscriptionHTTPTests(unittest.TestCase):
+    def test_existing_background_subscription_increment_expiry_disable(self):
+        from project_orrery_core import read_subscription as subscription
+        import datetime as dt
+        started = time.monotonic()
+        with isolated_io() as audit, ExitStack() as stack:
+            run = PipelineRun(card_sources=True)
+            stack.callback(run.close)
+            run.bind()
+            enabled = subscription.enable_subscription(run.project.root, context_ref=run.ref,
+                actor_ref='agent-one', host_ref='host-one', selection=[run.binding_ref], include_future=True)
+            self.assertEqual(enabled['status'], 'enabled', enabled)
+            clock = [dt.datetime.now(dt.timezone.utc)]
+            stack.enter_context(patch.object(subscription, '_now', side_effect=lambda: clock[0]))
+            stack.enter_context(patch.dict(os.environ, {'ORRERY_PLANNING_INPUTS': run.registry_path,
+                'ORRERY_PLANNING_AUTHORITY_SHA': run.plan_source_sha}))
+            stack.enter_context(patch.object(service, 'ROOT', run.project.root))
+            stack.enter_context(patch.object(service, 'legacy_serve', SimpleNamespace(
+                inject_qa=lambda page: page, _stop_managed_broker=lambda: None)))
+            stack.enter_context(patch.object(service, 'TeamUIState', TeamUIState))
+            state = service.UnifiedState(identity=SimpleNamespace(cleanup=lambda: None),
+                logger=logging.getLogger('orrery-sub-http'), page='<title>Temporary subscription</title>')
+            server = service.UnifiedServer(('127.0.0.1', 0), state)
+            port = server.server_address[1]
+            audit['ports'].add(port)
+            listener = threading.Thread(target=server.serve_forever, kwargs={'poll_interval': .05})
+            listener.start()
+            def close_server():
+                server.shutdown()
+                listener.join(timeout=5)
+                server.server_close()
+                audit['ports'].discard(port)
+                self.assertFalse(listener.is_alive())
+            stack.callback(close_server)
+            delivery = WorkstreamGraphDelivery(run.project.root)  # No one-shot locator.
+            stack.callback(lambda: self.assertTrue(delivery.close(timeout=30)))
+            state.graph_delivery = delivery
+            delivery.start(provider=lambda: core_relation_provider(run.project.root), projector=project_core_relation_graph)
+            if delivery._worker is not None:
+                delivery._worker.join(timeout=60)
+                self.assertFalse(delivery._worker.is_alive())
+            def get_graph():
+                connection = http.client.HTTPConnection('127.0.0.1', port, timeout=15)
+                try:
+                    connection.request('GET', '/api/v1/workstreams/graph')
+                    response = connection.getresponse()
+                    raw = response.read(16 * 1024 * 1024 + 1)
+                    self.assertEqual(response.status, 200)
+                    self.assertLessEqual(len(raw), 16 * 1024 * 1024)
+                    self.assertNotIn(run.ref, raw.decode())
+                    value = json.loads(raw)
+                    self.assertFalse(value['execution_capability'])
+                    return value
+                finally:
+                    connection.close()
+            def await_revision(revision):
+                deadline = time.monotonic() + 20
+                while True:
+                    value = get_graph()
+                    operations = (value.get('projection') or {}).get('task_operations') or {}
+                    if operations.get('status') == 'ready' and (operations.get('cursor') or {}).get('revision') == revision:
+                        return value
+                    self.assertLess(time.monotonic(), deadline, value.get('operation_reader_status'))
+                    time.sleep(.5)
+            initial = await_revision(1)
+            run.call('delivery', run.delivery())
+            # Expire the existing short lease; the background, not this GET,
+            # must renew and consume the new signed operation receipt.
+            clock[0] += dt.timedelta(seconds=subscription.LEASE_SECONDS + 1)
+            updated = await_revision(2)
+            operations = updated['projection']['task_operations']
+            self.assertEqual([e['kind'] for e in operations['events']], ['bind', 'delivery'])
+            self.assertEqual(operations['packages'][0]['delivery']['completeness'], 'complete')
+            self.assertEqual(operations['consumer_domain']['completeness'], 'unknown')
+            self.assertNotEqual(initial['source_fingerprint'], updated['source_fingerprint'])
+            self.assertEqual(subscription.disable_subscription(run.project.root, expected_revision=1)['status'], 'disabled')
+            denied = get_graph()
+            self.assertEqual(denied['operation_reader_status'], 'stale')
+            self.assertFalse(denied['projection']['task_operations']['fresh'])
+            self.assertEqual(audit['request_children'], 0)
+            self.assertEqual(audit['violations'], [])
+            print(json.dumps({'subscription_http_git_children': audit['children'], 'request_children': 0,
+                'elapsed_seconds': round(time.monotonic() - started, 3), 'cursor': 2}), flush=True)
+
+
 class GraphOperationHTTPTests(unittest.TestCase):
     def test_real_http_increment_and_rejected_locators(self):
         # Two scenarios share one real Local fixture and one listener; 500 total

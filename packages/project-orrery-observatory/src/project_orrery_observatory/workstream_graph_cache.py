@@ -702,6 +702,7 @@ class WorkstreamGraphDelivery:
                 return
             target = self._plan_proof_target()
         # In particular, never hold the Graph lock over a slow historical Git read.
+        self._operation_reader.refresh_subscription()
         self._operation_reader.prepare_plan_proofs(target)
         self._operation_reader.prepare_consumer_proof(target)
 

@@ -733,6 +733,9 @@ class _LocalHost:
         return resolve_source(context, reference, expected_hash)
 
     def validate(self, state):
+        if "read_subscription" in state:
+            from .read_subscription import _validate_lease
+            return _validate_lease(self, state)
         record, catalog = self.archive.load(state["record"]["context_id"])
         if record != state["record"] or catalog != self.catalog:
             raise NeedsRevalidation("needs-revalidation: issuance changed")

@@ -1355,7 +1355,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--port", type=int)
     parser.add_argument("--no-browser", action="store_true")
     parser.add_argument("--console", action="store_true")
-    parser.add_argument("--operation-context-ref", help="existing service-owned local read locator; never prepares or grants")
+    parser.add_argument("--operation-context-ref", help="one-shot service-owned read locator (takes precedence over an explicitly enabled project-local read subscription)")
     parser.add_argument("--consumer-domain-path", help="optional committed docs consumer domain; default remains unknown")
     parser.add_argument("--legacy", action="store_true", help="whole-shell rollback to current serve.py")
     arguments = parser.parse_args(argv)
