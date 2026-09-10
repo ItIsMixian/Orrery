@@ -58,3 +58,17 @@ Core拥有订阅、身份/范围核验、停用/撤销与短期读取恢复；CL
 6. 不跑Graph浏览器/UI自动验证；先纯规则，再有限临时项目/独立进程/HTTP数据验证，记录耗时和子进程数，不反复全矩阵。中央技术审阅后才部署8765并启用当前Q4已选范围，不改保存AI设置。
 
 一次交付exact候选SHA、路径、分层证据与剩余缺口；普通中间进度留执行任务，只有真实阻塞或可审阅结果上报。真实普通启动和到期恢复通过后才能称长期读取上线；不写用户接受/close，不删除normal-recording剩余。
+
+## 2026-09-10 实施修订：同包读取选择的显式更新
+
+原生Scope从43推进至52时，现有签发会形成新binding；旧订阅固定binding导致后续合法交付无法纳入。因此补齐ADR0055的显式读取选择维护，不改变其默认不扩范围/停用撤销边界。不是新增任务身份、自动扩大选择或旧事件迁移。
+
+原6178沿既有白名单实现CLI显式subscription-update及Core受控更新：输入新的当前有效read context、精确selection和预期订阅revision；不得通过改文件、删订阅或重新enable实现。旧签名选择和停用证据保留，更新有界、条件发布且可追溯；订阅已停用/撤销时拒绝，旧并发更新不能复活它。更新前后project/root/common/store/actor/host及信任来源边界相同，选择对应同一plan_id/package_id/workstream_id和不扩大的required范围；真实来源/canonical binding核对，不信调用方自述“同包”。不支持新增包、扩大scope或换身份；这些仍需另外明确授权。include_future不得从false隐式提升。旧v1已启用记录继续可读，新更新格式不通过丢字段适配旧reader。
+
+后台只读消费新的已签选择；不自动生成选择更新、写grant、bind或验收。刷新中的旧lease不可冒称已消费新选择；中断/冲突保全并返回可判定状态，未确认更新不得继续标fresh。停用仍为终态，不增加重新启用能力。更新次数/字节有界，达到上限拒绝，不截断审计历史。无需新线程、数据库、schema文件或依赖。
+
+本修订写集仍限原read_subscription.py、CLI operations.py、task_operation_projection.py、workstream_graph_cache.py、tests/test_read_subscription.py、tests/test_graph_operation_http.py及本Validation；其它产品文件不动。State由中央整合同步，原W7.5 dirty成果不触碰。先纯规则，后一个有限临时真实旧绑定→新绑定→显式更新→新记录可见用例（500子进程上限、零外网、无浏览器），包括错包/范围扩大/旧revision/撤销/停用/中断拒绝和历史保留。实际生产订阅/事件不由Worker修改。
+
+完整接续安排：中央在此代码审阅后，以新的明确registry版本和有效范围引用建立下一次真实Q4绑定，旧registry6事件保留历史，避免同版双current；不回退native Scope。真实grant和验证input先由独立作者提交，实际工具调用成功后才标该调用已验证。读取选择更新只由中央按此同包边界显式执行；不删改旧订阅/事件冒充迁移。累计coverage必须来自实际对应版本/证据，不拿旧505工具实现覆盖后来持续读取代码，不手填complete或删除required范围。
+
+本批任务说明提交后保持代码基线稳定至交回。仅针对实际过期项沿已有维护授权做一次公开定向校准，不循环九树、不confirm Unknown/Direct/L3；本包已有共享文件归属不重分发，不新开Worker。

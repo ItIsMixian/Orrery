@@ -4,6 +4,10 @@ Status: Locally integrated; current Q4 subscription enabled; live service accept
 
 ## 中央审阅与首次真实启用
 
+2026-09-10约01:35Z真实8765经普通无locator启动、沿已有设置恢复后，HTTP reader ready/fresh/cursor3、bound_plan_proofs ready、Q4 eligible=true/partial/open，卡片跨提交修复实际通过；无新事件。前一次进程退出原因日志未明，不归因于凭据过期。
+
+新增Pending：同包显式选择更新修订。实际normal-recording只读准备发现Scope推进会新建binding，当前不可更新选择，不能直接登记新事件后声称Graph已消费。尚无选择更新代码、真实迁移或新delivery；测试和真实启用按Plan新增节分层。
+
 后续中央事实：2026-09-10T01:08:20Z已超过旧临时引用01:07:45Z及多次300秒lease，8765实际HTTP仍ready/fresh=true/cursor3、execution_capability=false，无手工续签。但卡片缺少内容证明，故未把reader存活称为完整通过。
 
 定点候选84a1837经中央逐读两个产品diff和新增测试，复跑CachedPlanProofRulesTests/CurrentBindingSelectionTests/SubscriptionProjectionRulesTests共13纯PASS0.034s，复用Owner单次原生72.482s/297Git证据、不冒称中央重跑。已合流f5015e81d3d4bebf2dcd06f54f6ff49e0c151bae。01:19Z受控重启原8765，无临时locator、无重新启用订阅、无新事件；待冷缓存完成后核实际卡片。
