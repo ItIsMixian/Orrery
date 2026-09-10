@@ -24,6 +24,9 @@ class TaskOperationReader:
                  consumer_domain_path: str | None = None):
         self.root, self.common = Path(root).absolute(), Path(common).absolute()
         self._context_ref = context_ref
+        from project_orrery_core.read_subscription import SubscriptionReader
+        # An explicit one-shot locator always wins; it is never upgraded.
+        self._subscription = SubscriptionReader(self.root) if context_ref is None else None
         self._consumer_domain_path = consumer_domain_path
         self._lock = threading.Lock()
         self._next_read = 0.0
@@ -53,6 +56,10 @@ class TaskOperationReader:
 
     def snapshot(self, proof_target=None):
         with self._lock:
+            if (self._subscription is not None and self._view['status'] == 'ready'
+                    and not self._subscription.check_current()):
+                self._view = {**self._view, 'status': 'stale', 'fresh': False,
+                              'reason': 'subscription-or-short-lease-unavailable'}
             # Even health/Graph requests share this budget; no per-frame query.
             if self._context_ref is not None and time.monotonic() >= self._next_read:
                 self._next_read = time.monotonic() + 5.0
@@ -71,6 +78,46 @@ class TaskOperationReader:
                     result['consumer_domain'] = self._unknown_consumers('operation-cursor-mismatch')
             result["fingerprint"] = _fingerprint(result)
             return result
+
+    def refresh_subscription(self):
+        """Existing Graph worker only; HTTP snapshots never renew a lease."""
+        if self._subscription is None:
+            return
+        with self._lock:
+            if time.monotonic() < self._next_read:
+                return
+            self._next_read = time.monotonic() + 5.0
+            result = self._subscription.query()
+            if result['fresh'] and result['status'] == 'ready':
+                try:
+                    context = self._subscription._read_context()
+                    from project_orrery_core.operation_context import require_context
+                    state = require_context(context)
+                    if state['host'].root != self.root or state['host'].common != self.common:
+                        raise ValueError('subscription root mismatch')
+                except (OSError, ValueError, KeyError, TypeError):
+                    self._view = {**(copy.deepcopy(self._last) if self._last else self._empty('unavailable')),
+                                  'status': 'stale' if self._last else 'unavailable', 'fresh': False}
+                    return
+                view = {**result['snapshot'], 'status': 'ready', 'fresh': True}
+                self._cursor, self._events = copy.deepcopy(view['cursor']), copy.deepcopy(view['events'])
+                self._last = self._view = view
+                if self._prepared_plans is not None:
+                    from project_orrery_core.operation_consumer_sources import query_binding_plans
+                    proof = query_binding_plans(self._prepared_plans, context)
+                    selected = {p['binding_ref'] for p in view['packages']}
+                    self._proof_view = {**proof, 'bindings': {k: v for k, v in proof.get('bindings', {}).items() if k in selected}}
+                    if proof['status'] != 'ready':
+                        self._proof_retry_at = min(self._proof_retry_at, time.monotonic() + 30.0)
+            else:
+                self._view = {**(copy.deepcopy(self._last) if self._last else self._empty(result['status'])),
+                              'status': 'stale' if self._last else result['status'], 'fresh': False}
+
+    def _proof_context(self):
+        if self._subscription is not None:
+            return self._subscription._read_context()
+        from project_orrery_core.local_operation_adapter import resume_local_context
+        return resume_local_context(self.root, self._context_ref)
 
     @staticmethod
     def _unknown_consumers(reason):
@@ -120,7 +167,7 @@ class TaskOperationReader:
         completed binding requires Git; failed preparation uses a bounded retry.
         No reader lock is held during Git or capability/source revalidation.
         """
-        if self._context_ref is None or target is None:
+        if target is None:
             return
         from project_orrery_core.local_operation_adapter import resume_local_context
         from project_orrery_core.operation_consumer_sources import prepare_binding_plans, query_binding_plans
@@ -138,11 +185,14 @@ class TaskOperationReader:
             token = self._proof_attempt_token = object()
             self._proof_retry_at = float('inf')
         try:
-            context = resume_local_context(self.root, self._context_ref)
+            context = self._proof_context()
             prepared = prepare_binding_plans(self.root, read_context=context)
             proof = query_binding_plans(prepared, context)
             if proof['status'] != 'ready' or proof['authority_sha'] != target[2]:
                 raise ValueError('proof does not match this Graph source')
+            if self._subscription is not None:
+                selected = {p['binding_ref'] for p in self._view['packages']}
+                proof = {**proof, 'bindings': {k: v for k, v in proof.get('bindings', {}).items() if k in selected}}
         except (OSError, ValueError, KeyError, TypeError, RecursionError):
             with self._lock:
                 if self._proof_attempt_token is token:

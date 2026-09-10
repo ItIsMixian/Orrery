@@ -9,6 +9,7 @@ from project_orrery_core.operation_source_evidence import record_source
 from project_orrery_core.task_operations import record_operation, query_operations
 from project_orrery_core.execution_planning import prepare_operation_with_native_sync
 from project_orrery_core.delivery_workflow import deliver_workflow
+from project_orrery_core.read_subscription import enable_subscription, inspect_subscription, disable_subscription
 
 
 def execute(context, action, **arguments):
@@ -20,7 +21,7 @@ def execute(context, action, **arguments):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Task operations require a supported prepared context")
-    parser.add_argument("action", choices=["prepare", "source", "bind", "delivery", "delivery-workflow", "technical-review", "feedback", "rework",
+    parser.add_argument("action", choices=["prepare", "source", "bind", "delivery", "delivery-workflow", "subscription-enable", "subscription-inspect", "subscription-disable", "technical-review", "feedback", "rework",
                                          "acceptance-carry-forward", "close", "reopen", "query"])
     parser.add_argument("--context-ref")
     parser.add_argument("--project")
@@ -51,6 +52,18 @@ def main(argv=None):
                 grant_id=args.grant_id, actor_ref=args.actor_ref, host_ref=args.host_ref, mode=args.mode,
                 history_ref=args.history_ref, context_ref=args.context_ref, author_sha=args.author_sha)
             result.pop("context", None)
+        elif args.action.startswith("subscription-"):
+            if not args.project:
+                raise OperationError("explicit subscription project required")
+            arguments = read_json(Path(args.request).absolute()) if args.request else {}
+            if args.action == "subscription-enable":
+                result = enable_subscription(Path(args.project), context_ref=args.context_ref, **arguments)
+            elif args.action == "subscription-disable":
+                result = disable_subscription(Path(args.project), **arguments)
+            else:
+                if arguments or args.context_ref:
+                    raise OperationError("subscription inspection accepts only project")
+                result = inspect_subscription(Path(args.project))
         elif args.project and args.context_ref:
             context = resume_local_context(Path(args.project), args.context_ref)
             arguments = read_json(Path(args.request).absolute()) if args.request else {}
@@ -65,7 +78,7 @@ def main(argv=None):
                   "reason": str(exc) if isinstance(exc, OperationError) else "local source, arguments or storage unavailable",
                   "execution_capability": False, "model_calls": 0}
     print(json.dumps(result))
-    return 2 if result.get("status") in {"unsupported", "needs-revalidation", "rejected", "indeterminate"} else 0
+    return 2 if result.get("status") in {"unsupported", "needs-revalidation", "rejected", "indeterminate", "unavailable"} else 0
 
 
 if __name__ == "__main__":
