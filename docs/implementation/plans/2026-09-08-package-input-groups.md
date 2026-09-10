@@ -4,7 +4,7 @@ Status: Author-recorded plan inputs; not execution gates
 
 Date: 2026-09-08
 
-本文件明确每个包本阶段列出的输入，按registry revision3。AND只汇合已列项，不宣称全量覆盖。K0/C0准备依据以及本次逐项核对的B读取基础、Q2投递记录接口已有作者证据；其余输入仍未形成满足结论；不从静态快照/进度颜色制造当前ready。正式消费前仍核证据，原任务/条件/批准记录不改。当前按用户要求不运行测试或资源检查，先供视觉呈现。
+本文件沿用各包已列输入，现与registry revision7对齐；版本迁移不代表重新验证。AND只汇合已列项，不宣称全量覆盖。K0/C0准备依据和B读取基础、Q2投递记录接口保留原作者证据；其余输入不制造当前ready。正式消费前仍核证据，原任务/条件/批准记录不改。
 
 <!-- orrery:package-inputs:v1 -->
 ```json
@@ -12,7 +12,7 @@ Date: 2026-09-08
   "schema_version": 1,
   "contract_type": "workstream-package-inputs",
   "plan_id": "global-execution-registry",
-  "registry_revision": 6,
+  "registry_revision": 7,
   "source_class": "author-recorded",
   "groups": [
     {

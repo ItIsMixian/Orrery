@@ -2,6 +2,8 @@
 
 Status: Locally integrated; current Q4 subscription enabled; live service acceptance in progress
 
+中央已逐读97bcbe3产品diff，复跑30纯检查PASS0.156s并整合e465160；真实选择仍旧v1，未更新，旧服务未因源码合流自动升级。下一步按2026-09-10-q4-normal-workflow-activation Plan处理registry7与精确独立作者后再真实调用。此前选择更新候选阶段说明保留为历史。
+
 ## 同包显式选择更新：6178候选证据
 
 任务权威与代码起点均为 `ceb2b31b88e8dce938df35f0ac3c5776c57f0fac`，落实本Plan的2026-09-10实施修订。当前结果仅候选，不代表真实订阅已更新、服务已部署或Q4已验收。只改Core订阅、CLI、两个既有测试文件和本Validation；既有Graph后台/快照接口足以接续，不改其产品文件。State及全局入口由中央整合同步。

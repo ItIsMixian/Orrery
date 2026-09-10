@@ -2,6 +2,8 @@
 
 Status: Approved index of concrete planned work; not runtime or completion authority
 
+当前registry7保留14个原包；Q4真实接续见[正常CLI交付与读取选择](2026-09-10-q4-normal-workflow-activation.md#package-Q4)。旧6交付保留历史，新正式记录尚待合法工具执行，不将版本推进视为完成。
+
 C的可见入口修订：[关联会话与工作线入口](2026-09-09-visible-session-and-automation-goal.md)，复用原C/Graph会话，不新增工作包或执行身份。
 
 C/Q4当前后继：[当前绑定与历史版本分离](2026-09-09-current-binding-version-selection.md)，先保留旧bind并核唯一当前版本，为真实部分交付准备，不新增工作包、不把剩余Q4范围标完成。
@@ -19,7 +21,7 @@ A/Q1/K0有界准备与C0首段契约已交回，作为前置准备来源保留�
 {
   "schema_version": 1,
   "plan_id": "global-execution-registry",
-  "revision": 6,
+  "revision": 7,
   "packages": [
     {
       "package_id": "K0",

@@ -8,6 +8,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- 同包显式subscription-update已整合e465160，v1可读、v2有界前驱历史、锁内条件替换/停用撤销保持，中央30纯PASS0.156s。真实订阅仍v1旧binding；registry7真实CLI接续准备中，不提前声明新事件/全Q4完成。
+
 - 01:08:20Z真实持续读取已越旧引用到期仍ready/fresh。非Plan提交导致缓存SHA与当前证明SHA不同的卡片错配由84a1837修复并合流f5015e8；保留Core当前证明、独立缓存版本及path/anchor/hash/blob核对，Unknown不得由旧exact-SHA绕过。中央13纯PASS，01:19Z重启部署待卡片核实；没有新增正式交付/验收/close。
 
 - 持续读取83403dfc已整合6e8d598；签名本机选择、停用终态、内存短lease和Graph后台恢复已有代码及分层测试。当前Q4既有绑定启用include_future=true，独立进程读取ready/cursor3；8765已无临时引用参数重启，实际Graph接入/真实到期恢复待核。不扩新包/新绑定，不写验收或收尾；本版不提供停用后重新启用入口。

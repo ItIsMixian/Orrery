@@ -12,6 +12,8 @@ Status: Authorized by maintainer — 2026-09-09
 Package ID: Q4
 Purpose: 展示已有正式交付所覆盖的容量修复及仍未完成的正常记录、长期读取范围，不改变原交付或验收结论。
 
+2026-09-10当前真实接续：[registry7正常CLI交付与读取选择](2026-09-10-q4-normal-workflow-activation.md#package-Q4)。本文件下列旧partial是历史实际记录，不提前改为新交付。
+
 2026-09-09范围落实：scope-q4-persistent-reading经维护者确认，采用[持续读取完整交付Plan](2026-09-09-q4-persistent-reading.md#package-Q4)及ADR-0055；仍未实现，不改变真实partial记录。
 
 - 已交：scope-q4-source-capacity（来源容量修复），对应c978a91acd9f84bdc8c9a0b1a07612c156767b88的最终来源清单容量/冲突去重修复。中央实际InventoryCapacityTests 8/8 PASS0.029s，并在该代码真实prepare/bind成功；不据此宣称整条Q4完成。

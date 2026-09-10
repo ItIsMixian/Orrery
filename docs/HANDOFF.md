@@ -4,6 +4,8 @@ Updated: 2026-09-09
 
 ## 当前控制状态
 
+最新：97bcbe3同包更新已中央30纯PASS并整合e465160，按2026-09-10-q4-normal-workflow-activation准备registry7；旧6正式记录/选择未动，新write未签发。原6178仅准备当前条件，再由中央独立author提交，不把方案消息当grant。此批最终基线冻结，下一Scope以真实门为准，不盲用旧53。
+
 当前：真实8765卡片proof已ready、Q4 eligible/partial；下一阻塞是Scope变化的新binding不在旧不可更新订阅内。持续读取Plan新增同包显式选择更新修订，原6178实现后中央先独立author/下一registry再真实调用，禁止先写不可见事件或删除重建订阅。此批基线冻结至交回，State冲突仍由中央承接，不重复派已通过卡片修复。
 
 最新修复：84a1837卡片proof/cache版本分离已中央13纯PASS并合流f5015e8；01:19Z无locator重启8765，沿既有订阅（不重启用、不续签），待实际卡片核对。旧引用过期后01:08:20Z读接口ready已实证；不要再派本修复/维护九树。下一步是实际卡片与normal-recording完整链，不代表全Q4验收/关闭。
