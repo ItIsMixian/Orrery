@@ -217,6 +217,269 @@ class SubscriptionSourceRulesTests(unittest.TestCase):
             sub._source(self.host, self.value)
 
 
+class SubscriptionUpdateRulesTests(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch('subprocess.Popen', side_effect=AssertionError('pure update process')))
+        self.enterContext(patch('socket.socket', side_effect=AssertionError('pure update network')))
+        self.old_record = dict(project_ref='project', worktree_ref='tree', actor_ref='actor', host_ref='host',
+            issuer_key_id='issuer', author_source=dict(anchor_ref='anchor', anchor_id='one', anchor_revision=1,
+                anchor_sha256='hash', author_ref='refs/heads/author', author_sha='old'))
+        self.new_record = copy.deepcopy(self.old_record)
+        self.new_record['author_source']['author_sha'] = 'new'
+        self.old_package = dict(workstream_id='task', binding=dict(plan_id='plan', package_id='pkg', scope_revision=1),
+                                required_scopes=['capacity', 'normal', 'read'])
+        self.new_package = copy.deepcopy(self.old_package)
+        self.new_package['binding']['scope_revision'] = 2
+        self.old = dict(enabled=True, identity='same', actor_ref='actor', host_ref='host', include_future=False,
+                        source_context_ref='old')
+        self.new = {**self.old, 'source_context_ref': 'new'}
+        self.host = SimpleNamespace(archive=SimpleNamespace(load=lambda ref:
+            (self.old_record, {'packages': [self.old_package]}) if ref == 'old' else
+            (self.new_record, {'packages': [self.new_package]})))
+
+    def compare(self):
+        for value, record, package in ((self.old, self.old_record, self.old_package), (self.new, self.new_record, self.new_package)):
+            value.update(source_sha256=oc.digest(record), catalog_sha256=oc.digest({'packages': [package]}),
+                         selection=[op.binding_reference(package['workstream_id'], package['binding'])])
+        sub._same_package(self.host, self.old, self.new)
+
+    def test_same_package_new_binding_and_narrower_required_scopes(self):
+        self.compare()
+        self.new_package['required_scopes'] = ['normal']
+        self.compare()
+
+    def test_different_package_plan_workstream_or_required_expansion_refused(self):
+        for field in ('package_id', 'plan_id'):
+            saved = copy.deepcopy(self.new_package)
+            self.new_package['binding'][field] = 'outside'
+            with self.assertRaises(oc.NeedsRevalidation): self.compare()
+            self.new_package = saved
+        self.new_package['workstream_id'] = 'outside'
+        with self.assertRaises(oc.NeedsRevalidation): self.compare()
+        self.new_package['workstream_id'] = 'task'
+        self.new_package['required_scopes'].append('outside')
+        with self.assertRaises(oc.NeedsRevalidation): self.compare()
+
+    def test_stop_identity_and_future_expansion_refused(self):
+        for field, value in (('enabled', False), ('identity', 'other'), ('actor_ref', 'other'),
+                             ('host_ref', 'other'), ('include_future', True)):
+            original = self.new[field]
+            self.new[field] = value
+            with self.subTest(field=field), self.assertRaises(oc.NeedsRevalidation): self.compare()
+            self.new[field] = original
+        self.old['enabled'] = False
+        with self.assertRaises(oc.NeedsRevalidation): self.compare()
+
+    def test_project_worktree_and_trust_boundary_changes_refused(self):
+        for field in ('project_ref', 'worktree_ref', 'actor_ref', 'host_ref', 'issuer_key_id'):
+            original = self.new_record[field]
+            self.new_record[field] = 'other'
+            with self.subTest(field=field), self.assertRaises(oc.NeedsRevalidation): self.compare()
+            self.new_record[field] = original
+        self.new_record['author_source']['anchor_id'] = 'other'
+        with self.assertRaises(oc.NeedsRevalidation): self.compare()
+
+    def test_history_requires_all_predecessors_and_exact_link(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'subscription.json'
+            directory = path.with_suffix('.history')
+            directory.mkdir(mode=0o700)
+            old = {**self.old, 'format': 'read-subscription-v1', 'revision': 1}
+            old['source_context_ref'] = 'old'
+            new = {**self.new, 'format': 'read-subscription-v2', 'revision': 2, 'previous_sha256': oc.digest(old)}
+            self.host.issuer = SimpleNamespace(directory=Path(tmp))
+            self.old_record['context_id'] = 'old'
+            self.new_record['context_id'] = 'new'
+            with patch.object(local, '_private_permissions'), patch.object(sub, '_same_package'), \
+                 patch.object(sub, '_document', return_value=old):
+                with self.assertRaises(oc.NeedsRevalidation): sub._history(self.host, path, new)
+                (directory / '0000000001.json').write_text('retained')
+                sub._history(self.host, path, new)
+                with self.assertRaises(oc.NeedsRevalidation):
+                    sub._history(self.host, path, {**new, 'previous_sha256': 'wrong'})
+                with self.assertRaises(oc.NeedsRevalidation): sub._history(self.host, path, old)
+
+    def test_cli_update_routes_explicit_arguments_only(self):
+        from project_orrery_cli.operations import main
+        with patch('project_orrery_cli.operations.read_json', return_value={'selection': ['binding'], 'expected_revision': 1}), \
+             patch('project_orrery_cli.operations.update_subscription', return_value={'status': 'updated'}) as update, \
+             redirect_stdout(io.StringIO()):
+            self.assertEqual(main(['subscription-update', '--project', str(ROOT), '--context-ref', 'read', '--request', 'request.json']), 0)
+            self.assertEqual(update.call_args.kwargs, {'context_ref': 'read', 'selection': ['binding'], 'expected_revision': 1})
+
+
+class SubscriptionUpdatePublicationTests(unittest.TestCase):
+    """Actual lock/history publication with explicit source/admission seams."""
+    def setUp(self):
+        self.enterContext(patch('subprocess.Popen', side_effect=AssertionError('publication process')))
+        self.tmp = self.enterContext(tempfile.TemporaryDirectory(prefix='orrery-update-publish-'))
+        self.root = Path(self.tmp)
+        self.path = self.root / 'subscription.json'
+        self.old = dict(revision=1, include_future=True, enabled=True)
+        self.original_bytes = json.dumps(self.old, indent=2).encode()
+        self.path.write_bytes(self.original_bytes)
+        self.host = SimpleNamespace(root=self.root, common=self.root, catalog={},
+            issuer=SimpleNamespace(key_id='issuer', sign=lambda _: 'signature'))
+        self.record = dict(mode='read', context_id='read', actor_ref='actor', host_ref='host')
+        self.state = {'host': self.host, 'record': self.record}
+        self.binding = {'package_id': 'one'}
+        self.ref = op.binding_reference('task', self.binding)
+        self.enterContext(patch.object(local, 'resume_local_context', return_value=object()))
+        self.enterContext(patch.object(sub, 'require_context', return_value=self.state))
+        self.enterContext(patch.object(sub, '_paths', return_value=(self.root, self.root, self.path, self.root / 'lock')))
+        self.enterContext(patch.object(sub, '_read', return_value=self.old))
+        self.enterContext(patch.object(sub, '_document', return_value=self.old))
+        self.enterContext(patch.object(sub, '_source'))
+        self.enterContext(patch.object(sub, '_same_package'))
+        self.enterContext(patch.object(sub, '_identity', return_value='identity'))
+        self.enterContext(patch.object(op, 'query_operations', return_value={'pending_operations': [],
+            'cursor': {'revision': 1}, 'events': [{'kind': 'bind', 'revision': 1, 'workstream_id': 'task', 'payload': self.binding}]}))
+
+    def update(self, expected=1):
+        return sub.update_subscription(self.root, context_ref='read', selection=[self.ref], expected_revision=expected)
+
+    def test_interrupted_update_keeps_original_and_exact_history_bytes(self):
+        with patch.object(sub, 'replace_fence', side_effect=OSError('interrupted')):
+            result = self.update()
+        self.assertEqual(result['status'], 'indeterminate')
+        self.assertIsNone(result['writes_performed'])
+        self.assertEqual(self.path.read_bytes(), self.original_bytes)
+        self.assertEqual((self.path.with_suffix('.history') / '0000000001.json').read_bytes(), self.original_bytes)
+        # Repeating the unconfirmed publication must not overwrite its evidence.
+        with patch.object(sub, 'replace_fence') as replacement:
+            self.assertEqual(self.update()['status'], 'indeterminate')
+            replacement.assert_not_called()
+
+    def test_old_revision_count_limit_and_busy_lock_publish_nothing(self):
+        with patch.object(sub, 'publish_record') as publish:
+            with self.assertRaises(oc.OperationError): self.update(expected=0)
+            with patch.object(sub, 'MAX_UPDATES', 0), self.assertRaises(oc.OperationError): self.update()
+            with sub.domain_lock(self.root / 'lock'), self.assertRaises(ValueError): self.update()
+            publish.assert_not_called()
+        self.assertEqual(self.path.read_bytes(), self.original_bytes)
+
+    def test_oversized_update_is_rejected_before_history_publication(self):
+        self.record['context_id'] = 'x' * (128 * 1024)
+        with patch.object(sub, 'publish_record') as publish:
+            with self.assertRaisesRegex(oc.OperationError, 'byte limit'): self.update()
+            publish.assert_not_called()
+
+
+class SignedSubscriptionHistoryTests(unittest.TestCase):
+    def test_real_private_codec_and_v2_history_without_git(self):
+        with tempfile.TemporaryDirectory(prefix='orrery-signed-history-') as tmp, \
+             patch('subprocess.Popen', side_effect=AssertionError('codec process')):
+            root = Path(tmp)
+            common = root / '.git'
+            common.mkdir()
+            issuer = local._LocalIssuer(common, create=True)
+            path = issuer.directory / 'subscription.json'
+            record = dict(context_id='source', project_ref='project', worktree_ref='tree', actor_ref='actor',
+                host_ref='host', issuer_key_id=issuer.key_id, author_source=dict(anchor_ref='anchor', anchor_id='one',
+                    anchor_revision=1, anchor_sha256='hash', author_ref='refs/heads/author'))
+            package = dict(workstream_id='task', binding=dict(plan_id='plan', package_id='pkg'), required_scopes=['one'])
+            catalog = {'packages': [package]}
+            host = SimpleNamespace(root=root, common=common, issuer=issuer,
+                                   archive=SimpleNamespace(load=lambda _: (record, catalog)))
+            with patch.object(sub, '_paths', return_value=(root, common, path, path.with_suffix('.lock'))):
+                old = dict(format='read-subscription-v1', revision=1, enabled=True, source_context_ref='source',
+                    source_sha256=oc.digest(record), catalog_sha256=oc.digest(catalog), identity='same',
+                    actor_ref='actor', host_ref='host', selection=[op.binding_reference('task', package['binding'])],
+                    include_future=True, initial_cursor={'revision': 0}, created_at=sub._now().isoformat())
+                with sub.domain_lock(path.with_suffix('.lock')):
+                    old = sub._save(host, old)
+                self.assertEqual(sub._read(host), old)
+                original = path.read_bytes()
+                history = path.with_suffix('.history')
+                sub._create_history_directory(history)
+                sub.publish_record(history / '0000000001.json', original)
+                value = {**old, 'format': 'read-subscription-v2', 'revision': 2, 'previous_sha256': oc.digest(old)}
+                value.pop('signature')
+                value['signature'] = issuer.sign(value)
+                sub.replace_fence(path, oc.canonical(value))
+                self.assertEqual(sub._read(host), value)
+                self.assertEqual((history / '0000000001.json').read_bytes(), original)
+
+
+class NativeSubscriptionUpdateTests(unittest.TestCase):
+    def test_one_real_same_package_update_preserves_history_and_reads_new_delivery(self):
+        from tests.test_task_operation_projection import PipelineRun
+        from tests.test_graph_operation_http import isolated_io
+        from project_orrery_observatory.task_operation_projection import TaskOperationReader
+        started = time.monotonic()
+        with isolated_io() as audit:
+            run = PipelineRun()
+            try:
+                run.bind()
+                root, old_ref = run.project.root, run.ref
+                old_binding = run.binding_ref
+                self.assertEqual(sub.enable_subscription(root, context_ref=old_ref, actor_ref='agent-one',
+                    host_ref='host-one', selection=[old_binding], include_future=True)['status'], 'enabled')
+                path = sub._paths(root)[2]
+                original_bytes = path.read_bytes()
+                graph = TaskOperationReader(root, run.host.common)
+                graph.refresh_subscription()
+                self.assertEqual(graph.snapshot()['packages'][0]['binding_ref'], old_binding)
+                p = run.project
+                p.policy['revision'] += 1
+                p.grant.update(revision=2, registry_revision=2, scope_revision=2)
+                p.author_documents()
+                p.author_update()
+                p.admit(scope_revision=2)
+                prepared = p.prepare()
+                run.context = prepared['context']
+                run.binding = oc.require_context(run.context)['host'].catalog['packages'][0]['binding']
+                next_read = p.prepare(mode='read', history_ref=prepared['descriptor']['context_id'])
+                new_ref = next_read['descriptor']['context_id']
+                run.bind()
+                new_binding = run.binding_ref
+                self.assertNotEqual(old_binding, new_binding)
+                still_old = sub.SubscriptionReader(root).query()
+                self.assertEqual([p['binding_ref'] for p in still_old['snapshot']['packages']], [old_binding])
+                result = sub.update_subscription(root, context_ref=new_ref, selection=[new_binding], expected_revision=1)
+                self.assertEqual(result['status'], 'updated', result)
+                self.assertEqual(result['revision'], 2)
+                self.assertEqual((path.with_suffix('.history') / '0000000001.json').read_bytes(), original_bytes)
+                self.assertEqual(json.loads(path.read_bytes())['format'], 'read-subscription-v2')
+                with patch('subprocess.Popen', side_effect=AssertionError('request child')):
+                    self.assertEqual(graph.snapshot()['status'], 'stale')
+                    self.assertFalse(graph.snapshot()['fresh'])
+                graph._next_read = 0
+                graph.refresh_subscription()
+                self.assertEqual([p['binding_ref'] for p in graph.snapshot()['packages']], [new_binding])
+                run.call('delivery', run.delivery())
+                graph._next_read = 0
+                graph.refresh_subscription()
+                visible = graph.snapshot()
+                self.assertEqual(visible['cursor']['revision'], 3)
+                self.assertEqual([e['kind'] for e in visible['events']], ['bind', 'delivery'])
+                self.assertEqual(visible['packages'][0]['delivery']['completeness'], 'complete')
+                retained = path.read_bytes()
+                with self.assertRaises(oc.OperationError):
+                    sub.update_subscription(root, context_ref=new_ref, selection=[new_binding], expected_revision=1)
+                with patch.object(sub, 'MAX_UPDATES', 1), self.assertRaises(oc.OperationError):
+                    sub.update_subscription(root, context_ref=new_ref, selection=[new_binding], expected_revision=2)
+                self.assertEqual(path.read_bytes(), retained)
+                revoked = run.host.issuer.directory / ('revoked-' + oc.digest(old_ref))
+                revoked.write_bytes(b'temporary revoked source')
+                with self.assertRaises(oc.NeedsRevalidation):
+                    sub.update_subscription(root, context_ref=new_ref, selection=[new_binding], expected_revision=2)
+                self.assertFalse(graph._subscription.check_current())
+                revoked.unlink()  # Remove only this temporary fixture injection.
+                self.assertEqual(sub.disable_subscription(root, expected_revision=2)['status'], 'disabled')
+                disabled_bytes = path.with_suffix('.disabled.json').read_bytes()
+                with self.assertRaises(oc.NeedsRevalidation):
+                    sub.update_subscription(root, context_ref=new_ref, selection=[new_binding], expected_revision=3)
+                self.assertFalse(sub.SubscriptionReader(root).query()['fresh'])
+                self.assertEqual(path.with_suffix('.disabled.json').read_bytes(), disabled_bytes)
+                self.assertEqual((path.with_suffix('.history') / '0000000001.json').read_bytes(), original_bytes)
+                self.assertEqual(audit['violations'], [])
+            finally:
+                run.close()
+                print(json.dumps({'subscription_update_git_children': audit['children'],
+                                  'elapsed_seconds': round(time.monotonic() - started, 3)}), flush=True)
+
+
 class NativeSubscriptionTests(unittest.TestCase):
     def test_temporary_signed_restart_expiry_increment_and_fail_closed(self):
         from tests.test_task_operation_projection import PipelineRun

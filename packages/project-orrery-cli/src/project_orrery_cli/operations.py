@@ -9,7 +9,7 @@ from project_orrery_core.operation_source_evidence import record_source
 from project_orrery_core.task_operations import record_operation, query_operations
 from project_orrery_core.execution_planning import prepare_operation_with_native_sync
 from project_orrery_core.delivery_workflow import deliver_workflow
-from project_orrery_core.read_subscription import enable_subscription, inspect_subscription, disable_subscription
+from project_orrery_core.read_subscription import enable_subscription, inspect_subscription, disable_subscription, update_subscription
 
 
 def execute(context, action, **arguments):
@@ -21,7 +21,7 @@ def execute(context, action, **arguments):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Task operations require a supported prepared context")
-    parser.add_argument("action", choices=["prepare", "source", "bind", "delivery", "delivery-workflow", "subscription-enable", "subscription-inspect", "subscription-disable", "technical-review", "feedback", "rework",
+    parser.add_argument("action", choices=["prepare", "source", "bind", "delivery", "delivery-workflow", "subscription-enable", "subscription-inspect", "subscription-disable", "subscription-update", "technical-review", "feedback", "rework",
                                          "acceptance-carry-forward", "close", "reopen", "query"])
     parser.add_argument("--context-ref")
     parser.add_argument("--project")
@@ -58,6 +58,8 @@ def main(argv=None):
             arguments = read_json(Path(args.request).absolute()) if args.request else {}
             if args.action == "subscription-enable":
                 result = enable_subscription(Path(args.project), context_ref=args.context_ref, **arguments)
+            elif args.action == 'subscription-update':
+                result = update_subscription(Path(args.project), context_ref=args.context_ref, **arguments)
             elif args.action == "subscription-disable":
                 result = disable_subscription(Path(args.project), **arguments)
             else:
