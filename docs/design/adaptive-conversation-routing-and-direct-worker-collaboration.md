@@ -6,6 +6,10 @@ Date: 2026-09-03
 
 Governing proposal: [ADR-0037](../decisions/0037-adaptive-conversation-routing-and-direct-worker-collaboration.md)
 
+## 2026-09-10 discussion status
+
+The maintainer explicitly prioritized implementing Solo/Adaptive in the current design effort, not leaving it as an indefinite proposal. The approved 2026-09-08 addition in [quiet coordination](quiet-coordination-and-current-context.md) already confirms single-agent/single-conversation operation for authorized binding, delivery and feedback; do not reclassify that subset as unaccepted. Full adaptive triggers, consent duration and conversation splitting remain open. The current [Skill workflow draft](orrery-skill-workflow-boundaries.md) carries the consolidated review and low-interruption scenarios. This priority update does not accept every clause below or authorize a host mode switch, new conversations or implementation writes.
+
 ## Design goal
 
 Keep Orrery simple for a user who wants one conversation, while allowing complex projects to separate product
@@ -112,4 +116,3 @@ Before approval, a user-facing prototype or scenario test must demonstrate:
 - a user declining the split while Graph and task state remain correct.
 
 No implementation task or release is allocated by this Draft Design.
-

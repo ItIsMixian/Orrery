@@ -4,6 +4,8 @@ Updated: 2026-09-09
 
 ## 当前控制状态
 
+当前设计新增重点：维护者要求Solo/Adaptive本轮落实，并指出协调消息打扰；Skill草案已增加相关场景和低打扰验收。注意后续安静协调Approved Design已确认单Agent/单会话子范围，不因ADR0037整体Proposed而重复询问或否认。Adaptive完整触发/授权尚待核定；不自动接受整篇ADR、不新建会话/安装/实施。技术阻塞由原权限内执行侧处理，不逐条抄送用户；真正需要用户决定或可验收结果才去重通知。
+
 当前设计讨论：[Skill 操作入口与交接边界](design/orrery-skill-workflow-boundaries.md)已起草，仍Draft。维护者已确认一次安装、内部按需加载；入口数量/职责拆分未接受。本次只授权设计，不安装、不新增Accepted ADR、不派发实施。先讨论独立执行协调入口与保留Dispatch窄交接的取舍，再讨论验证/整合入口。当前Graph展示体验已明确通过（见visible-session-and-automation-goal Validation），不重复索要同一体验；正式事件验收未代录。
 
 最终已核：实际8765 cursor5/fresh/proof ready，Q4卡片eligible=true、“运行待核对 · 已交付”；真实CLI→持续读取→卡片闭环完成，不再重新派发/写交付/更换订阅。本机实际v2订阅同包选择保留，验收unknown/open不替用户确认。待用户看体验；其它工作包需按各自范围另核，不外推已完成。
