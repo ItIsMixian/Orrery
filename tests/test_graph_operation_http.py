@@ -276,6 +276,82 @@ class CurrentBindingSelectionTests(unittest.TestCase):
                 self.assertEqual(node['visual'], 'unknown')
 
 
+class CachedPlanProofRulesTests(unittest.TestCase):
+    """Cache/proof joins only; source/issuance seams are not native evidence."""
+    def setUp(self):
+        self.enterContext(patch('subprocess.Popen', side_effect=AssertionError('pure proof test process')))
+        self.enterContext(patch('socket.socket', side_effect=AssertionError('pure proof test network')))
+        self.source = {'status': 'available', 'sha': 'a' * 40, 'sha256': 'content',
+                       'path': 'docs/plan.md', 'anchor': 'package-a'}
+        self.record = {'authority_sha': 'a' * 40, 'binding_ref': 'binding:one'}
+        self.proof = {'evidence_kind': 'bound-plan-content-consistency', 'status': 'ready',
+            'authority_sha': 'b' * 40, 'graph_authority_sha': 'a' * 40,
+            'bindings': {'binding:one': {'status': 'matched', 'authority_sha': 'a' * 40,
+                'current_sha': 'b' * 40, 'sha256': 'content', 'plan_path': 'docs/plan.md',
+                'anchor': 'package-a', 'bound_blob': 'blob', 'current_blob': 'blob'}}}
+
+    def matches(self, proof):
+        from project_orrery_observatory.task_operation_projection import _plan_version_matches
+        return _plan_version_matches(self.source, self.record, {'bound_plan_proofs': proof})
+
+    def test_current_proof_allows_unchanged_cached_plan_without_retagging_current_sha(self):
+        self.source['sha'] = self.proof['graph_authority_sha'] = 'c' * 40
+        self.assertTrue(self.matches(self.proof))
+        self.assertEqual(self.proof['authority_sha'], 'b' * 40)
+
+    def test_old_exact_sha_cannot_override_unknown_or_changed_current_proof(self):
+        self.assertEqual(self.source['sha'], self.record['authority_sha'])
+        for key, value in [('status', 'unknown'), ('graph_authority_sha', 'other')]:
+            with self.subTest(field=key):
+                self.assertFalse(self.matches({**self.proof, key: value}))
+        for key in ('status', 'authority_sha', 'current_sha', 'sha256', 'plan_path', 'anchor', 'bound_blob', 'current_blob'):
+            changed = copy.deepcopy(self.proof)
+            changed['bindings']['binding:one'][key] = 'changed'
+            with self.subTest(binding_field=key):
+                self.assertFalse(self.matches(changed))
+
+    def test_background_accepts_current_proof_for_older_cache_generation(self):
+        from project_orrery_observatory.task_operation_projection import TaskOperationReader
+        reader = TaskOperationReader(ROOT, ROOT, 'unit-read-locator')
+        reader._view = reader._empty('ready')
+        reader._next_read = float('inf')
+        target = (1, 'cached-fingerprint', 'a' * 40)
+        raw = {k: copy.deepcopy(v) for k, v in self.proof.items() if k != 'graph_authority_sha'}
+        with patch('project_orrery_core.local_operation_adapter.resume_local_context', return_value=object()), \
+             patch('project_orrery_core.operation_consumer_sources.prepare_binding_plans', return_value=object()), \
+             patch('project_orrery_core.operation_consumer_sources.query_binding_plans', return_value=raw):
+            reader.prepare_plan_proofs(target)
+        reader._next_read = float('inf')
+        proof = reader.snapshot(target)['bound_plan_proofs']
+        self.assertEqual(proof['authority_sha'], 'b' * 40)
+        self.assertEqual(proof['graph_authority_sha'], target[2])
+        self.assertEqual(raw['authority_sha'], 'b' * 40)
+        self.assertNotIn('graph_authority_sha', raw)
+
+    def test_cache_target_requires_proof_even_when_cold_preparation_fails(self):
+        from project_orrery_observatory.task_operation_projection import TaskOperationReader
+        reader = TaskOperationReader(ROOT, ROOT, 'unit-read-locator')
+        reader._view = reader._empty('ready')
+        reader._next_read = float('inf')
+        target = (1, 'cached-fingerprint', 'a' * 40)
+        value = reader.snapshot(target)
+        self.assertIn('bound_plan_proofs', value)
+        self.assertFalse(self.matches(value['bound_plan_proofs']))
+
+    def test_concurrent_graph_generation_change_keeps_unknown_not_legacy_fallback(self):
+        from project_orrery_observatory import workstream_graph_cache as cache
+        from project_orrery_observatory.task_operation_projection import TaskOperationReader
+        with patch.object(cache, '_ensure_private_root', return_value=ROOT / 'fake/common/orrery/cache/graph'):
+            delivery = cache.WorkstreamGraphDelivery(ROOT)
+        operation_view = {**TaskOperationReader._empty('ready'), 'bound_plan_proofs': self.proof,
+                          'consumer_domain': TaskOperationReader._unknown_consumers('test')}
+        with patch.object(delivery, '_plan_proof_target', side_effect=[(1, 'old', 'a' * 40), (2, 'new', 'b' * 40)]), \
+             patch.object(delivery._operation_reader, 'snapshot', return_value=operation_view):
+            delivery.snapshot()
+        self.assertEqual(operation_view['bound_plan_proofs']['status'], 'unknown')
+        self.assertFalse(self.matches(operation_view['bound_plan_proofs']))
+
+
 class SubscriptionProjectionRulesTests(unittest.TestCase):
     def test_http_snapshot_does_not_renew_and_invalidates_immediately(self):
         from project_orrery_observatory.task_operation_projection import TaskOperationReader
@@ -300,6 +376,90 @@ class SubscriptionProjectionRulesTests(unittest.TestCase):
             reader.refresh_subscription()
             factory.assert_not_called()
             self.assertIsNone(reader._subscription)
+
+
+class CachedPlanProofNativeTests(unittest.TestCase):
+    def test_real_cached_plan_reuse_after_unrelated_commit_but_not_plan_change(self):
+        from project_orrery_core import read_subscription as subscription
+        from project_orrery_core.planning_context import read_planning_inputs
+        from project_orrery_observatory.task_operation_projection import TaskOperationReader
+        from project_orrery_observatory.workstream_experience import build_experience_model
+        started = time.monotonic()
+        with isolated_io() as audit, ExitStack() as stack:
+            run = PipelineRun(card_sources=True)
+            stack.callback(run.close)
+            run.bind()
+            run.call('delivery', run.delivery())
+            run.project.git('update-ref', 'refs/heads/main', run.plan_source_sha)
+            self.assertEqual(subscription.enable_subscription(run.project.root, context_ref=run.ref,
+                actor_ref='agent-one', host_ref='host-one', selection=[run.binding_ref], include_future=True)['status'], 'enabled')
+            # Retain the genuine committed planning input verbatim. This tests
+            # a cache/reader join, not a fabricated provider-ready response or
+            # the cache daemon's independent invalidation/rebuild policy.
+            cached = read_planning_inputs(run.project.root, inputs=[run.registry_path])
+            self.assertEqual(cached['status'], 'ready')
+            self.assertEqual(cached['authority_sha'], run.plan_source_sha)
+            frozen = json.dumps(cached, sort_keys=True)
+            target = (1, hashlib.sha256(frozen.encode()).hexdigest(), cached['authority_sha'])
+            reader = TaskOperationReader(run.project.root, run.host.common)
+
+            def card(snapshot):
+                with patch('subprocess.Popen', side_effect=AssertionError('cache projection launched a process')):
+                    model = build_experience_model({'nodes': [], 'edges': [],
+                        'planning_context': {'planning': cached}, 'task_operations': snapshot})
+                self.assertEqual(json.dumps(cached, sort_keys=True), frozen)
+                return next(node for node in model['nodes'] if node['id'] == 'planned:plan-one:package-a')
+
+            def prepare():
+                # Scheduling seams only: no lease/source/authority/receipt fact
+                # is patched. Avoid waiting thirty seconds for a known retry.
+                reader._next_read = 0
+                reader.refresh_subscription()
+                reader._proof_retry_at = 0
+                reader.prepare_plan_proofs(target)
+                with patch('subprocess.Popen', side_effect=AssertionError('snapshot launched a process')):
+                    return reader.snapshot(target)
+
+            before = prepare()
+            self.assertEqual(before['bound_plan_proofs']['authority_sha'], target[2])
+            self.assertTrue(card(before)['operation_progress']['eligible'])
+            self.assertEqual(card(before)['operation_progress']['delivery'], 'delivered')
+
+            run.project.write('docs/state/irrelevant-proof-test.md', '# Unrelated temporary State change\n')
+            run.project.commit('Unrelated temporary non-planning change')
+            unrelated = run.project.git('rev-parse', 'HEAD').strip()
+            run.project.git('update-ref', 'refs/heads/main', unrelated)
+            self.assertNotEqual(unrelated, target[2])
+            after = prepare()
+            proof = after['bound_plan_proofs']
+            self.assertEqual(proof['authority_sha'], unrelated)
+            self.assertEqual(proof['graph_authority_sha'], target[2])
+            self.assertEqual(proof['bindings'][run.binding_ref]['status'], 'matched')
+            self.assertTrue(card(after)['operation_progress']['eligible'])
+            self.assertEqual(card(after)['operation_progress']['delivery'], 'delivered')
+            self.assertEqual(after['consumer_domain']['completeness'], 'unknown')
+
+            path = run.project.root / run.project.plan_path
+            path.write_text(path.read_text(encoding='utf-8') + '\nA genuinely changed temporary Plan.\n',
+                            encoding='utf-8', newline='\n')
+            run.project.commit('Actual temporary Plan content change')
+            changed = run.project.git('rev-parse', 'HEAD').strip()
+            run.project.git('update-ref', 'refs/heads/main', changed)
+            rejected = prepare()
+            proof = rejected['bound_plan_proofs']
+            self.assertEqual(proof['authority_sha'], changed)
+            self.assertEqual(proof['graph_authority_sha'], run.plan_source_sha)
+            self.assertEqual(proof['bindings'][run.binding_ref]['status'], 'unknown')
+            # Cached Plan SHA equals the original binding SHA: the old exact
+            # shortcut must not trump the real current content mismatch.
+            self.assertEqual(run.binding['authority_sha'], target[2])
+            self.assertFalse(card(rejected)['operation_progress']['eligible'])
+            self.assertEqual(rejected['cursor'], after['cursor'])
+            self.assertFalse(rejected['execution_capability'])
+            self.assertEqual(audit['violations'], [])
+            print(json.dumps({'cached_plan_proof_git_children': audit['children'],
+                'elapsed_seconds': round(time.monotonic() - started, 3), 'snapshot_children': 0,
+                'unchanged_plan_eligible': True, 'changed_plan_eligible': False}), flush=True)
 
 
 class SubscriptionHTTPTests(unittest.TestCase):

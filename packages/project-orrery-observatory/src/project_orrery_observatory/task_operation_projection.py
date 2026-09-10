@@ -65,6 +65,13 @@ class TaskOperationReader:
                 self._next_read = time.monotonic() + 5.0
                 self._read()
             result = copy.deepcopy(self._view)
+            if proof_target is not None and result['status'] == 'ready':
+                # A cached exact SHA is not a substitute for a missing/currently
+                # invalid proof. Cold or failed preparation remains explicit.
+                result['bound_plan_proofs'] = {
+                    'evidence_kind': 'bound-plan-content-consistency', 'status': 'unknown',
+                    'graph_authority_sha': proof_target[2], 'bindings': {},
+                    'reason': 'current-binding-proof-unavailable'}
             if (proof_target is not None and proof_target == self._proof_target
                     and result['status'] == 'ready' and self._proof_view is not None):
                 result['bound_plan_proofs'] = copy.deepcopy(self._proof_view)
@@ -105,8 +112,7 @@ class TaskOperationReader:
                 if self._prepared_plans is not None:
                     from project_orrery_core.operation_consumer_sources import query_binding_plans
                     proof = query_binding_plans(self._prepared_plans, context)
-                    selected = {p['binding_ref'] for p in view['packages']}
-                    self._proof_view = {**proof, 'bindings': {k: v for k, v in proof.get('bindings', {}).items() if k in selected}}
+                    self._proof_view = self._plan_proof_view(proof, self._proof_target)
                     if proof['status'] != 'ready':
                         self._proof_retry_at = min(self._proof_retry_at, time.monotonic() + 30.0)
             else:
@@ -118,6 +124,19 @@ class TaskOperationReader:
             return self._subscription._read_context()
         from project_orrery_core.local_operation_adapter import resume_local_context
         return resume_local_context(self.root, self._context_ref)
+
+    def _plan_proof_view(self, proof, target):
+        """Keep current Core evidence distinct from its cached Graph target.
+
+        No SHA is rewritten. The projection join must still check the exact
+        path/anchor/content and original binding against this current proof.
+        """
+        value = copy.deepcopy(proof)
+        value['graph_authority_sha'] = target[2] if target is not None else None
+        if self._subscription is not None:
+            selected = {p['binding_ref'] for p in self._view['packages']}
+            value['bindings'] = {k: v for k, v in value.get('bindings', {}).items() if k in selected}
+        return value
 
     @staticmethod
     def _unknown_consumers(reason):
@@ -188,11 +207,8 @@ class TaskOperationReader:
             context = self._proof_context()
             prepared = prepare_binding_plans(self.root, read_context=context)
             proof = query_binding_plans(prepared, context)
-            if proof['status'] != 'ready' or proof['authority_sha'] != target[2]:
-                raise ValueError('proof does not match this Graph source')
-            if self._subscription is not None:
-                selected = {p['binding_ref'] for p in self._view['packages']}
-                proof = {**proof, 'bindings': {k: v for k, v in proof.get('bindings', {}).items() if k in selected}}
+            if proof['status'] != 'ready' or not proof.get('authority_sha'):
+                raise ValueError('current binding proof unavailable')
         except (OSError, ValueError, KeyError, TypeError, RecursionError):
             with self._lock:
                 if self._proof_attempt_token is token:
@@ -204,7 +220,8 @@ class TaskOperationReader:
             # Unique tokens also distinguish A -> B -> A from the original A.
             if self._proof_attempt_token is not token:
                 return
-            self._prepared_plans, self._proof_target, self._proof_view = prepared, target, proof
+            self._prepared_plans, self._proof_target = prepared, target
+            self._proof_view = self._plan_proof_view(proof, target)
             self._next_read = 0.0
 
     def _read(self):
@@ -255,7 +272,7 @@ class TaskOperationReader:
             self._view = view
             if self._prepared_plans is not None:
                 from project_orrery_core.operation_consumer_sources import query_binding_plans
-                self._proof_view = query_binding_plans(self._prepared_plans, context)
+                self._proof_view = self._plan_proof_view(query_binding_plans(self._prepared_plans, context), self._proof_target)
                 if self._proof_view['status'] != 'ready':
                     self._proof_retry_at = min(self._proof_retry_at, time.monotonic() + 30.0)
             if self._prepared_consumer is not None:
@@ -270,15 +287,20 @@ class TaskOperationReader:
 
 
 def _plan_version_matches(source, record, snapshot):
-    if source.get('sha') == record['authority_sha']:
-        return True  # Preserve the original exact-version path.
+    if 'bound_plan_proofs' not in snapshot and source.get('sha') == record['authority_sha']:
+        return True  # Legacy exact-source projection without a live proof target.
     proofs = snapshot.get('bound_plan_proofs') or {}
     proof = proofs.get('bindings', {}).get(record['binding_ref']) or {}
+    cached_version = proofs.get('graph_authority_sha', proofs.get('authority_sha'))
+    cross_version = source.get('sha') != proofs.get('authority_sha')
     return bool(proofs.get('evidence_kind') == 'bound-plan-content-consistency'
                 and proofs.get('status') == 'ready' and source.get('status') == 'available'
                 and proof.get('status') == 'matched'
                 and proof.get('authority_sha') == record['authority_sha']
-                and proof.get('current_sha') == source.get('sha') == proofs.get('authority_sha')
+                and proof.get('current_sha') == proofs.get('authority_sha') and proofs.get('authority_sha')
+                and source.get('sha') == cached_version and cached_version
+                and (not cross_version or proof.get('bound_blob')
+                     and proof.get('bound_blob') == proof.get('current_blob'))
                 and proof.get('sha256') == source.get('sha256') and source.get('sha256')
                 and proof.get('plan_path') == source.get('path')
                 and proof.get('anchor') == source.get('anchor'))
