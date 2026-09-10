@@ -267,3 +267,5 @@ E/Q4当前修订包括原生session条件更新与participation关联版本保�
 Q4真实接入后继：[当前项目最小接入Plan](2026-09-09-real-operation-activation.md)，通过债务Plan package-Q4锚点定位；仍复用原Q4及原W8.4身份，先bind/read，不新增第15包或暗示所有任务已启用正式记录。
 
 2026-09-09 revision6：明确Q4真实部分交付范围，见[部分交付Plan](2026-09-09-q4-partial-delivery.md)。仍14个稳定包，不新建会话/身份；旧registry5绑定保留历史。其余包未更改范围或验收结论。
+
+Q4既有remaining scope的当前实施入口：[持续读取完整交付](2026-09-09-q4-persistent-reading.md#package-Q4)，ADR-0055已接受。经原Q4部分范围Plan可定位，保留当前主绑定范围和14包登记，不伪造新交付或新运行身份。

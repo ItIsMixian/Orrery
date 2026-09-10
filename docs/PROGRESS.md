@@ -4,6 +4,8 @@ Updated: 2026-09-09
 
 本页是中央核对后的当前清单；历史依据见Validation和DEVLOG。后台刷新成功只表示重新读取来源，不表示任务完成或自动记录链已启用。
 
+**当前推进：** 维护者已接受[ADR-0055持续只读订阅](decisions/0055-project-local-persistent-read-subscription.md)，不再等待相同决定。已为原Q4的persistent-reading剩余范围编写[完整执行Plan](implementation/plans/2026-09-09-q4-persistent-reading.md)，实现/验收Pending。8765已临时恢复且HTTP消费cursor3，新运行/交付分维卡片模型已可读取；短期引用到2026-09-10T01:07:45Z，尚未自动续期。后文旧“待决定/未部署”仅为此前阶段；normal-recording的真实完整启用仍未完成。
+
 ## 已实现并本地合流
 
 显式完整交付workflow e9e18d及可读卡片36ea1de已本地整合。中央候选检查14项workflow纯检查PASS0.066s、11项卡片摘要纯检查PASS0.008s，复用Owner临时真实workflow正例28.112s/173子进程，不外推独立进程恢复或真实启用。Q4已有实际partial记录未变；normal-recording已有完整显式工具入口，但尚无正常宿主自动调用/当前项目新授权启用，长期读取仍待决定。卡片新运行/交付分维和技术字段折叠尚未部署，不能称用户体验通过。

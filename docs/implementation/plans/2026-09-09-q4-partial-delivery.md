@@ -12,6 +12,8 @@ Status: Authorized by maintainer — 2026-09-09
 Package ID: Q4
 Purpose: 展示已有正式交付所覆盖的容量修复及仍未完成的正常记录、长期读取范围，不改变原交付或验收结论。
 
+2026-09-09范围落实：scope-q4-persistent-reading经维护者确认，采用[持续读取完整交付Plan](2026-09-09-q4-persistent-reading.md#package-Q4)及ADR-0055；仍未实现，不改变真实partial记录。
+
 - 已交：scope-q4-source-capacity（来源容量修复），对应c978a91acd9f84bdc8c9a0b1a07612c156767b88的最终来源清单容量/冲突去重修复。中央实际InventoryCapacityTests 8/8 PASS0.029s，并在该代码真实prepare/bind成功；不据此宣称整条Q4完成。
 - 未交：scope-q4-normal-recording（正常工作流完整正式登记）及scope-q4-persistent-reading（重启后长期读取）。两项都列remaining_scope，completeness必须partial。
 - 验证来源为已准备的git-private/orrery/operation-validation-inputs/q4-source-capacity-c978a91.json，正式author授权后由受支持record_source核对并签发，不用fixture、自述或假定测试代替；文件只表示上述限定已发生检查。

@@ -1,6 +1,6 @@
 # 提案：本机进度只读订阅的保存与续期
 
-Status: Proposed — 未接受，未授权实现或启用
+Status: Formalized as [ADR-0055](../0055-project-local-persistent-read-subscription.md) — 已接受；下文保留提出时历史，不再是当前待确认状态。
 
 Date: 2026-09-09
 

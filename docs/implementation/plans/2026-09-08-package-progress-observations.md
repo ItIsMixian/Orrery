@@ -436,7 +436,7 @@ Status: Author-recorded observations; not runtime or approval authority
       "candidate_oid": null,
       "integration_oid": "693bff8ba56ae32e195bfb3c0a51cfd6059532ea",
       "recorded_at": "2026-09-09T22:32:04Z",
-      "current_note": "一次完整显式delivery-workflow e9e18d已实现并本地整合，真实临时正例和纯检查通过。当前项目仍只有容量partial；尚未用新入口完成真实正常工作流启用，长期读取待决定，不把剩余范围删去或整包关闭。",
+      "current_note": "完整显式delivery-workflow e9e18d已本地整合，真实正常工作流仍未完整启用。ADR-0055持续只读已接受，原Q4 persistent-reading完整Plan已登记、实施待执行；实际仍只有容量partial，不删剩余或关闭整包。",
       "primary_subsystem_id": "context-routing-research",
       "affected_subsystem_ids": [],
       "purpose": "按需读取与当前工作有关的变化，发现登记遗漏或过期时通过受支持入口补齐。"
