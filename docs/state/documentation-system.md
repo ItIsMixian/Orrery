@@ -8,6 +8,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- 持续读取83403dfc已整合6e8d598；签名本机选择、停用终态、内存短lease和Graph后台恢复已有代码及分层测试。当前Q4既有绑定启用include_future=true，独立进程读取ready/cursor3；8765已无临时引用参数重启，实际Graph接入/真实到期恢复待核。不扩新包/新绑定，不写验收或收尾；本版不提供停用后重新启用入口。
+
 - 维护者已接受ADR-0055，持续读取Plan/验收入口已建立，产品仍未实现。8765临时恢复并实际返回cursor3及新版Q4“运行待核对 · 部分交付”卡片模型；运行证据不足不造蓝色。读取到2026-09-10T01:07:45Z，仍非长期续期；仅本进程AI生成关闭，保存设置不变。
 
 - 完整显式delivery-workflow e9e18d及Graph运行优先/可读摘要36ea1de已本地整合，中央纯检查与Owner临时原生证据分层；未部署本轮卡片或真实workflow授权。主Package与链接Package范围名称隔离，已有Q4补充Plan加入明确同包名称段，不改已签主Plan字节/事件。未知/共享actor活动不推断某包正在执行。

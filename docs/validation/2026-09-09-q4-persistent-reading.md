@@ -1,6 +1,16 @@
 # Q4持续读取验收
 
-Status: Candidate implementation validated locally; central review/deployment pending
+Status: Locally integrated; current Q4 subscription enabled; live service acceptance in progress
+
+## 中央审阅与首次真实启用
+
+候选83403dfc2d2e61989d4210b6ebccbae583452d0d经中央逐读订阅模块、adapter/CLI/Graph/启动器改动及分层证据；复跑19纯规则PASS0.061s，未重复两项原生测试。本地整合6e8d598e6123413025db89077a9085a3fa03d964，不代表main发布。
+
+2026-09-10T00:51Z：经已接受ADR0055/Plan的首次启用授权，中央核本机尚未配置、现有Q4当前binding确实存在且pending为空，再通过enable_subscription仅选择该Q4绑定，include_future=true仅含此绑定未来事件，不含新包/新绑定；返回enabled/revision1/execution_capability=false。未写正式交付/反馈/验收/close。
+
+中央受控停止原8765、确认旧listener消失，以普通serve_orrery.py --port 8765 --no-browser启动，无--operation-context-ref，保存AI设置未改，仅进程DOCSITE_AI_ENABLED=0。独立Python进程实际读取本机设置ready/fresh=true/cursor3/1包；用户服务初始冷加载not-configured，须等Graph后台实际接入后再判断。真实五分钟lease恢复及超过旧01:07:45Z引用期限尚待后续观察；不在用户进程注入时钟、停用真实订阅或制造新交付。
+
+本版停用是终态，无重新启用接口；仅原绑定范围连续读取，不自动接新binding。完整normal-recording真实工作流仍未验收，下文Owner候选限制继续适用。
 Plan: [完整交付范围](../implementation/plans/2026-09-09-q4-persistent-reading.md)
 
 用户已接受ADR-0055。以下是6178候选工作树的分层证据，不是Canonical、真实服务上线或Q4整体结项。任务/代码起点均为 `d014e1c9b9195bdde3555c3f86b6ac9ac7209431`；原Graph四文件已公开释放并通过原生接续检查（Scope51、expected36、findings空、local-work allowed），State由中央独占同步，本候选不改根入口或State。
