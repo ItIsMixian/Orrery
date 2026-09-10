@@ -8,6 +8,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- 真实8765最终核验cursor5/fresh/proof ready，Q4已交付摘要eligible=true、三范围交付、验收unknown/open；旧作者差异不再阻塞。普通无locator启动沿本机v2设置读取新绑定已验证。未进行浏览器视觉自动验收或新用户接受，运行证据未知仍明确显示。
+
 - Q4真实CLI交付已完成，registry7/cursor5/coverage3/remaining[]；ROOT同包订阅revision2已更新，实际HTTP reader/proof ready。未写验收/close。正式delivery与旧作者观察差异现保留独立提示，3159238已合流d3c4d22/中央25纯PASS；最终卡片部署待核。
 
 - 同包显式subscription-update已整合e465160，v1可读、v2有界前驱历史、锁内条件替换/停用撤销保持，中央30纯PASS0.156s。真实订阅仍v1旧binding；registry7真实CLI接续准备中，不提前声明新事件/全Q4完成。

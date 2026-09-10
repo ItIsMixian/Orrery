@@ -1,5 +1,9 @@
 # 开发日志
 
+## 2026-09-10 — Q4实际Graph读回通过
+
+- 真实8765最终HTTP：cursor5/fresh/proof ready，卡片“运行待核对 · 已交付”且eligible=true，验收unknown/未收尾；无作者进度手改、无重复交付、无代验收。CLI到持续读取/交付摘要闭环已验证，视觉体验留用户。
+
 ## 2026-09-10 — 真实CLI到持续Graph读取闭环
 
 - 原6178正常CLI source/bind/delivery/readback完成，正式cursor5；中央独立读取复核三范围complete、remaining空、未验收未关闭。

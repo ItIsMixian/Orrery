@@ -1,6 +1,8 @@
 # Q4持续读取验收
 
-Status: Locally integrated; current Q4 subscription enabled; live service acceptance in progress
+Status: Current Q4 CLI delivery and persistent Graph readback verified; user acceptance not recorded
+
+最终实际HTTP核验：部署3159238修复及604644a文档基线后，原8765以无locator普通启动，返回reader ready/fresh=true/cursor5、bound_plan_proofs ready；实际返回的Q4卡片模型为“运行待核对 · 已交付”，operation_progress eligible=true/delivery=delivered/coverage3/acceptance=unknown/closure=open。旧作者partial未改写，差异保留。此为真实服务数据与卡片模型核验，未做浏览器视觉自动验收；不将运行待核对改成假运行，也未登记人类接受。
 
 ## 2026-09-10 真实registry7交付与读取接续
 

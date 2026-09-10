@@ -4,6 +4,8 @@ Updated: 2026-09-09
 
 ## 当前控制状态
 
+最终已核：实际8765 cursor5/fresh/proof ready，Q4卡片eligible=true、“运行待核对 · 已交付”；真实CLI→持续读取→卡片闭环完成，不再重新派发/写交付/更换订阅。本机实际v2订阅同包选择保留，验收unknown/open不替用户确认。待用户看体验；其它工作包需按各自范围另核，不外推已完成。
+
 最新停止点：真实registry7 CLI已成功，cursor5/三scope complete/remaining[]/acceptance unverified/open；ROOT订阅已合法更新rev2至新binding，HTTPreader/proof ready已核。3159238修旧作者partial挡正式complete已审阅25纯PASS并合流d3c4d22，接下来仅普通启动8765核最终卡片（不重新CLI/签发/更新订阅）。旧步骤“待prepare/Scope/grant”均已完成，禁止重复。最终体验待用户，不自动验收/close；其它工作包与全宿主Hook仍分开。
 
 最新：97bcbe3同包更新已中央30纯PASS并整合e465160，按2026-09-10-q4-normal-workflow-activation准备registry7；旧6正式记录/选择未动，新write未签发。原6178仅准备当前条件，再由中央独立author提交，不把方案消息当grant。此批最终基线冻结，下一Scope以真实门为准，不盲用旧53。
