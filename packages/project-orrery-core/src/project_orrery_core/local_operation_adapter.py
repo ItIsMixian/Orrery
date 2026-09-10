@@ -315,6 +315,41 @@ def _entries(path, limit=512):
     return result
 
 
+def _read_native_session(path, *, raw_bytes=False):
+    """Read only native session JSON under its 1 MiB contract, without Git."""
+    from . import collaboration as c
+    from .feedback_coverage import _no_duplicates
+    path = Path(path)
+    if path.name != 'worktree.json' or path.parent.name != 'orrery':
+        raise OperationError('noncanonical native session path')
+    _ancestors(path.parent)
+    _safe(path, directory=False)
+    def identity(value):
+        return (value.st_dev, value.st_ino, value.st_size, value.st_mtime_ns)
+    before = path.lstat()
+    try:
+        with path.open('rb') as stream:
+            opened = os.fstat(stream.fileno())
+            if identity(opened) != identity(before):
+                raise OperationError('native session identity changed')
+            raw = stream.read(c._MAX_SESSION_BYTES + 1)
+            if len(raw) > c._MAX_SESSION_BYTES:
+                raise OperationError('native session byte limit')
+            if identity(os.fstat(stream.fileno())) != identity(before):
+                raise OperationError('native session changed while reading')
+        _ancestors(path.parent)
+        _safe(path, directory=False)
+        if identity(path.lstat()) != identity(before):
+            raise OperationError('native session path changed while reading')
+        value = json.loads(raw, object_pairs_hook=_no_duplicates)
+        if not isinstance(value, dict) or value.get('contract_type') != 'workstream-session':
+            raise OperationError('native session contract required')
+        c.validate_collaboration_contract(value)
+        return raw if raw_bytes else value
+    except (OSError, ValueError, RecursionError) as exc:
+        raise OperationError('invalid native session') from exc
+
+
 def _bounded_bytes(path):
     _ancestors(path.parent)
     _safe(path, directory=False)
@@ -655,7 +690,7 @@ def _coordination_inputs(root, common):
         refs.update({prefix + "HEAD", prefix + "orrery/worktree.json"})
         session_path = directory / "orrery/worktree.json"
         if os.path.lexists(session_path):
-            session = read_json(session_path)
+            session = _read_native_session(session_path)
             for field in ("branch", "integration_ref"):
                 if session.get(field):
                     refs.add("git-ref/" + _relative(session[field]))
@@ -712,6 +747,8 @@ def _input_hash(root, common, ref):
             raise NeedsRevalidation("needs-revalidation: watched directory bound")
         names = [p.name for p in children if not (namespace == "git" and relative == "orrery" and p.name in _DYNAMIC_PRIVATE)]
         return digest(sorted(names))
+    if namespace == 'git' and re.fullmatch(r'(?:worktrees/[^/]+/)?orrery/worktree\.json', relative):
+        return hashlib.sha256(_read_native_session(path, raw_bytes=True)).hexdigest()
     return hashlib.sha256(_bounded_bytes(path)).hexdigest()
 
 
@@ -949,7 +986,7 @@ def prepare_local_context(project_root, *, policy_path, grant_id, actor_ref, hos
     if grant["platform_session_ref"] is not None and grant["platform_session_ref"] != platform.get("session_id"):
         raise OperationError("grant platform session mismatch")
     before_inputs = _fixed_inputs(root, common, session, grant)
-    if read_json(Path(status["session"]["path"])) != session:
+    if _read_native_session(Path(status["session"]["path"])) != session:
         raise NeedsRevalidation("needs-revalidation: prepared session raced")
     _committed(root, policy["decision_sha"], policy["decision_ref"])
     plan = _committed(root, grant["plan_sha"], grant["plan_path"])

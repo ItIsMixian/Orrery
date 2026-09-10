@@ -2,6 +2,20 @@
 
 Status: Locally integrated; current Q4 subscription enabled; live service acceptance in progress
 
+## 原生session读取容量兼容：6178候选
+
+2026-09-10精确任务权威 `ba2ea3260ad6a969560bc433fe45f9c698f50800`，已读取其native-session-read-compat Plan及activation Plan返工节；代码起点/integration保持 `812a20429a9b884f9001e836d9e4a637d302840a`。仅adapter、其测试及本Validation三路径。公开refresh(False)为L0/allowed、findings空、review_ready_blocked=false，Scope54/expected36保持；备份 `32dc7fb10247752e459a0d3e8e8da57025daf89649cbfd17e0a0c42274cc9476.json`。无Unknown确认、无追加路径/peer维护，State和全局入口由中央整合。
+
+此前实际步骤3失败：独立author `73e30ee137e44a8f3555b00e95deab8fdebd03f3`、policy6/grant5/registry7/Scope54核对后，一次CLI prepare返回exit2/rejected/invalid stored JSON（包装shell exit1）；未进入delivery-workflow/query，无合法新write locator。只读读取本任务210929字节session复现底层record byte limit：operation_context通用128KiB与原生session的1MiB契约错用。旧grant、固定意图/input和事件未修改，不将此次拒绝算为真实交付。
+
+本候选新增adapter内部专用读取器：限定orrery/worktree.json、复用原生1MiB常量与collaboration schema校验、重复JSON键/错类型拒绝，读取前后检查祖先/重解析点/普通文件及打开文件与路径身份、大小和修改时间。两处JSON读取（coordination输入采集、签发前session相等核对）统一切换；指纹读取对Git命名空间中精确primary/linked session路径同样使用该契约，但仍哈希原始完整字节，未规范化或截断历史。其它输入指纹与operation JSON限制不变。
+
+未调用公开status/session入口完成普通文件读取：这些入口会触发Git定位/全树观察；复用schema/常量并仅做文件检查，读取器自身不执行Git、写入、签发或维护。合作式竞态身份检查不是抵御任意同用户攻击的完整文件系统隔离。
+
+验证：`python -B -m unittest tests.test_local_operation_adapter.NativeSessionReadCompatibilityTests -v` 最终7 PASS，0.075秒，测试内subprocess.Popen和socket.socket均禁止，子进程/网络0。临时合法220000字节及恰好1MiB记录完整读回/字节不变；1MiB+1拒绝且原文件保全；畸形JSON/重复键/错类型/错schema拒绝；非规范路径/目录拒绝；文件身份变化和重解析标志通过受控stat替身验证拒绝（不冒称真实Windows junction竞态）。coordination采集使用真实大记录、仅成员枚举/指纹用替身；另直接验证真实指纹原字节SHA及超限拒绝。同份大JSON通过operation_context.read_json仍拒绝且MAX_BYTES保持131072。首次6项通过0.059秒，追加指纹分支后仅重跑该定点7项；git diff --check通过。
+
+未重跑真实prepare/workflow、原生仓库/HTTP/旧大矩阵；未创建新context/input/source/bind/delivery，未更新订阅、grant或服务。Linux/真实文件系统竞态未验证。此候选仅修兼容缺口，不声称真实prepare或Q4完整接入通过；中央整合后须再核实际Scope及后续明确授权。
+
 中央已逐读97bcbe3产品diff，复跑30纯检查PASS0.156s并整合e465160；真实选择仍旧v1，未更新，旧服务未因源码合流自动升级。下一步按2026-09-10-q4-normal-workflow-activation Plan处理registry7与精确独立作者后再真实调用。此前选择更新候选阶段说明保留为历史。
 
 ## 同包显式选择更新：6178候选证据

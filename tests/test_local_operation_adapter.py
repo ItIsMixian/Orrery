@@ -22,6 +22,97 @@ from project_orrery_core.local_operation_adapter import prepare_local_context, r
 from tests.fixtures.collaboration.git_fixture import CollaborationGitFixture
 
 
+class NativeSessionReadCompatibilityTests(unittest.TestCase):
+    def setUp(self):
+        from project_orrery_core import local_operation_adapter as local
+        self.local = local
+        self.enterContext(mock.patch('subprocess.Popen', side_effect=AssertionError('no processes')))
+        self.enterContext(mock.patch('socket.socket', side_effect=AssertionError('no network')))
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.path = self.root / 'orrery/worktree.json'
+        self.path.parent.mkdir()
+        self.record = dict(schema_version=1, contract_type='workstream-session', project_mode='personal',
+            workstream_id='task', worktree_id='tree', member_id='owner', host_id='host', active_host_id='host',
+            branch='refs/heads/task', head='a' * 40, integration_ref='refs/heads/main', integration_oid='a' * 40,
+            merge_base='a' * 40, lifecycle_phase='implementing', runtime_condition='active', scope_revision=1,
+            primary_subsystem_id='core', affected_subsystem_ids=[], expected_writes=[], governing_docs=[],
+            validation_surfaces=[], visibility='worktree-local', observability='local', captured_at='2026-09-10T00:00:00Z')
+        c.validate_collaboration_contract(self.record)
+
+    def write(self, value=None, size=None):
+        raw = json.dumps(self.record if value is None else value).encode()
+        if size is not None:
+            raw += b' ' * (size - len(raw))
+        self.path.write_bytes(raw)
+        return raw
+
+    def test_large_native_record_and_exact_one_mib_preserve_bytes(self):
+        self.record['expected_writes'] = ['docs/' + str(i) + '-' + 'x' * 100 for i in range(1600)]
+        for size in (220000, 1024 * 1024):
+            with self.subTest(size=size):
+                raw = self.write(size=size)
+                self.assertEqual(self.local._read_native_session(self.path), self.record)
+                self.assertEqual(self.path.read_bytes(), raw)
+                with self.assertRaises(OperationError): oc.read_json(self.path)
+        self.assertEqual(oc.MAX_BYTES, 128 * 1024)
+
+    def test_over_one_mib_refused_without_truncating(self):
+        raw = self.write(size=1024 * 1024 + 1)
+        with self.assertRaises(OperationError): self.local._read_native_session(self.path)
+        self.assertEqual(self.path.read_bytes(), raw)
+
+    def test_malformed_duplicate_wrong_type_and_invalid_schema_refused(self):
+        for value in ([], {}, {**self.record, 'contract_type': 'other'},
+                      {**self.record, 'scope_revision': 0}, {**self.record, 'unexpected': True}):
+            self.write(value)
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                self.local._read_native_session(self.path)
+        for raw in (b'{', b'{"contract_type":"workstream-session","contract_type":"workstream-session"}', b'\xff'):
+            self.path.write_bytes(raw)
+            with self.assertRaises(ValueError): self.local._read_native_session(self.path)
+
+    def test_wrong_path_directory_and_changed_file_identity_refused(self):
+        self.write()
+        with self.assertRaises(ValueError): self.local._read_native_session(self.root / 'other.json')
+        folder = self.root / 'nested/orrery/worktree.json'
+        folder.mkdir(parents=True)
+        with self.assertRaises(ValueError): self.local._read_native_session(folder)
+        original = os.stat(self.path)
+        from types import SimpleNamespace
+        changed = SimpleNamespace(st_dev=original.st_dev, st_ino=original.st_ino + 1,
+                                  st_size=original.st_size, st_mtime_ns=original.st_mtime_ns)
+        with mock.patch.object(self.local.os, 'fstat', return_value=changed), self.assertRaises(ValueError):
+            self.local._read_native_session(self.path)
+
+    def test_reparse_file_rejected(self):
+        self.write()
+        real_lstat = Path.lstat
+        from types import SimpleNamespace
+        def reparse(path, *args, **kwargs):
+            info = real_lstat(path, *args, **kwargs)
+            if path == self.path:
+                return SimpleNamespace(st_mode=info.st_mode, st_file_attributes=1024)
+            return info
+        with mock.patch.object(Path, 'lstat', reparse), self.assertRaises(ValueError):
+            self.local._read_native_session(self.path)
+
+    def test_coordination_collection_uses_native_contract_without_git(self):
+        self.write(size=220000)
+        with mock.patch.object(self.local, '_members', return_value=[(self.root, self.root)]), \
+             mock.patch.object(self.local, '_input_hash', return_value='a' * 64):
+            inputs = self.local._coordination_inputs(self.root, self.root)
+        self.assertIn('git/orrery/worktree.json', {item['ref'] for item in inputs})
+
+    def test_native_fingerprint_keeps_exact_bytes_and_native_limit(self):
+        import hashlib
+        raw = self.write(size=220000)
+        self.assertEqual(self.local._input_hash(self.root, self.root, 'git/orrery/worktree.json'),
+                         hashlib.sha256(raw).hexdigest())
+        self.write(size=1024 * 1024 + 1)
+        with self.assertRaises(ValueError):
+            self.local._input_hash(self.root, self.root, 'git/orrery/worktree.json')
+
+
 class LocalProject:
     """Author-controlled disposable repository, using the real local adapter."""
     def __init__(self, *, admit=True):
