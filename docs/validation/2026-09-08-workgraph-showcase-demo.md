@@ -1,5 +1,9 @@
 # DOC-DEMO · 动态演示验收
 
+## 2026-09-12 GitHub Pages演示托管：Pending
+
+维护者已在费用与静态范围说明后明确同意托管。当前Pages查询404、gh-pages不存在；待专用静态分支发布、Pages部署及中英HTTP核验。README在线链接更新仍须独立文档候选双平台检查，不带产品代码。
+
 ## 2026-09-12 README门面发布：Pending
 
 最新结果：已发布到GitHub main，exact SHA 5944d64e282302ad3e4807578edb38d677b25885，原main dc21ef74a8f2b4b479ba40f810ad880eeade1b04。14个路径仅中英README、8个SVG/GIF素材、双语离线HTML/ZIP及演示说明；packages/scripts/tests/.github逐路径diff为空，无产品Release/tag/Pages部署，未推广开发分支。

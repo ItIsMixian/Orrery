@@ -8,6 +8,12 @@ Stable identity: `global-execution-registry/DOC-DEMO`
 
 ## 2026-09-12 已授权：只发布README门面
 
+### 2026-09-12 后续明确授权：GitHub Pages演示站
+
+README门面已独立发布后，维护者进一步同意使用GitHub Pages免费公开托管现有静态演示。此条只解除本段较早“不启Pages”的限制：以独立gh-pages源分支的根目录发布index.html、demo.html、demo.en.html及.nojekyll，演示内容沿已公开main素材，不包含仓库其它文档、真实观测台、API、凭据、模型或功能后台。不注册外部Sites平台、不买域名、不创建产品Release。
+
+核gh-pages/现有Pages未冲突后发布专用分支并启用Pages，核实际部署状态及中英URL HTTP成功。随后仅README.md/README.zh-CN.md和docs/demo/README.md增加在线体验链接，仍从实际main创建独立单提交promotion候选，双平台检查后正常推广，不修改保护、CI或产品代码。保留离线ZIP入口。
+
 维护者确认readme-preview-20260912中英文门面与英文动态故事，并明确“不是实际功能代码”，随后要求发布。当前中央负责将素材整理为独立文档提交，从GitHub实际main dc21ef74a8f2b4b479ba40f810ad880eeade1b04建立codex/readme-showcase-20260912分支；不得合入当前开发分支或发布产品tag/release。
 
 精确公开面为README.md、README.zh-CN.md、assets/readme/的中英SVG/GIF和静态fallback、docs/demo/中英离线HTML及下载包/使用边界说明。正文移除本地预览专用链接和文案，不将开发版例子当稳定版承诺；不启用GitHub Pages、服务器或额外发布服务。历史快照保持模拟/非实时及原记录语言说明。发布前核本机路径、凭据模式和正式私有context不进入素材；不推完整生成脚本、临时帧、控制资料或本机验证原始记录。
