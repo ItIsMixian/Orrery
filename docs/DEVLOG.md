@@ -1,5 +1,11 @@
 # 开发日志
 
+## 2026-09-12 — 仅README门面公开发布
+
+- 用户确认仅门面，不发布功能代码。以远端main dc21ef7为父提交，独立候选5944d64通过run34699085250双平台smoke-test后正常推至main。
+- 14个文件：中英README、8个SVG/GIF、两份离线HTML、ZIP和演示说明；源码/测试/CI差异为零，无新Release/tag/Pages，分支保护保持开启。
+- 首轮文档契约遗漏修复于折叠说明；Windows瞬态测试与旧artifact汇总失败保留记录，不改测试或伪造状态。最终main/README/ZIP API及下载200已核。
+
 ## 2026-09-10 — Q4实际Graph读回通过
 
 - 真实8765最终HTTP：cursor5/fresh/proof ready，卡片“运行待核对 · 已交付”且eligible=true，验收unknown/未收尾；无作者进度手改、无重复交付、无代验收。CLI到持续读取/交付摘要闭环已验证，视觉体验留用户。

@@ -2,6 +2,12 @@
 
 ## 2026-09-12 README门面发布：Pending
 
+最新结果：已发布到GitHub main，exact SHA 5944d64e282302ad3e4807578edb38d677b25885，原main dc21ef74a8f2b4b479ba40f810ad880eeade1b04。14个路径仅中英README、8个SVG/GIF素材、双语离线HTML/ZIP及演示说明；packages/scripts/tests/.github逐路径diff为空，无产品Release/tag/Pages部署，未推广开发分支。
+
+原预览漏兼容性文字导致首轮文档契约测试失败，补回README折叠说明，单项测试PASS0.065s。后续Windows端口关闭测试首次失败、重跑通过，但旧run存在两份同名分片artifact，汇总混入失败记录；失败证据保留。多提交手动触发候选双PASS后普通push仍获GH006，未绕门。内容完全相同的干净单提交候选经仓库原生promotion push触发：[run34699085250](https://github.com/ItIsMixian/Orrery/actions/runs/34699085250)双平台smoke-test均success后正常fast-forward成功，保护保持开启。
+
+发布后API核main exact SHA、README路径与演示ZIP存在；公开下载URL HEAD返回200/application-zip。两语言README素材/SVG审计PASS，HTML素材检查未见绝对本机路径、秘密token模式、私有context locator或外部script加载。原动态演示文件保留，English历史/设计原始资料仍明确为中文来源。没有把本轮检查冒称真实产品全功能发布或浏览器自动验收。
+
 维护者已确认预览并明确只发布README门面。静态中英README素材审计、英文故事ID/时序保全和GIF检查已有本机证据；未完成浏览器自动验收。发布从远端main独立取基线，待精确文件白名单、素材隐私检查和exact候选双平台smoke-test，未更新远端main。
 
 ## 离线来源收尾完成（最新）
