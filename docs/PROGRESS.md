@@ -4,6 +4,8 @@ Updated: 2026-09-09
 
 本页是中央核对后的当前清单；历史依据见Validation和DEVLOG。后台刷新成功只表示重新读取来源，不表示任务完成或自动记录链已启用。
 
+2026-09-12 GitHub Pages演示托管完成：中英静态页及语言入口可访问，README在线链接已更新main f366597，仅三个Markdown变化；产品功能和版本没有发布。
+
 2026-09-12 README门面已按维护者授权单独发布GitHub main（5944d64），中英README/SVG/GIF/离线双语演示共14路径；Windows/Ubuntu smoke-test双PASS，功能代码、测试/CI及产品Release不变。当前本地开发成果不能因此称为公开发布。
 
 **当前推进：** 维护者已接受[ADR-0055持续只读订阅](decisions/0055-project-local-persistent-read-subscription.md)，不再等待相同决定。已为原Q4的persistent-reading剩余范围编写[完整执行Plan](implementation/plans/2026-09-09-q4-persistent-reading.md)，实现/验收Pending。8765已临时恢复且HTTP消费cursor3，新运行/交付分维卡片模型已可读取；短期引用到2026-09-10T01:07:45Z，尚未自动续期。后文旧“待决定/未部署”仅为此前阶段；normal-recording的真实完整启用仍未完成。

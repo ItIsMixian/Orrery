@@ -1,6 +1,12 @@
 # DOC-DEMO · 动态演示验收
 
-## 2026-09-12 GitHub Pages演示托管：Pending
+## 2026-09-12 GitHub Pages演示托管：已部署
+
+GitHub Pages source=gh-pages根目录，exact静态提交e0b721015961c393115bf3dee572a40400bc4844，仅index.html、demo.html、demo.en.html、.nojekyll四文件。Pages build返回built；https://itismixian.github.io/Orrery/ 及两语言HTML都实际HTTP200，内容类型text/html。没有创建外部Sites项目、购买域名、模型调用或真实后台部署。
+
+已在所选浏览器访问公开英文URL并获取实际AX/截图，点击“02 New work joins”成功切换章节。该检查针对用户明确授权部署后的公开站点，不是绕过之前本地file URL限制；未重试本地blocked导航。没有宣称全交互/窄屏自动验收。
+
+README在线入口与docs/demo说明仅三个Markdown路径，从main5944d64创建单提交f36659730af7e84171a7f5b415966fb92412a0d0，经原生promotion run34699936237的Windows/Ubuntu smoke-test双PASS后正常推main。离线ZIP保留，代码/测试/CI/保护未改。
 
 维护者已在费用与静态范围说明后明确同意托管。当前Pages查询404、gh-pages不存在；待专用静态分支发布、Pages部署及中英HTTP核验。README在线链接更新仍须独立文档候选双平台检查，不带产品代码。
 

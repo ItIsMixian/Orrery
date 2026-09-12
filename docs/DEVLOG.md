@@ -1,5 +1,10 @@
 # 开发日志
 
+## 2026-09-12 — 双语静态演示GitHub Pages上线
+
+- 用户明确同意免费GitHub Pages托管；发布独立gh-pages静态四文件e0b7210，build built、首页和中英页HTTP200，英文章节跳转实测。
+- 在线链接三个Markdown提交f366597经run34699936237双平台smoke-test通过后正常推main，保留ZIP下载。无产品代码/测试/CI/权限保护改动，无新Release/后台/域名购买。
+
 ## 2026-09-12 — 仅README门面公开发布
 
 - 用户确认仅门面，不发布功能代码。以远端main dc21ef7为父提交，独立候选5944d64通过run34699085250双平台smoke-test后正常推至main。

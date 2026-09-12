@@ -4,6 +4,8 @@ Updated: 2026-09-09
 
 ## 当前控制状态
 
+最新Pages任务已完成：公开入口 https://itismixian.github.io/Orrery/ ，中文demo.html/英文demo.en.html均200；README链接已随f366597正常推广main（双PASS）。只静态演示，无功能发布、外部托管或新产品版本，不再重复部署。
+
 最新门面发布已完成：GitHub main5944d64，仅中英README与展示素材，双平台检查通过、保护保留、ZIP公开下载200。不要再推本地开发分支或创建产品Release，用户已明确排除功能发布。证据见workgraph-showcase-demo Validation；独立publication工作树保留，未擅自删除分支/文件。之前Skill/Solo设计仍按已确认与未定项区分。
 
 当前设计新增重点：维护者要求Solo/Adaptive本轮落实，并指出协调消息打扰；Skill草案已增加相关场景和低打扰验收。注意后续安静协调Approved Design已确认单Agent/单会话子范围，不因ADR0037整体Proposed而重复询问或否认。Adaptive完整触发/授权尚待核定；不自动接受整篇ADR、不新建会话/安装/实施。技术阻塞由原权限内执行侧处理，不逐条抄送用户；真正需要用户决定或可验收结果才去重通知。
