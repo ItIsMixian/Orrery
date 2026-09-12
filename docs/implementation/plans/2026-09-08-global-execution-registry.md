@@ -2,6 +2,8 @@
 
 Status: Approved index of concrete planned work; not runtime or completion authority
 
+DOC-DEMO当前追加范围：原演示Plan的2026-09-12 README门面发布，独立文档分支，仅中英README与展示资产，不发布开发功能；稳定包身份与当前registry版本不因该同包追加而重复创建。
+
 当前registry7保留14个原包；Q4真实接续见[正常CLI交付与读取选择](2026-09-10-q4-normal-workflow-activation.md#package-Q4)。旧6交付保留历史，新正式记录尚待合法工具执行，不将版本推进视为完成。
 
 C的可见入口修订：[关联会话与工作线入口](2026-09-09-visible-session-and-automation-goal.md)，复用原C/Graph会话，不新增工作包或执行身份。

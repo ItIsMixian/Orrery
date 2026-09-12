@@ -6,6 +6,14 @@ Date: 2026-09-08
 
 Stable identity: `global-execution-registry/DOC-DEMO`
 
+## 2026-09-12 已授权：只发布README门面
+
+维护者确认readme-preview-20260912中英文门面与英文动态故事，并明确“不是实际功能代码”，随后要求发布。当前中央负责将素材整理为独立文档提交，从GitHub实际main dc21ef74a8f2b4b479ba40f810ad880eeade1b04建立codex/readme-showcase-20260912分支；不得合入当前开发分支或发布产品tag/release。
+
+精确公开面为README.md、README.zh-CN.md、assets/readme/的中英SVG/GIF和静态fallback、docs/demo/中英离线HTML及下载包/使用边界说明。正文移除本地预览专用链接和文案，不将开发版例子当稳定版承诺；不启用GitHub Pages、服务器或额外发布服务。历史快照保持模拟/非实时及原记录语言说明。发布前核本机路径、凭据模式和正式私有context不进入素材；不推完整生成脚本、临时帧、控制资料或本机验证原始记录。
+
+先本地素材/Markdown审计、精确diff白名单核对，再推非main候选；必须取得同一exactSHA的Windows与Ubuntu smoke-test双PASS，且确认远端main基线未改变后才可正常fast-forward推广。禁止绕过保护、修改CI以放行、force push或顺带发布功能。若检查失败，保留候选并诊断具体原因，不称发布成功。
+
 ## 身份与责任
 
 维护者要求制作新的离线动态演示，并明确要求补登记。按ADR-0048使用稳定Plan/package工作身份，不新建工作线、任务系列、native Workstream或工作树。2026-09-08按维护者明确要求，主模块改为release-and-toolchain（发布与工具链），沿现有映射展示简称REL，附加documentation-system/DOC与test-coverage/VAL。DOC-DEMO稳定引用不因模块变化重命名；这是发布展示资产，不是产品Graph实现。此为作者归类，尚无native分类事件；不得冒充已自动更新运行登记。
