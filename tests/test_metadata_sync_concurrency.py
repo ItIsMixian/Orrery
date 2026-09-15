@@ -907,5 +907,207 @@ class NativeMetadataSyncTests(unittest.TestCase):
                 print("native metadata commit/scope/participation/binding processes:", len(calls), flush=True)
 
 
+class PeerConflictObservationTests(unittest.TestCase):
+    """Real session/schema/participation files; controlled Git observation seams."""
+    collector = staticmethod(c.inspect_worktree_overlap)
+    mock = MetadataSyncConcurrencyTests.mock
+    read = MetadataSyncConcurrencyTests.read
+    status = MetadataSyncConcurrencyTests.status
+    overlap = MetadataSyncConcurrencyTests.overlap
+
+    def setUp(self):
+        MetadataSyncConcurrencyTests.setUp(self)
+        self.mock(c, 'load_collaboration_config', return_value=SimpleNamespace(
+            project_mode='personal', exclusive_resources=()))
+        p.declare_worktree_participation(self.root, participant_kind='workstream',
+                                        workstream_id='task-one', workstream_role='primary')
+        self.candidate = self.root
+        self.observer_root = self.root / 'observer'
+        self.observer_root.mkdir()
+        self.identity.update(integration_oid='e' * 40, git_common_dir=str(self.root / 'common'))
+        self.peer = self.status()
+        self.peer['session'].update(state='stale', stale_reasons=['integration-oid-changed'])
+        self.observer = {**self.identity, 'worktree_id': 'observer', 'worktree_path': str(self.observer_root)}
+        self.observer['primary_worktree_path'] = str(self.root / 'primary')
+        self.observed = p.inspect_participation_identity(self.root, identity=self.identity,
+            session=self.peer['session']['record'], session_state='stale')
+        self.peers = [(self.candidate, 'peer-hint', self.peer)]
+        self.mock(c, 'resolve_integration_oid', return_value='e' * 40)
+        self.git = self.mock(c, '_git_succeeds', return_value=True)
+
+    def evidence(self):
+        return c._peer_integration_conflict_observation(self.observer_root, self.candidate,
+            self.observer, self.peer, self.observed, self.peers)
+
+    def test_forward_integration_only_is_observation_not_current_or_grant(self):
+        before = {f: f.read_bytes() for f in self.root.rglob('*.json')}
+        self.assertEqual(self.observed['status'], 'unknown')
+        result = self.evidence()
+        self.assertEqual(result['use'], 'peer-conflict-observation-only')
+        self.assertFalse(result['execution_authority'])
+        self.assertEqual(result['session_state'], 'stale')
+        self.assertEqual(self.peer['session']['state'], 'stale')
+        self.assertEqual(p.inspect_participation_identity(self.root, identity=self.identity,
+            session=self.read(), session_state='stale')['status'], 'unknown')
+        self.assertEqual({f: f.read_bytes() for f in before}, before)
+
+    def test_identity_scope_and_supported_roles_are_not_relaxed(self):
+        original = copy.deepcopy(self.peer)
+        for key in ('worktree_id', 'head', 'branch', 'integration_ref', 'dirty_fingerprint', 'member_id', 'host_id', 'git_common_dir'):
+            self.peer['identity'][key] = 'different'
+            with self.subTest(identity=key): self.assertIsNone(self.evidence())
+            self.peer = copy.deepcopy(original)
+        for key, value in (('project_mode', 'team'), ('active_host_id', 'foreign'),
+                           ('observability', 'unavailable'), ('workstream_id', 'foreign'), ('scope_revision', 0)):
+            self.peer['session']['record'][key] = value
+            with self.subTest(session=key): self.assertIsNone(self.evidence())
+            self.peer = copy.deepcopy(original)
+        original_event = copy.deepcopy(self.observed)
+        for key, value in (('participant_kind', 'operational'), ('workstream_role', 'auxiliary'),
+                           ('claim_state', 'released'), ('participation_state', 'retired')):
+            self.observed['event'][key] = value
+            try:
+                self.observed['event_sha256'] = p.participation_event_sha256(self.observed['event'])
+            except p.WorktreeParticipationError:
+                pass  # Malformed combinations must also be refused by the helper.
+            with self.subTest(event=key): self.assertIsNone(self.evidence())
+            self.observed = copy.deepcopy(original_event)
+
+    def test_missing_ambiguous_malformed_and_lineage_evidence_stay_unknown(self):
+        original = copy.deepcopy(self.observed)
+        for status in ('absent', 'malformed'):
+            self.observed['evidence_status'] = status
+            self.assertIsNone(self.evidence())
+        self.observed = original
+        self.observed['event_sha256'] = 'wrong'
+        self.assertIsNone(self.evidence())
+        self.observed = p.inspect_participation_identity(self.root, identity=self.identity,
+            session=self.read(), session_state='stale')
+        for reason in ('head-changed', 'task-base-invalid-or-not-ancestor'):
+            self.peer['session']['stale_reasons'] = ['integration-oid-changed', reason]
+            self.assertIsNone(self.evidence())
+        self.peer['session']['stale_reasons'] = ['integration-oid-changed']
+        lineage = self.peer['session']['record']['lineage']
+        lineage.update(status='parent-unverified-unknown', base_workstream_id='orphan',
+                       task_base_oid='a' * 40, validated_head='a' * 40)
+        self.assertIsNone(self.evidence())
+        lineage['status'] = 'current'
+        self.assertIsNone(self.evidence())  # No exact parent in actual enumeration.
+
+    def test_ref_replacement_rollback_and_self_observation_refused(self):
+        self.git.return_value = False
+        self.assertIsNone(self.evidence())
+        self.git.return_value = True
+        with patch.object(c, 'resolve_integration_oid', return_value='f' * 40):
+            self.assertIsNone(self.evidence())
+        self.observer_root = self.candidate
+        self.assertIsNone(self.evidence())
+
+    def test_observation_does_not_admit_stale_executor_or_duplicate_peer(self):
+        self.assertIsNotNone(self.evidence())
+        with patch.object(c, 'inspect_worktree_status', return_value=self.peer), \
+             patch.object(c, 'load_adapter_capabilities', return_value={}):
+            route = c.plan_adapter_session_route(self.root, adapter_manifest=self.root / 'unused')
+        self.assertFalse(route['allowed'])
+        self.assertEqual(route['reason'], 'stale-workstream-session')
+        self.peers.append((self.candidate, 'duplicate', copy.deepcopy(self.peer)))
+        self.assertIsNone(self.evidence())
+
+    def test_real_invalid_or_duplicate_participation_chain_not_adopted(self):
+        event_file = next(self.part.rglob('*.json'))
+        raw = event_file.read_bytes()
+        event_file.write_bytes(b'{')
+        self.observed = p.inspect_participation_identity(self.root, identity=self.identity,
+            session=self.read(), session_state='stale')
+        self.assertIsNone(self.evidence())
+        event_file.write_bytes(raw)
+        event = json.loads(raw)
+        event['participation_id'] = 'duplicate-chain'
+        duplicate = self.part / 'duplicate-chain'
+        duplicate.mkdir()
+        (duplicate / event_file.name).write_text(json.dumps(event), encoding='utf-8')
+        self.observed = p.inspect_participation_identity(self.root, identity=self.identity,
+            session=self.read(), session_state='stale')
+        self.assertEqual(self.observed['evidence_status'], 'malformed')
+        self.assertIsNone(self.evidence())
+
+    def collect(self, *, race=None, disjoint=False):
+        own = copy.deepcopy(self.peer)
+        own['identity'] = self.observer
+        own['session'].update(state='current', stale_reasons=[])
+        own['session']['record']['workstream_id'] = 'observer-task'
+        own['session']['record']['worktree_id'] = 'observer'
+        if disjoint:
+            own['session']['record']['expected_writes'] = ['observer.txt']
+        records = [{'worktree': str(self.observer_root)}, {'worktree': str(self.candidate)}]
+        reads = 0
+        def status(root, **kwargs):
+            nonlocal reads
+            if root == self.observer_root:
+                return copy.deepcopy(own)
+            reads += 1
+            value = copy.deepcopy(self.peer)
+            if reads == 2 and race == 'identity':
+                value['identity']['dirty_fingerprint'] = 'f' * 64
+            if reads == 2 and race == 'participation':
+                next(self.part.rglob('*.json')).write_bytes(b'{')
+            return value
+        def changed(root, *args):
+            if disjoint and root == self.observer_root:
+                return []
+            return (['dirty.py'] if args == ('diff',) else
+                    ['staged.py'] if args == ('diff', '--cached') else ['committed.py'])
+        with patch.object(c, '_worktree_records', return_value=records), \
+             patch.object(c, 'inspect_worktree_status', side_effect=status), \
+             patch.object(c, '_git_changed_paths', side_effect=changed), \
+             patch.object(c, '_git_last_change_oid', return_value='a' * 40), \
+             patch.object(c, '_git_untracked_paths', side_effect=lambda root:
+                          [] if disjoint and root == self.observer_root else ['new.py']), \
+             patch.object(c, '_has_exact_candidate_freeze_receipt', return_value=False):
+            return self.collector(self.observer_root)
+
+    def test_collector_retains_expected_dirty_untracked_and_direct_conflict(self):
+        before = {f: f.read_bytes() for f in self.root.rglob('*.json')}
+        result = self.collect()
+        self.assertEqual(result['unavailable_peers'], [])
+        self.assertTrue(any(f['kind'] == 'direct' and f['severity'] == 'l3' for f in result['findings']))
+        peer_scope = next(s for s in result['scopes'] if s['workstream_id'] == 'task-one')
+        entries = {entry['path']: entry['sources'] for entry in peer_scope['path_entries']}
+        self.assertIn('expected', entries['code.py'])
+        self.assertIn('unstaged', entries['dirty.py'])
+        self.assertIn('untracked', entries['new.py'])
+        self.assertIn('staged', entries['staged.py'])
+        self.assertIn('committed', entries['committed.py'])
+        gate = c.evaluate_scope_expansion(result['current_scope'], self.read(), result['findings'])
+        self.assertFalse(gate['allowed'])
+        self.assertEqual(gate['level'], 'l3')
+        diagnostic = result['participation_diagnostics'][0]
+        self.assertEqual(diagnostic['status'], 'unknown')
+        self.assertFalse(diagnostic['conflict_observation']['execution_authority'])
+        self.assertEqual({f: f.read_bytes() for f in before}, before)
+
+    def test_collector_refuses_identity_and_participation_race(self):
+        for race in ('identity', 'participation'):
+            with self.subTest(race=race):
+                result = self.collect(race=race)
+                self.assertTrue(result['unavailable_peers'])
+                self.assertEqual(len(result['scopes']), 1)
+                self.assertTrue(result['review_ready_blocked'])
+
+    def test_collector_missing_participation_stays_unknown(self):
+        with patch.object(p, 'participation_storage_root', return_value=self.root / 'missing'):
+            result = self.collect()
+        self.assertTrue(result['unavailable_peers'])
+        self.assertEqual(len(result['scopes']), 1)
+        self.assertTrue(result['review_ready_blocked'])
+
+    def test_collector_disjoint_stale_peer_is_observed_without_unknown_block(self):
+        result = self.collect(disjoint=True)
+        self.assertEqual(result['unavailable_peers'], [])
+        self.assertFalse(any(f['kind'] in ('unknown', 'direct') for f in result['findings']))
+        self.assertEqual(len(result['scopes']), 2)
+        self.assertEqual(result['participation_diagnostics'][0]['status'], 'unknown')
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -2774,6 +2774,81 @@ def evaluate_scope_expansion(
     }
 
 
+def _peer_integration_conflict_observation(root, candidate, observer, peer, participation, captured_peers):
+    """Private collector evidence, never a current session or execution grant.
+
+    Inputs come only from this collector's actual local enumeration and native
+    participation reader. Keep their stale diagnostics untouched.
+    """
+    from .worktree_participation import validate_worktree_participation_event, participation_event_sha256
+    try:
+        identity, stored = peer['identity'], peer['session']
+        session, event = stored['record'], participation.get('event')
+        if (stored['state'] != 'stale' or stored.get('stale_reasons') != ['integration-oid-changed']
+                or not isinstance(session, Mapping) or not isinstance(event, Mapping)
+                or participation.get('status') != 'unknown' or participation.get('evidence_status') != 'present'
+                or [f.get('code') for f in participation.get('findings', [])] != ['workstream-participation-session-unavailable']):
+            return None
+        validate_collaboration_contract(session)
+        validate_worktree_participation_event(event)
+        matches = [s for _, _, s in captured_peers
+                   if isinstance(s['session'].get('record'), Mapping)
+                   and (s['session']['record'].get('workstream_id') == session['workstream_id']
+                        or s['identity'].get('worktree_id') == identity['worktree_id'])]
+        if len(matches) != 1:
+            return None
+        if (session.get('contract_type') != 'workstream-session'
+                or participation_event_sha256(event) != participation.get('event_sha256')
+                or identity['is_primary'] or _normalized_path(candidate) == _normalized_path(root)
+                or _normalized_path(Path(identity['worktree_path'])) != _normalized_path(candidate)
+                or _normalized_path(Path(identity['git_common_dir'])) != _normalized_path(Path(observer['git_common_dir']))
+                or session['project_mode'] != 'personal' or load_collaboration_config(root).project_mode != 'personal'
+                or session['observability'] != 'local'
+                or any(session[k] != identity[k] or identity[k] != observer[k] for k in ('member_id', 'host_id'))
+                or session['active_host_id'] != identity['host_id']
+                or any(session.get(k) != identity.get(k) for k, _ in _SESSION_STALE_FIELDS if k != 'integration_oid')
+                or any(event.get(k) != identity.get(v) for k, v in
+                       (('worktree_id', 'worktree_id'), ('head_oid', 'head'), ('branch', 'branch'),
+                        ('dirty_fingerprint', 'dirty_fingerprint')))
+                or event['participant_kind'] != 'workstream' or event.get('workstream_role') != 'primary'
+                or event.get('workstream_id') != session['workstream_id']
+                or event.get('parent_workstream_id') is not None or event.get('operational_role') is not None
+                or event['participation_state'] != 'active' or event['claim_state'] != 'active'):
+            return None
+        old, new = session['integration_oid'], identity['integration_oid']
+        ref = identity['integration_ref']
+        if (not all(isinstance(oid, str) and _OID.fullmatch(oid) for oid in (old, new)) or old == new
+                or ref != observer['integration_ref'] or new != observer['integration_oid']
+                or resolve_integration_oid(candidate, ref) != new
+                or not _git_succeeds(candidate, 'merge-base', '--is-ancestor', old, new)):
+            return None
+        lineage = session.get('lineage')
+        if lineage is not None:
+            if lineage.get('status') == 'legacy-unknown':
+                if any(lineage.get(k) is not None for k in ('base_workstream_id', 'task_base_oid', 'validated_head')):
+                    return None
+            elif lineage.get('status') == 'current':
+                parents = [s for _, _, s in captured_peers
+                           if isinstance(s['session'].get('record'), Mapping)
+                           and s['session']['record']['workstream_id'] == lineage['base_workstream_id']]
+                if (lineage['base_workstream_id'] == session['workstream_id'] or len(parents) != 1
+                        or parents[0]['session']['state'] != 'current'
+                        or parents[0]['identity']['head'] != lineage['task_base_oid']
+                        or parents[0]['session']['record']['head'] != lineage['task_base_oid']
+                        or parents[0]['session']['record'].get('lineage', {}).get('status', 'legacy-unknown') != 'legacy-unknown'
+                        or lineage['validated_head'] != identity['head']
+                        or not _git_succeeds(candidate, 'merge-base', '--is-ancestor', lineage['task_base_oid'], identity['head'])):
+                    return None
+            else:
+                return None
+        return {'status': 'available', 'use': 'peer-conflict-observation-only',
+                'execution_authority': False, 'session_state': 'stale',
+                'stale_reasons': list(stored['stale_reasons']),
+                'old_integration_oid': old, 'observed_integration_oid': new}
+    except (ValueError, KeyError, TypeError, OSError):
+        return None
+
+
 def inspect_worktree_overlap(
     project_root: Path,
     *,
@@ -2848,6 +2923,15 @@ def inspect_worktree_overlap(
                     session_state=str(peer_status["session"].get("state", "absent")),
                     parent_workstream_ids=sorted(parent_workstream_ids),
                 )
+                observation_only = _peer_integration_conflict_observation(
+                    root, candidate, identity, peer_status, participation, captured_peers)
+                if (participation.get('evidence_status') == 'absent'
+                        and peer_status['session'].get('state') == 'stale'):
+                    unavailable.append({
+                        'workstream_id': peer_hint,
+                        'reason': 'local-worktree-participation-unknown',
+                    })
+                    continue
                 if participation.get("evidence_status") != "absent":
                     participation_diagnostics.append({
                         "worktree_id": peer_status["identity"]["worktree_id"],
@@ -2855,8 +2939,9 @@ def inspect_worktree_overlap(
                         "participant_effect": participation["participant_effect"],
                         "source_links": list(participation.get("source_links", [])),
                         "findings": list(participation.get("findings", [])),
+                        **({'conflict_observation': observation_only} if observation_only else {}),
                     })
-                    if participation["status"] != "current":
+                    if participation["status"] != "current" and not observation_only:
                         unavailable.append({
                             "workstream_id": peer_hint,
                             "reason": "local-worktree-participation-unknown",
@@ -2877,6 +2962,18 @@ def inspect_worktree_overlap(
                 peer_scope = collect_scope_observation(
                     candidate, session=peer_session, worktree_status=peer_status
                 )
+                if observation_only:
+                    # Live paths and expected claims must describe the same
+                    # observation. A raced peer is Unknown, never silently absent.
+                    after = inspect_worktree_status(candidate, worktree_records=worktree_records)
+                    after_participation = inspect_participation_identity(
+                        root, identity=after['identity'], session=after['session']['record'],
+                        session_state=str(after['session'].get('state', 'absent')),
+                        parent_workstream_ids=sorted(parent_workstream_ids))
+                    if (after['identity'] != peer_status['identity']
+                            or after['session'] != peer_status['session']
+                            or after_participation != participation):
+                        raise ValueError('peer changed during conflict-only observation')
                 scopes.append(peer_scope)
                 if (
                     not _scope_has_uncommitted_sources(peer_scope)
