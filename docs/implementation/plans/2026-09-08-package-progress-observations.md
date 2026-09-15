@@ -26,7 +26,7 @@ Status: Author-recorded observations; not runtime or approval authority
       "candidate_oid": null,
       "integration_oid": null,
       "recorded_at": "2026-09-15T15:22:06Z",
-      "current_note": "四入口方案已批准，准备隔离实现；非运行观察或交付证明。",
+      "current_note": "四入口已批准，隔离Scope准入被13项旧工作树登记Unknown阻止；尚未产品写入，待保全维护授权。",
       "primary_subsystem_id": "release-and-toolchain",
       "affected_subsystem_ids": [
         "documentation-system"

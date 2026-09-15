@@ -1,5 +1,7 @@
 # 发布与工具链 State
 
+2026-09-15：ADR-0056四入口与Dispatch迁移已接受，实施权威9447eec和SKILL-WORKFLOWS计划登记已提交。独立执行工作树已建立，但正常Scope检查被旧peer Unknown阻止；新Skill未实现／安装，公开版本不变。见[四入口验收](../validation/2026-09-15-four-workflow-skills.md)。
+
 2026-09-12：GitHub Pages双语静态演示已上线 https://itismixian.github.io/Orrery/ ，独立gh-pages分支e0b7210只有四个静态文件；两语言HTTP200，英文公开页章节切换已浏览器验证。main f366597仅补三个Markdown在线入口，双平台检查通过；不部署真实观测台/功能后台，不创建产品Release或收费资源。
 
 2026-09-12：GitHub main已发布中英README门面与展示素材，SHA5944d64e282302ad3e4807578edb38d677b25885；仅14个文档/展示路径，功能源码、测试、CI及产品版本不变。原生promotion双平台smoke-test通过后正常快进，保护未改；离线双语演示下载已核200。此门面发布不代表当前本地Graph/自动记录代码进入公开main或新Release。

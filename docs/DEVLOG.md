@@ -1,5 +1,11 @@
 # 开发日志
 
+## 2026-09-15 — 四入口批准与实施准入阻塞
+
+- 维护者明确批准四入口及Dispatch扩展；正式化ADR-0056、Design和Plan/Pending Validation，并登记registry8/15包。权威提交9447eec。
+- 正规创建隔离SKILL-WORKFLOWS执行树，Scope1/17路径；13条旧peer Unknown拒绝产品写入。保留现场，未确认Unknown、修改旧工作树或安装Skill。
+- Core登记文档解析通过；8765不可连接，图实际消费未验证。后续需要旧登记保全维护授权，不能把本次准备报成实现完成。
+
 ## 2026-09-12 — 双语静态演示GitHub Pages上线
 
 - 用户明确同意免费GitHub Pages托管；发布独立gh-pages静态四文件e0b7210，build built、首页和中英页HTTP200，英文章节跳转实测。

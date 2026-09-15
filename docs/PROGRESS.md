@@ -4,7 +4,7 @@ Updated: 2026-09-09
 
 本页是中央核对后的当前清单；历史依据见Validation和DEVLOG。后台刷新成功只表示重新读取来源，不表示任务完成或自动记录链已启用。
 
-2026-09-15当前推进：[四入口Skill](implementation/plans/2026-09-15-four-workflow-skills.md)已获批准，ADR-0056；实现与本机安装Pending。图登记新增SKILL-WORKFLOWS，不把会话数量当工作包数量，不公开发布。
+2026-09-15当前推进：[四入口Skill](implementation/plans/2026-09-15-four-workflow-skills.md)已获批准，ADR-0056；registry8及隔离执行Scope已建立，但13项旧工作树登记Unknown阻止产品写入，待保全维护授权。实现与本机安装尚未开始。新包已进入来源索引，8765未运行，未证明图实际消费；不公开发布。
 
 2026-09-12 GitHub Pages演示托管完成：中英静态页及语言入口可访问，README在线链接已更新main f366597，仅三个Markdown变化；产品功能和版本没有发布。
 

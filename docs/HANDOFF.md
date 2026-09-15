@@ -4,6 +4,8 @@ Updated: 2026-09-09
 
 ## 当前控制状态
 
+2026-09-15实际阻塞：四入口权威已提交9447eec，新隔离工作树/分支codex/four-workflow-skills已正规创建，17路径Scope1；正常refresh被13条旧peer Unknown拦截（详见同日四入口Validation）。未写Skill产品或安装，未确认Unknown。需要用户授权旧登记保全维护，不重新问设计批准；8765连接拒绝，不能称图已消费。新工作树保留，不能另开执行者绕过安全门。
+
 2026-09-15最新：维护者明确同意四入口实施和Dispatch职责扩展；ADR-0056、Approved Design及同日四入口Plan/Validation已建立。接下来按Plan登记隔离执行、实现并验证后本机安装，不再询问相同批准，不公开发布。下面旧待确认文字属于讨论历史，不覆盖本段。
 
 四入口描述草案已补入Skill边界Design第4节：project-orrery、orrery-orchestrate、orrery-execute、orrery-review，各自列出触发、交付和返回／等待边界；仅命名与描述草案，未安装或运行行为测试。验收明确区分Skill行为与底层安静传递，不把一方完成外推另一方；下述具体确认状态仍有效。
