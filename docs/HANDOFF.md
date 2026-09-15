@@ -4,6 +4,14 @@ Updated: 2026-09-09
 
 ## 当前控制状态
 
+2026-09-15最新：维护者明确同意四入口实施和Dispatch职责扩展；ADR-0056、Approved Design及同日四入口Plan/Validation已建立。接下来按Plan登记隔离执行、实现并验证后本机安装，不再询问相同批准，不公开发布。下面旧待确认文字属于讨论历史，不覆盖本段。
+
+四入口描述草案已补入Skill边界Design第4节：project-orrery、orrery-orchestrate、orrery-execute、orrery-review，各自列出触发、交付和返回／等待边界；仅命名与描述草案，未安装或运行行为测试。验收明确区分Skill行为与底层安静传递，不把一方完成外推另一方；下述具体确认状态仍有效。
+
+2026-09-15设计停点：维护者已确认审阅／整合共用一个入口，默认只审阅，有明确整合授权才合入；复用适用证据、必要独立审阅及原Worker返工边界保持。已记入Skill边界草案第5节。“先继续，再复用，最后新建”也已确认，不重复询问。四入口为最新建议，扩大Dispatch到安排与跟进仍待确认，未批准整体结构或安装／实施。窗口内subAgent正式写回尚无专门端到端证据，不外推Q4证据。本轮仅作者文档更新。
+
+2026-09-13 Skill设计讨论：维护者已确认计划级自主授权，以及Agent组织工作／程序守门／回执后安静续接，要求回到Skill职责主线，不扩展Graph功能。已更新[Skill边界草案](design/orrery-skill-workflow-boundaries.md)第4–6节：保留两个入口，具体化协调／执行／审阅／整合四个候选及请求路由、单会话衔接、按需读取。入口数量、命名及划分仍待评审；当前重点取舍是审阅／整合独立发现。沿用ADR-0044，未新增ADR、安装Skill、派发实施或接受ADR0037全文；不重复询问已确认原则。
+
 最新Pages任务已完成：公开入口 https://itismixian.github.io/Orrery/ ，中文demo.html/英文demo.en.html均200；README链接已随f366597正常推广main（双PASS）。只静态演示，无功能发布、外部托管或新产品版本，不再重复部署。
 
 最新门面发布已完成：GitHub main5944d64，仅中英README与展示素材，双平台检查通过、保护保留、ZIP公开下载200。不要再推本地开发分支或创建产品Release，用户已明确排除功能发布。证据见workgraph-showcase-demo Validation；独立publication工作树保留，未擅自删除分支/文件。之前Skill/Solo设计仍按已确认与未定项区分。

@@ -2,6 +2,8 @@
 
 Status: Approved index of concrete planned work; not runtime or completion authority
 
+2026-09-15 revision8新增SKILL-WORKFLOWS，原14包保持原范围与身份。新包消费Q4现有接口，不依赖其新授权或重新验收；旧7正式记录保留，不伪造8的新bind。
+
 DOC-DEMO当前追加范围：原演示Plan的2026-09-12 README门面发布，独立文档分支，仅中英README与展示资产，不发布开发功能；稳定包身份与当前registry版本不因该同包追加而重复创建。
 
 当前registry7保留14个原包；Q4真实接续见[正常CLI交付与读取选择](2026-09-10-q4-normal-workflow-activation.md#package-Q4)。旧6交付保留历史，新正式记录尚待合法工具执行，不将版本推进视为完成。
@@ -23,8 +25,16 @@ A/Q1/K0有界准备与C0首段契约已交回，作为前置准备来源保留�
 {
   "schema_version": 1,
   "plan_id": "global-execution-registry",
-  "revision": 7,
+  "revision": 8,
   "packages": [
+    {
+      "package_id": "SKILL-WORKFLOWS",
+      "label": "四入口Skill工作流",
+      "line": "Skill工作流",
+      "scope_ref": "docs/implementation/plans/2026-09-15-four-workflow-skills.md",
+      "depends_on": [{"package_id": "Q4", "condition": "interface-ready"}],
+      "task_ids": []
+    },
     {
       "package_id": "K0",
       "label": "有界准备与现有契约核对",

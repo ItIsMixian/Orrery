@@ -8,9 +8,10 @@ Draft Design may explore options. Only Approved Design can constrain an Implemen
 
 ## Active discussion drafts
 
-- [Orrery Skill 操作入口与交接边界](orrery-skill-workflow-boundaries.md) — Draft；沿现有职责评审入口拆分，保留单一安装体验，不授予新 Skill 安装或产品实施权限。
 
 ## Current designs — accepted direction, staged execution
+
+- [Orrery Skill 操作入口与交接边界](orrery-skill-workflow-boundaries.md) — Approved 2026-09-15；四入口和本地实施已批准，验证后安装，不公开发布。
 
 - [安静协调与按需更新项目上下文](quiet-coordination-and-current-context.md) — Approved 2026-09-06; Q1 preparation authorized, product scopes still gated.
 

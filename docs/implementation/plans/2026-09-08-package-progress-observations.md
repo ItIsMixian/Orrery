@@ -2,7 +2,7 @@
 
 Status: Author-recorded observations; not runtime or approval authority
 
-当前仅registry revision7的作者观察；沿用未变包的既有观察，不冒充重新验证。旧6原值保全于[历史快照](../../snapshots/2026-09-10-package-progress-registry6-history.md)，旧5仍由历史链接保留。不得将旧版本混入当前输入或将作者观察当正式事件。
+当前registry revision8的作者观察；沿用未变包的既有观察，不冒充重新验证。旧6原值保全于[历史快照](../../snapshots/2026-09-10-package-progress-registry6-history.md)，旧5仍由历史链接保留。不得将旧版本混入当前输入或将作者观察当正式事件。
 
 <!-- orrery:package-progress:v1 -->
 ```json
@@ -12,7 +12,30 @@ Status: Author-recorded observations; not runtime or approval authority
   "observations": [
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 7,
+      "registry_revision": 8,
+      "package_id": "SKILL-WORKFLOWS",
+      "observation_revision": 1,
+      "delivery_state": "not-started",
+      "integration_state": "not-integrated",
+      "acceptance_state": "not-requested",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-15-four-workflow-skills.md",
+        "docs/validation/2026-09-15-four-workflow-skills.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": null,
+      "recorded_at": "2026-09-15T15:22:06Z",
+      "current_note": "四入口方案已批准，准备隔离实现；非运行观察或交付证明。",
+      "primary_subsystem_id": "release-and-toolchain",
+      "affected_subsystem_ids": [
+        "documentation-system"
+      ],
+      "purpose": "四入口工作流本地实现、验证与保全安装。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 8,
       "package_id": "K0",
       "observation_revision": 1,
       "delivery_state": "delivered",
@@ -36,7 +59,7 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 7,
+      "registry_revision": 8,
       "package_id": "C0",
       "observation_revision": 1,
       "delivery_state": "delivered",
@@ -60,7 +83,7 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 7,
+      "registry_revision": 8,
       "package_id": "B",
       "observation_revision": 1,
       "delivery_state": "delivered",
@@ -84,7 +107,7 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 7,
+      "registry_revision": 8,
       "package_id": "C",
       "observation_revision": 1,
       "delivery_state": "partial",
@@ -110,7 +133,7 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 7,
+      "registry_revision": 8,
       "package_id": "D",
       "observation_revision": 1,
       "delivery_state": "partial",
@@ -133,7 +156,7 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 7,
+      "registry_revision": 8,
       "package_id": "E",
       "observation_revision": 1,
       "delivery_state": "partial",
@@ -157,7 +180,7 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 7,
+      "registry_revision": 8,
       "package_id": "Q2",
       "observation_revision": 1,
       "delivery_state": "delivered",
@@ -180,7 +203,7 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 7,
+      "registry_revision": 8,
       "package_id": "Q3",
       "observation_revision": 1,
       "delivery_state": "not-started",
@@ -201,7 +224,7 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 7,
+      "registry_revision": 8,
       "package_id": "Q4",
       "observation_revision": 1,
       "delivery_state": "partial",
@@ -226,7 +249,7 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 7,
+      "registry_revision": 8,
       "package_id": "Q5",
       "observation_revision": 1,
       "delivery_state": "not-started",
@@ -247,7 +270,7 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 7,
+      "registry_revision": 8,
       "package_id": "K3",
       "observation_revision": 1,
       "delivery_state": "delivered",
@@ -270,7 +293,7 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 7,
+      "registry_revision": 8,
       "package_id": "K6",
       "observation_revision": 1,
       "delivery_state": "partial",
@@ -293,7 +316,7 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 7,
+      "registry_revision": 8,
       "package_id": "EXCL",
       "observation_revision": 1,
       "delivery_state": "delivered",
@@ -315,7 +338,7 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 7,
+      "registry_revision": 8,
       "package_id": "DOC-DEMO",
       "observation_revision": 1,
       "delivery_state": "delivered",
@@ -341,7 +364,7 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 7,
+      "registry_revision": 8,
       "package_id": "Q4",
       "observation_revision": 2,
       "delivery_state": "partial",
@@ -366,7 +389,7 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 7,
+      "registry_revision": 8,
       "package_id": "C",
       "observation_revision": 2,
       "delivery_state": "partial",
@@ -392,7 +415,7 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 7,
+      "registry_revision": 8,
       "package_id": "C",
       "observation_revision": 3,
       "delivery_state": "partial",
@@ -418,7 +441,7 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 7,
+      "registry_revision": 8,
       "package_id": "Q4",
       "observation_revision": 3,
       "delivery_state": "partial",

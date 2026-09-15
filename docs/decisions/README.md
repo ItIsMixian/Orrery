@@ -18,6 +18,8 @@ For new drafts, ensure the current authoring guidance is available in context: r
 
 ## Project Orrery decisions
 
+- [ADR-0056: 四个完整工作入口](0056-four-outcome-workflow-skills.md) — Accepted 2026-09-15；四入口及Dispatch迁移已获维护者批准，本地实现／安装待验证，不公开发布。
+
 - [ADR-0055: 项目本机持续只读订阅](0055-project-local-persistent-read-subscription.md) — Accepted；原范围自动核验恢复，停用/撤销即停止，实现Pending。
 
 - [ADR-0054: 已登记范围的消费者完整性判断](0054-bounded-consumer-completeness.md) — Accepted；经维护者逐项讨论确认，仅补否定判断的证据边界，引用既有收尾/历史保留原则。
