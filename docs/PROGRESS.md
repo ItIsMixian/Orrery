@@ -4,6 +4,8 @@ Updated: 2026-09-09
 
 本页是中央核对后的当前清单；历史依据见Validation和DEVLOG。后台刷新成功只表示重新读取来源，不表示任务完成或自动记录链已启用。
 
+2026-09-15当前优先：[E的peer观察当前性修复](implementation/plans/2026-09-15-peer-conflict-observation.md)，原6178承接；严格区分只读路径比较与执行权，解决无关整合提交引发的重复Unknown。C/Q4五路径修复仍保留，三路径已转交，等待此前置；CI先做独立只读盘点，不循环wait占用产品讨论。
+
 2026-09-15已交付：[四入口Skill](implementation/plans/2026-09-15-four-workflow-skills.md)候选26a34ef已本地整合并备份安装。19测试PASS／1 SKIP、四入口安装后格式及原文字节保全核对通过；旧Dispatch移出发现位置，保留备份。Graph作者登记与交付观察已更新，8765未运行，未证明页面消费；不公开发布，不外推安静通知或subAgent真实写回。全仓CI既存登记/夹具债务仍在。
 
 2026-09-12 GitHub Pages演示托管完成：中英静态页及语言入口可访问，README在线链接已更新main f366597，仅三个Markdown变化；产品功能和版本没有发布。

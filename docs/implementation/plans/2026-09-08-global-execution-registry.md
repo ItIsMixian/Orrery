@@ -2,6 +2,8 @@
 
 Status: Approved index of concrete planned work; not runtime or completion authority
 
+2026-09-15 revision10更新原E的当前修复范围引用，仍15个包；Q4原Plan及条目不改，不新增或重做工作包。
+
 C/Q4后继范围已定位到[跨登记版本准备](2026-09-09-current-binding-version-selection.md#2026-09-15-后继未变包跨登记版本的交付显示)。本次只补原C的范围引用说明，不新增工作包或改变既有registry9条目／版本；产品写面待证明边界核定后补齐。
 
 2026-09-15 revision9绑定SKILL-WORKFLOWS实际执行身份，并同步本机安装交付的作者观察。原15包和旧正式操作记录保留，不把旧记录伪造为新revision事件；8765未运行，页面消费未核实。
@@ -29,7 +31,7 @@ A/Q1/K0有界准备与C0首段契约已交回，作为前置准备来源保留�
 {
   "schema_version": 1,
   "plan_id": "global-execution-registry",
-  "revision": 9,
+  "revision": 10,
   "packages": [
     {
       "package_id": "SKILL-WORKFLOWS",
@@ -124,7 +126,7 @@ A/Q1/K0有界准备与C0首段契约已交回，作为前置准备来源保留�
       "package_id": "E",
       "label": "统一规划与增量复核",
       "line": "自动记录与Graph进度",
-      "scope_ref": "docs/implementation/plans/2026-09-08-debt-closeout.md",
+      "scope_ref": "docs/implementation/plans/2026-09-15-peer-conflict-observation.md",
       "depends_on": [
         {
           "package_id": "B",
