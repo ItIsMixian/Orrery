@@ -2,6 +2,8 @@
 
 Status: Approved index of concrete planned work; not runtime or completion authority
 
+C/Q4后继范围已定位到[跨登记版本准备](2026-09-09-current-binding-version-selection.md#2026-09-15-后继未变包跨登记版本的交付显示)。本次只补原C的范围引用说明，不新增工作包或改变既有registry9条目／版本；产品写面待证明边界核定后补齐。
+
 2026-09-15 revision9绑定SKILL-WORKFLOWS实际执行身份，并同步本机安装交付的作者观察。原15包和旧正式操作记录保留，不把旧记录伪造为新revision事件；8765未运行，页面消费未核实。
 
 2026-09-15 revision8新增SKILL-WORKFLOWS，原14包保持原范围与身份。新包消费Q4现有接口，不依赖其新授权或重新验收；旧7正式记录保留，不伪造8的新bind。

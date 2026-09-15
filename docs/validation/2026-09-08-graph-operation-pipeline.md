@@ -1,5 +1,11 @@
 # 正式记录到Graph隔离联调
 
+## 2026-09-15 待修复：未变包跨登记版本显示
+
+实际8765 generation71读取global-execution-registry revision9／0594604、15包；正式操作reader ready，Q4记录registry7且remaining_scope=[]。只读Git对象比较确认Q4登记项相同、scope_ref Plan blob相同。代码_binding_role仍将较旧版本全部视为historical，当前摘要因此待核对；不是交付成果丢失。维护者截图已确认新Skill包可见。
+
+下一步按对应Plan后继段只读准备可信等价证明与精确写面，Pending。未运行新测试、修改旧事件、部署修复或将原验收迁移为当前验收。
+
 ## 2026-09-09 当前绑定与历史版本选择：纯投影验证
 
 独立任务说明 author：`230d1b39be006a16b57e2def596701c8ead67982`，`docs/implementation/plans/2026-09-09-current-binding-version-selection.md`；最初产品 base `581fb466ada9763adeff4920d631ba974aa700e6`，中央同内容登记后的最终 base 为 `44462a6b5fb1049abd3bd83c4db8afdb80b7387a`。没有将独立 author 分支合入 integration。原恢复树快进保留全部候选，原 expected 已覆盖三路径，未追加/释放。旧基线准入会话 38254 因 integration 推进被 CAS 拒绝；最终基线下本人 currentness 完成后，11 个 peer Unknown 由协调台另行处理，本人没有维护他树或确认 Unknown。随后会话 **96895 / 9ac024** 正常本机 L2 准入：Scope **41**、expected10 原值保留、findings=[]、local_work_allowed=true、review_ready_blocked=false。首写前读取上述 exact 说明并登记。
