@@ -4,6 +4,8 @@ Updated: 2026-09-09
 
 ## 当前控制状态
 
+2026-09-15最新停止点：74b8d7a已收录E修复与证据，Graph已接续该基线/participation70。6178随后用公开refresh(confirm_l2=False)+participation transition完成自身观察，Scope59不变、participation52，未授予产品权；中央自身SKILL-WORKFLOWS通过相同无确认观察并补原身份primary参与登记。剩余07a8的lineage父W8.1-INT仅有retired/released旧participation，真实枚举无父session；Git祖先成立但原E Plan规定缺父拒绝。需要维护者决定是否设计并落实封存父项的只读观察证据规则；不能再重复一次性同步、补造父session或放宽执行权。C/Q4尚未写产品，用户允许wait不扩大这项规则授权。
+
 2026-09-15最新：E候选19113a41d004605d82ab6aaabcf8c64ad505a276已本地快进整合；中央46纯PASS/1.310s、独立源码无阻断、Worker临时原生PASS/195子进程（含首轮失败累计218）已核。用户允许本轮持续wait至收口；后继原Graph C/Q4准入待核。不得再重复一次性11peer引导、询问同一E追加确认或把整合称全E完成；只在真正新权限/范围问题停问。
 
 2026-09-15最新：维护者要求继续，当前先推进E的peer冲突观察修复，范围见2026-09-15-peer-conflict-observation Plan；原6178唯一实施者，三路径，不改变自己的执行门或全局participation当前性。CI只读盘点复用workflow_behavior_review子Agent，不写产品。C/Q4转交完成但仍待E前置，不重做释放、不让中央循环等待。旧9e10761冻结停止点由本次作者范围更新替代；下一执行基线在本轮提交后保持稳定。

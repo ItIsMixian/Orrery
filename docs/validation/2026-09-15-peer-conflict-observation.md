@@ -4,6 +4,12 @@ Status: Candidate 19113a4 reviewed and locally integrated; actual C/Q4 readmissi
 
 ## 中央复核与本地整合
 
+### 真实后继复核的剩余边界
+
+Graph接续74b8d7a后10条旧Unknown缩减为3条。随后6178公开无确认观察与participation同步成功（Scope59不变，participation52，旧字节备份1acd2afd77f668af67a39fdfc4df0fb62b18cb2afdccddc919913a8ed7dd642d）；中央也补齐自身SKILL-WORKFLOWS原身份参与登记，未确认源码门。尚未重跑Graph最终准入。
+
+原6178只读核07a8：仅integration漂移且两项Git祖先检查通过，但lineage父W8.1-INT在真实枚举无session，只有retired/released旧参与记录。既有helper按本Plan缺父保守拒绝；不能从该历史片段补造当前父项。支持封存父项需要另行明确可接受证据，不属于本次已实现规则自动放行。故本次不宣称真实C/Q4已解除全部阻塞。
+
 2026-09-15：中央核三路径exact diff及diff-check；独立只读审阅未发现阻断问题。中央在候选19113a41d004605d82ab6aaabcf8c64ad505a276复跑相同46项纯测试，46 PASS，1.310秒。已从000357f快进本地整合分支到该候选，未推送或发布。
 
 原Worker另跑一个真实临时linked-worktree场景：原participation仍Unknown、integration-only路径可观察，五类路径保留且真实重叠仍Direct/L3拒绝，前后原生JSON逐字节不变。成功轮15.679秒/195个直接子进程；首次夹具缺子系统登记失败23个，合计218，未超过500。中央读取完整脚本和结果复核，不冒称独立重跑原生案例。证据保留在本机临时orrery-e-native-436e78026d6b4f1693868885d41baef0目录，不收入公开资产。
