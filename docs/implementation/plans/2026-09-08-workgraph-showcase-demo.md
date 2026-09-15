@@ -1,6 +1,6 @@
 # DOC-DEMO · 工作图动态演示
 
-Status: Maintainer requested demonstration rework; previous candidate not accepted
+Status: Bilingual showcase preview accepted and published 2026-09-12; formal close and consumer coverage not established
 
 Date: 2026-09-08
 

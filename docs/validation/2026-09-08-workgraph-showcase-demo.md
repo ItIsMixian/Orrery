@@ -1,5 +1,9 @@
 # DOC-DEMO · 动态演示验收
 
+## 当前结论（2026-09-15对齐）
+
+维护者已确认9/12中英文门面/动态故事预览并要求发布，下面5944d64及f366597记录对应静态公开结果。不重复索要相同预览验收；9/8–9/9返工/待体验文字保留为当时历史，不覆盖此结论。该确认不自动生成正式close或consumer-domain完整性，也不外推旧离线历史探索全部交互与真实自动管线验收。
+
 ## 2026-09-12 GitHub Pages演示托管：已部署
 
 GitHub Pages source=gh-pages根目录，exact静态提交e0b721015961c393115bf3dee572a40400bc4844，仅index.html、demo.html、demo.en.html、.nojekyll四文件。Pages build返回built；https://itismixian.github.io/Orrery/ 及两语言HTML都实际HTTP200，内容类型text/html。没有创建外部Sites项目、购买域名、模型调用或真实后台部署。

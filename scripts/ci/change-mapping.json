@@ -121,6 +121,7 @@
         "packages/project-orrery-cli/src/project_orrery_cli/maintenance.py",
         "packages/project-orrery-cli/src/project_orrery_cli/team.py",
         "tests/test_collaboration*.py",
+        "tests/test_metadata_sync_concurrency.py",
         "tests/test_workstream_relations.py",
         "tests/test_workstream_relation_execution.py",
         "tests/test_workstream_program_hierarchy.py",
@@ -306,6 +307,176 @@
     }
   ],
   "tests": [
+    {
+      "test_id": "test_metadata_sync_concurrency.PeerConflictObservationTests.test_forward_integration_only_is_observation_not_current_or_grant",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Peer conflict-only observation; subprocess forbidden in pure fixture. Central 46-test suite: 1.310s; per-test budget is conservative."
+    },
+    {
+      "test_id": "test_metadata_sync_concurrency.PeerConflictObservationTests.test_identity_scope_and_supported_roles_are_not_relaxed",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Peer conflict-only observation; subprocess forbidden in pure fixture. Central 46-test suite: 1.310s; per-test budget is conservative."
+    },
+    {
+      "test_id": "test_metadata_sync_concurrency.PeerConflictObservationTests.test_missing_ambiguous_malformed_and_lineage_evidence_stay_unknown",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Peer conflict-only observation; subprocess forbidden in pure fixture. Central 46-test suite: 1.310s; per-test budget is conservative."
+    },
+    {
+      "test_id": "test_metadata_sync_concurrency.PeerConflictObservationTests.test_ref_replacement_rollback_and_self_observation_refused",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Peer conflict-only observation; subprocess forbidden in pure fixture. Central 46-test suite: 1.310s; per-test budget is conservative."
+    },
+    {
+      "test_id": "test_metadata_sync_concurrency.PeerConflictObservationTests.test_observation_does_not_admit_stale_executor_or_duplicate_peer",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Peer conflict-only observation; subprocess forbidden in pure fixture. Central 46-test suite: 1.310s; per-test budget is conservative."
+    },
+    {
+      "test_id": "test_metadata_sync_concurrency.PeerConflictObservationTests.test_real_invalid_or_duplicate_participation_chain_not_adopted",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Peer conflict-only observation; subprocess forbidden in pure fixture. Central 46-test suite: 1.310s; per-test budget is conservative."
+    },
+    {
+      "test_id": "test_metadata_sync_concurrency.PeerConflictObservationTests.test_collector_retains_expected_dirty_untracked_and_direct_conflict",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Peer conflict-only observation; subprocess forbidden in pure fixture. Central 46-test suite: 1.310s; per-test budget is conservative."
+    },
+    {
+      "test_id": "test_metadata_sync_concurrency.PeerConflictObservationTests.test_collector_refuses_identity_and_participation_race",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Peer conflict-only observation; subprocess forbidden in pure fixture. Central 46-test suite: 1.310s; per-test budget is conservative."
+    },
+    {
+      "test_id": "test_metadata_sync_concurrency.PeerConflictObservationTests.test_collector_missing_participation_stays_unknown",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Peer conflict-only observation; subprocess forbidden in pure fixture. Central 46-test suite: 1.310s; per-test budget is conservative."
+    },
+    {
+      "test_id": "test_metadata_sync_concurrency.PeerConflictObservationTests.test_collector_disjoint_stale_peer_is_observed_without_unknown_block",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Peer conflict-only observation; subprocess forbidden in pure fixture. Central 46-test suite: 1.310s; per-test budget is conservative."
+    },
     {
       "test_id": "test_workflow_skills.WorkflowInstallTests.test_preview_has_no_writes",
       "owner_surface": "Packaging/Adapters/docsite",

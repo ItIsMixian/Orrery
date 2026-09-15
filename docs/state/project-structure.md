@@ -10,6 +10,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- 2026-09-15：E的只读peer冲突观察修复19113a4已本地整合。仅integration前进且身份/参与链有效的primary可供原冲突采集，不授予其执行权；真实变化继续Unknown，Direct/L3保持。中央46纯测试PASS及Worker最小原生195子进程场景已核；真实C/Q4准入待核。见[定向验收](../validation/2026-09-15-peer-conflict-observation.md)。
+
 - 最新候选推进至 `3a0a56f3e0d0920eae006f1eed280b69f6f3e8ea`：新增projection_git_cache仅在一次Observatory provider调用显式启用，默认CLI/guard、status/diff/mutation和退出后的manifest复核不缓存，512项/2MiB上限，不创建持久事实库。原120秒服务上限未改，真实generation19及后续20已发布；未合流root。下条a7db77a是其历史预览基础。
 
 - 2026-09-07 Worktree Candidate：原W7.4/1192的 `a7db77a23c96dbb028d08c259fa3b41ddbf9ddc1` 已有v2身份基础、Core planning_context与Graph/Personal共享快照预览；代码未进入root integration/main。数据仍只读消费真实v1/live/native，0个真实v2新登记；未迁移/回收，W7.5脏成果不变。预览范围/证据与剩余项见[夜间审阅](../validation/2026-09-05-durable-task-retention-and-resumption.md#夜间预览技术审阅2026-09-07)。以下未标注该Candidate的描述仍指原集成基线或注明日期的历史，不表示预览已发布。

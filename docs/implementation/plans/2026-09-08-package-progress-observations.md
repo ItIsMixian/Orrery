@@ -158,7 +158,7 @@ Status: Author-recorded observations; not runtime or approval authority
       "plan_id": "global-execution-registry",
       "registry_revision": 10,
       "package_id": "E",
-      "observation_revision": 2,
+      "observation_revision": 3,
       "delivery_state": "partial",
       "integration_state": "partial",
       "acceptance_state": "pending",
@@ -175,7 +175,7 @@ Status: Author-recorded observations; not runtime or approval authority
       "candidate_oid": null,
       "integration_oid": "44ebdef116f5896deda282d5896dba644256ab01",
       "recorded_at": "2026-09-09T19:22:02Z",
-      "current_note": "既有规划与同步组件保留；当前优先修复仅整合基线前进导致的peer Unknown，严格保留自己的源码准入和真实冲突。范围已登记，尚未实施。",
+      "current_note": "peer仅整合基线前进的冲突观察修复19113a4已本地整合；中央46纯测试与原生临时场景证据通过，执行权及真实冲突保持。真实C/Q4准入待核，非全E收尾。",
       "primary_subsystem_id": "multi-worktree-collaboration",
       "affected_subsystem_ids": [],
       "purpose": "让规划和执行复用同一套项目事实，只核对相关变化，减少重复扫描和重复安排。"
@@ -356,7 +356,7 @@ Status: Author-recorded observations; not runtime or approval authority
       "candidate_oid": null,
       "integration_oid": null,
       "recorded_at": "2026-09-09T19:22:02Z",
-      "current_note": "动态演示的设计说明与历史快照更新成品已交付；generation18含14包，中央已核成品hash。最终新版人工体验未确认，不代表真实管线完成。",
+      "current_note": "动态故事及中英文门面预览已获维护者确认，静态素材5944d64、Pages与在线入口f366597已发布；旧离线快照更新有成品hash证据。正式close/消费者完备仍未核，不把发布或预览接受外推为真实管线完成。",
       "primary_subsystem_id": "release-and-toolchain",
       "affected_subsystem_ids": [
         "documentation-system",

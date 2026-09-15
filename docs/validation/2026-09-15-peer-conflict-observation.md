@@ -1,6 +1,14 @@
 # E：peer冲突观察定向验收
 
-Status: Worker candidate self-check complete; central review/integration and actual C/Q4 readmission pending
+Status: Candidate 19113a4 reviewed and locally integrated; actual C/Q4 readmission pending
+
+## 中央复核与本地整合
+
+2026-09-15：中央核三路径exact diff及diff-check；独立只读审阅未发现阻断问题。中央在候选19113a41d004605d82ab6aaabcf8c64ad505a276复跑相同46项纯测试，46 PASS，1.310秒。已从000357f快进本地整合分支到该候选，未推送或发布。
+
+原Worker另跑一个真实临时linked-worktree场景：原participation仍Unknown、integration-only路径可观察，五类路径保留且真实重叠仍Direct/L3拒绝，前后原生JSON逐字节不变。成功轮15.679秒/195个直接子进程；首次夹具缺子系统登记失败23个，合计218，未超过500。中央读取完整脚本和结果复核，不冒称独立重跑原生案例。证据保留在本机临时orrery-e-native-436e78026d6b4f1693868885d41baef0目录，不收入公开资产。
+
+10项新纯测试按collaboration-maintenance依赖登记至W1-W2/w1-w2-a；单项2秒是保守预算，不是逐项实测。原有465项未登记及旧schema哈希夹具债务仍存在，未声称全仓CI通过。源码修复完成不等于真实C/Q4已准入、整个E收尾或生产服务部署。
 Plan: [实施范围](../implementation/plans/2026-09-15-peer-conflict-observation.md)
 
 当前观察：原Graph接续9e10761后，session/participation current但正常准入被10条旧peer Unknown阻止。三路径释放已真实完成，不把产品准入和缩减许可混同。
