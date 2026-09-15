@@ -1,0 +1,4 @@
+interface:
+  display_name: "Orrery Review"
+  short_description: "Review candidates and integrate with authorization"
+  default_prompt: "Use $orrery-review for the applicable authorized Orrery workflow in this project."

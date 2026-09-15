@@ -1,0 +1,4 @@
+interface:
+  display_name: "Orrery Orchestrate"
+  short_description: "Arrange approved work and advance its next steps"
+  default_prompt: "Use $orrery-orchestrate for the applicable authorized Orrery workflow in this project."

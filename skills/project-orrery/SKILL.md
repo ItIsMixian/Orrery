@@ -61,6 +61,22 @@ Treat `release-manifest.json` as the machine-readable release contract. The dist
 
 To update the installed Skill, fetch the exact tagged release into a temporary location, verify the packaged SHA-256 checksum when using a release archive, validate the new Skill, compare any local modifications, and back up the current Skill directory. Replace it only after user confirmation. A repository Skill installer may refuse to overwrite an existing destination; never delete the old Skill first or update from a moving `main` branch.
 
+<!-- orrery:workflow-navigation:v1 -->
+## Task workflows
+
+For an adopted Orrery project, select only the workflow needed by the authorized request:
+
+- [orrery-orchestrate](../orrery-orchestrate/SKILL.md): arrange approved work, reuse executors and follow up on results.
+- [orrery-execute](../orrery-execute/SKILL.md): implement or resume scoped work, self-check and record delivery.
+- [orrery-review](../orrery-review/SKILL.md): review a candidate; integrate only with explicit authority.
+
+Scaffolding requires an explicit setup request; missing docs alone is not a trigger.
+Continue design discussions here. Do not load all workflows, create a conversation, or grant
+execution just by choosing a Skill. Use [task-scope.md](references/task-scope.md) when scope
+or adjacent responsibilities are missing or disputed. Missing companion skills are a local
+installation/capability gap, not permission to skip the project's rules.
+<!-- /orrery:workflow-navigation:v1 -->
+
 ## Scaffold safely
 
 1. After consuming the operating-rules inventory and any required route receipt, inspect the repository root, `AGENTS.md`, existing docs directories, and worktree status.

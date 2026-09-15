@@ -266,6 +266,11 @@
         "packages/project-orrery-core/src/project_orrery_core/templates/**",
         "skills/project-orrery/**",
         "skills/orrery-dispatch/**",
+        "skills/orrery-orchestrate/**",
+        "skills/orrery-execute/**",
+        "skills/orrery-review/**",
+        "scripts/install_workflow_skills.py",
+        "tests/test_workflow_skills.py",
         "scripts/authority_release_candidate_gate.py",
         "scripts/package_*.py",
         "tests/test_project_orrery.py",
@@ -301,6 +306,346 @@
     }
   ],
   "tests": [
+    {
+      "test_id": "test_workflow_skills.WorkflowInstallTests.test_preview_has_no_writes",
+      "owner_surface": "Packaging/Adapters/docsite",
+      "owner_shard": "packaging-project",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 0.2,
+      "dependencies": [
+        "release-packaging"
+      ],
+      "reason": "Local workflow entry and preservation installer checks; temporary fixtures only"
+    },
+    {
+      "test_id": "test_workflow_skills.WorkflowInstallTests.test_install_preserves_local_base_and_legacy",
+      "owner_surface": "Packaging/Adapters/docsite",
+      "owner_shard": "packaging-project",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 0.2,
+      "dependencies": [
+        "release-packaging"
+      ],
+      "reason": "Local workflow entry and preservation installer checks; temporary fixtures only"
+    },
+    {
+      "test_id": "test_workflow_skills.WorkflowInstallTests.test_second_install_is_idempotent",
+      "owner_surface": "Packaging/Adapters/docsite",
+      "owner_shard": "packaging-project",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 0.2,
+      "dependencies": [
+        "release-packaging"
+      ],
+      "reason": "Local workflow entry and preservation installer checks; temporary fixtures only"
+    },
+    {
+      "test_id": "test_workflow_skills.WorkflowInstallTests.test_modified_companion_refuses_without_writes",
+      "owner_surface": "Packaging/Adapters/docsite",
+      "owner_shard": "packaging-project",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 0.2,
+      "dependencies": [
+        "release-packaging"
+      ],
+      "reason": "Local workflow entry and preservation installer checks; temporary fixtures only"
+    },
+    {
+      "test_id": "test_workflow_skills.WorkflowInstallTests.test_unknown_shared_reference_refuses",
+      "owner_surface": "Packaging/Adapters/docsite",
+      "owner_shard": "packaging-project",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 0.2,
+      "dependencies": [
+        "release-packaging"
+      ],
+      "reason": "Local workflow entry and preservation installer checks; temporary fixtures only"
+    },
+    {
+      "test_id": "test_workflow_skills.WorkflowInstallTests.test_ambiguous_navigation_refuses",
+      "owner_surface": "Packaging/Adapters/docsite",
+      "owner_shard": "packaging-project",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 0.2,
+      "dependencies": [
+        "release-packaging"
+      ],
+      "reason": "Local workflow entry and preservation installer checks; temporary fixtures only"
+    },
+    {
+      "test_id": "test_workflow_skills.WorkflowInstallTests.test_missing_anchor_refuses",
+      "owner_surface": "Packaging/Adapters/docsite",
+      "owner_shard": "packaging-project",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 0.2,
+      "dependencies": [
+        "release-packaging"
+      ],
+      "reason": "Local workflow entry and preservation installer checks; temporary fixtures only"
+    },
+    {
+      "test_id": "test_workflow_skills.WorkflowInstallTests.test_crlf_base_is_preserved",
+      "owner_surface": "Packaging/Adapters/docsite",
+      "owner_shard": "packaging-project",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 0.2,
+      "dependencies": [
+        "release-packaging"
+      ],
+      "reason": "Local workflow entry and preservation installer checks; temporary fixtures only"
+    },
+    {
+      "test_id": "test_workflow_skills.WorkflowInstallTests.test_directory_at_file_destination_refuses_before_writes",
+      "owner_surface": "Packaging/Adapters/docsite",
+      "owner_shard": "packaging-project",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 0.2,
+      "dependencies": [
+        "release-packaging"
+      ],
+      "reason": "Local workflow entry and preservation installer checks; temporary fixtures only"
+    },
+    {
+      "test_id": "test_workflow_skills.WorkflowInstallTests.test_existing_lock_refuses",
+      "owner_surface": "Packaging/Adapters/docsite",
+      "owner_shard": "packaging-project",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 0.2,
+      "dependencies": [
+        "release-packaging"
+      ],
+      "reason": "Local workflow entry and preservation installer checks; temporary fixtures only"
+    },
+    {
+      "test_id": "test_workflow_skills.WorkflowInstallTests.test_write_failure_preserves_original_and_backup",
+      "owner_surface": "Packaging/Adapters/docsite",
+      "owner_shard": "packaging-project",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 0.2,
+      "dependencies": [
+        "release-packaging"
+      ],
+      "reason": "Local workflow entry and preservation installer checks; temporary fixtures only"
+    },
+    {
+      "test_id": "test_workflow_skills.WorkflowInstallTests.test_move_failure_does_not_delete_legacy",
+      "owner_surface": "Packaging/Adapters/docsite",
+      "owner_shard": "packaging-project",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 0.2,
+      "dependencies": [
+        "release-packaging"
+      ],
+      "reason": "Local workflow entry and preservation installer checks; temporary fixtures only"
+    },
+    {
+      "test_id": "test_workflow_skills.WorkflowInstallTests.test_partial_install_retries_matching_subset",
+      "owner_surface": "Packaging/Adapters/docsite",
+      "owner_shard": "packaging-project",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 0.2,
+      "dependencies": [
+        "release-packaging"
+      ],
+      "reason": "Local workflow entry and preservation installer checks; temporary fixtures only"
+    },
+    {
+      "test_id": "test_workflow_skills.WorkflowInstallTests.test_cross_volume_refuses_before_writes",
+      "owner_surface": "Packaging/Adapters/docsite",
+      "owner_shard": "packaging-project",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 0.2,
+      "dependencies": [
+        "release-packaging"
+      ],
+      "reason": "Local workflow entry and preservation installer checks; temporary fixtures only"
+    },
+    {
+      "test_id": "test_workflow_skills.WorkflowInstallTests.test_reparse_attribute_is_rejected",
+      "owner_surface": "Packaging/Adapters/docsite",
+      "owner_shard": "packaging-project",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 0.2,
+      "dependencies": [
+        "release-packaging"
+      ],
+      "reason": "Local workflow entry and preservation installer checks; temporary fixtures only"
+    },
+    {
+      "test_id": "test_workflow_skills.WorkflowInstallTests.test_backup_inside_skills_refuses",
+      "owner_surface": "Packaging/Adapters/docsite",
+      "owner_shard": "packaging-project",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 0.2,
+      "dependencies": [
+        "release-packaging"
+      ],
+      "reason": "Local workflow entry and preservation installer checks; temporary fixtures only"
+    },
+    {
+      "test_id": "test_workflow_skills.WorkflowInstallTests.test_linked_companion_refuses",
+      "owner_surface": "Packaging/Adapters/docsite",
+      "owner_shard": "packaging-project",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 0.2,
+      "dependencies": [
+        "release-packaging"
+      ],
+      "reason": "Local workflow entry and preservation installer checks; temporary fixtures only"
+    },
+    {
+      "test_id": "test_workflow_skills.WorkflowInstallTests.test_required_base_missing_refuses",
+      "owner_surface": "Packaging/Adapters/docsite",
+      "owner_shard": "packaging-project",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 0.2,
+      "dependencies": [
+        "release-packaging"
+      ],
+      "reason": "Local workflow entry and preservation installer checks; temporary fixtures only"
+    },
+    {
+      "test_id": "test_workflow_skills.WorkflowContentTests.test_companion_references_resolve_inside_bundle",
+      "owner_surface": "Packaging/Adapters/docsite",
+      "owner_shard": "packaging-project",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 0.2,
+      "dependencies": [
+        "release-packaging"
+      ],
+      "reason": "Local workflow entry and preservation installer checks; temporary fixtures only"
+    },
+    {
+      "test_id": "test_workflow_skills.WorkflowContentTests.test_source_navigation_is_well_formed",
+      "owner_surface": "Packaging/Adapters/docsite",
+      "owner_shard": "packaging-project",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 0.2,
+      "dependencies": [
+        "release-packaging"
+      ],
+      "reason": "Local workflow entry and preservation installer checks; temporary fixtures only"
+    },
     {
       "test_id": "test_portable_operating_rules_and_authority_route.AuthorityRouteConformanceTests.test_ask_docs_calls_preflight_and_pins_governing_evidence_before_model_selection",
       "owner_surface": "Authority/Core",

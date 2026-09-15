@@ -1,0 +1,4 @@
+interface:
+  display_name: "Orrery Execute"
+  short_description: "Implement scoped work and record its delivery"
+  default_prompt: "Use $orrery-execute for the applicable authorized Orrery workflow in this project."
