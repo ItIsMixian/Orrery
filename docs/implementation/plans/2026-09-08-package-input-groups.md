@@ -12,7 +12,7 @@ Date: 2026-09-08
   "schema_version": 1,
   "contract_type": "workstream-package-inputs",
   "plan_id": "global-execution-registry",
-  "registry_revision": 8,
+  "registry_revision": 9,
   "source_class": "author-recorded",
   "groups": [
     {

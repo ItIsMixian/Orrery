@@ -1,6 +1,6 @@
 # 四入口Skill验收
 
-Status: Candidate implemented and scoped checks passed; installation pending; baseline-wide CI debt remains
+Status: Locally integrated and installed; scoped checks passed; baseline-wide CI debt and host end-to-end limits remain
 Plan: [实施范围](../implementation/plans/2026-09-15-four-workflow-skills.md)
 Decision: [ADR-0056](../decisions/0056-four-outcome-workflow-skills.md)
 
@@ -10,8 +10,19 @@ Decision: [ADR-0056](../decisions/0056-four-outcome-workflow-skills.md)
 - [x] 有界只读场景评估及人工语义检查；不是宿主端到端测试。
 - [x] 临时安装预演、应用、重复应用、未知冲突拒绝、原文件保全和部分安装重试。
 - [ ] 全仓正式测试路由：原基线已有465个未登记测试；未放宽校验。
-- [ ] 本地整合与本机备份安装核对。
-- [ ] Graph实际来源读回或明确不可验证原因。
+- [x] 本地整合与本机备份安装核对。
+- [x] Graph不可验证原因已明确：8765未运行；不冒称实际页面已消费。
+
+## 2026-09-15 本地交付与安装完成
+
+- 维护者在了解具体L2原因（已批准验证文档令范围摘要变化，无新模块或冲突）后明确要求继续。再次正常确认返回allowed=true、finding_count=0；不是绕过此前自动审批拒绝，不代替功能验收。
+- 根整合分支从195e806快进至候选26a34ef48b92cd700e46211337ff586faf0eca06；本轮16个文件合入，未push、tag或Release。
+- 真实本机安装预演成功后应用，返回installed，11个目标文件更新，viewer_changed=false。原Dispatch完整迁入本仓库忽略目录`.project-orrery-backup/workflow-install/workflow-vdxsrlnm/orrery-dispatch`；原project正文另有原字节备份，不删除历史。
+- 安装后四入口quick_validate均PASS；再次预演changed_files=[]、legacy_backup_required=false、writes_performed=false。另做实际字节对比：移除新导航块后的project SKILL与备份完全一致；旧Dispatch发现路径不存在、备份SKILL存在。原project工具与其它Skill未改。
+- 文件安装已核，不代表当前已启动会话的发现缓存已经刷新。隐式选择、真实subAgent操作写回及安静通知仍不由这些检查外推通过。
+- Graph计划/交付观察更新为作者来源，不创建真实operation grant或伪造验收事件；原8765未运行，未为证明结果额外启动AI服务。
+
+以下候选阶段和旧阻塞保留为历史，不能覆盖上述完成状态。全仓正式Fast及旧schema夹具的既存失败仍未修复。
 
 ## 当前候选证据
 

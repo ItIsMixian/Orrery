@@ -1,5 +1,7 @@
 # 发布与工具链 State
 
+2026-09-15最新：四入口候选26a34ef已本地合入并安装project-orrery／orrery-orchestrate／orrery-execute／orrery-review。19项回归PASS、1项真实symlink SKIP、四份安装后格式PASS；实际原文字节与Dispatch备份核对通过。旧Dispatch已移出本机发现位置，原正文和viewer工具保留；无公开发布。全仓测试登记465项缺口及旧schema夹具失败原基线已存在，不冒称全仓CI通过。宿主真实自动触发、subAgent写回和安静通知验收仍独立，详见[本次验证](../validation/2026-09-15-four-workflow-skills.md)。
+
 2026-09-15：ADR-0056四入口与Dispatch迁移已接受，实施权威9447eec和SKILL-WORKFLOWS计划登记已提交。独立执行工作树已建立，但正常Scope检查被旧peer Unknown阻止；新Skill未实现／安装，公开版本不变。见[四入口验收](../validation/2026-09-15-four-workflow-skills.md)。
 
 2026-09-12：GitHub Pages双语静态演示已上线 https://itismixian.github.io/Orrery/ ，独立gh-pages分支e0b7210只有四个静态文件；两语言HTTP200，英文公开页章节切换已浏览器验证。main f366597仅补三个Markdown在线入口，双平台检查通过；不部署真实观测台/功能后台，不创建产品Release或收费资源。

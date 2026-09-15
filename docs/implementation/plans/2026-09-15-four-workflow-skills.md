@@ -1,6 +1,7 @@
 # 四入口Skill本地实现与安装
 
 Status: Approved — 2026-09-15维护者明确同意实施
+Delivery: 本地实现、整合与备份安装已完成；证据和限制见Validation，不代表公开发布或底层宿主全链验收。
 Governing ADR: [ADR-0056](../../decisions/0056-four-outcome-workflow-skills.md)
 Design: [四入口边界](../../design/orrery-skill-workflow-boundaries.md)
 Validation: [验收](../../validation/2026-09-15-four-workflow-skills.md)
