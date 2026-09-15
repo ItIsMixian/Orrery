@@ -38,3 +38,13 @@ Related decisions: [ADR-0056](../../decisions/0056-four-outcome-workflow-skills.
 ## 不包含
 
 不公开push/main/Release；不改Core／CLI安全门、通知runtime、用户凭据或生产反馈／close记录；不删除旧工作树。不把本轮安装当四种宿主端到端通过，也不自动缩短现行AGENTS入口。
+
+## 2026-09-15维护者批准的登记保全维护
+
+维护者明确允许处理阻止本包准入的13个旧工作树登记，仅元数据，不改代码／分支／锁／任务授权。目标为README发布树、W7.4恢复树及07a8、2b71、45ad、6178、6180、6a37、6d4d、70f5、7ebb、993e、w88a。
+
+- 先读取真实身份与完整旧session、participation；无法解析、身份变化异常或存在不受支持结构时保留并停止，不重建旧对象。
+- 对既有session，只同步经Git核实的head、integration_oid、merge_base、dirty_fingerprint和captured_at；身份、角色、expected_writes、Scope历史、验收／关闭及其它字段逐值保留。使用现有Core条件替换和原字节备份机制，以完整旧版本、原字节hash和目标身份作CAS；此为一次性受控维护，不宣称已有自动修复CLI。
+- participation通过现有条件transition追加新版本，角色和claims保持原值。已完成的README门面发布树允许声明operational/integration/released，依据本会话的真实发布记录，不为它伪造产品Workstream或验收。
+- 维护脚本／备份仅放入已忽略的`.project-orrery-backup/20260915-registration-repair/`；不进入发布。遇并发变化、版本冲突或部分失败停止相关写入，保留已完成步骤供核对。
+- 完成后正常刷新新Skill工作树，只有有效准入才能开始产品写入；不能确认Unknown、关闭本地扫描或另建执行者绕过失败。
