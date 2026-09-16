@@ -31,7 +31,7 @@ A/Q1/K0有界准备与C0首段契约已交回，作为前置准备来源保留�
 {
   "schema_version": 1,
   "plan_id": "global-execution-registry",
-  "revision": 10,
+  "revision": 11,
   "packages": [
     {
       "package_id": "SKILL-WORKFLOWS",

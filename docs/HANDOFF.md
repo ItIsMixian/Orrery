@@ -4,6 +4,8 @@ Updated: 2026-09-09
 
 ## 当前控制状态
 
+2026-09-15最新：维护者确认封存父项证据边界并要求实施，已正式化ADR-0057、Approved Design及原E dated amendment/Pending。仍原6178三路径，Graph E原包登记同步；不再询问相同设计接受。没有追加旧peer修正授权，不得使用候选自放行；原门阻塞须给具体操作需求。用户允许本轮wait跟进。
+
 2026-09-15设计续接：维护者允许起草封存父项只读观察规则；已新增Proposed单主题PO与Draft Design archived-parent-conflict-observation。严格区分历史父身份/基点佐证与当前执行权，具体证据组合待维护者确认。未分配正式ADR号、未修订Approved实施范围、未启动新的产品写入；E/C-Q4当前停止点仍保留。
 
 2026-09-15最新停止点：74b8d7a已收录E修复与证据，Graph已接续该基线/participation70。6178随后用公开refresh(confirm_l2=False)+participation transition完成自身观察，Scope59不变、participation52，未授予产品权；中央自身SKILL-WORKFLOWS通过相同无确认观察并补原身份primary参与登记。剩余07a8的lineage父W8.1-INT仅有retired/released旧participation，真实枚举无父session；Git祖先成立但原E Plan规定缺父拒绝。需要维护者决定是否设计并落实封存父项的只读观察证据规则；不能再重复一次性同步、补造父session或放宽执行权。C/Q4尚未写产品，用户允许wait不扩大这项规则授权。

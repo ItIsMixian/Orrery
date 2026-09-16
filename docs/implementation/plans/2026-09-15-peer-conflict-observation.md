@@ -16,6 +16,16 @@ Related decisions: [ADR-0053](../../decisions/0053-operation-scoped-currentness.
 
 ## 已知缺口与修复边界
 
+### 2026-09-15范围修订：封存父项
+
+维护者已接受[ADR-0057](../../decisions/0057-archived-parent-conflict-observation.md)及[Approved Design](../../design/archived-parent-conflict-observation.md)，明确要求实施。原6178唯一owner、原三路径不变；复用19113a4已整合成果，只补封存父项证据分支及验证。此前“缺父均Unknown”对具备ADR-0057完整证据的只读观察由本段补充，其余拒绝和执行权边界不变。
+
+通过既有严格reader核保全/完整参与链、同项目身份与精确基点；确认当前枚举完整且无活跃重绑定/冲突记录。父存在但不可读/过期不冒充不存在；仅历史摘录或单侧祖先不够。保全与参与记录并存须核矛盾，找不到受支持接口时报告明确缺口，不能伪造complete。必要读取workstream_history.py及worktree_participation.py，但不改这些writer/schema或新建存储；三路径无法保守实现则交中央收拢精确变更。
+
+纯测试覆盖Design全部正负例、五类真实路径、自己的stale执行拒绝、Direct/L3及无写入；一个临时原生案例最多500子进程，包含父环境消失且封存证据可用，以及证据不足仍拒绝。复用已适用的46项证据、不重跑全矩阵；最后独立只读核07a8。测试不允许修改真实07a8/父项/凭据/服务以凑通过。
+
+本修订不追加一轮旧peer引导授权，不用候选checker给自身准入。正常公开自观察更新可保留findings且不授源码权；如当前原门仍阻塞实施，给出确切所需操作，由中央按授权边界处理，不再询问相同设计是否接受。中央本轮允许wait持续跟进，普通消息不跨任务转发。
+
 inspect_participation_identity将primary的stale session整体视为Unknown，即使参与事件链有效且worktree/HEAD/branch/dirty fingerprint完全匹配、唯一差异只是integration_oid。冲突检查在取得实时路径前便跳过它，从而把无关整合提交变成全体Worker的准入阻塞。
 
 本次仅在原生peer冲突观察处增加严格区分：观察另一工作树的真实路径声明，不等于授予它源码执行权。不得把stale session或participation全局改成current，也不得降低当前执行者自己的fresh/Scope/L2、Direct/L3或独占门。

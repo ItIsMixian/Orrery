@@ -1,8 +1,8 @@
 # 封存父执行环境的只读冲突观察
 
-Status: Draft — awaiting maintainer confirmation
+Status: Approved — maintainer accepted the evidence boundary and requested implementation
 Date: 2026-09-15
-Decision: [单主题提案](../decisions/proposals/PO-DEC-01a06c88-archived-parent-conflict-observation.md)
+Decision: [ADR-0057](../decisions/0057-archived-parent-conflict-observation.md)
 
 ## 用户体验
 
@@ -38,4 +38,4 @@ Decision: [单主题提案](../decisions/proposals/PO-DEC-01a06c88-archived-pare
 - 安全：真实重叠仍Direct/L3；源自身stale仍不可执行；原父记录不改；不生成confirmed关系、close或消费者完整性。
 - 先纯测试，再一个有界临时原生案例；最后只读核真实07a8。不能为让该案例通过改写真实历史。
 
-维护者确认本设计后，中央再正式化单主题ADR、修订原E的精确Plan与Pending Validation、登记范围引用，然后复用原执行者。当前草案不是可执行授权。
+维护者已确认具体边界并要求实施；执行范围见原E Plan本次修订。准入仍必须独立通过，不以本Design接受或候选实现自放行。

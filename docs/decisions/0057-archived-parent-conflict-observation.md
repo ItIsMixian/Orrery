@@ -1,9 +1,10 @@
-# PO-DEC: 封存父项用于只读冲突观察的证据边界
+# ADR-0057: 封存父项用于只读冲突观察的证据边界
 
-Status: Proposed
+Status: Accepted
 Date: 2026-09-15
+Origin: PO-DEC-01a06c88-archived-parent-conflict-observation
 
-Preserves: [ADR-0034](../0034-explicit-worktree-participation-and-auxiliary-session-lifecycle.md)、[ADR-0049](../0049-unresolved-archived-parent-references.md)、[ADR-0050](../0050-recoverable-history-preservation-before-cleanup.md)、[ADR-0053](../0053-operation-scoped-currentness.md)
+Preserves: [ADR-0034](0034-explicit-worktree-participation-and-auxiliary-session-lifecycle.md)、[ADR-0049](0049-unresolved-archived-parent-references.md)、[ADR-0050](0050-recoverable-history-preservation-before-cleanup.md)、[ADR-0053](0053-operation-scoped-currentness.md)
 
 ## Context
 
@@ -11,9 +12,9 @@ Preserves: [ADR-0034](../0034-explicit-worktree-participation-and-auxiliary-sess
 
 E的19113a4已实现普通integration-only peer观察，仍保守拒绝缺父session。真实07a8存在明确父ID/task base、有效本机session及Git祖先关系，但父执行环境只留下retired/released参与记录。此时不能补造当前父session，也不能从单侧Git祖先推出父身份。
 
-维护者允许起草此规则，具体证据组合尚待确认；本提案未正式化、未授权实施或实际放行。
+维护者审阅具体边界后回复“可以”，了解实际缺口后明确“那就做吧”。据此正式化并安排原E范围实施；接受不等于产品已经实现或实际准入通过。
 
-## Decision（拟议）
+## Decision
 
 允许将核实的封存父项作为**有限的历史身份/版本佐证**，仅用于现存peer的冲突观察。不把父项改成current，不把该证据供任务执行、关系确认、验收、消费者完整性或删除门复用。
 
@@ -38,6 +39,6 @@ E的19113a4已实现普通integration-only peer观察，仍保守拒绝缺父ses
 
 ## Implementation and validation mapping
 
-- Draft Design: [封存父项冲突观察](../../design/archived-parent-conflict-observation.md)
-- 尚无新增Approved Plan；接受后修订原E范围与Pending Validation，更新原Graph登记引用，不新增工作包。
-- 当前缺口证据：[E验证](../../validation/2026-09-15-peer-conflict-observation.md)。
+- Approved Design: [封存父项冲突观察](../design/archived-parent-conflict-observation.md)
+- [原E Plan及本次修订](../implementation/plans/2026-09-15-peer-conflict-observation.md)，更新原范围引用，不新增工作包。
+- Pending及当前缺口证据：[E验证](../validation/2026-09-15-peer-conflict-observation.md)。
