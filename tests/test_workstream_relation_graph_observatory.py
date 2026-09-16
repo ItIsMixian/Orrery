@@ -30,6 +30,21 @@ from project_orrery_observatory import workstream_relation_graph as graph_ui
 from project_orrery_core.workstream_relations import build_relation_graph, build_succession_plan
 
 
+class PackageColorLegendTests(unittest.TestCase):
+    def test_semantic_legend_and_distinct_quiet_styles(self):
+        from project_orrery_observatory import workstream_experience as experience
+        source = Path(experience.__file__).read_text(encoding='utf-8')
+        self.assertIn('已提请，待验收', source)
+        self.assertIn('对应版本与范围已验收', source)
+        self.assertIn('技术审阅不等于验收', source)
+        self.assertNotIn('预览就绪，未验收</span>', source)
+        for token in ('--running', '--waiting', '--review', '--accepted'):
+            self.assertIn('background:var(' + token + ')', source)
+        self.assertIn('.wx-node.paused>rect', source)
+        self.assertIn('.wx-node.review-wait>rect', source)
+        self.assertIn('item.acceptance_display.label', source)
+
+
 def _rebind(payload: dict) -> dict:
     graph = payload["graph"]
     body = {key: value for key, value in graph.items() if key != "graph_hash"}

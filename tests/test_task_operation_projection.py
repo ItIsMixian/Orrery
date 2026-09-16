@@ -199,6 +199,115 @@ class ResponseSnapshotTests(unittest.TestCase):
         self.assertIsNone(reader._response_job)
 
 
+class PackageColorDisplayTests(unittest.TestCase):
+    """Pure display inputs; no native records, processes or network."""
+
+    def setUp(self):
+        self.enterContext(patch('subprocess.Popen', side_effect=AssertionError('unexpected process')))
+        self.enterContext(patch('socket.socket.connect', side_effect=AssertionError('unexpected network')))
+
+    def display(self, acceptance='not-requested', delivery='partial', runtime='active',
+                phase='implementing', shared=False, freshness='current', formal=None,
+                conflict=False, candidate='a' * 40):
+        from project_orrery_observatory.workstream_experience import apply_runtime_display, _progress_display
+        row = dict(delivery_state=delivery, acceptance_state=acceptance, integration_state='unknown',
+                   primary_subsystem_id='documentation-system', affected_subsystem_ids=[],
+                   current_note='An observation, not an activity signal', candidate_oid=candidate)
+        progress = {'status': 'recorded', 'observation': row}
+        work = {'id': 'package', 'progress': progress}
+        node = dict(id='package', planned_work=True, execution_task_ids=['host'], **_progress_display(progress))
+        if formal is not None:
+            node['operation_progress'] = copy.deepcopy(formal)
+        nodes = {'package': node, 'host': {
+            'current': True, 'hosted_work_items': ['package'] + (['other'] if shared else []),
+            'source': dict(session_state='current', scope_status='current', evidence_freshness=freshness,
+                           lifecycle_phase=phase, runtime_condition=runtime),
+            'observations': {'source_conflicts': ['conflict'] if conflict else []}}}
+        source = copy.deepcopy(nodes['host']['source'])
+        original = copy.deepcopy(progress)
+        apply_runtime_display(nodes, [work])
+        self.assertEqual(source, nodes['host']['source'])
+        self.assertEqual(progress, original)
+        self.assertEqual(node['acceptance_display'], work['acceptance_display'])
+        return node
+
+    def test_running_partial_keeps_blue_and_delivery_axis(self):
+        for phase in ('implementing', 'investigating', 'validating'):
+            node = self.display(phase=phase)
+            self.assertEqual(node['visual'], 'running')
+            self.assertIn('部分交付', node['status'])
+
+    def test_shared_actor_never_colors_all_packages_blue(self):
+        node = self.display(shared=True)
+        self.assertEqual(node['visual'], 'unknown')
+        self.assertIn('多个工作包', node['runtime_display']['reason'])
+
+    def test_explicit_pending_purple_not_delivery_or_technical_review(self):
+        self.assertEqual(self.display('pending', 'delivered', runtime='idle')['visual'], 'review')
+        for state in ('not-requested', 'unknown'):
+            node = self.display(state, 'delivered', phase='review-ready')
+            self.assertEqual(node['visual'], 'review-wait')
+            self.assertIn('技术审阅', node['status'])
+        self.assertIn('尚未提请验收', self.display(delivery='delivered')['status'])
+
+    def test_known_block_vs_paused_idle_and_not_started(self):
+        for runtime in ('blocked-by-conflict', 'waiting-for-user', 'failed'):
+            node = self.display(runtime=runtime)
+            self.assertEqual(node['visual'], 'waiting')
+            self.assertTrue(node['runtime_display']['reason'])
+        for runtime in ('paused', 'idle', 'offline'):
+            self.assertEqual(self.display(runtime=runtime)['visual'], 'paused')
+        self.assertEqual(self.display(phase='created')['visual'], 'planned')
+
+    def test_stale_and_conflicted_runtime_have_specific_reasons(self):
+        for args, reason in (({'freshness': 'stale'}, '证据'), ({'conflict': True}, '冲突')):
+            node = self.display(**args)
+            self.assertEqual(node['visual'], 'unknown')
+            self.assertIn(reason, node['runtime_display']['reason'])
+
+    def test_accepted_author_requires_version_and_complete_delivery(self):
+        self.assertEqual(self.display('accepted', 'delivered', runtime='idle')['visual'], 'accepted')
+        self.assertNotEqual(self.display('accepted', 'delivered', runtime='idle', candidate=None)['visual'], 'accepted')
+        self.assertNotEqual(self.display('accepted', 'partial', runtime='idle')['visual'], 'accepted')
+        running = self.display('accepted', 'delivered')
+        self.assertEqual(running['visual'], 'running')
+        self.assertEqual(running['acceptance_display']['state'], 'accepted')
+
+    def test_old_acceptance_never_follows_equivalent_delivery(self):
+        formal = dict(eligible=True, acceptance='unknown', basis='unchanged-package-delivery-only',
+                      axes={'delivery': '已交付', 'acceptance': '当前验收未核实；原版本验收仅保留历史'})
+        node = self.display('accepted', 'delivered', runtime='idle', formal=formal)
+        self.assertNotEqual(node['visual'], 'accepted')
+        self.assertIn('原版本', node['acceptance_display']['label'])
+
+    def test_formal_conflict_and_rework_do_not_keep_old_green(self):
+        for state, eligible in (('conflicted', False), ('rework-requested', True)):
+            node = self.display('accepted', 'delivered', runtime='idle', formal={
+                'eligible': eligible, 'acceptance': state, 'axes': {'delivery': '已交付', 'acceptance': '待返工'}})
+            self.assertNotEqual(node['visual'], 'accepted')
+
+    def test_new_receipt_does_not_inherit_unmatched_author_pending(self):
+        node = self.display('pending', 'delivered', runtime='idle', formal={
+            'eligible': True, 'acceptance': 'unknown', 'axes': {'delivery': '已交付'}})
+        self.assertNotEqual(node['visual'], 'review')
+        self.assertIn('版本尚未对应', node['acceptance_display']['label'])
+
+    def test_reopened_does_not_keep_accepted_color(self):
+        node = self.display('accepted', 'delivered', runtime='idle', formal={
+            'eligible': True, 'acceptance': 'accepted', 'closure': 'reopened',
+            'axes': {'delivery': '已交付', 'acceptance': '已验收'}})
+        self.assertNotEqual(node['visual'], 'accepted')
+        self.assertIn('已重开', node['acceptance_display']['label'])
+
+    def test_current_formal_acceptance_green_but_active_work_remains_blue(self):
+        formal = {'eligible': True, 'acceptance': 'accepted',
+                  'axes': {'delivery': '已交付', 'acceptance': '已验收'}}
+        self.assertEqual(self.display(runtime='idle', formal=formal)['visual'], 'accepted')
+        node = self.display(formal=formal)
+        self.assertEqual(node['visual'], 'running')
+        self.assertIn('已验收', node['status'])
+
+
 class PipelineRun:
     def __init__(self, *, card_sources=False, consumer_domain=False, proof_inputs=False):
         self.project = LocalProject()

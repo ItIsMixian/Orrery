@@ -36,8 +36,7 @@ def _progress_display(progress: Mapping[str, Any]) -> dict[str, Any]:
         visual = "accepted"
     elif delivery == "delivered" and acceptance == "pending":
         status += " · 待验收"
-        # Pending acceptance alone does not turn a delivery into a preview.
-        visual = "ready"
+        visual = "review"
     return {"status": status, "visual": visual, "current_note": row["current_note"], "purpose": row.get("purpose"),
             "axes": {"delivery": DELIVERY_LABELS[delivery], "integration": INTEGRATION_LABELS[row["integration_state"]],
                      "acceptance": ACCEPTANCE_LABELS[acceptance]},
@@ -53,34 +52,83 @@ def _condition_readiness(item: Mapping[str, Any]) -> str:
 
 def _runtime_observation(node):
     raw = node.get('source', {})
-    unknown = {'reliable': False, 'label': '运行待核对', 'visual': 'unknown'}
+    unknown = {'reliable': False, 'label': '运行待核对', 'visual': 'unknown',
+               'reason': '缺少当前执行观察，不能据交付记录判断正在执行。'}
     if (node.get('historical') or not node.get('current') or raw.get('session_state') != 'current'
             or raw.get('evidence_freshness') != 'current' or raw.get('scope_status') != 'current'
             or node.get('observations', {}).get('source_conflicts')):
-        return unknown
+        reasons = []
+        if node.get('observations', {}).get('source_conflicts'):
+            reasons.append('执行观察存在冲突')
+        for field, label in (('session_state', '会话'), ('evidence_freshness', '证据'), ('scope_status', '范围')):
+            if raw.get(field) != 'current':
+                reasons.append(label + '未核实为当前')
+        return {**unknown, 'reason': '；'.join(reasons) or unknown['reason']}
     phase, runtime = raw.get('lifecycle_phase'), raw.get('runtime_condition')
     labels = {'paused': ('已暂停', 'paused'), 'blocked-by-conflict': ('受阻', 'waiting'),
-              'waiting-for-user': ('等待反馈', 'waiting'), 'failed': ('执行异常', 'waiting'),
+              'waiting-for-user': ('等待人工输入', 'waiting'), 'failed': ('执行异常', 'waiting'),
               'offline': ('当前离线', 'paused'), 'idle': ('当前未在执行', 'paused')}
     if runtime == 'active':
         labels['active'] = {'implementing': ('正在实现', 'running'),
                             'investigating': ('正在调查', 'running'),
                             'validating': ('正在验证', 'running'),
-                            'review-ready': ('等待审阅', 'review'),
+                            'review-ready': ('等待技术审阅', 'review-wait'),
                             'created': ('尚未开始', 'planned')}.get(phase, ('运行待核对', 'unknown'))
     if runtime not in labels or labels[runtime][1] == 'unknown':
         return unknown
     label, visual = labels[runtime]
-    return {'reliable': True, 'label': label, 'visual': visual}
+    reasons = {'blocked-by-conflict': '当前执行记录明确受冲突阻塞。',
+               'waiting-for-user': '当前执行记录明确等待人工输入，不等于已提请验收。',
+               'failed': '当前执行记录为异常，需处理后继续。',
+               'paused': '执行者已暂停当前工作。', 'idle': '执行者当前空闲，不能视为持续执行。',
+               'offline': '执行者当前离线。'}
+    return {'reliable': True, 'label': label, 'visual': visual,
+            'reason': reasons.get(runtime, '当前执行阶段：' + label + '。')}
+
+
+def _acceptance_display(node, work):
+    """Use current receipt decisions, or explicit version-bound author observations.
+
+    Delivery and technical review are never acceptance requests. In particular,
+    an equivalent old delivery cannot carry its old acceptance into this version.
+    """
+    formal = node.get('operation_progress')
+    if formal is not None:
+        if not formal.get('eligible'):
+            return {'state': 'unknown', 'label': '当前验收来源未核实'}
+        if formal.get('closure') == 'reopened':
+            return {'state': 'unknown', 'label': '已重开；先前验收不代表本轮工作已验收'}
+        state = formal.get('acceptance', 'unknown')
+        if state != 'unknown' or formal.get('basis') == 'unchanged-package-delivery-only':
+            return {'state': state, 'label': formal.get('axes', {}).get('acceptance', '验收待核对')}
+    progress = (work or {}).get('progress') or {}
+    row = progress.get('observation') or {}
+    if progress.get('status') == 'recorded' and row:
+        if formal is not None:
+            # An author observation must refer to the same current receipt version.
+            matches = [e for e in node.get('operation_records', []) if e.get('binding_role') == 'current']
+            if len(matches) != 1 or not row.get('candidate_oid') or row['candidate_oid'] != (
+                    (matches[0].get('record', {}).get('delivery') or {}).get('head_oid')):
+                return {'state': 'unknown', 'label': '作者验收观察与当前交付版本尚未对应'}
+        state = row.get('acceptance_state', 'unknown')
+        if state == 'accepted' and not row.get('candidate_oid'):
+            return {'state': 'unknown', 'label': '接受观察缺少对应候选版本'}
+        if state == 'accepted' and row.get('delivery_state') != 'delivered':
+            return {'state': 'partial', 'label': '已有范围接受记录，非整包验收'}
+        return {'state': state, 'label': ACCEPTANCE_LABELS.get(state, '验收待核对'),
+                'basis': 'author-recorded', 'candidate_oid': row.get('candidate_oid')}
+    return {'state': 'unknown', 'label': '验收待核对'}
 
 
 def apply_runtime_display(nodes, work_items):
     """Compose independent display axes without changing runtime or delivery facts."""
     observations = {key: _runtime_observation(node) for key, node in nodes.items() if not node.get('planned_work')}
+    work_by_id = {work['id']: work for work in work_items}
     for key, node in nodes.items():
         if node.get('historical'):
             continue
-        runtime = observations.get(key, {'reliable': False, 'label': '运行待核对', 'visual': 'unknown'})
+        runtime = observations.get(key, {'reliable': False, 'label': '运行待核对', 'visual': 'unknown',
+                                        'reason': '尚无可核实的包级执行观察。'})
         if node.get('planned_work'):
             hosts = node.get('execution_task_ids', [])
             # Shared actor activity alone cannot identify which package it is doing.
@@ -93,18 +141,33 @@ def apply_runtime_display(nodes, work_items):
         delivery_label = (delivery['axes'].get('delivery', '交付待核对') if delivery.get('eligible') else '交付待核对') if delivery else node.get('axes', {}).get('delivery')
         node['delivery_display'] = {'label': delivery_label, 'visual': node.get('visual')}
         node['status'] = runtime['label'] + (' · ' + delivery_label if delivery_label else '')
-        # Unknown runtime does not erase an evidenced delivery, but never looks active.
-        node['visual'] = runtime['visual'] if runtime['reliable'] else node.get('visual', 'unknown')
-        if not runtime['reliable'] and node['visual'] in {'running', 'partial'}:
-            node['visual'] = 'unknown'
+        acceptance = _acceptance_display(node, work_by_id.get(key))
+        node['acceptance_display'] = acceptance
+        if acceptance['state'] != 'unknown':
+            node['status'] += ' · ' + acceptance['label']
+        # Actual running/blocking remains primary; acceptance is a separate axis.
+        # A quiet or unknown runtime never erases current acceptance evidence.
+        if runtime['reliable'] and runtime['visual'] in {'running', 'waiting'}:
+            node['visual'] = runtime['visual']
+        elif acceptance['state'] == 'pending':
+            node['visual'] = 'review'
+        elif acceptance['state'] == 'accepted':
+            node['visual'] = 'accepted'
+        elif acceptance['state'] in {'rejected', 'rework-requested'}:
+            node['visual'] = 'rejected'
+        else:
+            node['visual'] = runtime['visual'] if runtime['reliable'] else 'unknown'
+        node['delivery_display']['visual'] = 'recorded' if delivery_label else 'unknown'
         if node.get('planned_work'):
             summary = node.get('delivery_summary') or {}
             if summary.get('available'):
                 node['current_note'] = '已交 ' + str(len(summary['delivered'])) + ' 项；仍未交 ' + str(len(summary['remaining'])) + ' 项。'
+        if node['visual'] in {'unknown', 'paused', 'planned'}:
+            node['current_note'] = runtime.get('reason', '尚无当前运行依据。')
     for work in work_items:
         node = nodes.get(work['id'])
         if node and node.get('runtime_display'):
-            work.update({k: copy.deepcopy(node.get(k)) for k in ('status', 'visual', 'runtime_display', 'delivery_display')})
+            work.update({k: copy.deepcopy(node.get(k)) for k in ('status', 'visual', 'runtime_display', 'delivery_display', 'acceptance_display')})
 
 
 def build_experience_model(projection: Mapping[str, Any]) -> dict[str, Any]:
@@ -409,7 +472,7 @@ def render_workstream_experience(projection: Mapping[str, Any]) -> str:
 <div class="wx-summary"><strong data-wx-title>当前工作与交付</strong><p data-wx-summary></p></div>
 <div class="wx-canvas" data-wg-viewport tabindex="0" aria-label="可滚动工作图画布"><svg data-wx-svg role="group" aria-label="任务与交付关系"></svg></div>
 <div class="wx-error" data-wg-layout-failure hidden><b>ELK 布局未完成</b><p data-wx-error></p><button data-wx-retry>重试 ELK</button><span>同事实清单仍可阅读。</span></div>
-<div class="wx-legend"><span><i style="background:#94bdd5"></i>正在执行</span><span><i style="background:#d7b779"></i>受阻 / 部分受阻</span><span><i style="background:#c5b3dc"></i>预览就绪，未验收</span><span><i style="background:#80af9d"></i>交付就绪，非验收</span><span><i style="background:#bbd3a6"></i>已验收</span><span>虚框：尚未开始；灰点线：问题来源，不阻止并行</span></div>
+<div class="wx-legend"><span><i style="background:var(--running)"></i>正在实施 / 调查 / 验证</span><span><i style="background:var(--waiting)"></i>明确受阻 / 等待人工输入</span><span><i style="background:var(--review)"></i>已提请，待验收</span><span><i style="background:var(--accepted)"></i>对应版本与范围已验收</span><span>交付与验收另列；技术审阅不等于验收。灰框原因见卡片详情；灰点线不阻止并行。</span></div>
 <aside class="wx-inspector" data-wx-inspector hidden aria-label="选中项说明"><button class="wx-close" data-wx-close aria-label="关闭说明">×</button><div data-wx-detail></div></aside>
 <dialog class="wx-source-reader" data-wx-source-reader aria-label="来源文档"><header><button data-wx-source-back>返回上一份</button><button data-wx-source-latest>查看最新版本</button><button data-wx-source-close aria-label="关闭文档">关闭</button></header><p data-wx-source-version></p><h2 data-wx-source-title></h2><div data-wx-source-links></div><div data-wx-source-body></div></dialog>
 <details class="wx-ledger" data-wx-ledger><summary>同事实可读清单</summary><div data-wx-list></div></details>
@@ -456,7 +519,7 @@ WORKSTREAM_EXPERIENCE_CSS = _scope_workgraph_css(WORKSTREAM_EXPERIENCE_CSS) + r'
 .wx-page [data-wg-edge-id^="history:"]{stroke:#a5b6b9;stroke-dasharray:6 5;opacity:.65}
 .wx-page .wx-input-gate{cursor:pointer}.wx-page .wx-input-gate:focus{outline:2px solid var(--fg);outline-offset:3px}.wx-page .wx-input-gate rect{fill:#302719;stroke:#efbd70;stroke-width:1.5}.wx-page .wx-input-gate line{stroke:#efbd70;stroke-width:2}.wx-page .wx-open-gate{fill:#182c23;stroke:#a4ddc8;stroke-width:1.5}
 .wx-page{padding:20px!important;min-width:0}.wx-page .wx-work-index{border-bottom:1px solid var(--line);padding:8px 0 14px;margin-bottom:12px}.wx-page .wx-work-index>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.wx-page .wx-work-index button{font-size:12px;padding:6px 10px}.wx-page .wx-work-index p{font-size:12px;color:var(--mut);margin:8px 0 0}.wx-page .wx-work-index [aria-pressed=true]{border-color:var(--accent)}.wx-page .wx-package-detail{border-left:2px solid var(--accent);padding:8px 12px;margin:10px 0}.wg-hydration-offscreen{width:var(--orrery-graph-staging-width,900px)!important}@media(max-width:640px){.wx-page{padding:12px!important}}
-.wx-page{--running:#89bad9;--ready:#73b29a;--review:#c2addf;--waiting:#d7ae6d;--rejected:#cf8c86;--quiet:#74838a}
+.wx-page{--running:#89bad9;--ready:#73b29a;--review:#c2addf;--accepted:#bbd3a6;--waiting:#d7ae6d;--rejected:#cf8c86;--quiet:#74838a}
 .wx-page .wx-node.running>rect,.wx-page .wx-node.partial>rect{fill:#1c3441;stroke:var(--running);stroke-width:2}
 .wx-page .wx-node.review>rect{fill:#302c40;stroke:var(--review);stroke-width:2}
 .wx-page .wx-node.ready>rect{fill:#1a3029;stroke:var(--ready);stroke-width:2}
@@ -507,6 +570,11 @@ WORKSTREAM_EXPERIENCE_CSS += r'''
 .wx-page .wx-node.ready>rect{fill:#1d3029;stroke:#80af9d}
 .wx-page .wx-node.accepted>rect{fill:#29382a;stroke:#bbd3a6}
 .wx-page .wx-node.accepted .wx-code{fill:#bbd3a6}
+.wx-page .wx-node.paused>rect{fill:#20282c;stroke:var(--quiet);stroke-dasharray:10 4}
+.wx-page .wx-node.unknown>rect{stroke-dasharray:2 5}
+.wx-page .wx-node.review-wait>rect{fill:#242b30;stroke:#c0cbd1;stroke-dasharray:none}
+.wx-page .wx-node.review>rect{stroke:var(--review)}
+.wx-page .wx-node.accepted>rect{stroke:var(--accepted)}
 .wx-page .wx-node.recorded>rect,.wx-page .wx-node.unknown>rect{fill:#202b2e;stroke:#8c999b}
 .wx-page .wx-node.recorded .wx-code{fill:#b7c3c5}
 .wx-page .wx-edge.unknown{stroke:#8c999b;stroke-dasharray:none}
@@ -808,6 +876,7 @@ function sessionDetails(host,item){
 function scopeSummary(host,title,rows,empty){host.append(el('h3',null,title));if(!rows.length){host.append(el('p','wx-source-caption',empty));return}const names=rows.filter(r=>r.label),unknown=rows.length-names.length;for(const row of names.slice(0,3))host.append(el('p',null,row.label));if(unknown)host.append(el('p','wx-source-caption',unknown+' 项范围尚无明确名称，精确引用见技术详情。'));if(names.length>3){const more=el('details');more.append(el('summary',null,'其余 '+(names.length-3)+' 项'));for(const row of names.slice(3))more.append(el('p',null,row.label));host.append(more)}}
 function workDetails(host,item){
  host.append(el('p',null,item.status));if(item.runtime_display?.reason)host.append(el('p','wx-source-caption',item.runtime_display.reason));
+ if(item.acceptance_display){host.append(el('p',null,'验收：'+item.acceptance_display.label));if(item.acceptance_display.basis==='author-recorded')host.append(el('p','wx-source-caption','作者观察，非正式验收操作'+(item.acceptance_display.candidate_oid?' · 版本 '+item.acceptance_display.candidate_oid.slice(0,12):'')));}
  const summary=item.delivery_summary,progress=item.operation_progress;
  if(summary?.available){scopeSummary(host,'已交范围',summary.delivered,'尚无已交范围');scopeSummary(host,'仍未交范围',summary.remaining,progress?.delivery==='delivered'?'本次绑定范围已交齐；不代替验收或收尾。':'剩余范围待核对。');if(progress?.axes?.acceptance)host.append(el('p','wx-source-caption',progress.axes.acceptance));}
  else if(summary)host.append(el('p','wx-source-caption',summary.note));
