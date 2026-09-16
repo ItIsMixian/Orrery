@@ -1,5 +1,7 @@
 # 跨会话交接
 
+最新：验收显示返工a1fffcc已FF整合，独立审阅/中央26定向PASS0.015s，未部署核验；用户草稿和未提交L2 Proposed文件保留。旧pending不作用户请求，可信已交Unknown实线；不把本次保守显示等同正式验收补登完成。三Skill/Design窄patch建议已收到未实施；后续还需实际请求来源及历史version/coverage授权登记。
+
 最新整合aa6e5f5：颜色db1f5dc+个人分流267ac2c已合入，39定向测试PASS1.516s，用户理念草稿原哈希恢复。当前Console由用户重启，实际health/Graph可响应（168/341ms、generation104，reader checking），但该测量在本次显示整合之前，新颜色/分流尚未核部署。L2执行者只读方案中，不因作者提交重开其原生准入；多包活动绑定、Skill命名规则源/安装、测试登记仍未完成。不公开发布/删除/代验收。
 
 最新：Graph可靠性已本地整合4eced3e（candidate462942d、独立审阅/中央55纯PASS0.714s），真实服务未部署。Graph自身session/part76及6178session/part62已完成候选观察，无须再维护07a8。个人分流按dd936ef Plan三路径，后继在本次证据提交后稳定基线准入；不要先宣布页面生效或重放Q4。用户草稿原哈希恢复且未提交。颜色、Skill源命名规则/安装、新增测试映射仍有待办。
