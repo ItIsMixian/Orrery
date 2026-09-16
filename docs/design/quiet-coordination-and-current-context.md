@@ -2,7 +2,7 @@
 
 ## 2026-09-16 已确认最小落地边界
 
-维护者已确认[ADR-0058](../decisions/0058-native-sync-at-authorized-operation-boundaries.md)与[ADR-0059](../decisions/0059-verified-delivery-query-only-pending-items.md)对应的选择：E仅在已授权本机写入/接续边界同步自身，现有Hook/讨论/read仍只读；Q3仅核实交付入本机待办供查询，不主动发送或伪称原生quiet。复用原包/已交组件；实际调用点、可信来源、事件语义、幂等和精确写面先沿原Plan收拢，不以本段授任意文件或执行权限。
+E依据[ADR-0058](../decisions/0058-native-sync-at-authorized-operation-boundaries.md)，仅在已授权本机写入/接续边界同步自身，现有Hook/讨论/read仍只读。Q3本轮落实[ADR-0040](../decisions/0040-quiet-notification-and-delivery-routing.md)既有查询降级：仅核实交付入本机待办，不主动发送或伪称原生quiet；0059的重复立项已弃用，历史保留。复用原包/已交组件；实际调用点、可信来源、事件语义、幂等和精确写面沿原Plan，不以本段授任意文件或执行权限，也不因去重撤销已有实施授权。
 
 Date: 2026-09-06
 

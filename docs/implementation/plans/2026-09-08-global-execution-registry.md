@@ -2,6 +2,8 @@
 
 Status: Approved index of concrete planned work; not runtime or completion authority
 
+SKILL-WORKFLOWS原包接续：four-workflow-skills Plan的2026-09-16决策分流窄修订已获维护者确认，仅两入口及原Validation；不增加节点。Q3当前依据回归ADR0040，0059保留为重复立项历史，不改变已有Q3授权或0060/0061实施范围。
+
 2026-09-16原K3/Q4/C接续：[验收责任与多包只读来源](2026-09-16-acceptance-and-read-source-contracts.md)，ADR0060/0061已接受，当前精确契约准备，原6178与原Graph分工。原包/依赖不变，不增加节点；L2草案不受本次授权覆盖。
 
 当前C数据通路返工：graph-response-reliability Plan追加实际50ms响应等待造成稀疏请求饥饿的修复，原七路径；保留原Q4订阅rev3/cursor7，不新建包或伪造记录。

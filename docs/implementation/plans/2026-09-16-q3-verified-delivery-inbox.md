@@ -3,10 +3,12 @@
 Status: Approved implementation scope
 Date: 2026-09-16
 Package: Q3; original W8.4-event-driven-execution-coordination / 6178
-Authority: [ADR-0059](../../decisions/0059-verified-delivery-query-only-pending-items.md)
+Authority: [ADR-0040](../../decisions/0040-quiet-notification-and-delivery-routing.md)，既有查询降级的本轮精确实施
 Validation: [Pending](../../validation/2026-09-16-q3-verified-delivery-inbox.md)
 
 ## 授权结果
+
+2026-09-16维护者同意纠正0059重复立项，当前决定依据回归0040；本Plan以下已明确批准的来源核验、唯一写入、查询降级及安全限制原样有效。历史exact引用保留，不要求已交Worker重做或重复申请相同授权。
 
 维护者已批准查询降级并要求继续。本次交付一个受控CLI入口：将真实、同项目、版本准确且附有passed验证来源的指定交付核实后，保存为固定目标的本机待处理记录，重启仍可查询、重复调用不重复排队。不是聊天消息转发，不调用sender/系统通知/模型，不自动sent/viewed/accept/close，不伪装整包或Workstream完成。
 

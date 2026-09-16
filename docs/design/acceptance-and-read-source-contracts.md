@@ -48,6 +48,16 @@ MAX_SOURCES=16，集合总binding不超过32，单槽原32限制保持。集合�
 
 ## 5. 版本与上线顺序
 
+### 公共Python接口与派生结果冻结
+
+以下是已有决定的实现细节，不新增决定或权限。`ReadSourceCollectionReader(project_root, collection_id)`使用已冻结上限；`refresh(*, budget_ms=60000, prepare_plans=True, consumer_domain_path=None)`返回同token的bundle，`query(*, budget_ms=60000)`返回仅数据snapshot；`check_current(*, snapshot_token=None, budget_ms=8000)`无Git复核已发布快照。若指定token已失效，必须stale而非改验最新token却声称原请求有效。`prepare_plan_proofs(*, budget_ms=60000)`/`query_plan_proofs(*, snapshot_token=None, budget_ms=8000)`、`prepare_consumer_proof(domain_path, *, budget_ms=60000)`/`query_consumer_proof(*, snapshot_token=None, budget_ms=8000)`沿相同边界。refresh内部共用一个deadline，不累计多个60s；prepare可后台有界Git，query/check不做Git。`selected_read_collection_id(project_root)`仅返回已显式配置的active或None；明确存在但无效/禁用的active不伪装不存在或回退旧源。one-shot优先由调用者先选择。
+
+bundle固定键为snapshot/currentness/plan_proofs/consumer_proof/budget_exhausted。snapshot含schema_version=1、kind=operation-read-collection、status(ready/partial/unavailable)、fresh、snapshot_token、collection{id,revision,sha256}、sources数组、consistency、snapshot（共同projection或null）、consumer_completeness、limits及只读能力声明。每source含slot_id、status、fresh、reasons、subscription{revision,sha256}、selection{binding_refs}、ledger_id、cursor、intent_revision、pending_operation_count、snapshot；失败项仍保留，未知值null，当前snapshot=null。consistency含status(common-prefix/independent/conflict)、ledger_id、common_cursor、reasons；不得制造min/max游标。
+
+currentness含snapshot_token、status(ready/checking/stale/unavailable)、fresh、collection_current、sources[{slot_id,current,status,reasons}]及reasons。plan_proofs含snapshot_token、status、sources[{slot_id,subscription_revision,subscription_sha256,ledger_id,cursor,status,reasons,bindings}]；binding证明沿原query_binding_plans真实结果。consumer_proof沿原验证结果或null，不能由Graph拼JSON冒权限。
+
+query_operations每package新增acceptance_state数组；每项coverage沿原五字段，policy为{policy_id,revision,sha256,authority_sha}或null，responsibility为technical/user/both或null；technical含status(passed/pending/failed/revoked/conflict/not-required/unconfigured)、assessment_refs、evidence_refs(ref+sha256)、missing_condition_ids；user含status(accepted/unverified/changes-requested/rejected/conflict/not-required)、feedback_refs、source_classes；总体status为satisfied/pending/conflict/revoked/legacy-unconfigured并带reasons。旧acceptance用户decision不变。package另有close_eligibility{eligible,reasons,policy_sha256,evidence_digest}和closure_current{status:none/valid/invalidated/unknown,close_operation_ref,reasons}。缺配置不会自动技术通过，负面用户证据不因not-required被吞掉。
+
 中央bootstrap六个新增资源：task-operation-authorization-v2、task-operation-v2、task-operation-source-v2、read-subscription-slot-v1、read-source-collection-v1、read-authority-continuation-v1。旧strict资源不扩枚举；v2 catalog由新validator严格验证，context-v3形状保持，registry摘要覆盖新增内容；旧feedback/review/consumer-domain格式不改。
 
 v2账本事件启用前先部署新reader；旧程序不识别v2必须unsupported，不能跳过事件假current。历史七条不改写。精确JSON字段/限制以中央bootstrap资源为准，代码实现不自行加字段。产品写面/测试分配在Plan，资源未提交前不产品写入。

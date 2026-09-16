@@ -1,8 +1,16 @@
 # ADR-0059: 核实交付的本机待处理与查询降级
 
-Status: Accepted
+Status: Deprecated — 2026-09-16 经维护者同意纠正重复立项；有效决定回归ADR-0040
 Date: 2026-09-16
 Preserves: [ADR-0040](0040-quiet-notification-and-delivery-routing.md)、[ADR-0047](0047-version-bound-feedback-coverage-records.md)、[ADR-0051](0051-agent-transcribed-user-acceptance.md)
+
+## 2026-09-16 去重说明（当前）
+
+本篇核心选择已由ADR-0040第1–4项覆盖：持久待处理、固定入口、送达/查看/验收分离，以及宿主无法可靠通知时查询降级。把本轮查询接线范围另立ADR属于重复，维护者已同意纠正。后续决策入口引用ADR-0040；本轮真实来源/CAS/不主动通知等实现限制保留在[Q3 Plan](../implementation/plans/2026-09-16-q3-verified-delivery-inbox.md)和[Design](../design/quiet-coordination-and-current-context.md)。
+
+保留编号、原接受与实施历史，不重编号、不删除。以下为当时记录，不再构成第二个独立有效决定；本次去重不撤销已有明确实施授权、证据或结果，也不扩大原范围。
+
+## 原记录（历史）
 
 ## Context
 

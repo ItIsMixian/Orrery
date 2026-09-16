@@ -1,5 +1,15 @@
 # 四入口Skill本地实现与安装
 
+## 2026-09-16 决策分流与可感知性窄修订
+
+维护者已同意实施此修订，不新增ADR/Skill/任务：本次两入口源修改仅skills/project-orrery/SKILL.md、skills/orrery-orchestrate/SKILL.md与本原Validation docs/validation/2026-09-15-four-workflow-skills.md，复用原Skill隔离树。其它三入口/权限/安装器不改。
+
+在提出实施新问题前对照已有具体条款，区分已决定的bug/接线缺口、范围内设计调整、真正改变目标/行为/权限等边界的决定。前两者沿既有授权处理并只改必要Design/Plan，不把阶段性最小实现另立ADR；真正改变时在用户确认前交代旧依据、实质差异及拟新增/修订的文档。用户同意实施不自动批准新架构决定；已明确确认的新决定正式化时说明对应编号/变化，不重复索要同一确认。
+
+中央接住普通实施问题，保持其它已授权工作与产品讨论并行；必要新决定单独合并呈现，不混入进度。新增ADR须给相关旧条款、未覆盖的独立变化及为何Design/Plan不足，经语义比较而非仅格式PASS；不要求每个普通编辑增加审阅Agent或每轮全文读全部ADR。不能证明新决策差异就不新建ADR。
+
+源候选格式检查及独立三场景只读评估：现有0040已覆盖的查询降级、边界不变的实现调整、真正改变只读/执行权限的新要求。评估输入不给预期答案，结果记录具体选择，不把文本评估称真实自动强制检查。中央审阅整合后沿精确旧hash/备份/窄patch更新安装副本，保留用户自定义正文。旧有0059文档去重由中央作者修订，不和Worker并写。
+
 ## 2026-09-16 防漏反馈及会话名称的窄修订
 
 维护者已要求落实，不新增Skill/工作包/权限。精确源写面为skills/project-orrery/SKILL.md、skills/orrery-orchestrate/SKILL.md、skills/orrery-review/SKILL.md、tests/test_workflow_skills.py（仅必要语义/兼容测试，不靠文案匹配冒行为）、docs/validation/2026-09-15-four-workflow-skills.md。复用原SKILL-WORKFLOWS隔离树/身份并正常准入，中央不与其他执行者并写源；不修改安装器或全局配置。

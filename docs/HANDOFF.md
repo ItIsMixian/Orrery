@@ -1,5 +1,7 @@
 # 跨会话交接
 
+维护者已批准0059去重及中央决策分流：0059标Deprecated保留原文/编号/接受历史，当前Q3/Design引用回0040，已有授权不撤销。两入口Skill窄修订已写原Plan，源/安装尚待实施验证。0060/0061工作继续消费其f54精确资源/范围，不因本次治理文义纠正FF或重做需求。用户草稿/L2 Proposed保持。
+
 最新：ADR0060/0061已接受；双方契约冻结到acceptance-and-read-source-contracts Design/Plan，中央六新增schema与10静态测试bootstrap已备，独立审阅无阻断，旧strict资源保持。后台60s合作式/HTTP总≤8s避免50ms饥饿，16源/32bindings/总2MiB；默认服务只读取显式配置active集合，未配置仍原Q4。资源exact提交后原6178开始后端实现，Graph接口适配并行，实际写record/新订阅仍待代码验证与独立作者批次。L2不含本次授权，用户草稿保留。
 
 维护者现明确“确认采用”多包独立只读来源、按原责任正式验收收尾，已正式化ADR0060/0061；旧等待这两项决定的停止点解除。实施Plan acceptance-and-read-source-contracts先冻结精确接口/schema/写面，原6178与Graph准备，中央bootstrap后继续；不再问是否接受同一方向。L2仍Proposed，原Q4必须保全，用户草稿不动。
