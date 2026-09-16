@@ -33,8 +33,23 @@ A/Q1/K0有界准备与C0首段契约已交回，作为前置准备来源保留�
 {
   "schema_version": 1,
   "plan_id": "global-execution-registry",
-  "revision": 11,
+  "revision": 12,
   "packages": [
+    {
+      "package_id": "SMALL-CHANGE",
+      "label": "小修改快速通道",
+      "line": "Skill工作流",
+      "scope_ref": "docs/implementation/plans/2026-09-16-small-change-fast-lane.md",
+      "depends_on": [
+        {
+          "package_id": "Q4",
+          "condition": "interface-ready"
+        }
+      ],
+      "task_ids": [
+        "W8.4-event-driven-execution-coordination"
+      ]
+    },
     {
       "package_id": "SKILL-WORKFLOWS",
       "label": "四入口Skill工作流",

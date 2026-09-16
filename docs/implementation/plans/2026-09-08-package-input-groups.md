@@ -4,7 +4,7 @@ Status: Author-recorded plan inputs; not execution gates
 
 Date: 2026-09-08
 
-本文件沿用各包已列输入，现与registry revision10对齐；版本迁移不代表重新验证。AND只汇合已列项，不宣称全量覆盖。K0/C0准备依据和B读取基础、Q2投递记录接口保留原作者证据；其余输入不制造当前ready。正式消费前仍核证据，原任务/条件/批准记录不改。
+本文件沿用各包已列输入，现与registry revision12对齐；版本迁移不代表重新验证。AND只汇合已列项，不宣称全量覆盖。K0/C0准备依据和B读取基础、Q2投递记录接口保留原作者证据；其余输入不制造当前ready。正式消费前仍核证据，原任务/条件/批准记录不改。
 
 <!-- orrery:package-inputs:v1 -->
 ```json
@@ -12,9 +12,28 @@ Date: 2026-09-08
   "schema_version": 1,
   "contract_type": "workstream-package-inputs",
   "plan_id": "global-execution-registry",
-  "registry_revision": 11,
+  "registry_revision": 12,
   "source_class": "author-recorded",
   "groups": [
+    {
+      "group_id": "inputs-SMALL-CHANGE",
+      "consumer_package_id": "SMALL-CHANGE",
+      "stage": "本包所列接口接入前",
+      "operator": "all",
+      "coverage": "listed-only",
+      "inputs": [
+        {
+          "input_id": "Q4-to-SMALL-CHANGE",
+          "producer_package_id": "Q4",
+          "label": "既有准备与交付记录接口",
+          "observation": "recorded-available",
+          "evidence_refs": [
+            "docs/validation/2026-09-09-q4-persistent-reading.md",
+            "docs/implementation/plans/2026-09-10-q4-normal-workflow-activation.md"
+          ]
+        }
+      ]
+    },
     {
       "group_id": "inputs-C0",
       "consumer_package_id": "C0",

@@ -2,7 +2,7 @@
 
 Status: Author-recorded observations; not runtime or approval authority
 
-当前registry revision10的作者观察；沿用未变包的既有观察，不冒充重新验证。旧6原值保全于[历史快照](../../snapshots/2026-09-10-package-progress-registry6-history.md)，旧5仍由历史链接保留。不得将旧版本混入当前输入或将作者观察当正式事件。
+当前registry revision12的作者观察；沿用未变包的既有观察，不冒充重新验证。旧6原值保全于[历史快照](../../snapshots/2026-09-10-package-progress-registry6-history.md)，旧5仍由历史链接保留。不得将旧版本混入当前输入或将作者观察当正式事件。
 
 <!-- orrery:package-progress:v1 -->
 ```json
@@ -12,7 +12,28 @@ Status: Author-recorded observations; not runtime or approval authority
   "observations": [
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 11,
+      "registry_revision": 12,
+      "package_id": "SMALL-CHANGE",
+      "observation_revision": 1,
+      "delivery_state": "not-started",
+      "integration_state": "not-integrated",
+      "acceptance_state": "not-requested",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-16-small-change-fast-lane.md",
+        "docs/validation/2026-09-16-small-change-fast-lane.md"
+      ],
+      "candidate_oid": null,
+      "integration_oid": null,
+      "recorded_at": "2026-09-16T04:17:14Z",
+      "current_note": "首段仅优化已有效状态的重复同步调用，完整prepare保留；范围已登记，尚未实现，不代表全部快速通道已交。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": [],
+      "purpose": "在已有授权的小修改流程里减少重复同步，保留安全核验与交付记录。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 12,
       "package_id": "SKILL-WORKFLOWS",
       "observation_revision": 2,
       "delivery_state": "delivered",
@@ -35,7 +56,7 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 11,
+      "registry_revision": 12,
       "package_id": "K0",
       "observation_revision": 1,
       "delivery_state": "delivered",
@@ -59,7 +80,7 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 11,
+      "registry_revision": 12,
       "package_id": "C0",
       "observation_revision": 1,
       "delivery_state": "delivered",
@@ -83,7 +104,7 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 11,
+      "registry_revision": 12,
       "package_id": "B",
       "observation_revision": 1,
       "delivery_state": "delivered",
@@ -107,7 +128,7 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 11,
+      "registry_revision": 12,
       "package_id": "C",
       "observation_revision": 1,
       "delivery_state": "partial",
@@ -133,7 +154,7 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 11,
+      "registry_revision": 12,
       "package_id": "D",
       "observation_revision": 1,
       "delivery_state": "partial",
@@ -156,7 +177,7 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 11,
+      "registry_revision": 12,
       "package_id": "E",
       "observation_revision": 3,
       "delivery_state": "partial",
@@ -182,7 +203,7 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 11,
+      "registry_revision": 12,
       "package_id": "Q2",
       "observation_revision": 1,
       "delivery_state": "delivered",
@@ -205,7 +226,7 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 11,
+      "registry_revision": 12,
       "package_id": "Q3",
       "observation_revision": 1,
       "delivery_state": "not-started",
@@ -226,11 +247,11 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 11,
+      "registry_revision": 12,
       "package_id": "Q4",
-      "observation_revision": 1,
-      "delivery_state": "partial",
-      "integration_state": "partial",
+      "observation_revision": 2,
+      "delivery_state": "delivered",
+      "integration_state": "integrated",
       "acceptance_state": "not-requested",
       "source_class": "author-recorded",
       "evidence_refs": [
@@ -239,19 +260,20 @@ Status: Author-recorded observations; not runtime or approval authority
         "docs/validation/2026-09-08-graph-operation-reader.md",
         "docs/PROGRESS.md",
         "docs/implementation/plans/2026-09-08-debt-closeout.md",
-        "docs/implementation/plans/2026-09-09-real-operation-activation.md"
+        "docs/implementation/plans/2026-09-09-real-operation-activation.md",
+        "docs/validation/2026-09-09-q4-persistent-reading.md"
       ],
       "candidate_oid": null,
-      "integration_oid": "693bff8ba56ae32e195bfb3c0a51cfd6059532ea",
-      "recorded_at": "2026-09-09T19:22:02Z",
-      "current_note": "用户已允许仅登记已验证容量修复为Q4部分交付。新registry6定义一项已交与正常登记/长期读取两项未交；新绑定、正式delivery与实际HTTP回读尚待执行，不代验收或关闭。",
+      "integration_oid": "fe5f4805488189cb9a1e9c73275c9c820dc29410",
+      "recorded_at": "2026-09-16T04:17:14Z",
+      "current_note": "registry11正式交付cursor7，三项已交零剩余，ROOT订阅rev3及真实8765卡片已核；未验收未收尾。新登记仅增加快速通道，旧正式记录不改。",
       "primary_subsystem_id": "context-routing-research",
       "affected_subsystem_ids": [],
       "purpose": "按需读取与当前工作有关的变化，发现登记遗漏或过期时通过受支持入口补齐。"
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 11,
+      "registry_revision": 12,
       "package_id": "Q5",
       "observation_revision": 1,
       "delivery_state": "not-started",
@@ -272,7 +294,7 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 11,
+      "registry_revision": 12,
       "package_id": "K3",
       "observation_revision": 1,
       "delivery_state": "delivered",
@@ -295,7 +317,7 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 11,
+      "registry_revision": 12,
       "package_id": "K6",
       "observation_revision": 1,
       "delivery_state": "partial",
@@ -318,7 +340,7 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 11,
+      "registry_revision": 12,
       "package_id": "EXCL",
       "observation_revision": 1,
       "delivery_state": "delivered",
@@ -340,7 +362,7 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 11,
+      "registry_revision": 12,
       "package_id": "DOC-DEMO",
       "observation_revision": 1,
       "delivery_state": "delivered",
@@ -366,11 +388,11 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 11,
+      "registry_revision": 12,
       "package_id": "Q4",
-      "observation_revision": 2,
-      "delivery_state": "partial",
-      "integration_state": "partial",
+      "observation_revision": 3,
+      "delivery_state": "delivered",
+      "integration_state": "integrated",
       "acceptance_state": "not-requested",
       "source_class": "author-recorded",
       "evidence_refs": [
@@ -379,19 +401,20 @@ Status: Author-recorded observations; not runtime or approval authority
         "docs/validation/2026-09-08-graph-operation-reader.md",
         "docs/PROGRESS.md",
         "docs/implementation/plans/2026-09-08-debt-closeout.md",
-        "docs/implementation/plans/2026-09-09-real-operation-activation.md"
+        "docs/implementation/plans/2026-09-09-real-operation-activation.md",
+        "docs/validation/2026-09-09-q4-persistent-reading.md"
       ],
       "candidate_oid": null,
-      "integration_oid": "693bff8ba56ae32e195bfb3c0a51cfd6059532ea",
-      "recorded_at": "2026-09-09T20:05:18Z",
-      "current_note": "真实partial/cursor3已写且8765实际卡片可见：仅来源容量修复已交，正常记录与长期读取两项未交；旧5绑定保留，新6唯一当前。验收未核实、未关闭；读引用20:49:41Z到期，非全部自动更新上线。",
+      "integration_oid": "fe5f4805488189cb9a1e9c73275c9c820dc29410",
+      "recorded_at": "2026-09-16T04:17:14Z",
+      "current_note": "registry11正式交付cursor7，三项已交零剩余，ROOT订阅rev3及真实8765卡片已核；未验收未收尾。新登记仅增加快速通道，旧正式记录不改。",
       "primary_subsystem_id": "context-routing-research",
       "affected_subsystem_ids": [],
       "purpose": "按需读取与当前工作有关的变化，发现登记遗漏或过期时通过受支持入口补齐。"
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 11,
+      "registry_revision": 12,
       "package_id": "C",
       "observation_revision": 2,
       "delivery_state": "partial",
@@ -417,7 +440,7 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 11,
+      "registry_revision": 12,
       "package_id": "C",
       "observation_revision": 3,
       "delivery_state": "partial",
@@ -443,11 +466,11 @@ Status: Author-recorded observations; not runtime or approval authority
     },
     {
       "plan_id": "global-execution-registry",
-      "registry_revision": 11,
+      "registry_revision": 12,
       "package_id": "Q4",
-      "observation_revision": 3,
-      "delivery_state": "partial",
-      "integration_state": "partial",
+      "observation_revision": 4,
+      "delivery_state": "delivered",
+      "integration_state": "integrated",
       "acceptance_state": "not-requested",
       "source_class": "author-recorded",
       "evidence_refs": [
@@ -456,12 +479,13 @@ Status: Author-recorded observations; not runtime or approval authority
         "docs/validation/2026-09-08-graph-operation-reader.md",
         "docs/PROGRESS.md",
         "docs/implementation/plans/2026-09-08-debt-closeout.md",
-        "docs/implementation/plans/2026-09-09-real-operation-activation.md"
+        "docs/implementation/plans/2026-09-09-real-operation-activation.md",
+        "docs/validation/2026-09-09-q4-persistent-reading.md"
       ],
       "candidate_oid": null,
-      "integration_oid": "693bff8ba56ae32e195bfb3c0a51cfd6059532ea",
-      "recorded_at": "2026-09-09T22:32:04Z",
-      "current_note": "完整显式delivery-workflow e9e18d已本地整合，真实正常工作流仍未完整启用。ADR-0055持续只读已接受，原Q4 persistent-reading完整Plan已登记、实施待执行；实际仍只有容量partial，不删剩余或关闭整包。",
+      "integration_oid": "fe5f4805488189cb9a1e9c73275c9c820dc29410",
+      "recorded_at": "2026-09-16T04:17:14Z",
+      "current_note": "registry11正式交付cursor7，三项已交零剩余，ROOT订阅rev3及真实8765卡片已核；未验收未收尾。新登记仅增加快速通道，旧正式记录不改。",
       "primary_subsystem_id": "context-routing-research",
       "affected_subsystem_ids": [],
       "purpose": "按需读取与当前工作有关的变化，发现登记遗漏或过期时通过受支持入口补齐。"
