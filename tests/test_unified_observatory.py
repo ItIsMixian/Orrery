@@ -174,6 +174,40 @@ class ResponseReliabilityTests(unittest.TestCase):
         self.assertEqual(result['operation_reader_status'], 'checking')
         self.assertEqual(value['packages'], [])
 
+    def test_health_hints_trigger_existing_sparse_poll_without_read_authority(self):
+        from types import SimpleNamespace
+        delivery = object.__new__(WorkstreamGraphDelivery)
+        delivery._lock = threading.Lock()
+        delivery._state, delivery._generation = 'ready', 7
+        delivery._projection, delivery._reason_codes = {}, []
+        delivery._delivered_source_fingerprint = 'same-graph'
+        reader = delivery._operation_reader = SimpleNamespace(
+            _publication_hint='first-read', _proof_notice_revision=0, _response_pending=False)
+        first = delivery.health()
+        self.assertEqual(first['source_fingerprint'], delivery.health()['source_fingerprint'])
+        reader._publication_hint = 'new-cursor'
+        second = delivery.health()
+        self.assertNotEqual(first['source_fingerprint'], second['source_fingerprint'])
+        reader._proof_notice_revision += 1
+        self.assertNotEqual(second['source_fingerprint'], delivery.health()['source_fingerprint'])
+        reader._response_pending = True
+        with mock.patch.object(workstream_graph_cache.time, 'monotonic', return_value=10):
+            delayed = delivery.health()
+        with mock.patch.object(workstream_graph_cache.time, 'monotonic', return_value=30):
+            retry = delivery.health()
+        self.assertNotEqual(delayed['source_fingerprint'], retry['source_fingerprint'])
+        self.assertEqual(retry['read_currentness'], 'not-checked')
+        self.assertEqual(retry['operation_reader_status'], 'not-checked')
+        self.assertTrue(retry['observation_only'])
+
+    def test_request_wait_budget_is_below_existing_browser_fetch_timeout(self):
+        from project_orrery_observatory.task_operation_projection import TaskOperationReader
+        browser = (ROOT / 'scripts/docsite/build_unified_observatory.py').read_text(encoding='utf-8')
+        self.assertIn("AbortSignal.timeout(10000)", browser)
+        self.assertGreater(TaskOperationReader.RESPONSE_WAIT_SECONDS, 0.161)
+        self.assertLess(TaskOperationReader.RESPONSE_WAIT_SECONDS, 5)
+        self.assertLess(TaskOperationReader.RESPONSE_QUEUE_SECONDS, TaskOperationReader.RESPONSE_WAIT_SECONDS)
+
     def test_service_health_keeps_read_currentness_separate(self):
         state = object.__new__(serve_orrery.UnifiedState)
         state.team = None

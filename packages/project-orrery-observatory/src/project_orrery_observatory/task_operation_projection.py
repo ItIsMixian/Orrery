@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+from contextlib import contextmanager
 import hashlib
 import json
 import re
@@ -20,6 +21,9 @@ def _fingerprint(value: object) -> str:
 class TaskOperationReader:
     """Service-local reads; content proof preparation belongs to the Graph background."""
 
+    RESPONSE_WAIT_SECONDS = 3.0  # Existing browser fetch deadline is 10 seconds.
+    RESPONSE_QUEUE_SECONDS = 1.0
+
     def __init__(self, root: Path, common: Path, context_ref: str | None = None,
                  consumer_domain_path: str | None = None):
         self.root, self.common = Path(root).absolute(), Path(common).absolute()
@@ -37,6 +41,10 @@ class TaskOperationReader:
         self._response_target = object()
         self._response_epoch = object()
         self._closed = False
+        # Observational notification only, never a reusable validation result.
+        self._publication_hint = ''
+        self._proof_notice_revision = 0
+        self._response_pending = False
         self._next_read = 0.0
         self._cursor = None
         self._events: list[dict[str, Any]] = []
@@ -71,6 +79,21 @@ class TaskOperationReader:
         result['fingerprint'] = _fingerprint(result)
         return result
 
+    @contextmanager
+    def _read_slot(self, job):
+        if job is None:
+            acquired = self._read_gate.acquire()
+        else:
+            acquired = self._read_gate.acquire(timeout=max(0.0, min(
+                self.RESPONSE_QUEUE_SECONDS, job['deadline'] - time.monotonic())))
+        try:
+            if acquired and job is not None:
+                job['started'].set()
+            yield acquired
+        finally:
+            if acquired:
+                self._read_gate.release()
+
     def _run_read(self, method, proof_target=None, *, response_epoch=None, response_job=None):
         """Validate in an isolated candidate, then conditionally publish once.
 
@@ -78,7 +101,9 @@ class TaskOperationReader:
         Prepared capabilities and the subscription stay opaque Core objects;
         they are never copied into a browser result or treated as cached grants.
         """
-        with self._read_gate:
+        with self._read_slot(response_job) as acquired:
+            if not acquired:
+                return self._checking('operation-source-busy')
             with self._lock:
                 if self._closed or (response_epoch is not None and response_epoch is not self._response_epoch):
                     return self._checking('operation-read-superseded')
@@ -86,6 +111,7 @@ class TaskOperationReader:
                 source = (self._context_ref, self._subscription)
                 candidate = copy.copy(self)
                 candidate._lock = threading.Lock()
+                previous_next_read = candidate._next_read
             if method == 'snapshot':
                 result = candidate._snapshot_unpublished(proof_target)
                 # One-shot locators retain their read budget, but an HTTP reply
@@ -102,16 +128,25 @@ class TaskOperationReader:
                         candidate._view = {**candidate._view, 'status': 'stale', 'fresh': False}
             else:
                 candidate._refresh_subscription_unpublished()
+                if candidate._next_read != previous_next_read:
+                    # A ten-second query must not exhaust its own five-second
+                    # cadence and immediately monopolize the gate again.
+                    candidate._next_read = time.monotonic() + 5.0
                 result = None
+            publication_hint = _fingerprint([candidate._view, candidate._proof_view, candidate._consumer_view])
             with self._lock:
                 if (self._closed or revision != self._read_revision
                         or source != (self._context_ref, self._subscription)
                         or (response_epoch is not None and response_epoch is not self._response_epoch)):
                     return self._checking('operation-read-superseded')
+                if (response_job is not None and time.monotonic() >= response_job['deadline']
+                        and result['status'] == 'ready'):
+                    return self._checking('operation-validation-delayed')
                 for field in ('_view', '_last', '_cursor', '_events', '_next_read',
                               '_proof_view', '_proof_retry_at', '_consumer_view', '_consumer_retry_at'):
                     setattr(self, field, getattr(candidate, field))
                 self._read_revision += 1
+                self._publication_hint = publication_hint
                 if response_job is not None:
                     response_job['revision'] = self._read_revision
             return result
@@ -123,13 +158,14 @@ class TaskOperationReader:
         return self._run_read('snapshot', proof_target)
 
     def response_snapshot(self, proof_target=None):
-        """At most one service-local validation worker; no cached ready replies.
+        """Bound queueing and verification together; never cache ready replies.
 
         A busy/slow validation returns no qualified operation records. A finished
         job is never reused by a later request: each response retains the actual
         Core currentness check, including disable/revocation and lease expiry.
         """
         if not self._lock.acquire(blocking=False):
+            self._response_pending = True
             return self._checking()
         try:
             if self._closed:
@@ -141,7 +177,8 @@ class TaskOperationReader:
             epoch = self._response_epoch
             job = self._response_job
             if job is None:
-                job = {'done': threading.Event(), 'epoch': epoch, 'result': None}
+                job = {'done': threading.Event(), 'started': threading.Event(), 'epoch': epoch,
+                       'result': None, 'deadline': time.monotonic() + self.RESPONSE_WAIT_SECONDS}
                 self._response_job = job
                 def validate():
                     try:
@@ -158,15 +195,20 @@ class TaskOperationReader:
                     job['thread'].start()
                 except RuntimeError:
                     self._response_job = None
+                    self._response_pending = True
                     return self._checking('operation-validation-worker-unavailable')
         finally:
             self._lock.release()
-        if not job['done'].wait(0.05):
-            return self._checking()
+        if not job['done'].wait(max(0.0, job['deadline'] - time.monotonic())):
+            self._response_pending = True
+            return self._checking('operation-validation-delayed' if job['started'].is_set()
+                                  else 'operation-source-busy')
         with self._lock:
             if (self._closed or job['epoch'] is not self._response_epoch or epoch is not self._response_epoch
-                    or job.get('revision') != self._read_revision):
+                    or (job['result']['status'] != 'checking' and job.get('revision') != self._read_revision)):
+                self._response_pending = True
                 return self._checking('operation-read-superseded')
+        self._response_pending = job['result']['status'] == 'checking'
         return copy.deepcopy(job['result'])
 
     def close(self):
@@ -174,6 +216,7 @@ class TaskOperationReader:
             self._closed = True
             self._response_epoch = object()
             self._read_revision += 1
+            self._proof_notice_revision += 1
 
     def _snapshot_unpublished(self, proof_target=None):
         with self._lock:
@@ -306,6 +349,7 @@ class TaskOperationReader:
             self._prepared_consumer, self._consumer_target, self._consumer_view = prepared, target, value
             self._next_read = 0.0
             self._read_revision += 1
+            self._proof_notice_revision += 1
 
     def prepare_plan_proofs(self, target):
         """Called only by the existing Graph background, never snapshot/HTTP.
@@ -355,6 +399,7 @@ class TaskOperationReader:
             self._proof_view = self._plan_proof_view(proof, target)
             self._next_read = 0.0
             self._read_revision += 1
+            self._proof_notice_revision += 1
 
     def _read(self):
         from project_orrery_core.local_operation_adapter import resume_local_context

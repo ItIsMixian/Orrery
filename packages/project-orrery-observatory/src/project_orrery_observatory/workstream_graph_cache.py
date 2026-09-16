@@ -8,6 +8,7 @@ import re
 import stat
 import subprocess
 import threading
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Mapping
@@ -784,8 +785,18 @@ class WorkstreamGraphDelivery:
             return value
         try:
             state = self._state
+            # Only publication hints: no lease check, operation snapshot or lock.
+            # A delayed response must be retried even without a new Graph source.
+            reader = self._operation_reader
+            hint = getattr(reader, '_publication_hint', '')
+            proof_revision = getattr(reader, '_proof_notice_revision', 0)
+            pending = getattr(reader, '_response_pending', False) is True
+            notice = [hint if isinstance(hint, str) else '',
+                      proof_revision if type(proof_revision) is int else 0,
+                      int(time.monotonic() // 5) if pending else None]
             value.update(status=state, generation=self._generation,
-                         reason_codes=list(self._reason_codes), source_fingerprint=self._delivered_source_fingerprint,
+                         reason_codes=list(self._reason_codes),
+                         source_fingerprint=_digest([self._delivered_source_fingerprint, notice]),
                          cache_state=("cached-current" if state == "cached-current" else
                                       "cached-stale" if self._projection is not None and state in {"refreshing", "failed", "degraded"}
                                       else "empty" if self._projection is None else state))

@@ -6,6 +6,7 @@ import copy
 import os
 import sys
 import threading
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -28,6 +29,7 @@ class ResponseSnapshotTests(unittest.TestCase):
     def reader(self):
         from unittest.mock import Mock
         reader = TaskOperationReader(ROOT, ROOT)
+        reader.RESPONSE_WAIT_SECONDS = 0.05
         reader._subscription = Mock()
         reader._subscription.check_current.return_value = True
         reader._view = {**reader._empty('ready'), 'fresh': True}
@@ -197,6 +199,86 @@ class ResponseSnapshotTests(unittest.TestCase):
             result = reader.response_snapshot()
         self.assertEqual(result['status'], 'checking')
         self.assertIsNone(reader._response_job)
+
+
+class ResponseReachabilityTests(ResponseSnapshotTests):
+    """Same-request slow checks and bounded background queue recovery."""
+
+    def test_sparse_slow_checks_deliver_each_requests_own_result(self):
+        reader = self.reader()
+        reader.RESPONSE_WAIT_SECONDS = 0.8
+        def slow():
+            time.sleep(0.12)  # Beyond the old 50ms response window.
+            return True
+        reader._subscription.check_current.side_effect = slow
+        for count in (1, 2):
+            start = time.monotonic()
+            self.assertEqual(reader.response_snapshot()['status'], 'ready')
+            self.assertGreaterEqual(time.monotonic() - start, 0.1)
+            self.assertLess(time.monotonic() - start, 0.8)
+            self.assertEqual(reader._subscription.check_current.call_count, count)
+            time.sleep(0.06)  # Completed job cannot bridge to the next request.
+
+    def test_queue_timeout_is_bounded_and_next_sparse_request_recovers(self):
+        reader = self.reader()
+        reader.RESPONSE_WAIT_SECONDS, reader.RESPONSE_QUEUE_SECONDS = 0.5, 0.08
+        reader._read_gate.acquire()
+        try:
+            start = time.monotonic()
+            result = reader.response_snapshot()
+            self.assertEqual(result['reason'], 'operation-source-busy')
+            self.assertLess(time.monotonic() - start, 0.4)
+            reader._subscription.check_current.assert_not_called()
+        finally:
+            reader._read_gate.release()
+        time.sleep(0.06)
+        self.assertEqual(reader.response_snapshot()['status'], 'ready')
+        self.assertFalse(reader._response_pending)
+
+    def test_background_queue_then_slow_validation_can_finish_same_request(self):
+        reader = self.reader()
+        reader.RESPONSE_WAIT_SECONDS, reader.RESPONSE_QUEUE_SECONDS = 0.8, 0.5
+        reader._subscription.check_current.side_effect = lambda: (time.sleep(0.12) or True)
+        reader._read_gate.acquire()
+        timer = threading.Timer(0.15, reader._read_gate.release)
+        timer.start()
+        try:
+            self.assertEqual(reader.response_snapshot()['status'], 'ready')
+        finally:
+            timer.join(1)
+
+    def test_validation_timeout_discards_late_result_and_remains_single_flight(self):
+        reader = self.reader()
+        release = threading.Event()
+        reader._subscription.check_current.side_effect = lambda: (release.wait(2) or True)
+        try:
+            self.assertEqual(reader.response_snapshot()['reason'], 'operation-validation-delayed')
+            job = reader._response_job
+            self.assertEqual(reader.response_snapshot()['status'], 'checking')
+            self.assertIs(reader._response_job, job)
+            self.assertEqual(reader._subscription.check_current.call_count, 1)
+        finally:
+            release.set()
+            job['thread'].join(2)
+        self.assertEqual(job['result']['reason'], 'operation-validation-delayed')
+        reader._subscription.check_current.side_effect = None
+        reader._subscription.check_current.return_value = False
+        self.assertNotEqual(reader.response_snapshot()['status'], 'ready')
+
+    def test_slow_query_cadence_starts_after_completion(self):
+        reader = self.reader()
+        reader._next_read = 0
+        def completed():
+            # Isolated candidate emulates an expensive query outliving its budget.
+            self.assertIsNotNone(reader)
+        with patch.object(TaskOperationReader, '_refresh_subscription_unpublished',
+                          autospec=True) as refresh:
+            def query(candidate):
+                candidate._next_read = time.monotonic() - 8
+                completed()
+            refresh.side_effect = query
+            reader.refresh_subscription()
+        self.assertGreater(reader._next_read - time.monotonic(), 4.5)
 
 
 class PackageColorDisplayTests(unittest.TestCase):

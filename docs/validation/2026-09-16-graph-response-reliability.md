@@ -1,8 +1,30 @@
 # Graph响应可靠性验证
 
-## 2026-09-16 真实请求饥饿：返工Pending
+## 2026-09-16 真实请求饥饿：返工候选，待真实读回
 
 旧55纯PASS没有证明慢校验最终交付ready。实际Graph145/162ms均checking；原owner用户权限query9.674s ready/fresh/packages1/cursor7，check_current161ms；中央独立query8.369s同cursor7且pending0。订阅enabled rev3，不重签/重建/重放。需按Plan本次修订让同请求有界获得校验结果，保留撤销门；旧“有界可响应”通过不能替代正式数据可达。
+
+### 本轮实现与界限
+
+基线/authority `0124c99469848556e62a9db60a52e904f91743fd`。原七路径内实际修改 reader、graph cache、两个定向测试及本 Validation 五路径，root/template 服务无需变化。没有修改颜色、前端协议、权限源/schema、订阅 rev3 或 Q4 记录。
+
+- 同一次请求的总校验等待最多 3 秒，其中 read_gate 排队最多 1 秒，二者共用原始截止时刻而非相加；原前端 `build_unified_observatory.py` fetch 超时 10 秒，服务为 ThreadingHTTPServer，health 仍不等待 reader。此预算只界定 reader 等待，不冒称网络/渲染总耗时保证。
+- 校验超过旧 50ms 后仍能在本次请求拿到 ready；完成 job 不供后续请求复用，每次仍真实 Core check_current/require_context。来源、generation/epoch/revision、关闭及撤销门保持。
+- 排队超时返回 `operation-source-busy`，校验总时限到返回 `operation-validation-delayed`，均 checking/fresh=false/无合格记录。超过截止的 ready 不发布；迟到的 stale 等否定结果仍可撤回旧观察。未结束 Core 调用不会被强杀，但最多一条在途 HTTP 校验，后续请求不会增加无限校验线程。
+- 后台订阅读取的 5 秒间隔从实际完成时计起，避免约 10 秒的 query 耗尽自身间隔后立即再次占满读通道。未到期调用不滑动间隔。
+- 既有浏览器仅在 health key 变化时请求 Graph。原 health 忽略 operation 发布，可能在 checking 后不再取图。本轮 health 仅读取预计算的发布摘要/证明观察序号；延迟时提供 5 秒分段的重试提示以唤醒既有约 20 秒轮询。提示仅通知“再核对”，仍 read_currentness=not-checked，不携带记录、能力或旧 ready，不改变撤销语义。无新 endpoint/轮询协议或 TTL 授权缓存。
+
+### 准入与验证
+
+干净 FF0124c99、part78→79 公共 CAS 同步自身观察，七路径已登记无需追加。一次 fresh 得无 finding 纯 L2，中央受托确认后公开完整 CAS 通过：session `757038f2df6625d517600306d58c70cb4d86e13b45f0b447702f93602bb03d85`、local_work_allowed=true（chunkbe8396），backup `bbd6dba1b138b7ab5ca0471e825046199f457ba44e110e23943a7200b3531cea.json`。未改 peer/扩大范围。
+
+最终命令：`python -B -X utf8 -m unittest tests.test_unified_observatory.ResponseReliabilityTests tests.test_task_operation_projection.ResponseReachabilityTests tests.test_task_operation_projection.DeliveryEquivalenceProofTests tests.test_graph_operation_http.CurrentBindingSelectionTests tests.test_graph_operation_http.CachedPlanProofRulesTests tests.test_graph_operation_http.RuntimeDeliverySummaryTests tests.test_task_operation_projection.TaskOperationProjectionTests.test_out_of_order_preparation_cannot_replace_latest_proof_or_retry -q`
+
+**62 PASS / 1.457s / exit0（chunka72ffd）**，`git diff --check` PASS。新增 7 例：稀疏请求各自 120ms 校验均取得 ready、慢后台排队后本请求成功、排队超时有界及后继恢复、校验超时单飞/迟到 ready 拒绝、慢查询完成后间隔、health 发布/证明/重试提示变化、与现有浏览器超时兼容；继承原 7 个响应安全例，复用已有 48 例。首轮修正超时与来源失效判定优先级；完整回归发现 health 的 time import 遗漏，已修后上述全部通过。
+
+未跑全套、浏览器或真实原生矩阵；实施阶段未访问实际 HTTP、启停服务、签发或更新记录。部署前的诊断读取证据不能当本候选恢复证据。需中央独立审阅后受控部署，实际 Graph 返回原 cursor7/package1 且来源证明核实，才能宣布正式数据可达；底层 Core query 成本未被优化，持续超过预算仍会诚实报延迟并触发后继核对，不承诺任意慢源必然 ready。
+
+## 首次候选历史
 
 中央后继：exact462942df2f0dcd0d64e5f0f0e1d39b84ed411b1a独立审阅无阻断，中央复跑下述55纯测试PASS0.714s/exit0，已本地整合4eced3e2532b4646324b372505dbd298ede8648d。真实服务未重启或验收；16新测试登记待补。下文Candidate是原交付时点，不外推真实部署。
 
