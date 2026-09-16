@@ -2,6 +2,8 @@
 
 Status: Approved index of concrete planned work; not runtime or completion authority
 
+2026-09-15：原Q4当前记录核对/正常交付接续见[既有激活Plan本次修订](2026-09-10-q4-normal-workflow-activation.md#2026-09-15当前登记版本的既有交付重新核对)。保持registry11/15包及Q4主范围，不因本次重新核对复制工作包；正式记录尚未更新。
+
 2026-09-15 revision10更新原E的当前修复范围引用，仍15个包；Q4原Plan及条目不改，不新增或重做工作包。
 
 C/Q4后继范围已定位到[跨登记版本准备](2026-09-09-current-binding-version-selection.md#2026-09-15-后继未变包跨登记版本的交付显示)。本次只补原C的范围引用说明，不新增工作包或改变既有registry9条目／版本；产品写面待证明边界核定后补齐。

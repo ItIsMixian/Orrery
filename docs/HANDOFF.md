@@ -4,6 +4,8 @@ Updated: 2026-09-09
 
 ## 当前控制状态
 
+最新安排：用户明确先Q4后小修改快速通道。Q4正常workflow Plan已追加registry11真实记录核对/绑定交付/读回范围，仍原6178、原三required scopes，中央独立作者；阶段一只读准备，未签grant或写记录。准入低风险L2中央受托判断，Unknown/Direct/L3不覆盖。root product-philosophy未提交用户改动保持不动。
+
 最新：C/Q4 c48291e已审阅整合，中央35纯回归PASS，10新测试登记。真实只读订阅ready/fresh，旧Q4 registry7；等价证明因E.scope_ref相对registry7实际变化拒绝，诊断related-producer-mapping-changed。不要再重复修本次五路径或为绿卡放宽证明；当前版本正式bind/delivery需要另走作者授权，本阶段没有真实写记录/启动服务许可。root docs/product-philosophy.md用户未提交修改保持原字节，不提交/删除；恢复stash b4aebfb3b13618e83939390a429e3a44a985cad0保留。
 
 最新：5579e8d已整合，中央60纯PASS/2.486秒、独立复审关闭跨v2绑定漏检。下一步原6178只同步自身提交观察，再由原Graph接续当前代码/原五路径，不重做peer维护或三路径释放。用户授权中央看管与原范围低风险L2判断，不将其当Unknown/Direct/L3覆盖、产品发布或关闭许可。443原生证据仍是旧加载字节，最终catalog分支未原生重跑。

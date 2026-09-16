@@ -3,6 +3,20 @@
 Status: Authorized bounded execution preparation; exact author grant precedes writes
 Date: 2026-09-10
 
+## 2026-09-15：当前登记版本的既有交付重新核对
+
+维护者已明确“先做Q4，做完继续小修改快速通道”并要求安排。沿本Plan既有正式入口流程，目标更新为当前registry11；下面registry7/14包文字是此前执行历史，不作为本次版本输入。原Q4主范围、三required scopes、Workstream及实际平台绑定不变，不新建任务或产品写集。全局仍15包。
+
+本次实际缺口：只读订阅可读旧registry7完整交付，但E生产者scope_ref已改变，c48291e等价证明按规则拒绝沿用。先核该变化是否影响Q4三个交付范围及其输入，逐项复用可适用验证；不以界面颜色为由删依赖、改required或复制旧passed。若发现实际未交内容，记录缺口，不登记complete。
+
+原6178先做有界只读核对及自身公开条件观察/准入，保留全部历史；正常本包L2由中央按维护者委托判断，Unknown/Direct/L3不覆盖，不维护其它peer。给中央适用的交付证据、三范围覆盖/剩余和精确自身条件，不输出密钥，也不先写新正式记录。
+
+中央据实际条件提交独立作者policy/grant，仅原Q4当前registry11的bind/delivery及必要read，review-required不伪造通过；沿既有签发/prepare/CLI工作流一次登记，查询前缀与幂等语义保持。原Worker不能自签作者授权。旧5/6/7事件不改，验收/close/reopen、其它包、源码权限、公开发布均不授。
+
+新正式结果成功后中央沿现有同包subscription-update显式选择新binding，保留旧设置/历史。正常本机观测台只启动一个实例、仅loopback、关闭本轮AI生成、不改保存的AI设置，再核真实HTTP cursor/来源/卡片；不做浏览器自动测试。当前8765未运行，不以旧PID启动或停止未知进程。失败保全，不盲目重放写入。
+
+完成条件：实际记录、当前读取选择和Graph读回一致，明确覆盖及未验收状态；不把本次完成等同全E、所有宿主自动Hook或消费者收拢完成。之后进入小修改快速通道的具体边界/接口核查与计划，不等待其它债务全结束，不把尚未批准的快速通道实现混入本次。
+
 <a id="package-Q4"></a>
 ## Package Q4: 正常交付登记与Graph读取
 
