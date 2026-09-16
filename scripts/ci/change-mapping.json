@@ -314,6 +314,78 @@
   ],
   "tests": [
     {
+      "test_id": "test_task_operation_projection.DeliveryEquivalenceProofTests.test_observation_changes_preserve_delivery_not_current_input_readiness",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance",
+        "observatory-graph"
+      ],
+      "reason": "Input availability is separate from delivery requirements; 39 pure regressions pass, no native or UI execution."
+    },
+    {
+      "test_id": "test_task_operation_projection.DeliveryEquivalenceProofTests.test_observation_change_cannot_hide_input_definition_or_evidence_changes",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance",
+        "observatory-graph"
+      ],
+      "reason": "Input availability is separate from delivery requirements; 39 pure regressions pass, no native or UI execution."
+    },
+    {
+      "test_id": "test_task_operation_projection.DeliveryEquivalenceProofTests.test_preparation_keeps_current_observation_source_and_proof",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance",
+        "observatory-graph"
+      ],
+      "reason": "Input availability is separate from delivery requirements; 39 pure regressions pass, no native or UI execution."
+    },
+    {
+      "test_id": "test_task_operation_projection.DeliveryEquivalenceProofTests.test_current_input_gates_still_project_current_observation",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance",
+        "observatory-graph"
+      ],
+      "reason": "Input availability is separate from delivery requirements; 39 pure regressions pass, no native or UI execution."
+    },
+    {
       "test_id": "test_operation_prepare_sync.OperationPrepareFastPathTests.test_current_state_skips_sync_but_runs_complete_prepare_once",
       "owner_surface": "W1-W2",
       "owner_shard": "w1-w2-a",

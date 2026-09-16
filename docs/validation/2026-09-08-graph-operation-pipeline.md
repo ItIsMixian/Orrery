@@ -1,5 +1,9 @@
 # 正式记录到Graph隔离联调
 
+## 输入观测修复中央整合
+
+6ecad674634c623e64f8274d920c465509a6c37b经独立源码审阅无阻断；中央相同五类39纯回归PASS/0.059秒，已本地快进整合，4项新增测试登记。共享Q4绑定Plan仅迁出纯调度段，内容与原fe5f480一致；输入观察按已有接口交付证据对齐，真正Q3/Q5缺项保持不可用。未改正式cursor7/交付/验收/close。实际服务更新和读回仍待本轮核实，不以代码合入代替。
+
 ## 2026-09-16 输入观测与交付要求分离：候选已实现，待整合读回
 
 代码与权威基线 `2e796d11e14cb07277a57629d2842f501196a644`，范围为 current-binding-version-selection Plan 最新三路径段。原恢复树从 c48291e 正常快进，未维护 peer。中央通知6178自身观察同步完成后，本任务公开完整身份/版本条件 refresh：findings=[]，原范围 L2 依中央受维护者委托批准正常确认；最终 Scope52、local_work_allowed=true，participation73。确认备份 `95e4d9d52570f84c3d283b73ca0445fdd912c37fad8ebdd4cedd185a147c6210.json`，此前未确认 refresh 备份 `6b6abd7e4c512c00ec0397cb3fc17461bacc658e41ed6bd3c5e0b5ac0187afb2.json`，均在原 Git-private session-backups；expected 写集未增加，未确认 Unknown/Direct/L3。
