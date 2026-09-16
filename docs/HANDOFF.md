@@ -4,6 +4,8 @@ Updated: 2026-09-09
 
 ## 当前控制状态
 
+2026-09-15设计续接：维护者允许起草封存父项只读观察规则；已新增Proposed单主题PO与Draft Design archived-parent-conflict-observation。严格区分历史父身份/基点佐证与当前执行权，具体证据组合待维护者确认。未分配正式ADR号、未修订Approved实施范围、未启动新的产品写入；E/C-Q4当前停止点仍保留。
+
 2026-09-15最新停止点：74b8d7a已收录E修复与证据，Graph已接续该基线/participation70。6178随后用公开refresh(confirm_l2=False)+participation transition完成自身观察，Scope59不变、participation52，未授予产品权；中央自身SKILL-WORKFLOWS通过相同无确认观察并补原身份primary参与登记。剩余07a8的lineage父W8.1-INT仅有retired/released旧participation，真实枚举无父session；Git祖先成立但原E Plan规定缺父拒绝。需要维护者决定是否设计并落实封存父项的只读观察证据规则；不能再重复一次性同步、补造父session或放宽执行权。C/Q4尚未写产品，用户允许wait不扩大这项规则授权。
 
 2026-09-15最新：E候选19113a41d004605d82ab6aaabcf8c64ad505a276已本地快进整合；中央46纯PASS/1.310s、独立源码无阻断、Worker临时原生PASS/195子进程（含首轮失败累计218）已核。用户允许本轮持续wait至收口；后继原Graph C/Q4准入待核。不得再重复一次性11peer引导、询问同一E追加确认或把整合称全E完成；只在真正新权限/范围问题停问。
