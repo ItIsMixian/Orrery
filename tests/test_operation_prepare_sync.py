@@ -384,6 +384,60 @@ class OperationPrepareFastPathTests(unittest.TestCase):
         self.prepare.assert_called_once()
 
 
+class OperationPrepareRecoveryTests(unittest.TestCase):
+    def setUp(self):
+        self.fixture = OperationPrepareSyncTests()
+        self.fixture.setUp()
+        self.addCleanup(self.fixture.doCleanups)
+        self.checkpoint = {'scope_session_version': '1' * 64, 'backup_digest': '2' * 64,
+                           'participation_revision': 4}
+        self.original = {'expected_session_version': '3' * 64, 'expected_scope_revision': 6,
+            'expected_identity': {k: self.fixture.identity[k] for k in c._SESSION_IDENTITY_FIELDS},
+            'reason': 'Original authorized local intent'}
+        self.recovery = {'original_conditions': self.original, 'resume': self.checkpoint}
+        self.enterContext(patch.object(c, 'inspect_worktree_status', return_value=self.fixture.status))
+        self.prepare = self.enterContext(patch.object(oc, 'prepare_operation_context', return_value={'status': 'ready'}))
+
+    def run_prepare(self, recovery):
+        return ep.prepare_operation_with_native_sync(self.fixture.root, **self.fixture.arguments,
+                                                     native_recovery=recovery)
+
+    def test_checkpoint_passes_original_conditions_without_fast_path(self):
+        with patch.object(ep, '_native_sync_unnecessary', side_effect=AssertionError('checkpoint bypass')), \
+             patch.object(ep, 'sync_local_execution', return_value=self.fixture.synced) as sync:
+            result = self.run_prepare(self.recovery)
+        sync.assert_called_once_with(self.fixture.root, **self.original, apply=True, resume=self.checkpoint)
+        self.assertTrue(result['prepare_completed'])
+        self.assertEqual(result['native_recovery']['original_conditions'], self.original)
+        self.prepare.assert_called_once()
+
+    def test_bad_checkpoint_or_foreign_target_never_calls_writer(self):
+        for value in ({}, {'owner': True}, {**self.recovery, 'resume': None},
+                      {**self.recovery, 'original_conditions': {**self.original, 'owner': True}},
+                      {**self.recovery, 'original_conditions': {**self.original, 'expected_identity': {}}}):
+            with self.subTest(value=value), patch.object(ep, 'sync_local_execution', side_effect=AssertionError('bad recovery')):
+                self.assertFalse(self.run_prepare(value)['prepare_attempted'])
+        self.prepare.assert_not_called()
+
+    def test_native_backup_refusal_preserved_and_no_automatic_replay(self):
+        outcome = {'status': 'refused', 'writes_performed': False, 'local_work_allowed': False,
+                   'reason_codes': ['resume no longer matches original intent']}
+        with patch.object(ep, 'sync_local_execution', return_value=outcome) as sync:
+            result = self.run_prepare(self.recovery)
+        self.assertEqual(result['native_sync'], outcome)
+        sync.assert_called_once()
+        self.prepare.assert_not_called()
+
+    def test_partial_receipt_preserves_original_checkpoint_for_next_call(self):
+        outcome = {**self.fixture.synced, 'status': 'partial', 'local_work_allowed': False,
+                   'resume': self.checkpoint, 'steps_completed': ['scope']}
+        with patch.object(ep, 'sync_local_execution', return_value=outcome) as sync:
+            result = self.run_prepare(self.recovery)
+        self.assertEqual(result['native_recovery'], self.recovery)
+        self.assertFalse(result['prepare_attempted'])
+        sync.assert_called_once()
+
+
 class NativeOperationPrepareSyncTests(unittest.TestCase):
     def test_valid_grant_sync_prepare_ready_and_original_reader(self):
         import time

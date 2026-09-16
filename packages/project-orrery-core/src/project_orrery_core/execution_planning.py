@@ -335,7 +335,9 @@ def _native_sync_unnecessary(root: Path, status: Mapping[str, Any]) -> bool:
 
 
 def prepare_operation_with_native_sync(project_root: Path, *, policy_path: str, grant_id: str,
-                                       actor_ref: str, host_ref: str, author_sha: str | None = None) -> dict[str, Any]:
+                                       actor_ref: str, host_ref: str, author_sha: str | None = None,
+                                       native_target: Mapping[str, Any] | None = None,
+                                       native_recovery: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """Explicit write-prepare composition, never used by ordinary record/query.
 
     Capture native concurrency conditions from the actual target, not a caller
@@ -356,13 +358,30 @@ def prepare_operation_with_native_sync(project_root: Path, *, policy_path: str, 
         session = status["session"]["record"]
         if not isinstance(session, Mapping):
             raise NeedsRevalidation("needs-revalidation: existing native session required")
+        if native_target is not None and (set(native_target) != {"session_version", "identity"} or
+                native_target["session_version"] != collaboration.workstream_session_version(session) or
+                native_target["identity"] != {key: status["identity"][key]
+                                              for key in collaboration._SESSION_IDENTITY_FIELDS}):
+            raise NeedsRevalidation("native operation target changed")
         conditions = {
             "expected_session_version": collaboration.workstream_session_version(session),
             "expected_scope_revision": session["scope_revision"],
             "expected_identity": {key: status["identity"][key] for key in collaboration._SESSION_IDENTITY_FIELDS},
-            "reason": "Explicit task-operations prepare --sync-native maintenance",
+            "reason": ("Authorized local delivery-workflow resumption maintenance" if native_target is not None else
+                       "Explicit task-operations prepare --sync-native maintenance"),
         }
-        skip_sync = _native_sync_unnecessary(root, status)
+        if native_recovery is not None:
+            if (not isinstance(native_recovery, Mapping) or
+                    set(native_recovery) != {"original_conditions", "resume"} or
+                    not isinstance(native_recovery["original_conditions"], Mapping) or
+                    set(native_recovery["original_conditions"]) != set(conditions) or
+                    not isinstance(native_recovery["resume"], Mapping) or
+                    native_recovery["original_conditions"]["expected_identity"] != conditions["expected_identity"]):
+                raise NeedsRevalidation("native recovery target or shape changed")
+            conditions = dict(native_recovery["original_conditions"])
+        # A checkpoint must be verified by the original native backup/CAS path,
+        # even if a current observation could otherwise skip maintenance.
+        skip_sync = native_recovery is None and _native_sync_unnecessary(root, status)
     except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
         return {**result, "reason": "native target conditions unavailable", "native_sync": {
             "status": "refused", "writes_performed": False, "local_work_allowed": False}}
@@ -372,25 +391,28 @@ def prepare_operation_with_native_sync(project_root: Path, *, policy_path: str, 
             "reason": "local-state-current; full-prepare-required"}
     else:
         try:
-            synchronized = sync_local_execution(root, **conditions, apply=True)
-        except (OSError, ValueError, TypeError, subprocess.SubprocessError):
+            recovery_arguments = {} if native_recovery is None else {"resume": dict(native_recovery["resume"])}
+            synchronized = sync_local_execution(root, **conditions, apply=True, **recovery_arguments)
+        except (OSError, ValueError, TypeError, subprocess.SubprocessError, KeyboardInterrupt):
             # An exceptional native call may have published before losing its result.
             # Preserve its input conditions, not a false 'nothing was written' claim.
             return {**result, "reason": "native maintenance outcome unconfirmed", "native_sync": {
                 "status": "indeterminate", "writes_performed": None, "local_work_allowed": False,
                 "original_conditions": conditions, "automatic_retry_allowed": False}}
     result["native_sync"] = synchronized
+    if synchronized.get("resume") is not None:
+        result["native_recovery"] = {"original_conditions": conditions, "resume": synchronized["resume"]}
     if not skip_sync and (synchronized.get("status") != "synchronized" or synchronized.get("local_work_allowed") is not True):
         return {**result, "reason": "native maintenance did not clear preparation"}
     result["prepare_attempted"] = True
     try:
         prepared = prepare_operation_context(project_root=root, policy_path=policy_path, grant_id=grant_id,
             actor_ref=actor_ref, host_ref=host_ref, mode="write", author_sha=author_sha)
-    except (OSError, ValueError, TypeError, subprocess.SubprocessError) as exc:
+    except (OSError, ValueError, TypeError, subprocess.SubprocessError, KeyboardInterrupt) as exc:
         return {**result, "status": "needs-revalidation" if isinstance(exc, NeedsRevalidation) else "rejected",
             "reason": str(exc) if isinstance(exc, OperationError) else "local preparation outcome unconfirmed",
             "prepare_outcome": "unconfirmed"}
-    return {**prepared, "native_sync": synchronized, "prepare_attempted": True,
+    return {**result, **prepared, "native_sync": synchronized, "prepare_attempted": True,
             "prepare_completed": prepared.get("status") == "ready", "automatic_retry_allowed": False}
 
 

@@ -3,6 +3,9 @@ from __future__ import annotations
 
 import copy
 import re
+from pathlib import Path
+
+from . import collaboration, execution_planning, worktree_participation
 
 from .operation_context import OperationError, canonical, digest, privacy, require_context
 from .operation_source_evidence import operation_source, record_source, resolve_source
@@ -183,3 +186,152 @@ def deliver_workflow(context, **request):
         if mutation:
             result["writes_performed"] = None
     return result
+
+
+def _local_request(request):
+    """Reject malformed intentions before any native observation or write.
+
+    Exact package/version/evidence authorization remains in _intent after prepare.
+    This check neither accepts evidence nor manufactures a recording capability.
+    """
+    required = {"intent_id", "workstream_id", "validation"}
+    optional = {"remaining_scope", "completeness", "artifact_sha256", "review_refs", "validation_refs"}
+    if (not isinstance(request, dict) or not required <= request.keys() or
+            request.keys() - required - optional or len(canonical(request)) > 64 * 1024):
+        raise OperationError("bounded delivery intention required")
+    privacy(request)
+    _text(request["intent_id"])
+    _text(request["workstream_id"])
+    for key in ("remaining_scope", "review_refs", "validation_refs"):
+        if key in request:
+            values = request[key]
+            if not isinstance(values, list) or len(values) > 64:
+                raise OperationError("bounded optional references required")
+            for value in values:
+                _text(value)
+    if ("completeness" in request and request["completeness"] not in {"partial", "complete"} or
+            request.get("artifact_sha256") is not None):
+        raise OperationError("unsupported optional delivery intention")
+    validation = request["validation"]
+    if (not isinstance(validation, dict) or set(validation) !=
+            {"delivery_ref", "head_oid", "coverage", "result", "evidence_ref"} or
+            not isinstance(validation["head_oid"], str) or
+            not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", validation["head_oid"]) or
+            validation["result"] != "passed"):
+        raise OperationError("exact validation intention required")
+    for key in ("delivery_ref", "evidence_ref"):
+        _text(validation[key])
+    rows = validation["coverage"]
+    if not isinstance(rows, list) or not 1 <= len(rows) <= 64:
+        raise OperationError("bounded nonempty coverage required")
+    for row in rows:
+        if not isinstance(row, dict) or set(row) != {"plan_id", "package_id", "scope_ref", "delivery_ref", "version"}:
+            raise OperationError("exact coverage shape required")
+        for value in row.values():
+            _text(value)
+
+
+def _local_target(root, *, actor_ref, host_ref, workstream_id):
+    """Same local Personal maintenance boundary as explicit native sync.
+
+    The invocation requests an authorized local operation, not an HTTP/record
+    capability. Check actual configuration and binding, never caller owner flags.
+    Return only CAS conditions; they do not grant permissions to other callers.
+    """
+    c = collaboration
+    status = c.inspect_worktree_status(root)
+    identity, session = status["identity"], status["session"]["record"]
+    if (not isinstance(session, dict) or status["session"]["state"] not in {"current", "stale"} or
+            c.load_collaboration_config(root).project_mode != "personal" or
+            session["project_mode"] != "personal" or identity["is_primary"] or
+            Path(identity["worktree_path"]).resolve() != root.resolve() or
+            session["workstream_id"] != workstream_id or not session.get("expected_writes") or
+            any(session[key] != identity[key] for key in ("worktree_id", "branch", "member_id", "host_id")) or
+            actor_ref != identity["member_id"] or host_ref != identity["host_id"] or
+            session["active_host_id"] != identity["host_id"] or session["observability"] != "local" or
+            session["lifecycle_phase"] in {"closed", "integrated"} or session["runtime_condition"] != "active" or
+            not isinstance(session.get("platform_session"), dict) or
+            not session["platform_session"].get("adapter") or not session["platform_session"].get("session_id") or
+            not c._session_scope_gate(session)["allowed"]):
+        raise OperationError("current local Personal executor and authorized scope required")
+    participation = worktree_participation.inspect_participation_identity(root, identity=identity,
+        session=session, session_state=status["session"]["state"])
+    event = participation.get("event") or {}
+    if (event.get("participant_kind") != "workstream" or event.get("workstream_role") != "primary" or
+            event.get("workstream_id") != workstream_id or event.get("worktree_id") != identity["worktree_id"] or
+            event.get("claim_state") != "active" or event.get("participation_state") != "active" or
+            any(f.get("code") not in {"participation-identity-stale", "workstream-participation-session-unavailable"}
+                for f in participation.get("findings", []))):
+        raise OperationError("existing unique active primary participation required")
+    return {"session_version": c.workstream_session_version(session),
+            "identity": {key: identity[key] for key in c._SESSION_IDENTITY_FIELDS}}
+
+
+def deliver_local_workflow(project_root, *, policy_path, grant_id, actor_ref, host_ref, author_sha,
+                           request, native_recovery=None):
+    """One explicit local resumption: native maintenance, prepare, then delivery.
+
+    Record-only callers keep deliver_workflow; a record grant never selects this
+    path. No stage rolls back another, automatically retries, or grants source use.
+    """
+    result = {"status": "rejected", "completed_steps": [], "failed_stage": "validate",
+              "writes_performed": False, "execution_capability": False, "model_calls": 0,
+              "automatic_retry_allowed": False,
+              "native_sync": {"status": "not-attempted", "writes_performed": False},
+              "prepare": {"status": "not-attempted"}, "delivery": {"status": "not-attempted"}}
+    stage = "validate"
+    try:
+        _local_request(request)
+        if (not isinstance(project_root, (str, Path)) or not str(project_root).strip() or
+                any(not isinstance(v, str) or not v.strip() for v in (policy_path, grant_id, actor_ref, host_ref)) or
+                not isinstance(author_sha, str) or not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", author_sha)):
+            raise OperationError("explicit local target and existing author inputs required")
+        root = Path(project_root).expanduser().absolute()
+        target = _local_target(root, actor_ref=actor_ref, host_ref=host_ref, workstream_id=request["workstream_id"])
+        stage = "native-sync"
+        prepared = execution_planning.prepare_operation_with_native_sync(root, policy_path=policy_path,
+            grant_id=grant_id, actor_ref=actor_ref, host_ref=host_ref, author_sha=author_sha,
+            native_target=target, native_recovery=native_recovery)
+        native = prepared["native_sync"]
+        # An allowlist prevents an issued descriptor, context locator or future
+        # credential field in prepare from leaking through the composed result.
+        result["native_sync"] = {key: native[key] for key in (
+            "status", "writes_performed", "steps_completed", "local_work_allowed", "automatic_retry_allowed",
+            "pending_write", "original_conditions", "resume") if key in native}
+        result["writes_performed"] = native.get("writes_performed")
+        if "native_recovery" in prepared:
+            result["native_recovery"] = prepared["native_recovery"]
+        if native.get("status") == "indeterminate":
+            result.update(status="indeterminate", failed_stage=stage)
+            return result
+        if prepared.get("prepare_attempted"):
+            result["completed_steps"].append("native-sync")
+            stage = "prepare"
+            result["prepare"] = {"status": prepared["status"],
+                                 "completed": prepared.get("prepare_completed") is True}
+        if prepared.get("prepare_completed") is not True:
+            result.update(status="needs-revalidation", failed_stage=stage)
+            # Issuance can publish before losing its return value. This is
+            # separate from the known native maintenance result above.
+            if prepared.get("prepare_outcome") == "unconfirmed":
+                result["prepare"]["outcome"] = "unconfirmed"
+                result.update(status="indeterminate", writes_performed=None)
+            return result
+        result["completed_steps"].append("prepare")
+        result["writes_performed"] = True  # A fresh context was issued.
+        stage = "delivery"
+        delivery = deliver_workflow(prepared["context"], **request)
+        result["delivery"] = delivery
+        result["status"] = delivery["status"]
+        result["failed_stage"] = None if delivery["status"] == "completed" else stage
+        if delivery.get("writes_performed") is None:
+            result["writes_performed"] = None
+        if delivery["status"] == "completed":
+            result["completed_steps"].extend(["delivery", "readback"])
+        return result
+    except (Exception, KeyboardInterrupt) as exc:
+        result.update(status="rejected" if stage == "validate" else "indeterminate",
+                      failed_stage=stage, reason_code=type(exc).__name__)
+        if stage != "validate":
+            result["writes_performed"] = None
+        return result

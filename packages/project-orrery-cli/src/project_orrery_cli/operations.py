@@ -8,7 +8,7 @@ from project_orrery_core.local_operation_adapter import resume_local_context
 from project_orrery_core.operation_source_evidence import record_source
 from project_orrery_core.task_operations import record_operation, query_operations
 from project_orrery_core.execution_planning import prepare_operation_with_native_sync
-from project_orrery_core.delivery_workflow import deliver_workflow
+from project_orrery_core.delivery_workflow import deliver_workflow, deliver_local_workflow
 from project_orrery_core.read_subscription import enable_subscription, inspect_subscription, disable_subscription, update_subscription
 
 
@@ -35,10 +35,26 @@ def main(argv=None):
     parser.add_argument("--request", help="Bounded JSON arguments, never a descriptor or grant")
     parser.add_argument("--sync-native", action="store_true",
                         help="Explicit write prepare only: maintain native Scope/participation before authority checks")
+    parser.add_argument("--resume-local", action="store_true",
+                        help="Delivery workflow only: authorized local resumption, native sync, prepare and delivery")
+    parser.add_argument("--native-recovery", help="Bounded native checkpoint, not a permission or record context")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     try:
-        if args.sync_native:
+        if args.native_recovery and not args.resume_local:
+            raise OperationError("native recovery requires explicit local resumption")
+        if args.resume_local:
+            if (args.action != "delivery-workflow" or args.mode != "write" or args.sync_native or
+                    args.context_ref is not None or args.history_ref is not None or
+                    not all((args.project, args.policy_path, args.grant_id, args.actor_ref,
+                             args.host_ref, args.author_sha, args.request))):
+                raise OperationError("local delivery resumption requires exact project/author/request, without context/history")
+            request = read_json(Path(args.request).absolute())
+            recovery = read_json(Path(args.native_recovery).absolute()) if args.native_recovery else None
+            result = deliver_local_workflow(Path(args.project), policy_path=args.policy_path,
+                grant_id=args.grant_id, actor_ref=args.actor_ref, host_ref=args.host_ref,
+                author_sha=args.author_sha, request=request, native_recovery=recovery)
+        elif args.sync_native:
             if (args.action != "prepare" or not args.project or args.mode != "write" or
                     args.context_ref is not None or args.history_ref is not None or args.request is not None):
                 raise OperationError("--sync-native requires explicit project write prepare, without context/history/request")

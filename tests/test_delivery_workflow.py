@@ -293,7 +293,270 @@ class DeliveryWorkflowTests(unittest.TestCase):
             self.assertEqual(operations.main(["delivery-workflow", "--project", ".", "--context-ref", "opaque-secret", "--request", "request.json"]), 2)
 
 
+class LocalDeliveryWorkflowTests(unittest.TestCase):
+    """Real CLI/composition/workflow; native/record IO seams forbid processes."""
+    def setUp(self):
+        from tests.test_operation_prepare_sync import OperationPrepareFastPathTests
+        self.records = DeliveryWorkflowTests()
+        self.records.setUp()
+        self.addCleanup(self.records.doCleanups)
+        self.native = OperationPrepareFastPathTests()
+        self.native.setUp()
+        self.addCleanup(self.native.doCleanups)
+        self.records.package['workstream_id'] = 'task-one'
+        self.records.request['workstream_id'] = 'task-one'
+        self.arguments = {**self.native.arguments, 'request': self.records.request}
+
+    def run_local(self, **changes):
+        return wf.deliver_local_workflow(self.native.root, **{**self.arguments, **changes})
+
+    def test_current_once_prepare_real_workflow_and_partial_is_not_closed(self):
+        result = self.run_local()
+        self.assertEqual(result['status'], 'completed', result)
+        self.assertEqual(result['completed_steps'], ['native-sync', 'prepare', 'delivery', 'readback'])
+        self.assertEqual(result['delivery']['remaining_scope'], ['b'])
+        self.assertEqual(result['delivery']['completeness'], 'partial')
+        self.assertEqual(self.records.calls, ['source', 'bind', 'delivery'])
+        self.native.sync.assert_not_called()
+        self.native.prepare.assert_called_once()
+        self.assertFalse(result['execution_capability'])
+
+    def test_stale_once_sync_then_prepare_and_original_recording(self):
+        self.native.status['session']['state'] = 'stale'
+        order = []
+        self.native.sync.side_effect = lambda *a, **k: (order.append('sync') or self.native.synced)
+        self.native.prepare.side_effect = lambda **k: (order.append('prepare') or self.native.prepared)
+        result = self.run_local()
+        self.assertEqual(result['status'], 'completed', result)
+        self.assertEqual(order, ['sync', 'prepare'])
+        self.native.sync.assert_called_once()
+        self.assertEqual(self.records.calls, ['source', 'bind', 'delivery'])
+
+    def test_wrong_local_identity_and_scope_refuse_before_maintenance(self):
+        cases = [('identity', 'is_primary', True), ('identity', 'worktree_path', str(self.native.root.parent)),
+                 ('session', 'project_mode', 'team'), ('session', 'active_host_id', 'foreign'),
+                 ('session', 'branch', 'other'), ('session', 'worktree_id', 'other'),
+                 ('session', 'lifecycle_phase', 'closed'), ('session', 'runtime_condition', 'idle'),
+                 ('session', 'platform_session', {}), ('session', 'expected_writes', []),
+                 ('session', 'last_scope_expansion', {'decision': 'blocked', 'level': 'l2'})]
+        for container, key, value in cases:
+            mapping = self.native.identity if container == 'identity' else self.native.session
+            with self.subTest(key=key), patch.dict(mapping, {key: value}):
+                self.assertEqual(self.run_local()['status'], 'rejected')
+        for key in ('actor_ref', 'host_ref'):
+            self.assertEqual(self.run_local(**{key: 'foreign'})['status'], 'rejected')
+        with patch.object(wf.collaboration, 'load_collaboration_config', return_value=SimpleNamespace(project_mode='team')):
+            self.assertEqual(self.run_local()['status'], 'rejected')
+        self.native.sync.assert_not_called()
+        self.native.prepare.assert_not_called()
+        self.assertEqual(self.records.calls, [])
+
+    def test_missing_or_unsafe_participation_refuses(self):
+        for value in ({}, {'event': {}}, {'event': {**self.native.part['event'], 'claim_state': 'released'}},
+                      {**self.native.part, 'findings': [{'code': 'malformed-chain'}]}):
+            with self.subTest(value=value), patch.object(wf.worktree_participation,
+                    'inspect_participation_identity', return_value=value):
+                self.assertEqual(self.run_local()['status'], 'rejected')
+        self.native.sync.assert_not_called()
+        self.native.prepare.assert_not_called()
+
+    def test_malformed_request_and_missing_author_reject_before_observation(self):
+        for change in ({'request': {}}, {'request': {**self.records.request, 'owner': True}},
+                       {'request': {**self.records.request, 'validation': []}}, {'author_sha': None},
+                       {'request': {**self.records.request, 'remaining_scope': 'malformed'}},
+                       {'request': {**self.records.request, 'review_refs': [True]}}):
+            with self.subTest(change=change):
+                self.assertEqual(self.run_local(**change)['status'], 'rejected')
+        self.native.observe.assert_not_called()
+
+    def test_native_risk_or_indeterminate_never_prepare_or_record(self):
+        self.native.status['session']['state'] = 'stale'
+        for state in ('refused', 'partial', 'needs-review', 'indeterminate'):
+            self.native.sync.return_value = {'status': state, 'local_work_allowed': False,
+                'writes_performed': None if state == 'indeterminate' else state == 'partial'}
+            result = self.run_local()
+            self.assertNotEqual(result['status'], 'completed')
+            self.assertEqual(result['failed_stage'], 'native-sync')
+            self.assertFalse(result['automatic_retry_allowed'])
+        self.native.prepare.assert_not_called()
+        self.assertEqual(self.records.calls, [])
+
+    def test_native_target_drift_between_local_gate_and_sync_is_refused(self):
+        after = copy.deepcopy(self.native.status)
+        after['session']['record']['active_host_id'] = 'other'
+        self.native.observe.side_effect = [self.native.status, after]
+        result = self.run_local()
+        self.assertEqual(result['status'], 'needs-revalidation')
+        self.native.sync.assert_not_called()
+        self.native.prepare.assert_not_called()
+
+    def test_maintenance_success_prepare_failure_keeps_known_native_result(self):
+        self.native.status['session']['state'] = 'stale'
+        self.native.prepare.side_effect = OperationError('revoked grant, never maintenance authority')
+        result = self.run_local()
+        self.assertEqual(result['failed_stage'], 'prepare')
+        self.assertTrue(result['native_sync']['writes_performed'])
+        self.assertEqual(self.records.calls, [])
+        self.assertNotEqual(result['status'], 'completed')
+
+    def test_delivery_lost_reply_reprepare_same_intent_without_duplicate(self):
+        original = self.records.source_write
+        def lost(*args, **kwargs):
+            original(*args, **kwargs)
+            raise OSError('lost source acknowledgement')
+        with patch.object(wf, 'record_source', side_effect=lost):
+            first = self.run_local()
+        self.assertEqual(first['status'], 'indeterminate')
+        self.assertIsNone(first['writes_performed'])
+        again = self.run_local()
+        self.assertEqual(again['status'], 'completed', again)
+        self.assertEqual(self.native.prepare.call_count, 2)
+        self.assertEqual(self.records.calls, ['source', 'bind', 'delivery'])
+        third = self.run_local()
+        self.assertEqual(third['delivery']['cursor'], again['delivery']['cursor'])
+        self.assertTrue(third['delivery']['deduplicated'])
+
+    def test_cancellation_stops_native_or_prepare_without_delivery(self):
+        self.native.status['session']['state'] = 'stale'
+        self.native.sync.side_effect = KeyboardInterrupt
+        result = self.run_local()
+        self.assertEqual(result['status'], 'indeterminate')
+        self.native.prepare.assert_not_called()
+        self.assertEqual(self.records.calls, [])
+        self.native.sync.side_effect = None
+        self.native.prepare.side_effect = KeyboardInterrupt
+        result = self.run_local()
+        self.assertNotEqual(result['status'], 'completed')
+        self.assertIsNone(result['writes_performed'])
+        self.assertEqual(self.records.calls, [])
+
+    def test_cli_once_complete_path_and_output_allowlist(self):
+        from project_orrery_cli import operations
+        self.native.prepared.update(context_ref='SECRET-LOCATOR', descriptor={'secret': 'SECRET-GRANT'})
+        arguments = ['delivery-workflow', '--resume-local', '--project', str(self.native.root),
+            '--policy-path', 'docs/policy.md', '--grant-id', 'grant-one', '--actor-ref', 'actor',
+            '--host-ref', 'host', '--author-sha', 'e' * 40, '--request', 'intent.json']
+        output = io.StringIO()
+        with patch.object(operations, 'read_json', return_value=self.records.request), redirect_stdout(output):
+            self.assertEqual(operations.main(arguments), 0)
+        result = json.loads(output.getvalue())
+        self.assertEqual(result['status'], 'completed', result)
+        self.assertNotIn('SECRET', output.getvalue())
+        self.native.prepare.assert_called_once()
+        for extra in (['--context-ref', 'old'], ['--history-ref', 'old'], ['--mode', 'read'], ['--sync-native']):
+            with patch.object(operations, 'deliver_local_workflow', side_effect=AssertionError('invalid route')), \
+                 redirect_stdout(io.StringIO()):
+                self.assertEqual(operations.main(arguments + extra), 2)
+
+    def test_cli_query_recovery_and_old_record_route_do_not_gain_maintenance(self):
+        from project_orrery_cli import operations
+        with patch.object(operations, 'deliver_local_workflow', side_effect=AssertionError('implicit maintenance')), \
+             redirect_stdout(io.StringIO()):
+            self.assertEqual(operations.main(['query', '--resume-local', '--project', str(self.native.root)]), 2)
+            self.assertEqual(operations.main(['query', '--native-recovery', 'checkpoint.json']), 2)
+            with patch.object(operations, 'resume_local_context', return_value=object()), \
+                 patch.object(operations, 'read_json', return_value=self.records.request):
+                self.assertEqual(operations.main(['delivery-workflow', '--project', str(self.native.root),
+                    '--context-ref', 'existing-record-only', '--request', 'intent.json']), 0)
+        self.native.observe.assert_not_called()
+        self.native.sync.assert_not_called()
+        self.native.prepare.assert_not_called()
+
+
 class NativeDeliveryWorkflowTests(unittest.TestCase):
+    def test_local_resumption_cli_syncs_committed_drift_and_delivers(self):
+        import os
+        import subprocess
+        import time
+        from tests.test_local_operation_adapter import LocalProject
+        from project_orrery_core import collaboration as c, worktree_participation as p, operation_context as oc
+        from project_orrery_core.local_operation_adapter import resume_local_context
+        from project_orrery_cli import operations
+        calls, phases, prepared = [], {}, []
+        popen, original_prepare = subprocess.Popen, oc.prepare_operation_context
+        phase = 'fixture'
+        started = time.monotonic()
+        def bounded(*args, **kwargs):
+            if len(calls) >= 500:
+                raise AssertionError('native local workflow 500-process limit during ' + phase)
+            calls.append(1)
+            phases[phase] = phases.get(phase, 0) + 1
+            return popen(*args, **kwargs)
+        def capture(**kwargs):
+            result = original_prepare(**kwargs)
+            prepared.append(result)
+            return result
+        environment = {k: v for k, v in os.environ.items() if not k.upper().startswith('GIT_')}
+        environment.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_COUNT='2',
+            GIT_CONFIG_KEY_0='core.hooksPath', GIT_CONFIG_VALUE_0='',
+            GIT_CONFIG_KEY_1='init.templateDir', GIT_CONFIG_VALUE_1='')
+        project = None
+        with patch.dict(os.environ, environment, clear=True), patch('subprocess.Popen', side_effect=bounded), \
+             patch('socket.socket', side_effect=AssertionError('network forbidden')), \
+             patch('socket.create_connection', side_effect=AssertionError('network forbidden')):
+            try:
+                project = LocalProject(admit=False)
+                target = project.fixture.root / 'local-delivery-worker'
+                project.git('worktree', 'add', '-b', 'codex/local-delivery-worker', str(target), 'HEAD')
+                # Existing author grant independently permits the post-commit
+                # Scope revision. It never supplies native maintenance authority.
+                project.grant.update(member_id='local-owner', host_id='local-host', scope_revision=3)
+                author_sha = project.author_update()
+                phase = 'initial-admission'
+                c.write_workstream_session(target, workstream_id='task-one', primary_subsystem_id='project-structure',
+                    expected_writes=['feature.txt'], governing_docs=[project.plan_path], lifecycle_phase='implementing',
+                    platform_session={'adapter': 'codex', 'session_id': 'temporary-local-delivery'})
+                initial = c.refresh_workstream_scope(target, confirm_l2=True,
+                    reason='Explicit temporary fixture initial scope, not an operation auto-confirmation')
+                self.assertTrue(initial['local_work_allowed'], initial['expansion'])
+                self.assertEqual(initial['session']['scope_revision'], 2)
+                p.declare_worktree_participation(target, participant_kind='workstream', workstream_id='task-one',
+                                                workstream_role='primary')
+                before = copy.deepcopy(initial['session'])
+                phase = 'authorized-commit'
+                (target / 'feature.txt').write_text('authorized fixture change\n', encoding='utf-8')
+                project.fixture.git(target, 'add', 'feature.txt')
+                project.fixture.git(target, 'commit', '-m', 'Authorized bounded feature change')
+                head = project.fixture.git(target, 'rev-parse', 'HEAD').stdout.strip()
+                request = dict(intent_id='local-native-one', workstream_id='task-one',
+                    validation={**project.validation, 'evidence_ref': 'docs/validation-input.json'})
+                request_path = project.fixture.root / 'local-intent.json'
+                request_path.write_text(json.dumps(request), encoding='utf-8')
+                phase = 'one-cli-resumption'
+                output = io.StringIO()
+                with patch.object(oc, 'prepare_operation_context', side_effect=capture), redirect_stdout(output):
+                    code = operations.main(['delivery-workflow', '--resume-local', '--project', str(target),
+                        '--policy-path', project.policy_path, '--grant-id', 'grant-one', '--actor-ref', 'local-owner',
+                        '--host-ref', 'local-host', '--author-sha', author_sha, '--request', str(request_path)])
+                result = json.loads(output.getvalue())
+                self.assertEqual(code, 0, result)
+                self.assertEqual(result['status'], 'completed', result)
+                self.assertEqual(result['native_sync']['status'], 'synchronized')
+                self.assertTrue(result['native_sync']['writes_performed'])
+                self.assertEqual(len(prepared), 1)
+                self.assertNotIn(prepared[0]['descriptor']['context_id'], output.getvalue())
+                after = json.loads(c.worktree_session_path(target).read_bytes())
+                self.assertEqual(after['head'], head)
+                self.assertEqual(after['scope_revision'], project.grant['scope_revision'])
+                for key in ('expected_writes', 'platform_session', 'lifecycle_phase', 'finding_history',
+                            'validation_surfaces', 'scope_release_history'):
+                    self.assertEqual(after.get(key), before.get(key))
+                phase = 'original-reader-and-replay'
+                read_start = len(calls)
+                context = resume_local_context(target, prepared[0]['descriptor']['context_id'])
+                again = wf.deliver_workflow(context, **request)
+                self.assertEqual(again['status'], 'completed', again)
+                self.assertEqual(again['cursor'], result['delivery']['cursor'])
+                self.assertTrue(again['deduplicated'])
+                self.assertEqual(again['coverage'], project.coverage)
+                self.assertEqual(again['remaining_scope'], [])
+                self.assertEqual(len(calls), read_start)
+            finally:
+                if project is not None:
+                    project.close()
+                print('native local workflow:', len(calls), phases, 'elapsed:',
+                      round(time.monotonic() - started, 3), flush=True)
+
     def test_one_temporary_real_complete_delivery(self):
         import subprocess
         from tests.test_local_operation_adapter import LocalProject
