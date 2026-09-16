@@ -2,6 +2,8 @@
 
 Status: Approved index of concrete planned work; not runtime or completion authority
 
+2026-09-16 C原包修复引用：[Graph响应可靠性](2026-09-16-graph-response-reliability.md)，原Graph owner七路径实施，Q3原线继续；不新增包或依赖。SKILL-WORKFLOWS原包补充：[会话名称维护](2026-09-15-four-workflow-skills.md#2026-09-16-会话名称维护)，仅协调入口规则，不改任务身份。
+
 Q3同包接口修订：2026-09-16-q3-verified-delivery-inbox Plan已明确本机固定角色箱及包级待查看投影，精确五路径，原身份/依赖不变；不是新的通知或整合任务。
 
 2026-09-16 Q3实施补充：[核实交付入本机待处理箱](2026-09-16-q3-verified-delivery-inbox.md)，原6178四路径承接；保留原包/依赖/registry12，不新建任务。E候选4e0f85d已整合，新增17测试已补登记；Q3待准入实施，不称已交付或主动通知可用。

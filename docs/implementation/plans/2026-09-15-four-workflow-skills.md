@@ -49,3 +49,6 @@ Related decisions: [ADR-0056](../../decisions/0056-four-outcome-workflow-skills.
 - participation通过现有条件transition追加新版本，角色和claims保持原值。已完成的README门面发布树允许声明operational/integration/released，依据本会话的真实发布记录，不为它伪造产品Workstream或验收。
 - 维护脚本／备份仅放入已忽略的`.project-orrery-backup/20260915-registration-repair/`；不进入发布。遇并发变化、版本冲突或部分失败停止相关写入，保留已完成步骤供核对。
 - 完成后正常刷新新Skill工作树，只有有效准入才能开始产品写入；不能确认Unknown、关闭本地扫描或另建执行者绕过失败。
+# 2026-09-16 会话名称维护
+
+维护者已同意将会话名称随当前职责维护固化到orrery-orchestrate。作为原SKILL-WORKFLOWS包的小范围补充：派发或复用时检查可见名称；职责发生变化且宿主允许改名时，名称表达当前交付结果（可含包号），尊重用户明确自定义名称。普通进展不频繁改名，不以完成/阻塞标题代替真实状态，不改变稳定任务/会话身份或历史，不为改名另建会话。没有改名工具时明确限制，不阻塞执行。只在skills/orrery-orchestrate/SKILL.md加入简短规则，不增加新Skill或重复手册；源修改、格式验证与安装同步分别记录，未安装不得称已对所有执行者生效。本段为已批准待实施规则，不是已完成修改。
