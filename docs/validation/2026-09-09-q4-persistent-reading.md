@@ -1,5 +1,9 @@
 # Q4持续读取验收
 
+## 当前registry11正式prepare兼容：Pending
+
+当前两次prepare分别拒绝primary participation unknown、fresh native overlap or participation blocked；均未签可用context/写bind或delivery。主树草稿保全后已按hash恢复，stash99a56fca36d08c3f2ca24e8d18b9db15f17f61c8保留。中央真实只读对照本任务L0/allowed、无unavailable/findings，11个peer均有已核实conflict_observation，但adapter仍全量要求current；按activation Plan修订补三路径消费，不放宽自身执行或未知冲突门。待实现及验证。
+
 Status: Current Q4 CLI delivery and persistent Graph readback verified; user acceptance not recorded
 
 最终实际HTTP核验：部署3159238修复及604644a文档基线后，原8765以无locator普通启动，返回reader ready/fresh=true/cursor5、bound_plan_proofs ready；实际返回的Q4卡片模型为“运行待核对 · 已交付”，operation_progress eligible=true/delivery=delivered/coverage3/acceptance=unknown/closure=open。旧作者partial未改写，差异保留。此为真实服务数据与卡片模型核验，未做浏览器视觉自动验收；不将运行待核对改成假运行，也未登记人类接受。

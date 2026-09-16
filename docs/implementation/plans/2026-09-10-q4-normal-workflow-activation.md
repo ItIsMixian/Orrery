@@ -5,6 +5,16 @@ Date: 2026-09-10
 
 ## 2026-09-15：当前登记版本的既有交付重新核对
 
+### 正式prepare接收已核实peer冲突观察：同目标接口修复
+
+实际author f7c85c09/Scope62调用先被primary旧观察拒绝；中央临时保全非活动作者草稿并公开更新自身operational观察后，一次重试仍被fresh native overlap or participation blocked拒绝，未签context或写任何事件，草稿已逐字节恢复。中央只读对照：unavailable=[]、本任务findings=[]、expansion L0/allowed；11条peer保留Unknown但conflict_observation available。local_operation_adapter.prepare_local_context的全量status!=current判定尚未消费19113a4/ADR-0057的受控观察，是当前记录流程的接线缺口。
+
+沿ADR-0053按操作当前性及ADR-0057只读证据边界补此接口，不新增权限类型/规则、不把peer观察当该peer执行授权。原6178唯一writer，精确三路径：packages/project-orrery-core/src/project_orrery_core/local_operation_adapter.py、tests/test_local_operation_adapter.py、docs/validation/2026-09-09-q4-persistent-reading.md。其它Core/schema/源writer/Graph/服务只读；中央维护State/CI/全局入口。
+
+仅在真实原生overlap返回完整peer inventory、无unavailable、对应诊断由既有collector产生有效且专用peer-conflict-observation-only证据时，允许它参与本次记录prepare的冲突核验。诊断仍Unknown，execution_authority仍false；不能把输入JSON布尔值或未经核实的字典当证据，不更改通用participation reader。保留本任务session/participation current、Scope/指纹、角色/生命周期、实际findings、primary条件、独占/Direct/L3和原独立作者签发检查。无有效观察、缺项/重复/错用途/真实漂移仍拒绝；不以新代码给自己源码准入自放行。
+
+先定向纯测试覆盖原current peer兼容、受控观察正例、所有拒绝条件、自己stale/Scope未准入仍拒绝及不增写权限；必要一个临时原生案例最多500子进程，不跑大矩阵。候选独立审阅整合后再核真实流程。旧f7c85c09授权与b262 input保留，不用其覆盖修复后新版本；中央届时按新实际Scope/代码和证据更新独立作者，再执行原固定工作流的新版本请求。未授权更多peer维护或记录伪造。
+
 维护者已明确“先做Q4，做完继续小修改快速通道”并要求安排。沿本Plan既有正式入口流程，目标更新为当前registry11；下面registry7/14包文字是此前执行历史，不作为本次版本输入。原Q4主范围、三required scopes、Workstream及实际平台绑定不变，不新建任务或产品写集。全局仍15包。
 
 本次实际缺口：只读订阅可读旧registry7完整交付，但E生产者scope_ref已改变，c48291e等价证明按规则拒绝沿用。先核该变化是否影响Q4三个交付范围及其输入，逐项复用可适用验证；不以界面颜色为由删依赖、改required或复制旧passed。若发现实际未交内容，记录缺口，不登记complete。

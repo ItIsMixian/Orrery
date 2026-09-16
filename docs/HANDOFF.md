@@ -4,6 +4,8 @@ Updated: 2026-09-09
 
 ## 当前控制状态
 
+最新：Q4正式prepare两次均拒绝未签context/事件；ROOT临时保全草稿已恢复（hash84C2C302…），原作者grant f7c85c09及b262输入保留。已定位adapter未消费Core有效peer冲突观察：本任务真实L0、无unavailable/findings，而11peer观察available仍被旧status检查拒绝。已补activation Plan精确三路径修复，原6178承接；不是再维护peer。修复后需按新实际版本更新作者输入/授权，不能直接复用旧签发条件。小修改通道仍在Q4之后。
+
 最新安排：用户明确先Q4后小修改快速通道。Q4正常workflow Plan已追加registry11真实记录核对/绑定交付/读回范围，仍原6178、原三required scopes，中央独立作者；阶段一只读准备，未签grant或写记录。准入低风险L2中央受托判断，Unknown/Direct/L3不覆盖。root product-philosophy未提交用户改动保持不动。
 
 最新：C/Q4 c48291e已审阅整合，中央35纯回归PASS，10新测试登记。真实只读订阅ready/fresh，旧Q4 registry7；等价证明因E.scope_ref相对registry7实际变化拒绝，诊断related-producer-mapping-changed。不要再重复修本次五路径或为绿卡放宽证明；当前版本正式bind/delivery需要另走作者授权，本阶段没有真实写记录/启动服务许可。root docs/product-philosophy.md用户未提交修改保持原字节，不提交/删除；恢复stash b4aebfb3b13618e83939390a429e3a44a985cad0保留。
