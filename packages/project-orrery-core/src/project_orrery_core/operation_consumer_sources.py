@@ -19,7 +19,7 @@ from . import task_operations
 from .collaboration import CollaborationConfig
 from .feedback_coverage import _ancestors, _no_duplicates, _safe
 from .operation_context import NeedsRevalidation, OperationError, digest, require_context
-from .planning_context import _parse_annotation, _plan_blocks
+from .planning_context import _parse_annotation, _plan_blocks, planning_input_paths
 from .schema import _read_schema
 
 MAX_DOCUMENT_BYTES = 256 * 1024
@@ -187,6 +187,8 @@ def _current(state):
     if state['invalidated']:
         raise NeedsRevalidation('prepared-domain-invalidated')
     try:
+        if 'planning_paths' in state and tuple(planning_input_paths()) != state['planning_paths']:
+            raise NeedsRevalidation('planning-source-selection-changed')
         root, common = local._layout(state['root'])
         if (root, common) != (state['root'], state['common']):
             raise NeedsRevalidation('project-layout-changed')
@@ -202,6 +204,141 @@ def _current(state):
     except (OSError, ValueError) as exc:
         state['invalidated'] = True
         raise NeedsRevalidation('consumer-sources-need-revalidation') from exc
+
+
+def _delivery_equivalence(binding, workstream_id, old_registry, registry, old_inputs, inputs,
+                          old_document, current_document):
+    """Compare one package's explicit sources, not revision age or delivery authority.
+
+    Document callbacks are internal bounded committed readers, never HTTP input.
+    Equality does not prove input readiness, consumers, acceptance or execution.
+    """
+    def packages(document):
+        rows = document['packages']
+        if len(rows) > MAX_PACKAGES or len({p['package_id'] for p in rows}) != len(rows):
+            raise NeedsRevalidation('ambiguous-package-registry')
+        return {p['package_id']: p for p in rows}
+
+    if (old_registry['plan_id'] != binding['plan_id'] or registry['plan_id'] != binding['plan_id']
+            or old_registry['revision'] != binding['registry_revision']
+            or not old_registry['revision'] < registry['revision']):
+        raise NeedsRevalidation('registry-version-not-historical')
+    before, after = packages(old_registry), packages(registry)
+    key = binding['package_id']
+    package = after.get(key)
+    if (not package or before.get(key) != package or workstream_id not in package['task_ids']
+            or package['scope_ref'] != binding['plan_path']):
+        raise NeedsRevalidation('package-scope-or-mapping-changed')
+
+    def groups(document, registration, known):
+        if (document['plan_id'], document['registry_revision']) != (registration['plan_id'], registration['revision']):
+            raise NeedsRevalidation('input-registry-version-mismatch')
+        ids, group_ids, count = set(), set(), 0
+        selected = []
+        for group in document['groups']:
+            if group['group_id'] in group_ids or group['consumer_package_id'] not in known:
+                raise NeedsRevalidation('ambiguous-input-group')
+            group_ids.add(group['group_id'])
+            for item in group['inputs']:
+                count += 1
+                if count > MAX_INPUTS or item['input_id'] in ids or item['producer_package_id'] not in known:
+                    raise NeedsRevalidation('ambiguous-or-unbounded-input')
+                ids.add(item['input_id'])
+            if group['consumer_package_id'] == key:
+                selected.append(group)
+        return selected
+
+    old_groups, new_groups = groups(old_inputs, old_registry, before), groups(inputs, registry, after)
+    if old_groups != new_groups:
+        raise NeedsRevalidation('related-inputs-changed')
+    producers = {item['producer_package_id'] for g in new_groups for item in g['inputs']}
+    if any(d['package_id'] not in producers for d in package['depends_on']):
+        raise NeedsRevalidation('related-input-evidence-incomplete')
+    if any(before.get(p) != after.get(p) for p in producers):
+        raise NeedsRevalidation('related-producer-mapping-changed')
+    evidence = {}
+    for group in new_groups:
+        for item in group['inputs']:
+            if not item['evidence_refs']:
+                raise NeedsRevalidation('related-input-evidence-missing')
+            for path in item['evidence_refs']:
+                path = _document_path(path)
+                old_blob, current_blob = old_document(path), current_document(path)
+                if not old_blob or old_blob != current_blob:
+                    raise NeedsRevalidation('related-input-content-changed')
+                evidence[path] = {'bound_blob': old_blob, 'current_blob': current_blob}
+    return {'status': 'matched', 'basis': 'unchanged-package-delivery-only',
+            'bound_registry_revision': old_registry['revision'], 'registry_revision': registry['revision'],
+            'package': copy.deepcopy(package), 'input_groups_sha256': digest(new_groups),
+            'input_evidence': evidence, 'acceptance_carried': False, 'execution_capability': False,
+            'consumer_status': 'unknown'}
+
+
+def _prepare_delivery_versions(state, events, records):
+    """Optional evidence using the service's existing explicit planning selection.
+
+    Missing/ambiguous selections fail only this additional display permission.
+    Never discover files or accept caller-provided equality/proof dictionaries.
+    """
+    proofs, documents = {}, {}
+    state['delivery_versions'] = proofs
+    state['relations_fingerprint'] = digest(records.get('relations', []))
+    try:
+        paths = tuple(planning_input_paths())
+        state['planning_paths'] = paths
+    except ValueError:
+        return
+
+    def read(sha, path):
+        path = _document_path(path)
+        pair = (sha, path)
+        if pair not in documents:
+            if len(documents) >= MAX_DOCUMENTS:
+                raise NeedsRevalidation('delivery-proof-document-count-limit')
+            # Reserve failed reads too: malformed records cannot evade the budget.
+            documents[pair] = None
+            if sha == state['authority_sha']:
+                raw, working_hash, blob, content_hash = _committed_document(state['root'], sha, path, content_hash=True)
+                state['sources'][path] = {'sha256': working_hash, 'blob': blob, 'content_sha256': content_hash}
+            else:
+                blob = _historical_plan_blob(state['root'], sha, path)
+                data = local._git(state['root'], 'cat-file', 'blob', blob)
+                if len(data) > MAX_DOCUMENT_BYTES:
+                    raise NeedsRevalidation('delivery-proof-document-byte-limit')
+                raw, content_hash = data.decode('utf-8'), _hash(data)
+            documents[pair] = (raw, blob, content_hash)
+        if documents[pair] is None:
+            raise NeedsRevalidation('delivery-proof-document-unavailable')
+        return documents[pair]
+
+    def registry_at(sha, plan_id):
+        registries, inputs = [], []
+        for path in paths:
+            raw, blob, content_hash = read(sha, path)
+            registry = _parse_annotation(raw)
+            if registry and registry['plan_id'] == plan_id:
+                registries.append((registry, path, content_hash))
+            if INPUTS_MARKER in raw:
+                doc = _annotation(raw, INPUTS_MARKER, 'workstream-package-inputs-v1.json')
+                if doc['plan_id'] == plan_id:
+                    inputs.append(doc)
+        if len(registries) != 1 or len(inputs) != 1:
+            raise NeedsRevalidation('unique-registry-and-input-source-required')
+        return (*registries[0], inputs[0])
+
+    for event in events:
+        binding = event['payload']
+        ref = task_operations.binding_reference(event['workstream_id'], binding)
+        try:
+            old, old_path, _, old_inputs = registry_at(binding['authority_sha'], binding['plan_id'])
+            current, path, content_hash, inputs = registry_at(state['authority_sha'], binding['plan_id'])
+            if old_path != path:
+                raise NeedsRevalidation('registry-source-mapping-changed')
+            proof = _delivery_equivalence(binding, event['workstream_id'], old, current, old_inputs, inputs,
+                lambda p: read(binding['authority_sha'], p)[1], lambda p: read(state['authority_sha'], p)[1])
+            proofs[ref] = {**proof, 'registry_path': path, 'registry_sha256': content_hash}
+        except (OSError, ValueError, KeyError, TypeError, RecursionError):
+            proofs[ref] = {'status': 'unknown', 'reason': 'package-equivalence-not-proven'}
 
 
 def prepare_binding_plans(project_root, *, read_context):
@@ -232,8 +369,10 @@ def prepare_binding_plans(project_root, *, read_context):
         documents[path] = raw
         state['sources'][path] = {'sha256': working_hash, 'blob': blob, 'content_sha256': committed_hash}
     state['binding_versions'] = _binding_versions(root, events, documents)
+    _prepare_delivery_versions(state, events, records)
     state['source_fingerprint'] = digest({k: state[k] for k in (
-        'authority_sha', 'config_hash', 'sources', 'binding_versions', 'prepared_operation_cursor')})
+        'authority_sha', 'config_hash', 'sources', 'binding_versions', 'prepared_operation_cursor',
+        'delivery_versions', 'relations_fingerprint')})
     _current(state)
     require_context(read_context)
     prepared = PreparedBindingPlans()
@@ -280,6 +419,10 @@ def query_binding_plans(prepared, read_context):
                              'sha256': source['content_sha256'] if source else None,
                              'bound_blob': proof['blob'] if proof else None,
                              'current_blob': source['blob'] if source else None}
+            equivalent = state.get('delivery_versions', {}).get(ref, {})
+            bindings[ref]['delivery_equivalence'] = (copy.deepcopy(equivalent) if matched and
+                state.get('relations_fingerprint') == digest(records.get('relations', [])) else
+                {'status': 'unknown', 'reason': 'plan-or-related-receipt-evidence-changed'})
         return {**result, 'status': 'ready', 'bindings': bindings, 'authority_sha': state['authority_sha'],
                 'source_fingerprint': state['source_fingerprint'],
                 'prepared_operation_cursor': copy.deepcopy(prefix), 'cursor': copy.deepcopy(records['cursor'])}

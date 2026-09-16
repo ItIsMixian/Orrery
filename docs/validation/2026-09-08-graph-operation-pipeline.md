@@ -1,5 +1,27 @@
 # 正式记录到Graph隔离联调
 
+## 2026-09-15 未变包跨登记版本：候选与定向证据
+
+任务说明为 `9e10761a05461860d2e00cc1c05e0f1111582840` 中 current-binding-version-selection Plan 的精确五路径段；最终代码基线 `1f0fcda08438de6db08aef98007448c058d2a4c1`。原恢复树快进保留旧候选；原6178通过公开释放入口交出三路径，Scope56/expected33及原bytes备份 `8b9779b4ac83018f4ba36cef51393dabde732e9ba939b739c6e29cb5e28dae6f` 已核。先前Unknown未确认，等待对应修复和自观察后，本任务fresh findings=[]。
+
+中央受维护者委托明确批准原五路径正常L2；实际确认理由记录该来源，不冒用E确认。公开确认、追加三路径、后继fresh确认完成，最终 **Scope51/expected11/findings=[]/local_work_allowed=true**，会话48962/chunk da8b00/exit0。原8条声明和释放历史保留；本次仅五路径写入。初次confirm漏传必填reason被公开入口拒绝，未写确认/追加；补齐理由后正常执行。原bytes备份依次为 `fe685c8fb05268bba7169e0ceeede6ea04fa246155c88565379d3d4ac94b9f87`、`09eba51315591ee98094f671f63c774418f040918f374e9baf2d0e6bd0dae0d7`、追加 `999ad2b038287707191089d96acaf794b46eacbbc5cbccd9dde5aba2a81ca9c4`、fresh `0da7de0d4ba82cda57c21bac70ceff075bef8eeeb97453cf4de53c4665966330` 和最终 `bed095e1f58cfe878b684dfb53b3441cb6b0d18700b91547b989dff679b7f5c8`，均位于原Git-private session-backups；refresh备份逐字节核对。
+
+### 实现边界
+
+Core在现有opaque `PreparedBindingPlans` 中增加独立的 `delivery_equivalence`，只从真实同项目已完成bind前缀、现有服务 `planning_input_paths()` 配置及精确提交对象准备；不接受HTTP参数或caller自报相同。核唯一旧/新登记来源、同包完整条目/task映射/scope_ref/依赖、相关输入组、直接producer登记以及输入证据blob；Plan一致仍需原证明。无关包新增不改变本包证明；缺失/重复/不支持来源、不同版本/路径/内容保持unknown。新增读取复用每文档256KiB边界，累计130个版本/路径槽，失败也计预算，不递归追链接；缺证据只禁本次额外交付沿用，不伪造consumer-domain。
+
+查询复用原真实read capability、完整游标、来源内容和版本失效核验；额外核服务输入路径配置及已读关系指纹。普通查询不调用Git。证据仍经既有后台、attempt token、Graph generation与精确来源hash关联；无新线程、数据库、授权类型或服务接口。保守限制：输入证据只接受现有安全docs Markdown精确路径，缺失/片段或其它不支持引用拒绝；输入关系指纹变化需重新准备，不能用此前证明继续沿用。
+
+Graph保留全部原record/events/history。唯一有效当前绑定仍优先；没有当前绑定、没有未验证/未来记录时，唯一完整证明的旧交付才能显示“沿用登记 vN”。证明同时匹配当前registry路径/hash/版本及完整package映射，不能只比较版本数字。旧负反馈拒绝沿用；旧accepted/close只保留历史，当前摘要验收和收尾均unknown、accepted_scope_count=0。运行轴、消费者完备、收拢门和真实写权限不修改。
+
+### 本次执行证据
+
+- `DeliveryEquivalenceProofTests` 与 `CurrentBindingSelectionTests`：首次18项中2项夹具失败，原因是纯夹具英文label被既有中文标签parser拒绝；改为有效中文夹具，未放宽产品parser。随后 **18项PASS/0.037s**（249255）。
+- 最终纯回归：上述两类加 `CachedPlanProofRulesTests`、`RuntimeDeliverySummaryTests`、`test_out_of_order_preparation_cannot_replace_latest_proof_or_retry`，**35项PASS/0.059s/exit0**（488ae3）。覆盖唯一当前优先、单旧/多旧/未来及事件顺序置换、registry/Plan/hash/映射/依赖/输入证据缺口、配置和关系失效、预算、opaque拒绝假对象/深复制、旧验收/close不晋升、运行状态/缓存与乱序保护。纯证明测试明确mock内部提交读取与capability接缝，不冒充真实签发；真实边界另见下一项。
+- 最小代表原生单项 `DeliveryEquivalenceNativeTests.test_real_binding_survives_unrelated_registration_but_not_plan_change`：**1项PASS/60.457s/exit0**（会话69552，c25c09），**328个Git子进程**。使用临时Local真实bind/delivery；只新增无关包并推进registry后，由实际reader后台准备证明和Graph模型显示旧版本交付。Plan未提交变更立即使opaque查询unknown，提交后新代际仍拒绝沿用。查询/失效检查阶段禁止子进程；其余进程只许临时目录Git且硬上限500，禁止socket连接。临时项目正常清理，无HTTP listener或用户运行配置变更。
+
+未跑浏览器/UI/几何、旧HTTP矩阵、全suite/lint/compile或公开发布；未重启真实服务、写真实grant/bind/delivery/反馈/close。候选自检不代表当前用户页面已修好或已验收。按本阶段明确边界未进行真实正式交付写回；候选与本文件供中央审阅，State/DEVLOG/全局入口和部署由中央后续处理。
+
 ## 2026-09-15 待修复：未变包跨登记版本显示
 
 实际8765 generation71读取global-execution-registry revision9／0594604、15包；正式操作reader ready，Q4记录registry7且remaining_scope=[]。只读Git对象比较确认Q4登记项相同、scope_ref Plan blob相同。代码_binding_role仍将较旧版本全部视为historical，当前摘要因此待核对；不是交付成果丢失。维护者截图已确认新Skill包可见。

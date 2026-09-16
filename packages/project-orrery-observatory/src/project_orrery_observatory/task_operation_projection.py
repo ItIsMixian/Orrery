@@ -553,13 +553,35 @@ def retain_uncovered_native_consumers(nodes, work_items, snapshot, projection):
                     node['operation_anchor'] = 'unknown'
 
 
+def _equivalent_delivery(work, record, snapshot):
+    """Only consume the live Core proof; no exact-SHA or caller-equality shortcut."""
+    proofs = snapshot.get('bound_plan_proofs') or {}
+    proof = proofs.get('bindings', {}).get(record['binding_ref']) or {}
+    equivalent = proof.get('delivery_equivalence') or {}
+    source = work.get('source') or {}
+    declaration = source.get('declaration') or {}
+    package = source.get('package') or {}
+    return bool(record.get('delivery') and _plan_version_matches(work.get('plan_source') or {}, record, snapshot)
+        and equivalent.get('status') == 'matched' and equivalent.get('basis') == 'unchanged-package-delivery-only'
+        and equivalent.get('bound_registry_revision') == record['registry_revision']
+        and equivalent.get('registry_revision') == source.get('revision')
+        and equivalent.get('registry_path') == declaration.get('path') and declaration.get('path')
+        and equivalent.get('registry_sha256') == declaration.get('sha256') and declaration.get('sha256')
+        and declaration.get('sha') == proofs.get('graph_authority_sha', proofs.get('authority_sha'))
+        and equivalent.get('package') == package and package
+        and package.get('package_id') == record.get('package_id')
+        and package.get('task_ids') == work.get('task_ids')
+        and package.get('depends_on') == work.get('depends_on')
+        and package.get('scope_ref') == work.get('scope_ref'))
+
+
 def _binding_role(work, record, binding, snapshot):
     """Classify verified receipt bindings, never rank them by time or Scope.
 
-    A lower registry revision is historical only with a matching bind receipt
-    and explicit package/task/path/anchor association. Its old Plan content need
-    not equal today's Plan. A current revision still needs the current content
-    check; unknown/future records cannot be silently discarded as history.
+    A lower registry revision retains its historical identity. Only a live Core
+    equivalence proof adds delivery-display eligibility, never current authority.
+    A current revision still needs the current content check; unknown/future
+    records cannot be silently discarded as history.
     """
     if not work or work.get('operation_only') or not binding or snapshot.get('status') != 'ready':
         return 'unverified'
@@ -573,7 +595,7 @@ def _binding_role(work, record, binding, snapshot):
             or record.get('workstream_id') not in work.get('task_ids', [])):
         return 'unverified'
     if bound_revision < revision:
-        return 'historical'
+        return 'equivalent-delivery' if _equivalent_delivery(work, record, snapshot) else 'historical'
     if bound_revision == revision and _plan_version_matches(source, record, snapshot):
         return 'current'
     return 'unverified'
@@ -602,6 +624,10 @@ def attach_operation_records(nodes, work_items, snapshot):
         current = [record for record, role in group if role == 'current']
         if len(current) == 1 and all(role != 'unverified' for _, role in group):
             selected[key] = current[0]
+        elif not current and all(role != 'unverified' for _, role in group):
+            equivalent = [record for record, role in group if role == 'equivalent-delivery']
+            if len(equivalent) == 1:
+                selected[key] = equivalent[0]
     for record, binding, role in associations:
         key = (record["plan_id"], record["package_id"])
         identity = "planned:" + key[0] + ":" + key[1]
@@ -656,8 +682,10 @@ def attach_operation_records(nodes, work_items, snapshot):
                 conflicts.append("author-acceptance-observation-differs")
         # A verified current delivery supersedes the authored delivery observation,
         # not its evidence, nor any acceptance, trust or binding rejection gate.
-        current_ready = (selected.get(key) is record and role == 'current'
+        current_ready = (selected.get(key) is record and role in ('current', 'equivalent-delivery')
                          and snapshot.get('status') == 'ready' and snapshot.get('fresh') is not False)
+        if role == 'equivalent-delivery' and progress['acceptance'] in ('rejected', 'rework-requested', 'conflicted'):
+            conflicts.append('historical-delivery-has-negative-feedback')
         blocking_conflicts = [reason for reason in conflicts
                               if not (current_ready and reason == 'author-delivery-observation-differs')]
         entry = {"record": copy.deepcopy(record), "binding": copy.deepcopy(binding),
@@ -682,6 +710,17 @@ def attach_operation_records(nodes, work_items, snapshot):
             work["authored_display"] = {k: copy.deepcopy(work.get(k)) for k in
                                        ("status", "visual", "current_note", "axes")}
         progress["eligible"] = current_ready and not blocking_conflicts and not work.get("operation_only")
+        if role == 'equivalent-delivery' and key in selected and selected[key] is record:
+            eligible = progress['eligible']
+            # Keep original acceptance/close above, solely in the historical entry.
+            progress = _recorded_progress({**record, 'acceptance': [], 'closed': False}, [])
+            progress.update(eligible=eligible, basis='unchanged-package-delivery-only', closure='unknown',
+                            source_registry_revision=record['registry_revision'],
+                            current_registry_revision=work['source']['revision'])
+            progress['axes']['delivery'] += '（沿用登记 v' + str(record['registry_revision']) + '）'
+            progress['axes']['acceptance'] = '当前验收未核实；原版本验收仅保留历史'
+            progress['axes']['closure'] = '当前收尾未核实'
+            progress['status'] = '记录：' + progress['axes']['delivery'] + ' · 当前验收未核实'
         if key not in selected:
             # An unknown group has no last-record-wins summary, even when every
             # available binding is old. Preserve per-version progress above.

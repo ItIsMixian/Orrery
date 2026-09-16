@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import copy
+import os
 import sys
 import threading
 import unittest
@@ -17,7 +19,7 @@ from project_orrery_observatory.task_operation_projection import TaskOperationRe
 
 
 class PipelineRun:
-    def __init__(self, *, card_sources=False, consumer_domain=False):
+    def __init__(self, *, card_sources=False, consumer_domain=False, proof_inputs=False):
         self.project = LocalProject()
         if card_sources:
             p = self.project
@@ -35,6 +37,11 @@ class PipelineRun:
             for name, revision in (('card-registry', 1), ('wrong-registry', 2)):
                 source_document('docs/' + name + '.md', '<!-- orrery:plan-packages:v1 -->\n```json\n' +
                         json.dumps({**registry, 'revision': revision}) + '\n```\n')
+            if proof_inputs:
+                source_document('docs/card-inputs.md', '<!-- orrery:package-inputs:v1 -->\n```json\n' +
+                    json.dumps({'schema_version': 1, 'contract_type': 'workstream-package-inputs',
+                                'plan_id': 'plan-one', 'registry_revision': 1,
+                                'source_class': 'author-recorded', 'groups': []}) + '\n```\n')
             for name, delivery in (('compatible', 'delivered'), ('conflicting', 'not-started'), ('accepted', 'delivered')):
                 row = {'plan_id': 'plan-one', 'package_id': 'package-a', 'registry_revision': 1,
                        'observation_revision': 1, 'delivery_state': delivery, 'integration_state': 'not-integrated',
@@ -146,6 +153,195 @@ class PipelineRun:
             'policy_ref': self.project.policy_path, 'actor_ref': 'agent-one', 'user_feedback_ref': 'user:isolated',
             'coverage': coverage})
         return feedback
+
+
+class DeliveryEquivalenceProofTests(unittest.TestCase):
+    """Pure source/opaque-query seams; not real Local issuance evidence."""
+
+    def setUp(self):
+        from project_orrery_core import operation_consumer_sources as sources
+        self.s = sources
+        self.enterContext(patch('subprocess.Popen', side_effect=AssertionError('pure test spawned process')))
+        self.enterContext(patch('subprocess.run', side_effect=AssertionError('pure test spawned Git')))
+        package = {'package_id': 'package-a', 'label': '临时任务', 'line': '工作线', 'scope_ref': 'docs/plan.md',
+                   'task_ids': ['task-one'], 'depends_on': [{'package_id': 'producer', 'condition': 'interface-ready'}]}
+        producer = {**package, 'package_id': 'producer', 'task_ids': [], 'depends_on': []}
+        self.old = {'schema_version': 1, 'plan_id': 'plan-one', 'revision': 1, 'packages': [package, producer]}
+        self.new = copy.deepcopy(self.old); self.new['revision'] = 2
+        self.new['packages'].append({**producer, 'package_id': 'unrelated'})
+        self.inputs = {'schema_version': 1, 'contract_type': 'workstream-package-inputs',
+            'plan_id': 'plan-one', 'registry_revision': 1, 'source_class': 'author-recorded', 'groups': [
+                {'group_id': 'input-a', 'consumer_package_id': 'package-a', 'operator': 'all',
+                 'stage': 'before', 'coverage': 'listed-only', 'inputs': [
+                     {'input_id': 'p-a', 'producer_package_id': 'producer', 'label': 'interface',
+                      'observation': 'unknown', 'evidence_refs': ['docs/evidence.md']}]}]}
+        self.current_inputs = copy.deepcopy(self.inputs); self.current_inputs['registry_revision'] = 2
+        self.binding = {'plan_id': 'plan-one', 'package_id': 'package-a', 'registry_revision': 1,
+            'plan_path': 'docs/plan.md', 'authority_sha': 'a' * 40, 'anchor': 'package-package-a',
+            'scope_ref': 'scope-a', 'scope_revision': 1, 'purpose': 'purpose'}
+
+    def compare(self, document=lambda p: 'blob'):
+        return self.s._delivery_equivalence(self.binding, 'task-one', self.old, self.new,
+            self.inputs, self.current_inputs, lambda p: 'blob', document)
+
+    def test_unrelated_package_keeps_exact_single_package_and_unknown_axes(self):
+        proof = self.compare()
+        self.assertEqual(proof['status'], 'matched')
+        self.assertFalse(proof['acceptance_carried'])
+        self.assertFalse(proof['execution_capability'])
+        self.assertEqual(proof['consumer_status'], 'unknown')
+        self.assertEqual(proof['bound_registry_revision'], 1)
+        self.assertEqual(proof['registry_revision'], 2)
+
+    def test_scope_mapping_dependencies_groups_evidence_changes_reject(self):
+        pristine = copy.deepcopy((self.new, self.current_inputs))
+        for change in ('scope_ref', 'task_ids', 'depends_on', 'producer', 'group', 'evidence', 'missing',
+                       'duplicate', 'future', 'input-version'):
+            self.new, self.current_inputs = copy.deepcopy(pristine)
+            package = self.new['packages'][0]
+            if change == 'scope_ref': package['scope_ref'] = 'docs/other.md'
+            elif change == 'task_ids': package['task_ids'] = ['other']
+            elif change == 'depends_on': package['depends_on'] = []
+            elif change == 'producer': self.new['packages'][1]['task_ids'] = ['other']
+            elif change == 'group': self.current_inputs['groups'][0]['operator'] = 'any'
+            elif change == 'missing': self.current_inputs['groups'] = []
+            elif change == 'duplicate': self.current_inputs['groups'] *= 2
+            elif change == 'future': self.new['revision'] = 1
+            elif change == 'input-version': self.current_inputs['registry_revision'] = 1
+            with self.subTest(change=change), self.assertRaises(oc.NeedsRevalidation):
+                self.compare((lambda p: 'changed') if change == 'evidence' else (lambda p: 'blob'))
+
+    def prepared_sources(self):
+        s = self.s
+        def annotation(marker, doc): return marker + '\n```json\n' + json.dumps(doc) + '\n```\n'
+        data = {}
+        for sha, registry, inputs in (('a' * 40, self.old, self.inputs), ('b' * 40, self.new, self.current_inputs)):
+            data[sha, 'docs/registry.md'] = annotation('<!-- orrery:plan-packages:v1 -->', registry)
+            data[sha, 'docs/inputs.md'] = annotation(s.INPUTS_MARKER, inputs)
+            data[sha, 'docs/evidence.md'] = 'Evidence unchanged'
+        blobs = {s._hash(raw.encode()): raw.encode() for raw in data.values()}
+        self.enterContext(patch.dict(os.environ, {'ORRERY_PLANNING_INPUTS': 'docs/registry.md;docs/inputs.md'}))
+        def document(root, sha, path, **kwargs):
+            raw = data[sha, path]; digest = s._hash(raw.encode())
+            return raw, digest, digest, digest
+        self.enterContext(patch.object(s, '_committed_document', side_effect=document))
+        self.enterContext(patch.object(s, '_historical_plan_blob', side_effect=lambda root, sha, path: s._hash(data[sha, path].encode())))
+        self.enterContext(patch.object(s.local, '_git', side_effect=lambda root, command, kind, blob: blobs[blob]))
+        state = {'root': Path('unused'), 'authority_sha': 'b' * 40, 'sources': {}}
+        event = {'kind': 'bind', 'workstream_id': 'task-one', 'payload': self.binding}
+        s._prepare_delivery_versions(state, [event], {'relations': []})
+        return state, event
+
+    def test_preparation_reads_configured_committed_sources_and_produces_no_authority(self):
+        state, event = self.prepared_sources()
+        ref = op.binding_reference('task-one', self.binding)
+        proof = state['delivery_versions'][ref]
+        self.assertEqual(proof['status'], 'matched')
+        self.assertEqual(proof['registry_path'], 'docs/registry.md')
+        self.assertIn('docs/evidence.md', state['sources'])
+        # Adding a second same-plan declaration cannot select the first one.
+        with patch.dict(os.environ, {'ORRERY_PLANNING_INPUTS': 'docs/registry.md;docs/inputs.md;docs/registry.md'}):
+            self.s._prepare_delivery_versions(state, [event], {'relations': []})
+            self.assertEqual(state['delivery_versions'], {})
+
+    def test_preparation_document_budget_fails_closed(self):
+        state, event = self.prepared_sources()
+        with patch.object(self.s, 'MAX_DOCUMENTS', 0):
+            self.s._prepare_delivery_versions(state, [event], {'relations': []})
+        self.assertEqual(next(iter(state['delivery_versions'].values()))['status'], 'unknown')
+
+    def test_opaque_query_revalidates_relations_and_does_not_leak_mutable_proof(self):
+        s = self.s
+        state, event = self.prepared_sources()
+        ref = op.binding_reference('task-one', self.binding)
+        event['event_sha256'] = 'event-hash'
+        state.update(common=Path('unused-common'), project_ref='project',
+            prepared_operation_cursor={'revision': 1, 'event_sha256': 'event-hash'},
+            source_fingerprint='fingerprint', binding_versions={ref: {'anchor_valid': True, 'blob': 'plan-blob'}})
+        state['sources']['docs/plan.md'] = {'blob': 'plan-blob', 'content_sha256': 'plan-content'}
+        records = {'events': [event], 'cursor': state['prepared_operation_cursor'], 'relations': []}
+        prepared = s.PreparedBindingPlans()
+        s._PREPARED_PLANS[prepared] = state
+        with patch.object(s, '_current'), patch.object(s, '_read_operations', return_value=records), patch.object(s, 'require_context'):
+            self.assertEqual(s.query_binding_plans({}, None)['status'], 'unknown')
+            value = s.query_binding_plans(prepared, None)
+            self.assertEqual(value['bindings'][ref]['delivery_equivalence']['status'], 'matched')
+            value['bindings'][ref]['delivery_equivalence']['package'].clear()
+            self.assertTrue(s.query_binding_plans(prepared, None)['bindings'][ref]['delivery_equivalence']['package'])
+            records['relations'] = [{'changed': True}]
+            self.assertEqual(s.query_binding_plans(prepared, None)['bindings'][ref]['delivery_equivalence']['status'], 'unknown')
+        with patch.object(s, '_current', side_effect=oc.NeedsRevalidation('changed')):
+            self.assertEqual(s.query_binding_plans(prepared, None)['status'], 'unknown')
+
+    def test_source_configuration_drift_invalidates_without_git(self):
+        state = {'invalidated': False, 'planning_paths': ('docs/old.md',)}
+        with patch.dict(os.environ, {'ORRERY_PLANNING_INPUTS': 'docs/new.md'}), self.assertRaises(oc.NeedsRevalidation):
+            self.s._current(state)
+        self.assertTrue(state['invalidated'])
+
+
+class DeliveryEquivalenceNativeTests(unittest.TestCase):
+    def test_real_binding_survives_unrelated_registration_but_not_plan_change(self):
+        import subprocess
+        import tempfile
+        from project_orrery_core import operation_consumer_sources as sources
+        original = subprocess.Popen
+        calls = []
+        temporary = Path(tempfile.gettempdir()).resolve()
+
+        def bounded(args, *rest, **kwargs):
+            self.assertIsInstance(args, (list, tuple))
+            self.assertIn(Path(str(args[0])).name.lower(), ('git', 'git.exe'))
+            directory = args[args.index('-C') + 1] if '-C' in args else kwargs.get('cwd')
+            self.assertIsNotNone(directory)
+            self.assertTrue(Path(directory).resolve().is_relative_to(temporary))
+            calls.append(1)
+            self.assertLessEqual(len(calls), 500)
+            return original(args, *rest, **kwargs)
+
+        with patch('subprocess.Popen', side_effect=bounded), \
+             patch('socket.socket.connect', side_effect=AssertionError('network prohibited')), \
+             patch.dict(os.environ, {'ORRERY_PLANNING_INPUTS': 'docs/card-registry.md;docs/card-inputs.md'}):
+            r = PipelineRun(card_sources=True, proof_inputs=True)
+            try:
+                r.bind(); r.call('delivery', r.delivery())
+                registry_path = r.project.root / r.registry_path
+                raw = registry_path.read_text(encoding='utf-8')
+                registry = json.loads(raw.split('```json\n')[1].split('```')[0])
+                registry['revision'] = 2
+                registry['packages'].append({**registry['packages'][0], 'package_id': 'unrelated', 'task_ids': []})
+                registry_path.write_text('<!-- orrery:plan-packages:v1 -->\n```json\n' + json.dumps(registry) + '\n```\n',
+                                         encoding='utf-8', newline='\n')
+                input_path = r.project.root / 'docs/card-inputs.md'
+                input_path.write_text(input_path.read_text(encoding='utf-8').replace('"registry_revision": 1', '"registry_revision": 2'),
+                                      encoding='utf-8', newline='\n')
+                r.project.commit('Only add unrelated package')
+                r.plan_source_sha = r.project.git('rev-parse', 'HEAD').strip()
+                r.project.git('update-ref', 'refs/heads/main', r.plan_source_sha)
+                target = (1, 'native-current-source', r.plan_source_sha)
+                r.reader.prepare_plan_proofs(target)
+                with patch('subprocess.Popen', side_effect=AssertionError('query launched Git')):
+                    snapshot = r.reader.snapshot(target)
+                    self.assertEqual(snapshot['bound_plan_proofs']['bindings'][r.binding_ref]['delivery_equivalence']['status'], 'matched')
+                node = r.card(snapshot=snapshot)
+                self.assertTrue(node['operation_progress']['eligible'])
+                self.assertIn('沿用登记 v1', node['status'])
+                self.assertEqual(node['operation_progress']['acceptance'], 'unknown')
+                self.assertFalse(node['operation_visibility']['can_collapse'])
+                # Same identity/registry, actual content change invalidates the proof.
+                plan = r.project.root / r.project.plan_path
+                plan.write_text(plan.read_text(encoding='utf-8') + '\nChanged scope requirements.\n', encoding='utf-8', newline='\n')
+                with patch('subprocess.Popen', side_effect=AssertionError('invalidation launched Git')):
+                    self.assertEqual(sources.query_binding_plans(r.reader._prepared_plans, r.read_prepared['context'])['status'], 'unknown')
+                r.project.commit('Change package Plan')
+                r.plan_source_sha = r.project.git('rev-parse', 'HEAD').strip()
+                r.project.git('update-ref', 'refs/heads/main', r.plan_source_sha)
+                target = (2, 'changed-source', r.plan_source_sha)
+                r.reader.prepare_plan_proofs(target)
+                self.assertFalse(r.card(snapshot=r.reader.snapshot(target))['operation_progress']['eligible'])
+            finally:
+                r.close()
+        print('Bounded native equivalence Git subprocesses:', len(calls))
 
 
 class TaskOperationProjectionTests(unittest.TestCase):

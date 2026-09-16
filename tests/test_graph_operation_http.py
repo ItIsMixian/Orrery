@@ -189,6 +189,85 @@ class CurrentBindingSelectionTests(unittest.TestCase):
             summaries.append((node['status'], node['visual'], node['operation_progress'], node['current_note']))
         self.assertEqual(*summaries)
 
+    def equivalent_inputs(self, revisions=(1,)):
+        value = self.inputs(revisions)
+        work = value[1][0]
+        work.update(depends_on=[], scope_ref='docs/plan.md')
+        package = {'package_id': 'package-a', 'task_ids': ['task-one'],
+                   'depends_on': [], 'scope_ref': 'docs/plan.md'}
+        work['source'].update(package=package, declaration={'sha': 'a' * 40,
+                             'path': 'docs/registry.md', 'sha256': 'registry-content'})
+        proofs = value[2]['bound_plan_proofs'] = {'evidence_kind': 'bound-plan-content-consistency',
+            'status': 'ready', 'authority_sha': 'a' * 40, 'bindings': {}}
+        for record in value[2]['packages']:
+            proofs['bindings'][record['binding_ref']] = {'status': 'matched',
+                'authority_sha': record['authority_sha'], 'current_sha': 'a' * 40,
+                'sha256': 'content', 'plan_path': 'docs/plan.md', 'anchor': 'package-a',
+                'delivery_equivalence': {'status': 'matched', 'basis': 'unchanged-package-delivery-only',
+                    'bound_registry_revision': record['registry_revision'], 'registry_revision': 2,
+                    'registry_path': 'docs/registry.md', 'registry_sha256': 'registry-content',
+                    'package': copy.deepcopy(package)}}
+        return value
+
+    def test_equivalent_delivery_has_source_version_but_no_acceptance_or_close(self):
+        value = self.equivalent_inputs()
+        record = value[2]['packages'][0]
+        record['closed'] = True
+        record['acceptance'] = [{'coverage': record['delivery']['coverage'][0], 'decision': 'accepted'}]
+        node = self.project(value)
+        progress = node['operation_progress']
+        self.assertTrue(progress['eligible'])
+        self.assertEqual((progress['delivery'], progress['acceptance'], progress['closure']),
+                         ('delivered', 'unknown', 'unknown'))
+        self.assertIn('沿用登记 v1', node['status'])
+        self.assertTrue(node['operation_records'][0]['record']['closed'])
+        self.assertEqual(node['operation_records'][0]['progress']['acceptance'], 'accepted')
+        self.assertEqual(progress['accepted_scope_count'], 0)
+
+    def test_equivalence_never_overrides_unique_current_and_is_order_independent(self):
+        for revisions in ((1,), (1, 2), (1, 1), (1, 3)):
+            summaries = []
+            for reverse in (False, True):
+                value = self.equivalent_inputs(revisions)
+                if reverse:
+                    for key in ('packages', 'events', 'history'):
+                        value[2][key].reverse()
+                node = self.project(value)
+                self.assertEqual(node['operation_progress']['eligible'], revisions in ((1,), (1, 2)))
+                if revisions == (1, 2):
+                    self.assertEqual(node['operation_progress']['delivery'], 'partial')
+                    self.assertNotIn('沿用', node['status'])
+                summaries.append(node['operation_progress'])
+            self.assertEqual(*summaries)
+
+    def test_equivalence_requires_all_live_proof_and_projection_joins(self):
+        for gap in ('proof', 'status', 'basis', 'revision', 'registry-path', 'registry-hash',
+                    'package', 'tasks', 'dependencies', 'scope', 'plan-hash', 'current-sha',
+                    'stale', 'fresh', 'negative-feedback'):
+            value = self.equivalent_inputs()
+            work, snapshot = value[1][0], value[2]
+            record = snapshot['packages'][0]
+            proof = snapshot['bound_plan_proofs']['bindings'][record['binding_ref']]
+            equiv = proof['delivery_equivalence']
+            if gap == 'proof': snapshot.pop('bound_plan_proofs')
+            elif gap == 'status': equiv['status'] = 'unknown'
+            elif gap == 'basis': equiv['basis'] = 'caller-says-identical'
+            elif gap == 'revision': equiv['registry_revision'] = 99
+            elif gap == 'registry-path': equiv['registry_path'] = 'docs/other.md'
+            elif gap == 'registry-hash': equiv['registry_sha256'] = 'wrong'
+            elif gap == 'package': equiv['package']['scope_ref'] = 'docs/other.md'
+            elif gap == 'tasks': work['task_ids'] = ['task-one', 'another-task']
+            elif gap == 'dependencies': work['depends_on'] = [{'package_id': 'other'}]
+            elif gap == 'scope': work['scope_ref'] = 'docs/other.md'
+            elif gap == 'plan-hash': proof['sha256'] = 'wrong'
+            elif gap == 'current-sha': proof['current_sha'] = 'c' * 40
+            elif gap == 'stale': snapshot['status'] = 'stale'
+            elif gap == 'fresh': snapshot['fresh'] = False
+            elif gap == 'negative-feedback':
+                record['acceptance'] = [{'coverage': record['delivery']['coverage'][0], 'decision': 'rejected'}]
+            with self.subTest(gap=gap):
+                self.assertFalse(self.project(value)['operation_progress']['eligible'])
+
     def test_ambiguous_future_all_old_and_missing_evidence_stay_unknown(self):
         for revisions in ((2, 2), (1, 2, 3), (1,), (1, 1)):
             with self.subTest(revisions=revisions):
