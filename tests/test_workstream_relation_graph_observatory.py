@@ -34,7 +34,7 @@ class PackageColorLegendTests(unittest.TestCase):
     def test_semantic_legend_and_distinct_quiet_styles(self):
         from project_orrery_observatory import workstream_experience as experience
         source = Path(experience.__file__).read_text(encoding='utf-8')
-        self.assertIn('已提请，待验收', source)
+        self.assertIn('待用户验收（仅明确请求；当前来源未提供）', source)
         self.assertIn('对应版本与范围已验收', source)
         self.assertIn('技术审阅不等于验收', source)
         self.assertNotIn('预览就绪，未验收</span>', source)
@@ -43,6 +43,39 @@ class PackageColorLegendTests(unittest.TestCase):
         self.assertIn('.wx-node.paused>rect', source)
         self.assertIn('.wx-node.review-wait>rect', source)
         self.assertIn('item.acceptance_display.label', source)
+        self.assertIn('.wx-node.delivered>rect{fill:#292e2d;stroke:var(--delivered);stroke-dasharray:none', source)
+
+    def test_current_registry_author_observations_through_real_model(self):
+        from project_orrery_core.planning_context import _parse_progress, _bind_progress
+        from project_orrery_observatory.workstream_experience import build_experience_model
+        base = ROOT / 'docs/implementation/plans'
+        raw = (base / '2026-09-08-global-execution-registry.md').read_text(encoding='utf-8')
+        plan = json.loads(raw.split('<!-- orrery:plan-packages:v1 -->', 1)[1].split('```json', 1)[1].split('```', 1)[0])
+        plan['source'] = {'path': 'docs/implementation/plans/2026-09-08-global-execution-registry.md',
+                          'sha': '7de1b2d077919a5fbbe6adb09e3754ee53de587f'}
+        document = _parse_progress((base / '2026-09-08-package-progress-observations.md').read_text(encoding='utf-8'))
+        document['source'] = dict(plan['source'], path='docs/implementation/plans/2026-09-08-package-progress-observations.md')
+        progress = _bind_progress([document], [plan])
+        projection = {'nodes': [], 'edges': [], 'planning_context': {
+            'planning': {'plans': [plan], 'package_progress': progress}}}
+        original = copy.deepcopy(projection)
+        model = build_experience_model(projection)
+        nodes = {node['id']: node for node in model['nodes']}
+        pending_count = delivered_count = 0
+        for item in progress:
+            row = item['observation']
+            node = nodes['planned:' + item['plan_id'] + ':' + item['package_id']]
+            if row['acceptance_state'] == 'pending':
+                pending_count += 1
+                self.assertNotEqual(node['visual'], 'review')
+                self.assertEqual(node['acceptance_display']['label'], '验收安排待核对')
+            if row['delivery_state'] == 'delivered' and row['acceptance_state'] in ('pending', 'not-requested'):
+                delivered_count += 1
+                self.assertEqual(node['visual'], 'delivered')
+                self.assertIn('已交付', node['status'])
+        self.assertGreater(pending_count, 1)
+        self.assertGreater(delivered_count, 1)
+        self.assertEqual(original, projection)
 
 
 def _rebind(payload: dict) -> dict:

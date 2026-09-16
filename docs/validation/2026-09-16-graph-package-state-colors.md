@@ -2,7 +2,24 @@
 
 ## 2026-09-16 真实体验返工
 
-维护者反馈大片pending紫色及已交K0/C0灰虚线，原显示候选技术通过不构成体验通过。已批准原Plan dated返工，当前Pending：区分待用户请求与一般pending，保留交付事实与运行未知，真实来源形状回归。未改验收记录。
+维护者反馈大片pending紫色及已交K0/C0灰虚线，原显示候选技术通过不构成体验通过。按 `7de1b2d077919a5fbbe6adb09e3754ee53de587f` dated Plan 在原四路径返工，已准备独立候选，待技术审阅与真实体验读回；未改验收记录。
+
+### 本次结果（替代下文首版 pending 配色结论）
+
+- 作者 `pending` 无论有无 candidate 均只表示“验收安排待核对”，不表示在等用户，不从自由 note 推断已接受或请求。详情保留作者来源并解释缺少请求、责任及范围依据。
+- 运行 Unknown 时，当前可信的完整交付使用独立 `delivered` 实线、石色边框，非绿非紫；标题保留已交事实及运行未知/未提请说明。过期正式交付仍不获当前交付色。真实运行/阻塞及暂停仍分别显示，不抹去运行轴。
+- 验收绿色、旧版本不迁移、重开及返工保守规则保持，历史接受记录仍在详情；技术审阅仍不是人工接受。不改变原始作者/正式记录，不自动补 feedback。
+- 图例明确紫色仅供有明确用户请求依据的状态，当前来源未提供；现有输入不会生成待用户验收紫卡。没有伪造新字段或假生产者来凑正例。
+
+### 准入与回归
+
+干净 FF 到 7de1b2d，公开自身 participation77→78，仅更新版本观察，原 state/role/claim 保持；一次 fresh 得 findings=[] 纯 L2，中央受托确认后公开完整 CAS 成功。最终 session `06fb097bc7e365570a6e53eacd05cdf620bc7ebd4fd838600d93232c5f88b9eb`，local_work_allowed=true（chunke2642f），backup `a30743a992e23b2d2e3ddde794ededfc93b0e6dc85d1ef87b8794f055f4b0e7e.json`。未扩大 expected 或维修 peer。
+
+同下述定向命令，26 tests PASS / 0.016s（chunka19042），`git diff --check` PASS。新增真实当前 registry12/作者观察经 Core `_parse_progress`、`_bind_progress` 再完整 `build_experience_model` 的回归，遍历来源状态而不硬编码包 ID；覆盖 pending/no-candidate、已交 not-requested、源对象逐字典不变，以及正式当前/过期交付实线区别。旧接受与新交付、重开/返工、多包 Unknown 等既有定向例一并通过。无浏览器/HTTP/全套/真实事件测试、无部署。
+
+明确请求正例暂无法由真实契约提供：`workstream-package-progress-v1.json` 无责任/验收类型/请求引用/当前覆盖绑定字段；`task_operations.py` 提供交付、技术审阅、真实反馈和重开请求，未提供“等待某用户验收”的请求投影。需要生产侧给出可信请求引用、责任/类型、版本覆盖及撤销/完成当前性，由中央另核精确契约；本四路径不扩 schema/writer。保守显示修复已做，不宣称完整验收责任链已打通。
+
+## 首版候选历史（不是本轮体验验收）
 
 Status: Candidate prepared — display semantics only; review and deployment pending
 Authority: [Approved Plan](../implementation/plans/2026-09-16-graph-package-state-colors.md)

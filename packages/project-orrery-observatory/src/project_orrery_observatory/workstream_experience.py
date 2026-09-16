@@ -18,7 +18,7 @@ MODULES = {
 }
 DELIVERY_LABELS = {"not-started": "尚未开始", "partial": "部分交付", "delivered": "已交付", "unknown": "交付待核对"}
 INTEGRATION_LABELS = {"not-integrated": "尚未整合", "partial": "部分本地整合", "integrated": "已本地整合", "not-applicable": "无需代码整合", "unknown": "整合待核对"}
-ACCEPTANCE_LABELS = {"not-requested": "尚未提请验收", "pending": "待验收", "rework-requested": "体验未通过 · 待返工", "accepted": "已有接受记录", "unknown": "验收待核对"}
+ACCEPTANCE_LABELS = {"not-requested": "尚未提请验收", "pending": "验收安排待核对", "rework-requested": "体验未通过 · 待返工", "accepted": "已有接受记录", "unknown": "验收待核对"}
 
 
 def _progress_display(progress: Mapping[str, Any]) -> dict[str, Any]:
@@ -35,8 +35,8 @@ def _progress_display(progress: Mapping[str, Any]) -> dict[str, Any]:
         status = "已验收"
         visual = "accepted"
     elif delivery == "delivered" and acceptance == "pending":
-        status += " · 待验收"
-        visual = "review"
+        status += " · 验收安排待核对"
+        visual = "delivered"
     return {"status": status, "visual": visual, "current_note": row["current_note"], "purpose": row.get("purpose"),
             "axes": {"delivery": DELIVERY_LABELS[delivery], "integration": INTEGRATION_LABELS[row["integration_state"]],
                      "acceptance": ACCEPTANCE_LABELS[acceptance]},
@@ -111,6 +111,12 @@ def _acceptance_display(node, work):
                     (matches[0].get('record', {}).get('delivery') or {}).get('head_oid')):
                 return {'state': 'unknown', 'label': '作者验收观察与当前交付版本尚未对应'}
         state = row.get('acceptance_state', 'unknown')
+        if state == 'pending':
+            # v1 has no requester, responsible party, request or coverage binding.
+            # Neither its candidate hash nor its free-form note supplies these.
+            return {'state': 'arrangement-unknown', 'label': '验收安排待核对',
+                    'basis': 'author-recorded', 'candidate_oid': row.get('candidate_oid'),
+                    'reason': '作者记录仅标记 pending；缺少当前验收请求、责任与范围依据，不代表等待你验收。'}
         if state == 'accepted' and not row.get('candidate_oid'):
             return {'state': 'unknown', 'label': '接受观察缺少对应候选版本'}
         if state == 'accepted' and row.get('delivery_state') != 'delivered':
@@ -149,14 +155,23 @@ def apply_runtime_display(nodes, work_items):
         # A quiet or unknown runtime never erases current acceptance evidence.
         if runtime['reliable'] and runtime['visual'] in {'running', 'waiting'}:
             node['visual'] = runtime['visual']
-        elif acceptance['state'] == 'pending':
-            node['visual'] = 'review'
+        # No current source contract exposes a verified request awaiting the user.
+        # Do not add an invented request field just to make a purple positive case.
         elif acceptance['state'] == 'accepted':
             node['visual'] = 'accepted'
         elif acceptance['state'] in {'rejected', 'rework-requested'}:
             node['visual'] = 'rejected'
         else:
             node['visual'] = runtime['visual'] if runtime['reliable'] else 'unknown'
+            work = work_by_id.get(key) or {}
+            authored = work.get('progress') or {}
+            delivered = (delivery.get('eligible') and delivery.get('delivery') == 'delivered') if delivery else (
+                authored.get('status') == 'recorded'
+                and (authored.get('observation') or {}).get('delivery_state') == 'delivered')
+            if delivered and not runtime['reliable']:
+                node['visual'] = 'delivered'
+                node['status'] = ' · '.join(filter(None, [delivery_label, runtime['label'],
+                    acceptance['label'] if acceptance['state'] != 'unknown' else None]))
         node['delivery_display']['visual'] = 'recorded' if delivery_label else 'unknown'
         if node.get('planned_work'):
             summary = node.get('delivery_summary') or {}
@@ -472,7 +487,7 @@ def render_workstream_experience(projection: Mapping[str, Any]) -> str:
 <div class="wx-summary"><strong data-wx-title>当前工作与交付</strong><p data-wx-summary></p></div>
 <div class="wx-canvas" data-wg-viewport tabindex="0" aria-label="可滚动工作图画布"><svg data-wx-svg role="group" aria-label="任务与交付关系"></svg></div>
 <div class="wx-error" data-wg-layout-failure hidden><b>ELK 布局未完成</b><p data-wx-error></p><button data-wx-retry>重试 ELK</button><span>同事实清单仍可阅读。</span></div>
-<div class="wx-legend"><span><i style="background:var(--running)"></i>正在实施 / 调查 / 验证</span><span><i style="background:var(--waiting)"></i>明确受阻 / 等待人工输入</span><span><i style="background:var(--review)"></i>已提请，待验收</span><span><i style="background:var(--accepted)"></i>对应版本与范围已验收</span><span>交付与验收另列；技术审阅不等于验收。灰框原因见卡片详情；灰点线不阻止并行。</span></div>
+<div class="wx-legend"><span><i style="background:var(--running)"></i>正在实施 / 调查 / 验证</span><span><i style="background:var(--waiting)"></i>明确受阻 / 等待人工输入</span><span><i style="background:var(--delivered)"></i>已交付，非验收</span><span><i style="background:var(--review)"></i>待用户验收（仅明确请求；当前来源未提供）</span><span><i style="background:var(--accepted)"></i>对应版本与范围已验收</span><span>技术审阅不等于验收；安排待核对不代表用户待办。灰框原因见卡片详情；灰点线不阻止并行。</span></div>
 <aside class="wx-inspector" data-wx-inspector hidden aria-label="选中项说明"><button class="wx-close" data-wx-close aria-label="关闭说明">×</button><div data-wx-detail></div></aside>
 <dialog class="wx-source-reader" data-wx-source-reader aria-label="来源文档"><header><button data-wx-source-back>返回上一份</button><button data-wx-source-latest>查看最新版本</button><button data-wx-source-close aria-label="关闭文档">关闭</button></header><p data-wx-source-version></p><h2 data-wx-source-title></h2><div data-wx-source-links></div><div data-wx-source-body></div></dialog>
 <details class="wx-ledger" data-wx-ledger><summary>同事实可读清单</summary><div data-wx-list></div></details>
@@ -575,6 +590,9 @@ WORKSTREAM_EXPERIENCE_CSS += r'''
 .wx-page .wx-node.review-wait>rect{fill:#242b30;stroke:#c0cbd1;stroke-dasharray:none}
 .wx-page .wx-node.review>rect{stroke:var(--review)}
 .wx-page .wx-node.accepted>rect{stroke:var(--accepted)}
+.wx-page{--delivered:#c6c9bb}
+.wx-page .wx-node.delivered>rect{fill:#292e2d;stroke:var(--delivered);stroke-dasharray:none;fill-opacity:1}
+.wx-page .wx-node.delivered .wx-code{fill:var(--delivered)}
 .wx-page .wx-node.recorded>rect,.wx-page .wx-node.unknown>rect{fill:#202b2e;stroke:#8c999b}
 .wx-page .wx-node.recorded .wx-code{fill:#b7c3c5}
 .wx-page .wx-edge.unknown{stroke:#8c999b;stroke-dasharray:none}
@@ -855,7 +873,7 @@ function packageHistoryDetails(parent,item){let host=parent;if(!item.planned_wor
  for(const id of item.work_items||[]){const work=workItems.get(id);if(!work)continue;const source=work.plan_source||{};host.append(el('p','wx-source-caption','用途/Plan绑定版本：'+(source.sha?.slice(0,12)||'版本缺失')+' · '+(source.path||work.scope_ref)+' · '+(source.anchor||'未提供段落锚点')));const rows=work.progress?.observations||[];if(rows.length){const disclosure=el('details');disclosure.dataset.wxDisclosure='package-observations:'+id;disclosure.append(el('summary',null,'已有交付与验收观察 · '+rows.length+' 条'));for(const row of rows){disclosure.append(el('p',null,'观察 v'+row.observation_revision+' · '+(row.recorded_at||'时间见来源')),el('p',null,(DELIVERY_TEXT[row.delivery_state]||row.delivery_state)+' · '+(ACCEPTANCE_TEXT[row.acceptance_state]||row.acceptance_state)),el('p',null,row.current_note||''));}host.append(disclosure)}}
  const legacyIds=item.execution_task_ids||[];if(legacyIds.length){const legacy=el('details');legacy.append(el('summary',null,'身份与来源 · 历史关联'));for(const id of legacyIds){const task=nodes.get(id);if(!task)continue;const button=el('button','wx-list-button','旧编号：'+task.code+' · '+task.title);button.onclick=()=>void changeView('history','lineage',{kind:'node',id});legacy.append(button)}host.append(legacy)}
 }
-const DELIVERY_TEXT={'not-started':'尚未开始',partial:'部分交付',delivered:'已交付',unknown:'交付待核对'},ACCEPTANCE_TEXT={'not-requested':'尚未提请验收',pending:'待验收','rework-requested':'体验未通过 · 待返工',accepted:'已有接受记录',unknown:'验收待核对'};
+const DELIVERY_TEXT={'not-started':'尚未开始',partial:'部分交付',delivered:'已交付',unknown:'交付待核对'},ACCEPTANCE_TEXT={'not-requested':'尚未提请验收',pending:'验收安排待核对','rework-requested':'体验未通过 · 待返工',accepted:'已有接受记录',unknown:'验收待核对'};
 async function changeView(tab,sub=state.sub,target=null){const key=state.tab==='history'?'history:'+state.sub:'execution',next=tab==='history'?'history:'+sub:'execution';if(key===next&&!target){replayEntry();return}
  const savedState={module:state.module,query:state.query,zoom:state.zoom,focus:state.focus?JSON.parse(JSON.stringify(state.focus)):null,selection:state.selection?{...state.selection}:null,workSelection:state.workSelection};viewPositions.set(key,{state:savedState,x:viewport.scrollLeft,y:viewport.scrollTop});
  const carry=target||(tab==='history'&&sub==='lineage'&&state.selection?.kind==='node'&&nodes.get(state.selection.id)?.planned_work?{...state.selection}:null),saved=viewPositions.get(next);close();state.tab=tab;state.sub=sub;Object.assign(state,saved?.state||{module:null,query:'',focus:null,selection:null,workSelection:null});if(carry){state.query='';state.selection=carry;state.focus={...carry};state.workSelection=carry.kind==='node'?nodes.get(carry.id)?.work_items?.[0]||null:null;}
@@ -876,7 +894,7 @@ function sessionDetails(host,item){
 function scopeSummary(host,title,rows,empty){host.append(el('h3',null,title));if(!rows.length){host.append(el('p','wx-source-caption',empty));return}const names=rows.filter(r=>r.label),unknown=rows.length-names.length;for(const row of names.slice(0,3))host.append(el('p',null,row.label));if(unknown)host.append(el('p','wx-source-caption',unknown+' 项范围尚无明确名称，精确引用见技术详情。'));if(names.length>3){const more=el('details');more.append(el('summary',null,'其余 '+(names.length-3)+' 项'));for(const row of names.slice(3))more.append(el('p',null,row.label));host.append(more)}}
 function workDetails(host,item){
  host.append(el('p',null,item.status));if(item.runtime_display?.reason)host.append(el('p','wx-source-caption',item.runtime_display.reason));
- if(item.acceptance_display){host.append(el('p',null,'验收：'+item.acceptance_display.label));if(item.acceptance_display.basis==='author-recorded')host.append(el('p','wx-source-caption','作者观察，非正式验收操作'+(item.acceptance_display.candidate_oid?' · 版本 '+item.acceptance_display.candidate_oid.slice(0,12):'')));}
+ if(item.acceptance_display){host.append(el('p',null,'验收：'+item.acceptance_display.label));if(item.acceptance_display.reason)host.append(el('p','wx-source-caption',item.acceptance_display.reason));if(item.acceptance_display.basis==='author-recorded')host.append(el('p','wx-source-caption','作者观察，非正式验收操作'+(item.acceptance_display.candidate_oid?' · 版本 '+item.acceptance_display.candidate_oid.slice(0,12):'')));}
  const summary=item.delivery_summary,progress=item.operation_progress;
  if(summary?.available){scopeSummary(host,'已交范围',summary.delivered,'尚无已交范围');scopeSummary(host,'仍未交范围',summary.remaining,progress?.delivery==='delivered'?'本次绑定范围已交齐；不代替验收或收尾。':'剩余范围待核对。');if(progress?.axes?.acceptance)host.append(el('p','wx-source-caption',progress.axes.acceptance));}
  else if(summary)host.append(el('p','wx-source-caption',summary.note));

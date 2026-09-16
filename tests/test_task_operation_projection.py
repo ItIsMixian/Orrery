@@ -242,13 +242,31 @@ class PackageColorDisplayTests(unittest.TestCase):
         self.assertEqual(node['visual'], 'unknown')
         self.assertIn('多个工作包', node['runtime_display']['reason'])
 
-    def test_explicit_pending_purple_not_delivery_or_technical_review(self):
-        self.assertEqual(self.display('pending', 'delivered', runtime='idle')['visual'], 'review')
+    def test_legacy_pending_is_not_a_user_request(self):
+        for candidate in (None, 'a' * 40):
+            node = self.display('pending', 'delivered', runtime='idle', candidate=candidate)
+            self.assertNotEqual(node['visual'], 'review')
+            self.assertIn('验收安排待核对', node['status'])
+            self.assertIn('不代表等待你验收', node['acceptance_display']['reason'])
         for state in ('not-requested', 'unknown'):
             node = self.display(state, 'delivered', phase='review-ready')
             self.assertEqual(node['visual'], 'review-wait')
             self.assertIn('技术审阅', node['status'])
         self.assertIn('尚未提请验收', self.display(delivery='delivered')['status'])
+
+    def test_delivered_without_request_or_runtime_retains_solid_delivery(self):
+        node = self.display('not-requested', 'delivered', shared=True, candidate=None)
+        self.assertEqual(node['visual'], 'delivered')
+        self.assertTrue(node['status'].startswith('已交付'))
+        self.assertIn('运行待核对', node['status'])
+        self.assertIn('尚未提请验收', node['status'])
+
+    def test_fresh_formal_delivery_retained_but_stale_receipt_not_colored(self):
+        for eligible, expected in ((True, 'delivered'), (False, 'unknown')):
+            node = self.display(shared=True, formal={
+                'eligible': eligible, 'delivery': 'delivered', 'acceptance': 'unknown',
+                'axes': {'delivery': '已交付'}})
+            self.assertEqual(node['visual'], expected)
 
     def test_known_block_vs_paused_idle_and_not_started(self):
         for runtime in ('blocked-by-conflict', 'waiting-for-user', 'failed'):
