@@ -1037,6 +1037,8 @@ class PeerConflictObservationTests(unittest.TestCase):
         own['session'].update(state='current', stale_reasons=[])
         own['session']['record']['workstream_id'] = 'observer-task'
         own['session']['record']['worktree_id'] = 'observer'
+        own['session']['record']['lineage'] = dict(lineage_schema_version=1, status='legacy-unknown',
+            base_workstream_id=None, task_base_oid=None, validated_head=None)
         if disjoint:
             own['session']['record']['expected_writes'] = ['observer.txt']
         records = [{'worktree': str(self.observer_root)}, {'worktree': str(self.candidate)}]
@@ -1057,7 +1059,11 @@ class PeerConflictObservationTests(unittest.TestCase):
                 return []
             return (['dirty.py'] if args == ('diff',) else
                     ['staged.py'] if args == ('diff', '--cached') else ['committed.py'])
+        own_path = self.root / 'private/observer.json'
+        own_path.write_text(json.dumps(own['session']['record']), encoding='utf-8')
         with patch.object(c, '_worktree_records', return_value=records), \
+             patch.object(c, 'worktree_session_path', side_effect=lambda root:
+                          own_path if root == self.observer_root else self.path), \
              patch.object(c, 'inspect_worktree_status', side_effect=status), \
              patch.object(c, '_git_changed_paths', side_effect=changed), \
              patch.object(c, '_git_last_change_oid', return_value='a' * 40), \
@@ -1107,6 +1113,173 @@ class PeerConflictObservationTests(unittest.TestCase):
         self.assertFalse(any(f['kind'] in ('unknown', 'direct') for f in result['findings']))
         self.assertEqual(len(result['scopes']), 2)
         self.assertEqual(result['participation_diagnostics'][0]['status'], 'unknown')
+
+
+class ArchivedParentConflictObservationTests(unittest.TestCase):
+    """Strict real temporary historical readers; Git facts alone are seams."""
+    mock = MetadataSyncConcurrencyTests.mock
+    read = MetadataSyncConcurrencyTests.read
+    status = MetadataSyncConcurrencyTests.status
+    overlap = MetadataSyncConcurrencyTests.overlap
+    collector = staticmethod(PeerConflictObservationTests.collector)
+    collect = PeerConflictObservationTests.collect
+
+    def setUp(self):
+        PeerConflictObservationTests.setUp(self)
+        from project_orrery_core import workstream_history as h, workstream_relations as relations
+        self.h = h
+        self.mock(h, 'history_storage_root', return_value=self.root / 'private/orrery/workstream-history-index-v1')
+        self.mock(relations, 'relation_storage_root', return_value=self.root / 'private/orrery/workstream-relations')
+        (self.root / 'private/orrery').mkdir()
+        self.mock(c, '_resolve_commit_oid', side_effect=lambda root, oid, label: oid)
+        self.mock(c, 'collect_lineage_ancestry_proofs', return_value={})
+        self.parent_id = 'archived-parent'
+        self.peer['session']['record']['lineage'].update(status='current',
+            base_workstream_id=self.parent_id, task_base_oid='a' * 40, validated_head='a' * 40)
+        self.path.write_text(json.dumps(self.peer['session']['record']), encoding='utf-8')
+        self.archived = p._build_event(participation_id='archived-tree', revision=1, previous=None,
+            identity={**self.identity, 'worktree_id': 'archived-tree', 'branch': 'refs/heads/codex/archived'},
+            participant_kind='workstream', workstream_id=self.parent_id, workstream_role='auxiliary',
+            parent_workstream_id='task-one', operational_role=None, participation_state='retired',
+            claim_state='released', recorded_at='2026-09-15T00:00:00Z')
+        self.archive_file = self.part / 'archived-tree' / ('1-' + self.archived['event_id'] + '.json')
+        self.archive_file.parent.mkdir()
+        self.archive_file.write_text(json.dumps(self.archived), encoding='utf-8')
+
+    def save_parent(self, **changes):
+        value = {**self.archived, **changes}
+        self.archive_file.write_text(json.dumps(value), encoding='utf-8')
+
+    def assert_refused(self):
+        result = self.collect(disjoint=True)
+        self.assertTrue(result['unavailable_peers'], result)
+        self.assertEqual(len(result['scopes']), 1)
+        return result
+
+    def test_complete_retired_chain_preserves_paths_and_no_execution_or_writes(self):
+        before = {f: f.read_bytes() for f in self.part.rglob('*.json')}
+        result = self.collect()
+        self.assertEqual(result['unavailable_peers'], [])
+        entries = {e['path']: e['sources'] for e in result['scopes'][1]['path_entries']}
+        for name, source in [('code.py', 'expected'), ('committed.py', 'committed'),
+                             ('staged.py', 'staged'), ('dirty.py', 'unstaged'), ('new.py', 'untracked')]:
+            self.assertIn(source, entries[name])
+        self.assertTrue(any(f['kind'] == 'direct' and f['severity'] == 'l3' for f in result['findings']))
+        diagnostic = result['participation_diagnostics'][0]
+        self.assertEqual(diagnostic['status'], 'unknown')
+        historical = diagnostic['conflict_observation']['archived_parent']
+        self.assertFalse(historical['execution_authority'])
+        self.assertEqual(historical['current_parent_session'], 'missing')
+        self.assertEqual(result['lineage_summaries'][1]['status'], 'parent-unavailable-unknown')
+        self.assertEqual({f: f.read_bytes() for f in self.part.rglob('*.json')}, before)
+        with patch.object(c, 'inspect_worktree_status', return_value=self.peer), \
+             patch.object(c, 'load_adapter_capabilities', return_value={}):
+            self.assertFalse(c.plan_adapter_session_route(self.root, adapter_manifest=self.root / 'unused')['allowed'])
+
+    def test_absent_truncated_unreleased_wrong_base_and_multilevel_refuse(self):
+        for changes in ({'revision': 2}, {'head_oid': 'f' * 40}, {'claim_state': 'active'},
+                        {'participation_state': 'active'}, {'parent_workstream_id': 'another-parent'}):
+            with self.subTest(changes=changes):
+                self.save_parent(**changes)
+                self.assert_refused()
+        self.archive_file.unlink()
+        self.assert_refused()
+
+    def test_duplicate_or_reused_identity_refuses(self):
+        duplicate = self.part / 'another-chain'
+        duplicate.mkdir()
+        value = {**self.archived, 'participation_id': 'another-chain'}
+        (duplicate / self.archive_file.name).write_text(json.dumps(value), encoding='utf-8')
+        self.assert_refused()
+        value['workstream_id'] = 'rebound-task'
+        (duplicate / self.archive_file.name).write_text(json.dumps(value), encoding='utf-8')
+        self.assert_refused()
+
+    def test_inventory_failure_parent_reappearance_and_object_failure_refuse(self):
+        # A listed but unreadable tree cannot be interpreted as no parent.
+        with patch.object(c, '_archived_parent_conflict_observation', side_effect=OSError('inventory unreadable')):
+            self.assert_refused()
+        old = self.peer['session']['record']['lineage']['base_workstream_id']
+        self.peer['session']['record']['lineage']['base_workstream_id'] = 'observer-task'
+        self.path.write_text(json.dumps(self.peer['session']['record']), encoding='utf-8')
+        self.assert_refused()  # Actual observer session is included in the absence check.
+        self.peer['session']['record']['lineage']['base_workstream_id'] = old
+        self.path.write_text(json.dumps(self.peer['session']['record']), encoding='utf-8')
+        with patch.object(c, '_resolve_commit_oid', side_effect=ValueError('missing object')):
+            self.assert_refused()
+
+    def preservation(self, head=None, pending=False):
+        h = self.h
+        binding = dict(trigger='integration', operation_id='archive-op', operation_evidence_sha256='b' * 64,
+                       session_sha256='c' * 64, head_oid=head or 'a' * 40)
+        event = dict(schema_version=1, contract_type='workstream-preservation-event',
+            workstream_id=self.parent_id, operation_key=h._digest({'workstream_id': self.parent_id, 'binding': binding}),
+            phase='prepared', recorded_at='2026-09-15T00:00:00Z', binding=binding,
+            snapshot=dict(lifecycle_phase='integrated', runtime_condition='offline', closure_reason=None,
+                task_code=None, label='archived parent', primary_subsystem_id='unmapped',
+                branch_ref='refs/heads/codex/archived', validation_refs=[], mechanical_lineage=[], native_relation_refs=[]))
+        prepared = h._append_preservation(self.root, event, expected_revision=0, expected_previous=None)
+        if pending:
+            return
+        h._append_preservation(self.root, {**prepared, 'phase': 'committed'},
+                              expected_revision=1, expected_previous=prepared['event_sha256'])
+
+    def test_preservation_only_and_consistent_chain_are_accepted(self):
+        self.preservation()
+        self.assertFalse(self.collect(disjoint=True)['unavailable_peers'])
+        self.archive_file.unlink()
+        self.assertFalse(self.collect(disjoint=True)['unavailable_peers'])
+
+    def test_preservation_contradiction_cannot_fall_back_to_good_chain(self):
+        self.preservation(head='f' * 40)
+        self.assert_refused()
+
+    def test_pending_preservation_cannot_be_hidden_by_committed_only_reader(self):
+        self.preservation(pending=True)
+        self.assertEqual(self.h.inspect_preservations(self.root)['records'], [])
+        self.assert_refused()
+
+    def test_archive_evidence_race_is_not_adopted(self):
+        original = self.h.inspect_preservations
+        reads = 0
+        def read(root):
+            nonlocal reads
+            reads += 1
+            if reads == 1:
+                self.save_parent(claim_state='active')
+            return original(root)
+        with patch.object(self.h, 'inspect_preservations', side_effect=read):
+            self.assert_refused()
+
+    def test_new_active_binding_and_conflicting_status_refuse(self):
+        h = self.h
+        def append(event_type, payload):
+            current = h.inspect_workstream_identity(self.root, self.parent_id)
+            return h.append_workstream_identity_event(self.root, workstream_id=self.parent_id,
+                expected_revision=current['revision'], expected_previous_event_sha256=current['last_event_sha256'],
+                idempotency_key='event-' + str(current['revision']), occurred_at='2026-09-15T00:00:00Z',
+                event_type=event_type, source_class='tool-derived', evidence_refs=['fixture:verified'], payload=payload)
+        append('registration', dict(label='parent', authority_ref='docs/plan.md', primary_subsystem_id='unmapped',
+            organization_refs=[], organization_absence_reason='standalone-task'))
+        binding = dict(adapter='fixture', host_id='local-host', session_id='one',
+                       worktree_id='archived-tree', binding_state='active')
+        append('binding-observed', binding)
+        self.assert_refused()
+        append('binding-observed', {**binding, 'binding_state': 'released'})
+        self.assertFalse(self.collect(disjoint=True)['unavailable_peers'])
+        append('status-observed', dict(lifecycle_phase='implementing', runtime_condition='active',
+                                      evidence_freshness='current', head_oid='f' * 40))
+        self.assert_refused()
+
+    def test_self_lineage_and_damaged_preservation_do_not_fall_back(self):
+        self.peer['session']['record']['lineage']['base_workstream_id'] = 'task-one'
+        self.path.write_text(json.dumps(self.peer['session']['record']), encoding='utf-8')
+        self.assert_refused()
+        self.peer['session']['record']['lineage']['base_workstream_id'] = self.parent_id
+        self.path.write_text(json.dumps(self.peer['session']['record']), encoding='utf-8')
+        self.preservation()
+        next(self.h.preservation_storage_root(self.root).rglob('*.json')).write_bytes(b'{')
+        self.assert_refused()
 
 
 if __name__ == "__main__":

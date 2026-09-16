@@ -17,9 +17,60 @@ Graph接续74b8d7a后10条旧Unknown缩减为3条。随后6178公开无确认观
 10项新纯测试按collaboration-maintenance依赖登记至W1-W2/w1-w2-a；单项2秒是保守预算，不是逐项实测。原有465项未登记及旧schema哈希夹具债务仍存在，未声称全仓CI通过。源码修复完成不等于真实C/Q4已准入、整个E收尾或生产服务部署。
 Plan: [实施范围](../implementation/plans/2026-09-15-peer-conflict-observation.md)
 
-## ADR-0057封存父项续接：Pending
+## ADR-0057封存父项续接：Worker candidate prepared
 
-维护者已接受Design并要求实施。新增验证为完整封存证据正例、单侧/损坏/多链/基点不符/活跃重绑定/读取失败/竞争负例，真实路径与Direct/L3保持、无父记录修改和无执行权提升。原19113a4通过不覆盖此新增分支；待原6178实现、自检、中央独立审阅及07a8真实只读核查。
+维护者已接受Design并要求实施。原6178已完成下面的实现、自检及07a8只读证据核查，仍待中央独立审阅/整合与后继真实准入；原19113a4的证据不自动覆盖此新增分支。
+
+### 本轮基线、引导与准入
+
+代码与作者基线为 `e1b7d770bd1d336446b47c2ca72fad14cee0bab2`，原E/原6178/三个文件不变。先干净快进、读取ADR-0057/Approved Design/dated amendment及完整reference notice，再走未修改原门。第一次无确认刷新仍有唯一07a8 Unknown，备份 `19d6031d19899b79016c41e57e02ace479689a42b7d6bcf81bcabd9fb041c164.json`；没有候选自放行。
+
+维护者另行明确允许一次07a8公开无确认观察同步，由中央执行，不是本Worker维护peer：中央报告原字节备份 `f1889e942330469cab898e1123f0fc287eb07617d8b8faa5264c42f7b8413b7d`，project-orrery5/orrery/session-backups；保留身份/expected/lineage/lifecycle/release历史与4条finding，local_work_allowed=false，不改父项/角色或确认门。该摘要来自中央执行回报，本Worker未重演此维护，也不外推未来peer维护权。
+
+其后自身原门findings为空但为正常L2，Scope59备份 `8940caf7fd38e4bd9748b28ed09d253a33a72b65f24bad9861a8e0db46ae1e70.json`。维护者获知精确原因并明确“允许”后，以实际完整版本/身份条件和confirm_l2=True通过未修改原门：Scope60，findings=[]、local_work_allowed=true、review_ready_blocked=false；备份 `7c622ad172c169a68e01648a6be2cc5823999cbec7e2d03d355d28f5503f5b6c.json`，session version `9c93b2f4994286d73d779db34ee71ccf445906aa3daa09606d01f0efd038ac6a`。仅此后开始产品写入。
+
+### 实现与拒绝边界
+
+仅当原integration-only peer例外满足其所有条件且当前父session缺失时，进入新增私有封存证据collector。最多32条实际worktree枚举，枚举重复/缺目录/读取失败/变化均拒绝；还检查主树与当前观察者，不能漏掉不在peer列表内的父项。任何现存父ID、复用worktree ID/branch或身份读取变化都不能冒充父环境不存在。
+
+复用原生完整参与链reader、严格preservation reader和v2身份reader。参与链须唯一、同workstream/worktree/role归属不漂移、terminal retired/consumed且claims released、HEAD精确匹配task base；保全存在时一并核版本/分支/机械关系，不能择一绕过矛盾。父项prepared/failed保全操作不能被committed-only投影视图隐去。已知多层父谱系、矛盾机械边、活动/未核实绑定或新状态、缺对象/祖先证明、读取超界等均拒绝。首次不递归恢复多层谱系。
+
+完整原路径仍交原冲突计算；不加入虚构父scope、current父节点或confirmed关系。保留原Unknown和parent-unavailable lineage诊断，在专用conflict_observation中附缺当前父session、精确基点、来源引用/摘要及execution_authority=false。采集后重新核身份、参与链、枚举和封存证据摘要，变化即丢弃；不声称跨工作树原子快照。通用执行/关闭/消费者规则、schema及writer未改。
+
+### 最终纯测试
+
+```text
+python -B -m unittest tests.test_metadata_sync_concurrency.ArchivedParentConflictObservationTests tests.test_metadata_sync_concurrency.PeerConflictObservationTests tests.test_metadata_sync_concurrency.MetadataSyncConcurrencyTests -q
+```
+
+56/56 PASS，2.005秒，exit0。新增10项，其余46项原边界回归。所有测试禁止Popen；Git事实为seam，历史schema/文件/参与链/保全链/v2绑定reader是真实临时文件。首次7项测试出现2 FAIL/1 ERROR，后又2 FAIL，原因是夹具历史/关系目录不符合既有严格路径契约以及observer错误继承peer lineage；修正夹具后通过，未改变产品断言来掩盖失败。后补拒绝路径最终计入56项，不累计中间次数。
+
+中央须登记的新exact IDs，前缀 `tests.test_metadata_sync_concurrency.ArchivedParentConflictObservationTests.`：
+
+- `test_complete_retired_chain_preserves_paths_and_no_execution_or_writes`
+- `test_absent_truncated_unreleased_wrong_base_and_multilevel_refuse`
+- `test_duplicate_or_reused_identity_refuses`
+- `test_inventory_failure_parent_reappearance_and_object_failure_refuse`
+- `test_preservation_only_and_consistent_chain_are_accepted`
+- `test_preservation_contradiction_cannot_fall_back_to_good_chain`
+- `test_pending_preservation_cannot_be_hidden_by_committed_only_reader`
+- `test_archive_evidence_race_is_not_adopted`
+- `test_new_active_binding_and_conflicting_status_refuse`
+- `test_self_lineage_and_damaged_preservation_do_not_fall_back`
+
+### 单次临时原生案例与版本边界
+
+脚本和完整结果保留于本机 `C:/Users/1/AppData/Local/Temp/orrery-e-archived-native-7cd63a12af97447694177281ce7b9213/`，文件为verify_archived.py、result.json、process-calls.json及preserved-parent-event.json。原生PASS，47.739秒，Python PID157236，443个直接子进程，exit0；500为硬上限、无并行/重试/全矩阵。该计数为Python subprocess审计，不是系统级全后代采样。
+
+实际创建独立临时仓库/linked父项与peer，公开登记后验证父目录在该临时根内且clean，才实际移除父worktree。历史参与链仍在，integration前进后peer仅integration stale；真实五类路径完整、重叠Direct/L3拒绝，观察前后全部Git-private JSON逐字节不变。同一案例再将父事件移到保留证据目录，验证缺链变Unknown/只剩自身scope。只移除了临时父工作树；原事件、脚本、结果和其余临时现场保留，未删除真实项目环境。
+
+原生导入时产品文件SHA-256为 `ab8cddec71cdec69cd2cf741a73f1d57b3e859d1cb20b22f1724dba29930f2b4`。运行期间源码随后追加了严格拒绝prepared/failed父保全操作及摘要包含父保全全链的检查；原生进程已加载旧函数，因此不宣称原生重跑了最终字节。最终产品文件SHA-256 `dededc9bec24fd5b384226d4106d9cd233569657ca0a60bad2dc126ebfd2663e`；新增的收紧分支由最终纯测试覆盖，原生正负例均是无新式保全文件的legacy分支，复用其路径/实际移除证据，不为补版本重复443进程负载。脚本SHA-256 `eb7b7639f4bf237e11d67d7e3bab40658b235be84afa453baadb400083e21a78`，结果SHA-256 `d5b34a35ab17970329780b522a342af6b621a36f0b1573209a822381bcc10cad`。
+
+### 真实07a8只读核查
+
+使用最终产品helper读取真实完整枚举、07a8 session和原生历史链，未调用Scope刷新或执行准入。父项 `W8.1-INT-platform-session-binding-schema-bootstrap` 确实无当前session，历史链与 `cc2cc0e0176c0413106f02b8a926ef1fd2558785` 精确一致，返回只读封存证据。引用 `git-private:worktree-participation:local-46a8a8dfde39f0c3dca170c2:1:545ae5cdaaa9f84bc2390f3b91db4e574b57918ec63e85ba722edfd0130e2c9e`，组合证据摘要 `35bd38045d641ad47a598b90a2ab84a2bc58efb6c68f45825063ac3023ea3530`；execution_authority=false。
+
+07a8此时因中央引导已是current/stale_reasons=[]，所以该核查只证明最终封存reader对真实证据可用，不冒充当前真实stale入口或Graph/C/Q4已通过。前后07a8 session原字节与全部参与链相同；未改07a8、父项、凭据、服务或真实操作记录。中央负责独立审阅、CI登记、整合与后继准入；本任务不正式close、发布或写交付事件。
 
 当前观察：原Graph接续9e10761后，session/participation current但正常准入被10条旧peer Unknown阻止。三路径释放已真实完成，不把产品准入和缩减许可混同。
 

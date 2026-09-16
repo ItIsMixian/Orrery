@@ -2774,7 +2774,129 @@ def evaluate_scope_expansion(
     }
 
 
-def _peer_integration_conflict_observation(root, candidate, observer, peer, participation, captured_peers):
+def _archived_parent_conflict_observation(root, candidate, session, context):
+    """ADR-0057: historical identity/version evidence, never a live parent.
+
+    Strict readers own storage validation. A complete live inventory and all
+    available evidence must agree; absence after a failed read is not evidence.
+    No recursive ancestry recovery or synthetic scope/parent node is produced.
+    """
+    from . import worktree_participation as participation, workstream_history as history
+    records, captured, unavailable = context
+    if unavailable or not 1 <= len(records) <= 32 or _worktree_records(root) != records:
+        return None
+    parent = session['lineage']['base_workstream_id']
+    base = session['lineage']['task_base_oid']
+    if parent == session['workstream_id']:
+        return None
+    live = []
+    seen = set()
+    for record in records:
+        path = Path(str(record['worktree']))
+        key = _normalized_path(path)
+        if key in seen or not path.is_dir():
+            return None
+        seen.add(key)
+        status = captured.get(key)
+        if status is None:
+            status = inspect_worktree_status(path, worktree_records=records)
+        if (_normalized_path(Path(status['identity']['git_common_dir'])) !=
+                _normalized_path(Path(captured[_normalized_path(root)]['identity']['git_common_dir']))):
+            return None
+        current_session = _read_workstream_session(worktree_session_path(path))
+        if current_session != status['session']['record']:
+            return None
+        if current_session is not None:
+            validate_collaboration_contract(current_session)
+            if current_session['workstream_id'] == parent:
+                return None  # Present but stale/dirty/unreadable is not archived.
+        live.append(status['identity'])
+
+    chains = participation._read_histories(participation.participation_storage_root(root))
+    matching = [events for events in chains.values()
+                if any(e.get('workstream_id') == parent for e in events)]
+    if len(matching) > 1:
+        return None
+    terminal = matching[0][-1] if matching else None
+    refs = []
+    branch = None
+    if terminal is not None:
+        # Historical identity reuse, even followed by another retirement, is
+        # deliberately unsupported. Read the whole chain, not just its tip.
+        if (any(e.get('workstream_id') != parent or e['participant_kind'] != 'workstream'
+                or e['worktree_id'] != terminal['worktree_id']
+                or e.get('workstream_role') != terminal.get('workstream_role')
+                or e.get('parent_workstream_id') != terminal.get('parent_workstream_id')
+                for e in matching[0])
+                or terminal['participation_state'] not in {'retired', 'consumed'}
+                or terminal['claim_state'] != 'released' or terminal['head_oid'] != base
+                or terminal.get('parent_workstream_id') not in {None, session['workstream_id']}):
+            return None
+        branch = terminal['branch']
+        for events in chains.values():
+            tip = events[-1]
+            if (tip['participation_id'] != terminal['participation_id']
+                    and tip['worktree_id'] == terminal['worktree_id']):
+                return None
+        if any(i['worktree_id'] == terminal['worktree_id'] for i in live):
+            return None
+        refs.append('git-private:worktree-participation:' + terminal['participation_id']
+                    + ':' + str(terminal['revision']) + ':' + participation.participation_event_sha256(terminal))
+
+    preserved = history.inspect_preservations(root)['records']
+    parent_history = history._read_preservation(history._preservation_directory(root, parent), parent)
+    parent_operations = {e['operation_key']: e for e in parent_history}
+    if any(e['phase'] != 'committed' for e in parent_operations.values()):
+        return None  # An interrupted/newer operation cannot be hidden by the committed-only view.
+    own = [e for e in preserved if e['workstream_id'] == parent]
+    for event in own:
+        snapshot = event['snapshot']
+        if (event['binding']['head_oid'] != base or snapshot['runtime_condition'] == 'active'
+                or branch is not None and snapshot['branch_ref'] != branch
+                or any(edge['source_workstream_id'] == parent for edge in snapshot['mechanical_lineage'])):
+            return None
+        branch = snapshot['branch_ref']
+        refs.append('git-private:workstream-preservation:' + event['event_sha256'])
+    # A second source must not contradict the historical endpoint or conceal
+    # another parent, even when its record belongs to a different Workstream.
+    for event in preserved:
+        for edge in event['snapshot']['mechanical_lineage']:
+            if edge['source_workstream_id'] == parent:
+                return None
+            if edge['target_workstream_id'] == parent and (
+                    edge['target_head_oid'] != base or edge['task_base_oid'] != base
+                    or edge['status'] != 'verified'):
+                return None
+    if not own and terminal is None:
+        return None
+    if not branch or any(i.get('branch') == branch for i in live):
+        return None
+    identity = history.inspect_workstream_identity(root, parent)
+    if identity['status'] == 'degraded':
+        return None
+    bindings = [e['payload'] for e in identity['events'] if e['event_type'] == 'binding-observed']
+    latest_bindings = {(b['adapter'], b['host_id'], b['session_id'], b['worktree_id']): b for b in bindings}
+    if bindings and (terminal is None or any(b['binding_state'] != 'released'
+                     or b['worktree_id'] != terminal['worktree_id'] for b in latest_bindings.values())):
+        return None
+    observed = [e['payload'] for e in identity['events'] if e['event_type'] == 'status-observed']
+    if observed and (observed[-1]['head_oid'] != base or observed[-1]['runtime_condition'] == 'active'
+                     or observed[-1]['lifecycle_phase'] not in {'integrated', 'closed'}):
+        return None
+    if (_resolve_commit_oid(candidate, base, 'archived task base') != base
+            or _resolve_commit_oid(candidate, session['head'], 'peer HEAD') != session['head']
+            or not _git_succeeds(candidate, 'merge-base', '--is-ancestor', base, session['head'])):
+        return None
+    digest = hashlib.sha256(json.dumps([records, chains, preserved, parent_history, identity],
+        sort_keys=True, separators=(',', ':')).encode('utf-8')).hexdigest()
+    return {'parent_workstream_id': parent, 'task_base_oid': base,
+            'current_parent_session': 'missing', 'source_refs': sorted(refs),
+            'evidence_sha256': digest, 'use': 'peer-conflict-observation-only',
+            'execution_authority': False}
+
+
+def _peer_integration_conflict_observation(root, candidate, observer, peer, participation, captured_peers,
+                                         *, archive_context=None):
     """Private collector evidence, never a current session or execution grant.
 
     Inputs come only from this collector's actual local enumeration and native
@@ -2823,15 +2945,22 @@ def _peer_integration_conflict_observation(root, candidate, observer, peer, part
                 or not _git_succeeds(candidate, 'merge-base', '--is-ancestor', old, new)):
             return None
         lineage = session.get('lineage')
+        archived = None
         if lineage is not None:
             if lineage.get('status') == 'legacy-unknown':
                 if any(lineage.get(k) is not None for k in ('base_workstream_id', 'task_base_oid', 'validated_head')):
                     return None
             elif lineage.get('status') == 'current':
+                if lineage['validated_head'] != identity['head']:
+                    return None
                 parents = [s for _, _, s in captured_peers
                            if isinstance(s['session'].get('record'), Mapping)
                            and s['session']['record']['workstream_id'] == lineage['base_workstream_id']]
-                if (lineage['base_workstream_id'] == session['workstream_id'] or len(parents) != 1
+                if not parents and archive_context is not None:
+                    archived = _archived_parent_conflict_observation(root, candidate, session, archive_context)
+                    if archived is None:
+                        return None
+                elif (lineage['base_workstream_id'] == session['workstream_id'] or len(parents) != 1
                         or parents[0]['session']['state'] != 'current'
                         or parents[0]['identity']['head'] != lineage['task_base_oid']
                         or parents[0]['session']['record']['head'] != lineage['task_base_oid']
@@ -2844,7 +2973,8 @@ def _peer_integration_conflict_observation(root, candidate, observer, peer, part
         return {'status': 'available', 'use': 'peer-conflict-observation-only',
                 'execution_authority': False, 'session_state': 'stale',
                 'stale_reasons': list(stored['stale_reasons']),
-                'old_integration_oid': old, 'observed_integration_oid': new}
+                'old_integration_oid': old, 'observed_integration_oid': new,
+                **({'archived_parent': archived} if archived is not None else {})}
     except (ValueError, KeyError, TypeError, OSError):
         return None
 
@@ -2913,6 +3043,10 @@ def inspect_worktree_overlap(
             ):
                 parent_workstream_ids.add(str(peer_session["workstream_id"]))
 
+        archive_context = (worktree_records,
+                           {_normalized_path(root): status, **{
+                               _normalized_path(path): item for path, _, item in captured_peers}},
+                           list(unavailable))
         for candidate, peer_hint, peer_status in captured_peers:
             try:
                 peer_session = peer_status["session"]["record"]
@@ -2924,7 +3058,8 @@ def inspect_worktree_overlap(
                     parent_workstream_ids=sorted(parent_workstream_ids),
                 )
                 observation_only = _peer_integration_conflict_observation(
-                    root, candidate, identity, peer_status, participation, captured_peers)
+                    root, candidate, identity, peer_status, participation, captured_peers,
+                    archive_context=archive_context)
                 if (participation.get('evidence_status') == 'absent'
                         and peer_status['session'].get('state') == 'stale'):
                     unavailable.append({
@@ -2974,6 +3109,12 @@ def inspect_worktree_overlap(
                             or after['session'] != peer_status['session']
                             or after_participation != participation):
                         raise ValueError('peer changed during conflict-only observation')
+                    if observation_only.get('archived_parent') is not None:
+                        after_evidence = _peer_integration_conflict_observation(
+                            root, candidate, identity, after, after_participation, captured_peers,
+                            archive_context=archive_context)
+                        if after_evidence != observation_only:
+                            raise ValueError('archived parent evidence changed during observation')
                 scopes.append(peer_scope)
                 if (
                     not _scope_has_uncommitted_sources(peer_scope)
