@@ -29,6 +29,14 @@ class TaskOperationReader:
         self._subscription = SubscriptionReader(self.root) if context_ref is None else None
         self._consumer_domain_path = consumer_domain_path
         self._lock = threading.Lock()
+        # Expensive Core checks serialize separately from published state. HTTP
+        # waits for at most one bounded verification, never for this gate itself.
+        self._read_gate = threading.Lock()
+        self._read_revision = 0
+        self._response_job = None
+        self._response_target = object()
+        self._response_epoch = object()
+        self._closed = False
         self._next_read = 0.0
         self._cursor = None
         self._events: list[dict[str, Any]] = []
@@ -54,7 +62,120 @@ class TaskOperationReader:
                 "currentness_scope": "historical-not-revalidated", "source_write_authority": "not-granted",
                 "execution_capability": False, "writes_performed": False, "source": "local-controlled-adapter"}
 
-    def snapshot(self, proof_target=None):
+    def _checking(self, reason="operation-validation-in-progress"):
+        result = {**self._empty("checking"), "fresh": False, "reason": reason,
+                  "consumer_domain": self._unknown_consumers(reason)}
+        result['bound_plan_proofs'] = {
+            'evidence_kind': 'bound-plan-content-consistency', 'status': 'unknown',
+            'bindings': {}, 'reason': reason}
+        result['fingerprint'] = _fingerprint(result)
+        return result
+
+    def _run_read(self, method, proof_target=None, *, response_epoch=None, response_job=None):
+        """Validate in an isolated candidate, then conditionally publish once.
+
+        Published containers are replaced, not mutated by the read routines.
+        Prepared capabilities and the subscription stay opaque Core objects;
+        they are never copied into a browser result or treated as cached grants.
+        """
+        with self._read_gate:
+            with self._lock:
+                if self._closed or (response_epoch is not None and response_epoch is not self._response_epoch):
+                    return self._checking('operation-read-superseded')
+                revision = self._read_revision
+                source = (self._context_ref, self._subscription)
+                candidate = copy.copy(self)
+                candidate._lock = threading.Lock()
+            if method == 'snapshot':
+                result = candidate._snapshot_unpublished(proof_target)
+                # One-shot locators retain their read budget, but an HTTP reply
+                # must not reuse its old ready view after expiry/revocation.
+                if response_epoch is not None and candidate._context_ref is not None and result['status'] == 'ready':
+                    try:
+                        from project_orrery_core.operation_context import require_context
+                        state = require_context(candidate._proof_context())
+                        if (state['record'].get('mode') != 'read'
+                                or state['host'].root != self.root or state['host'].common != self.common):
+                            raise ValueError('read context identity mismatch')
+                    except (OSError, ValueError, KeyError, TypeError):
+                        result = self._checking('read-context-or-source-unavailable')
+                        candidate._view = {**candidate._view, 'status': 'stale', 'fresh': False}
+            else:
+                candidate._refresh_subscription_unpublished()
+                result = None
+            with self._lock:
+                if (self._closed or revision != self._read_revision
+                        or source != (self._context_ref, self._subscription)
+                        or (response_epoch is not None and response_epoch is not self._response_epoch)):
+                    return self._checking('operation-read-superseded')
+                for field in ('_view', '_last', '_cursor', '_events', '_next_read',
+                              '_proof_view', '_proof_retry_at', '_consumer_view', '_consumer_retry_at'):
+                    setattr(self, field, getattr(candidate, field))
+                self._read_revision += 1
+                if response_job is not None:
+                    response_job['revision'] = self._read_revision
+            return result
+
+    def snapshot(self, proof_target=None, *, response=False):
+        """HTTP selects a bounded response; internal reads can finish validation."""
+        if response:
+            return self.response_snapshot(proof_target)
+        return self._run_read('snapshot', proof_target)
+
+    def response_snapshot(self, proof_target=None):
+        """At most one service-local validation worker; no cached ready replies.
+
+        A busy/slow validation returns no qualified operation records. A finished
+        job is never reused by a later request: each response retains the actual
+        Core currentness check, including disable/revocation and lease expiry.
+        """
+        if not self._lock.acquire(blocking=False):
+            return self._checking()
+        try:
+            if self._closed:
+                return self._checking('operation-reader-closed')
+            if proof_target != self._response_target:
+                self._response_target = proof_target
+                self._response_epoch = object()
+                self._read_revision += 1
+            epoch = self._response_epoch
+            job = self._response_job
+            if job is None:
+                job = {'done': threading.Event(), 'epoch': epoch, 'result': None}
+                self._response_job = job
+                def validate():
+                    try:
+                        job['result'] = self._run_read('snapshot', proof_target, response_epoch=epoch, response_job=job)
+                    except Exception:
+                        job['result'] = self._checking('operation-validation-failed')
+                    finally:
+                        with self._lock:
+                            if self._response_job is job:
+                                self._response_job = None
+                        job['done'].set()
+                job['thread'] = threading.Thread(target=validate, name='orrery-operation-response', daemon=True)
+                try:
+                    job['thread'].start()
+                except RuntimeError:
+                    self._response_job = None
+                    return self._checking('operation-validation-worker-unavailable')
+        finally:
+            self._lock.release()
+        if not job['done'].wait(0.05):
+            return self._checking()
+        with self._lock:
+            if (self._closed or job['epoch'] is not self._response_epoch or epoch is not self._response_epoch
+                    or job.get('revision') != self._read_revision):
+                return self._checking('operation-read-superseded')
+        return copy.deepcopy(job['result'])
+
+    def close(self):
+        with self._lock:
+            self._closed = True
+            self._response_epoch = object()
+            self._read_revision += 1
+
+    def _snapshot_unpublished(self, proof_target=None):
         with self._lock:
             if (self._subscription is not None and self._view['status'] == 'ready'
                     and not self._subscription.check_current()):
@@ -87,6 +208,9 @@ class TaskOperationReader:
             return result
 
     def refresh_subscription(self):
+        return self._run_read('subscription')
+
+    def _refresh_subscription_unpublished(self):
         """Existing Graph worker only; HTTP snapshots never renew a lease."""
         if self._subscription is None:
             return
@@ -176,8 +300,12 @@ class TaskOperationReader:
         with self._lock:
             if self._consumer_token is not token:
                 return
+            if self._closed or self._view['status'] != 'ready':
+                self._consumer_retry_at = 0.0
+                return
             self._prepared_consumer, self._consumer_target, self._consumer_view = prepared, target, value
             self._next_read = 0.0
+            self._read_revision += 1
 
     def prepare_plan_proofs(self, target):
         """Called only by the existing Graph background, never snapshot/HTTP.
@@ -220,9 +348,13 @@ class TaskOperationReader:
             # Unique tokens also distinguish A -> B -> A from the original A.
             if self._proof_attempt_token is not token:
                 return
+            if self._closed or self._view['status'] != 'ready':
+                self._proof_retry_at = 0.0
+                return
             self._prepared_plans, self._proof_target = prepared, target
             self._proof_view = self._plan_proof_view(proof, target)
             self._next_read = 0.0
+            self._read_revision += 1
 
     def _read(self):
         from project_orrery_core.local_operation_adapter import resume_local_context

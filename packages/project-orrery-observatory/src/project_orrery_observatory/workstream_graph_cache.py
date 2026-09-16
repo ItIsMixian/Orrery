@@ -709,7 +709,7 @@ class WorkstreamGraphDelivery:
     def snapshot(self) -> dict[str, Any]:
         with self._lock:
             target = self._plan_proof_target()
-        operations = self._operation_reader.snapshot(target)
+        operations = self._operation_reader.snapshot(target, response=True)
         with self._lock:
             if target != self._plan_proof_target():
                 # A concurrently published generation cannot inherit the old proof.
@@ -774,17 +774,28 @@ class WorkstreamGraphDelivery:
             return result
 
     def health(self) -> dict[str, Any]:
-        value = self.snapshot()
-        return {
-            "status": value["status"], "cache_state": value["cache_state"],
-            "generation": value["generation"], "reason_codes": value["reason_codes"],
-            "source_fingerprint": value["source_fingerprint"],
-            "operation_reader_status": value["operation_reader_status"],
-            "consumer_domain_status": value['consumer_domain_status'],
-        }
+        # Health observes publication only. It must never read operations,
+        # validate a lease, build a browser model, or wait for publication.
+        value = {"status": "checking", "cache_state": "checking", "generation": None,
+                 "reason_codes": ["cache-publication-in-progress"], "source_fingerprint": None,
+                 "operation_reader_status": "not-checked", "consumer_domain_status": "unknown",
+                 "read_currentness": "not-checked", "observation_only": True}
+        if not self._lock.acquire(blocking=False):
+            return value
+        try:
+            state = self._state
+            value.update(status=state, generation=self._generation,
+                         reason_codes=list(self._reason_codes), source_fingerprint=self._delivered_source_fingerprint,
+                         cache_state=("cached-current" if state == "cached-current" else
+                                      "cached-stale" if self._projection is not None and state in {"refreshing", "failed", "degraded"}
+                                      else "empty" if self._projection is None else state))
+            return value
+        finally:
+            self._lock.release()
 
     def close(self, *, timeout: float = 1.0) -> bool:
         self._cancel.set()
+        self._operation_reader.close()
         worker = self._worker
         watcher = self._watcher
         if worker is not None and worker is not threading.current_thread():

@@ -18,6 +18,187 @@ from project_orrery_core.operation_source_evidence import record_source
 from project_orrery_observatory.task_operation_projection import TaskOperationReader, attach_operation_records
 
 
+class ResponseSnapshotTests(unittest.TestCase):
+    """Bounded pure concurrency faults, never genuine Local issuance."""
+
+    def setUp(self):
+        self.enterContext(patch('subprocess.Popen', side_effect=AssertionError('unexpected process')))
+        self.enterContext(patch('subprocess.run', side_effect=AssertionError('unexpected Git')))
+
+    def reader(self):
+        from unittest.mock import Mock
+        reader = TaskOperationReader(ROOT, ROOT)
+        reader._subscription = Mock()
+        reader._subscription.check_current.return_value = True
+        reader._view = {**reader._empty('ready'), 'fresh': True}
+        reader._last = reader._view
+        reader._next_read = float('inf')
+        return reader
+
+    def test_slow_check_is_bounded_single_flight_and_does_not_hold_publication_lock(self):
+        reader = self.reader()
+        entered, release = threading.Event(), threading.Event()
+        def check():
+            entered.set()
+            self.assertTrue(release.wait(3))
+            return True
+        reader._subscription.check_current.side_effect = check
+        try:
+            value = reader.response_snapshot()
+            self.assertEqual(value['status'], 'checking')
+            self.assertEqual(value['packages'], [])
+            self.assertTrue(entered.is_set())
+            job = reader._response_job
+            self.assertTrue(reader._lock.acquire(timeout=0.1))
+            reader._lock.release()
+            self.assertEqual(reader.response_snapshot()['status'], 'checking')
+            self.assertIs(reader._response_job, job)
+            self.assertEqual(reader._subscription.check_current.call_count, 1)
+        finally:
+            release.set()
+            if reader._response_job:
+                reader._response_job['thread'].join(3)
+        self.assertTrue(job['done'].wait(3))
+
+    def test_completed_validation_is_not_reused_after_disable_revoke_or_expiry(self):
+        for failure in ('disabled', 'revoked', 'expired'):
+            with self.subTest(failure=failure):
+                reader = self.reader()
+                self.assertEqual(reader.response_snapshot()['status'], 'ready')
+                reader._subscription.check_current.return_value = False
+                value = reader.response_snapshot()
+                self.assertNotEqual(value['status'], 'ready')
+                self.assertFalse(value['fresh'])
+                self.assertEqual(value['consumer_domain']['completeness'], 'unknown')
+                self.assertEqual(reader._subscription.check_current.call_count, 2)
+
+    def test_old_validation_cannot_publish_across_generation_change_or_close(self):
+        for change in ('generation', 'aba', 'close'):
+            reader = self.reader()
+            entered, release = threading.Event(), threading.Event()
+            def check():
+                entered.set()
+                self.assertTrue(release.wait(3))
+                return False
+            reader._subscription.check_current.side_effect = check
+            old, new = (1, 'a', 'a' * 40), (2, 'b', 'b' * 40)
+            try:
+                self.assertEqual(reader.response_snapshot(old)['status'], 'checking')
+                self.assertTrue(entered.is_set())
+                job = reader._response_job
+                if change == 'close':
+                    reader.close()
+                else:
+                    reader.response_snapshot(new)
+                    if change == 'aba':
+                        reader.response_snapshot(old)
+            finally:
+                release.set()
+                job['thread'].join(3)
+            self.assertFalse(job['thread'].is_alive())
+            self.assertEqual(job['result']['reason'], 'operation-read-superseded')
+            self.assertEqual(reader._view['status'], 'ready')  # stale candidate did not publish
+            if change == 'close':
+                self.assertEqual(reader.response_snapshot()['status'], 'checking')
+
+    def test_background_subscription_work_does_not_hold_reader_lock(self):
+        from types import SimpleNamespace
+        reader = self.reader()
+        reader._next_read = 0.0
+        entered, release = threading.Event(), threading.Event()
+        view = {**reader._empty('ready'), 'fresh': True}
+        def query():
+            entered.set()
+            self.assertTrue(release.wait(3))
+            return {'fresh': True, 'status': 'ready', 'snapshot': view}
+        reader._subscription.query.side_effect = query
+        errors = []
+        def refresh():
+            try:
+                reader.refresh_subscription()
+            except BaseException as error:
+                errors.append(error)
+        with patch('project_orrery_core.operation_context.require_context', return_value={
+                'host': SimpleNamespace(root=ROOT, common=ROOT)}):
+            thread = threading.Thread(target=refresh)
+            thread.start()
+            job = None
+            try:
+                self.assertTrue(entered.wait(3))
+                self.assertTrue(reader._lock.acquire(timeout=0.1))
+                reader._lock.release()
+                self.assertEqual(reader.response_snapshot()['status'], 'checking')
+                job = reader._response_job
+            finally:
+                release.set()
+                thread.join(3)
+                if job:
+                    job['thread'].join(3)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(errors, [])
+
+    def test_explicit_locator_response_rechecks_currentness_without_reusing_ready(self):
+        reader = self.reader()
+        reader._subscription = None
+        reader._context_ref = 'isolated-read-locator'
+        with patch('project_orrery_core.local_operation_adapter.resume_local_context',
+                   side_effect=oc.NeedsRevalidation('expired')):
+            value = reader.response_snapshot()
+        self.assertEqual(value['status'], 'checking')
+        self.assertEqual(value['packages'], [])
+        self.assertEqual(reader._view['status'], 'stale')
+
+    def test_revocation_during_slow_check_is_not_published_ready(self):
+        reader = self.reader()
+        entered, release = threading.Event(), threading.Event()
+        current = [True]
+        def check():
+            entered.set()
+            self.assertTrue(release.wait(3))
+            return current[0]
+        reader._subscription.check_current.side_effect = check
+        job = None
+        try:
+            self.assertEqual(reader.response_snapshot()['status'], 'checking')
+            self.assertTrue(entered.is_set())
+            job = reader._response_job
+            current[0] = False
+        finally:
+            release.set()
+            if job:
+                job['thread'].join(3)
+        self.assertFalse(job['thread'].is_alive())
+        self.assertEqual(job['result']['status'], 'stale')
+        self.assertFalse(job['result']['fresh'])
+        self.assertEqual(reader._view['status'], 'stale')
+
+    def test_replaced_source_rejects_old_candidate_and_worker_start_failure_is_bounded(self):
+        reader = self.reader()
+        entered, release = threading.Event(), threading.Event()
+        def check():
+            entered.set()
+            self.assertTrue(release.wait(3))
+            return False
+        reader._subscription.check_current.side_effect = check
+        job = None
+        try:
+            reader.response_snapshot()
+            self.assertTrue(entered.is_set())
+            job = reader._response_job
+            with reader._lock:
+                reader._subscription = self.reader()._subscription
+        finally:
+            release.set()
+            if job:
+                job['thread'].join(3)
+        self.assertEqual(job['result']['reason'], 'operation-read-superseded')
+        self.assertEqual(reader._view['status'], 'ready')
+        with patch('threading.Thread.start', side_effect=RuntimeError('thread unavailable')):
+            result = reader.response_snapshot()
+        self.assertEqual(result['status'], 'checking')
+        self.assertIsNone(reader._response_job)
+
+
 class PipelineRun:
     def __init__(self, *, card_sources=False, consumer_domain=False, proof_inputs=False):
         self.project = LocalProject()

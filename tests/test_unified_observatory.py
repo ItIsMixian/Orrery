@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import ast
 import copy
 import http.client
 import json
@@ -58,6 +59,139 @@ class FakeIdentity:
 
     def cleanup(self) -> None:
         self.cleaned = True
+
+
+class ResponseReliabilityTests(unittest.TestCase):
+    """Pure handler and publication seams; no listener, Git, or UI."""
+
+    def setUp(self):
+        self.enterContext(mock.patch('subprocess.Popen', side_effect=AssertionError('unexpected process')))
+        self.enterContext(mock.patch('socket.socket', side_effect=AssertionError('unexpected listener')))
+
+    def handler(self, path='/api/v1/health?secret=must-not-log'):
+        from types import SimpleNamespace
+        handler = object.__new__(serve_orrery.UnifiedHandler)
+        handler.path, handler.command = path, 'GET'
+        handler.headers = {'Host': '127.0.0.1:8765'}
+        handler.server = SimpleNamespace(server_address=('127.0.0.1', 8765), state=SimpleNamespace(
+            logger=mock.Mock(), health=mock.Mock(return_value={'status': 'ready'}),
+            current_page=lambda: b'page', control_token='test-cookie'))
+        handler.send_response = mock.Mock()
+        handler.send_header = mock.Mock()
+        handler.end_headers = mock.Mock()
+        handler.wfile = mock.Mock()
+        return handler
+
+    def test_disconnected_headers_and_body_never_send_second_response(self):
+        for path in ('/api/v1/health?secret=must-not-log', '/'):
+            for phase, exception in (('headers', BrokenPipeError), ('body', ConnectionResetError)):
+                with self.subTest(path=path, phase=phase):
+                    handler = self.handler(path)
+                    sink = handler.end_headers if phase == 'headers' else handler.wfile.write
+                    sink.side_effect = exception('sensitive transport error text')
+                    handler.do_GET()
+                    handler.send_response.assert_called_once_with(200)
+                    self.assertTrue(handler.close_connection)
+                    if phase == 'headers':
+                        handler.wfile.write.assert_not_called()
+                    else:
+                        handler.wfile.write.assert_called_once()
+                    logged = str(handler.server.state.logger.warning.call_args)
+                    self.assertIn(phase, logged)
+                    self.assertIn(exception.__name__, logged)
+                    self.assertNotIn('must-not-log', logged)
+                    self.assertNotIn('sensitive transport', logged)
+
+    def test_normal_success_and_business_bad_request_keep_semantics(self):
+        for error, code in ((None, 200), (ValueError('bad request'), 400), (OSError('source unavailable'), 400)):
+            with self.subTest(code=code, error=type(error).__name__):
+                handler = self.handler()
+                handler.server.state.health.side_effect = error
+                handler.do_GET()
+                handler.send_response.assert_called_once_with(code)
+                payload = json.loads(handler.wfile.write.call_args.args[0])
+                self.assertEqual(payload, {'status': 'ready'} if error is None else {'error': str(error)})
+
+    def test_failed_bad_request_reply_and_closed_stream_do_not_escape(self):
+        handler = self.handler()
+        handler.server.state.health.side_effect = ValueError('invalid request')
+        handler.end_headers.side_effect = ConnectionAbortedError('closed')
+        handler.do_GET()
+        handler.send_response.assert_called_once_with(400)
+        handler = self.handler()
+        handler.wfile.write.side_effect = ValueError('write to closed file')
+        handler.do_GET()
+        handler.send_response.assert_called_once_with(200)
+
+    def test_access_log_does_not_include_query_string(self):
+        handler = self.handler()
+        handler.log_message('ignored')
+        self.assertNotIn('must-not-log', str(handler.server.state.logger.info.call_args))
+
+    def test_started_response_and_failed_log_sink_never_retry_socket(self):
+        handler = self.handler()
+        def already_started():
+            handler._response_started = True
+            handler.send_response(200)
+            raise ConnectionResetError('disconnected after inherited response')
+        handler.server.state.health.side_effect = already_started
+        handler.server.state.logger.warning.side_effect = OSError('log unavailable')
+        handler.do_GET()
+        handler.send_response.assert_called_once_with(200)
+        handler.wfile.write.assert_not_called()
+        self.assertTrue(handler.close_connection)
+
+    def test_health_does_not_call_snapshot_or_wait_for_publication(self):
+        delivery = object.__new__(WorkstreamGraphDelivery)
+        delivery._lock = threading.Lock()
+        delivery._state, delivery._generation = 'ready', 7
+        delivery._projection = {}
+        delivery._reason_codes = ['published']
+        delivery._delivered_source_fingerprint = 'observed-source'
+        delivery.snapshot = mock.Mock(side_effect=AssertionError('health called full snapshot'))
+        delivery._operation_reader = mock.Mock()
+        value = delivery.health()
+        self.assertEqual((value['status'], value['generation']), ('ready', 7))
+        self.assertTrue(value['observation_only'])
+        self.assertEqual(value['read_currentness'], 'not-checked')
+        delivery._lock.acquire()
+        try:
+            self.assertEqual(delivery.health()['status'], 'checking')
+        finally:
+            delivery._lock.release()
+        delivery._operation_reader.assert_not_called()
+        self.assertEqual(delivery._operation_reader.mock_calls, [])
+
+    def test_graph_response_routes_through_bounded_reader(self):
+        from project_orrery_observatory.task_operation_projection import TaskOperationReader
+        with mock.patch.object(workstream_graph_cache, '_ensure_private_root',
+                               return_value=ROOT / 'fake/common/orrery/cache/graph'):
+            delivery = WorkstreamGraphDelivery(ROOT)
+        value = delivery._operation_reader._checking()
+        with mock.patch.object(delivery._operation_reader, 'snapshot', return_value=value) as read:
+            result = delivery.snapshot()
+        read.assert_called_once_with(None, response=True)
+        self.assertEqual(result['operation_reader_status'], 'checking')
+        self.assertEqual(value['packages'], [])
+
+    def test_service_health_keeps_read_currentness_separate(self):
+        state = object.__new__(serve_orrery.UnifiedState)
+        state.team = None
+        state.graph_delivery = mock.Mock()
+        state.graph_delivery.health.return_value = {'status': 'ready', 'read_currentness': 'not-checked'}
+        state._coordination_bridge_health = lambda: {'status': 'not-configured'}
+        state.status = lambda: 'ready'
+        value = state.health()
+        self.assertEqual(value['status'], 'ready')
+        self.assertEqual(value['consumers']['workstream-graph']['read_currentness'], 'not-checked')
+        state.graph_delivery.snapshot.assert_not_called()
+
+    def test_root_template_response_implementation_stays_identical(self):
+        template = ROOT / 'skills/project-orrery/assets/project-template/scripts/docsite/serve_orrery.py'
+        def handlers(path):
+            return [ast.dump(node) for node in ast.parse(path.read_text(encoding='utf-8')).body
+                    if isinstance(node, ast.ClassDef) and node.name in {'LegacyCompatibleHandler', 'UnifiedHandler'}]
+        self.assertEqual(handlers(DOCSITE / 'serve_orrery.py'), handlers(template))
 
 
 def _bounded_docsite() -> tuple[str, dict, None]:
