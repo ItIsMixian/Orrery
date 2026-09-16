@@ -2,6 +2,8 @@
 
 Status: Approved index of concrete planned work; not runtime or completion authority
 
+2026-09-16 C颜色原包返工：graph-package-state-colors Plan追加真实反馈范围，修旧pending误催验收及已交Unknown灰虚线；原四路径/原身份不变。责任核查在acceptance-responsibility-reconciliation Validation，补正式接受不能借UI改色代替。
+
 2026-09-16 C同包分流修复：[个人工作台关系待办分流](2026-09-16-personal-relation-triage.md)，三路径精确实施准备，待包级输入字段核查及正常准入；不新建节点、不改关系记录。Graph可靠性候选462942d已交待审，c751c0c冻结窗口结束。
 
 2026-09-16 C后继：[包级状态与颜色](2026-09-16-graph-package-state-colors.md)，在加载可靠性修复后原Graph owner接续，保留原包/依赖。Q3 f90786f已独立审阅并本地整合32ca286，真实启用未执行，不当作正式验收记录。

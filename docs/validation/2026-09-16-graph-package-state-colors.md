@@ -1,5 +1,9 @@
 # 工作包状态颜色验证
 
+## 2026-09-16 真实体验返工
+
+维护者反馈大片pending紫色及已交K0/C0灰虚线，原显示候选技术通过不构成体验通过。已批准原Plan dated返工，当前Pending：区分待用户请求与一般pending，保留交付事实与运行未知，真实来源形状回归。未改验收记录。
+
 Status: Candidate prepared — display semantics only; review and deployment pending
 Authority: [Approved Plan](../implementation/plans/2026-09-16-graph-package-state-colors.md)
 
