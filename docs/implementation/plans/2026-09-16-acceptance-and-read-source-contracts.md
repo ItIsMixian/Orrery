@@ -1,0 +1,32 @@
+# 原包接续：验收责任与多包只读来源
+
+Status: Approved implementation preparation; exact resources frozen before product writes
+Date: 2026-09-16
+Decisions: [ADR-0060](../../decisions/0060-explicit-multi-package-read-sources.md)、[ADR-0061](../../decisions/0061-explicit-acceptance-responsibility-and-closeout.md)
+Validation: [Pending](../../validation/2026-09-16-acceptance-and-read-source-contracts.md)
+
+## 完整结果
+
+修复原K3/Q4/C收尾链：原Q4合法订阅保全，其它原包独立授权后可组合展示；每范围按原Plan指定技术/用户/双重验收，真实证据齐全后正式close，历史和消费者门保留。实际HTTP验证记录→状态→执行/历史视图变化，而不只fixture或颜色。正式旧接受不重问，未验收质量门不凭“基本验过”跳过。
+
+不新增工作包/会话/通知平台，不重建已有单包流程，不实现L2持续批准草案，不公开发布或自动删工作树。
+
+## 两路准备与唯一写入分工
+
+先复用原6178给出两篇已接受决定所需的精确字段、签名来源、旧格式兼容及Core/CLI接口补丁蓝图；原Graph owner并行核组合投影、每源证明/游标及consumer判断的具体消费接口。只读准备阶段不刷新native、运行全矩阵或写产品。
+
+后端拟用既有scope内的read_subscription、local_operation_adapter、operation_context、operation_source_evidence、task_operations、operation_consumer_sources及CLI operations；Graph拟用task_operation_projection/workstream_graph_cache及必要root/template启动接线。此为资源识别清单，不是整个目录写权。中央收到准确契约后将本Plan补为排他的exact写集/资源版本和focused测试，提交新资源并安排正常准入；同CLI和Core writer只有原6178，Graph不并写。schema资源仍由中央bootstrap，不能Worker顺手改strict schema。
+
+准备须一次解决：命名订阅/签名集合与原Q4默认路径兼容；新增review policy白名单时锚点改变对旧订阅的影响及显式保全过程；集合配置不授新权；共同前缀与partial；验收责任由作者绑定到版本/范围，旧数据不自动技术通过；受支持技术证据和真人反馈分别留源；close必须完整当前范围达成、冲突/撤销拒绝，不用cancelled绕门。
+
+先登记已有DOC-DEMO/Graph历史接受时仍需完整原包范围、实际记录执行身份、合格技术验证输入和独立作者授权。质量检查是交付的门，不另外拆成需要第二次用户接受的产品；具体原成果映射复用live-acceptance-closeout准备，不回到全库审计。
+
+## 必须证明的切片
+
+1. Q4旧记录/订阅选择和权限不被替换；C/DOC-DEMO独立合法源接入，精确来源可追踪。
+2. 一源撤销/禁用/过期只降级对应源，集合不假complete；不同cursor不能制造全局一致性或无消费者结论。
+3. 明确技术范围可由授权中央证据完成，不伪写用户反馈；明确人工范围缺接受仍拒绝close，混合逐项核。
+4. 旧反馈与新版本/局部范围不串用；失败、CAS、恢复、重复操作幂等，原历史不丢。
+5. 正式写入后原服务读取对应变化，已收尾进入历史/按消费者留锚点，不靠手填作者状态展示成功。
+
+纯规则和少量隔离真实链分层验证，不重跑全suite；真实数据启用另以本Plan对应精确作者批次执行，失败不盲重试。只有达到上述实际结果才称本轮接线完成。

@@ -6,6 +6,8 @@
 
 ## 既有正式化历史
 
+2026-09-16维护者明确接受多包独立读源及按原责任收尾两项，分别正式化为[ADR0060](../0060-explicit-multi-package-read-sources.md)和[ADR0061](../0061-explicit-acceptance-responsibility-and-closeout.md)，原PO标识保留在Origin。L2持续批准仍为[Proposed](PO-DEC-01a06c88-local-scope-approval-continuity.md)，不包含在本次接受里。
+
 2026-09-06维护者授权当前唯一整合者将以下五篇正式化为ADR-0038～0042；本页保留来源导航，旧PO文件可在Git历史 `d5a339c6568b47af771d78378b66e4d8ab0c4e50` 查到，当前有效原文位于正式ADR路径。执行权限仍以Plan启动修订为准，仅A/Q1有界准备；正式化不等于产品实现或全部写入放行。
 
 | 决策主题 | 核心问题 | 对应实施线路 |

@@ -2,6 +2,8 @@
 
 Status: Approved index of concrete planned work; not runtime or completion authority
 
+2026-09-16原K3/Q4/C接续：[验收责任与多包只读来源](2026-09-16-acceptance-and-read-source-contracts.md)，ADR0060/0061已接受，当前精确契约准备，原6178与原Graph分工。原包/依赖不变，不增加节点；L2草案不受本次授权覆盖。
+
 当前C数据通路返工：graph-response-reliability Plan追加实际50ms响应等待造成稀疏请求饥饿的修复，原七路径；保留原Q4订阅rev3/cursor7，不新建包或伪造记录。
 
 2026-09-16优先收口：[真实验收补登与执行图收口](2026-09-16-live-acceptance-closeout.md)，原C/DOC-DEMO等既有包的操作接续，不新建包。先核旧明确接受的精确交付，再正式feedback/query与实际Graph消费；不能以色彩/作者记录冒充正式接受或可回收。

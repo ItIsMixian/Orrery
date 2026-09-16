@@ -1,5 +1,7 @@
 # 跨会话交接
 
+维护者现明确“确认采用”多包独立只读来源、按原责任正式验收收尾，已正式化ADR0060/0061；旧等待这两项决定的停止点解除。实施Plan acceptance-and-read-source-contracts先冻结精确接口/schema/写面，原6178与Graph准备，中央bootstrap后继续；不再问是否接受同一方向。L2仍Proposed，原Q4必须保全，用户草稿不动。
+
 当前停止边界：多余配色a984454已整合b90154e并部署241352/8765；实际图例4色无专用delivered色，generation120正式Q4 ready/fresh/cursor7/package1/proofready。Skill防漏/命名已安装。仍未完成全图正式补登/多包读取/按责任收尾/合格回收；两项已发起确认的权限契约仍Proposed，不能从自动Goal继续推定接受。旧接收事实不能伪造全scope passed，不能强行close或删除。三个PO和用户草稿保留；L2也仅获准起草。后续需维护者明确对应决定，不能继续耗资源重复核查同一阻塞。
 
 最新：cd7cbb2三Skill防漏/责任/命名已FF整合并实际安装，19兼容PASS/1SKIP、三格式PASS；安装备份feedback-workflow-install-d33d7f3ccc5e4e5f974a7f2e7bfedc98保留，project原正文逐字保全。旧服务503780实际已退出，确认端口空闲后单次恢复95652；当前HTTP519ms/Graph ready/reader ready/fresh/cursor7/package1/proofready。退出原因未证实，不声称长期无故障。DOC-DEMO作者范围建议纠正为四个结果，质量门不另拆产品；正式补登仍缺合法机器来源和权限扩展兼容，多包/责任close两个提案尚未接受。当前goal不能完成。

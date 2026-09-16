@@ -18,6 +18,9 @@ For new drafts, ensure the current authoring guidance is available in context: r
 
 ## Project Orrery decisions
 
+- [ADR-0061: 按既定验收责任正式收尾](0061-explicit-acceptance-responsibility-and-closeout.md) — Accepted 2026-09-16；技术/用户/混合按原范围分别核，旧数据不自动降级，尚未实现。
+- [ADR-0060: 同项目多包独立读源](0060-explicit-multi-package-read-sources.md) — Accepted 2026-09-16；保留Q4原权限/历史，独立授权显式组合，不赋写权，尚未实现。
+
 - [ADR-0059: 核实交付的本机待处理与查询降级](0059-verified-delivery-query-only-pending-items.md) — Accepted；不主动发送、不混淆交付与整个任务完成，具体接线待实施。
 - [ADR-0058: 已授权操作边界的自身同步](0058-native-sync-at-authorized-operation-boundaries.md) — Accepted；普通Hook/讨论/查询不获得写权限，原E精确调用点待收拢。
 
