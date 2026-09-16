@@ -2,6 +2,8 @@
 
 Status: Approved index of concrete planned work; not runtime or completion authority
 
+2026-09-16优先收口：[真实验收补登与执行图收口](2026-09-16-live-acceptance-closeout.md)，原C/DOC-DEMO等既有包的操作接续，不新建包。先核旧明确接受的精确交付，再正式feedback/query与实际Graph消费；不能以色彩/作者记录冒充正式接受或可回收。
+
 2026-09-16 C颜色原包返工：graph-package-state-colors Plan追加真实反馈范围，修旧pending误催验收及已交Unknown灰虚线；原四路径/原身份不变。责任核查在acceptance-responsibility-reconciliation Validation，补正式接受不能借UI改色代替。
 
 2026-09-16 C同包分流修复：[个人工作台关系待办分流](2026-09-16-personal-relation-triage.md)，三路径精确实施准备，待包级输入字段核查及正常准入；不新建节点、不改关系记录。Graph可靠性候选462942d已交待审，c751c0c冻结窗口结束。
