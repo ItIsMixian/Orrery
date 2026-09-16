@@ -314,6 +314,292 @@
   ],
   "tests": [
     {
+      "test_id": "test_delivery_workflow.LocalDeliveryWorkflowTests.test_cancellation_stops_native_or_prepare_without_delivery",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Authorized local delivery composition and recovery; central 58 pure PASS 0.629s, conservative per-test budget."
+    },
+    {
+      "test_id": "test_delivery_workflow.LocalDeliveryWorkflowTests.test_cli_once_complete_path_and_output_allowlist",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Authorized local delivery composition and recovery; central 58 pure PASS 0.629s, conservative per-test budget."
+    },
+    {
+      "test_id": "test_delivery_workflow.LocalDeliveryWorkflowTests.test_cli_query_recovery_and_old_record_route_do_not_gain_maintenance",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Authorized local delivery composition and recovery; central 58 pure PASS 0.629s, conservative per-test budget."
+    },
+    {
+      "test_id": "test_delivery_workflow.LocalDeliveryWorkflowTests.test_current_once_prepare_real_workflow_and_partial_is_not_closed",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Authorized local delivery composition and recovery; central 58 pure PASS 0.629s, conservative per-test budget."
+    },
+    {
+      "test_id": "test_delivery_workflow.LocalDeliveryWorkflowTests.test_delivery_lost_reply_reprepare_same_intent_without_duplicate",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Authorized local delivery composition and recovery; central 58 pure PASS 0.629s, conservative per-test budget."
+    },
+    {
+      "test_id": "test_delivery_workflow.LocalDeliveryWorkflowTests.test_maintenance_success_prepare_failure_keeps_known_native_result",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Authorized local delivery composition and recovery; central 58 pure PASS 0.629s, conservative per-test budget."
+    },
+    {
+      "test_id": "test_delivery_workflow.LocalDeliveryWorkflowTests.test_malformed_request_and_missing_author_reject_before_observation",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Authorized local delivery composition and recovery; central 58 pure PASS 0.629s, conservative per-test budget."
+    },
+    {
+      "test_id": "test_delivery_workflow.LocalDeliveryWorkflowTests.test_missing_or_unsafe_participation_refuses",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Authorized local delivery composition and recovery; central 58 pure PASS 0.629s, conservative per-test budget."
+    },
+    {
+      "test_id": "test_delivery_workflow.LocalDeliveryWorkflowTests.test_native_risk_or_indeterminate_never_prepare_or_record",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Authorized local delivery composition and recovery; central 58 pure PASS 0.629s, conservative per-test budget."
+    },
+    {
+      "test_id": "test_delivery_workflow.LocalDeliveryWorkflowTests.test_native_target_drift_between_local_gate_and_sync_is_refused",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Authorized local delivery composition and recovery; central 58 pure PASS 0.629s, conservative per-test budget."
+    },
+    {
+      "test_id": "test_delivery_workflow.LocalDeliveryWorkflowTests.test_stale_once_sync_then_prepare_and_original_recording",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Authorized local delivery composition and recovery; central 58 pure PASS 0.629s, conservative per-test budget."
+    },
+    {
+      "test_id": "test_delivery_workflow.LocalDeliveryWorkflowTests.test_wrong_local_identity_and_scope_refuse_before_maintenance",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Authorized local delivery composition and recovery; central 58 pure PASS 0.629s, conservative per-test budget."
+    },
+    {
+      "test_id": "test_operation_prepare_sync.OperationPrepareRecoveryTests.test_bad_checkpoint_or_foreign_target_never_calls_writer",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Authorized local delivery composition and recovery; central 58 pure PASS 0.629s, conservative per-test budget."
+    },
+    {
+      "test_id": "test_operation_prepare_sync.OperationPrepareRecoveryTests.test_checkpoint_passes_original_conditions_without_fast_path",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Authorized local delivery composition and recovery; central 58 pure PASS 0.629s, conservative per-test budget."
+    },
+    {
+      "test_id": "test_operation_prepare_sync.OperationPrepareRecoveryTests.test_native_backup_refusal_preserved_and_no_automatic_replay",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Authorized local delivery composition and recovery; central 58 pure PASS 0.629s, conservative per-test budget."
+    },
+    {
+      "test_id": "test_operation_prepare_sync.OperationPrepareRecoveryTests.test_partial_receipt_preserves_original_checkpoint_for_next_call",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Authorized local delivery composition and recovery; central 58 pure PASS 0.629s, conservative per-test budget."
+    },
+    {
+      "test_id": "test_delivery_workflow.NativeDeliveryWorkflowTests.test_local_resumption_cli_syncs_committed_drift_and_delivers",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "promotion"
+      ],
+      "cost_class": "heavy",
+      "budget_seconds": 150,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Single isolated CLI resumption evidence: 113.267s, 492 children; final pure hardening not native rerun."
+    },
+    {
       "test_id": "test_task_operation_projection.DeliveryEquivalenceProofTests.test_observation_changes_preserve_delivery_not_current_input_readiness",
       "owner_surface": "Team/LAN",
       "owner_shard": "team-ui-server",
