@@ -1,5 +1,15 @@
 # C：Graph响应可靠性修复
 
+## 2026-09-16 实际数据饥饿返工
+
+用户要求整图恢复真实自动进度。现场两次Graph145/162ms均checking；既有订阅rev3有效，单次query9.674s ready/fresh/cursor7，随后check_current161ms。中央独立query8.369s同cursor7/pending0。response每次只等50ms且完成job不给下一请求复用，导致普通稀疏请求持续错过完成结果。不得把checking当功能正常、重建订阅或重放交付。
+
+在原七路径内立即返工：单次Graph请求可在明确有界预算内取得属于本次请求的校验结果，保留single-flight和generation/epoch/revision/关闭失效门；health继续不等待。分别处理后台read_gate排队与实际校验耗时，核当前前端/服务请求超时兼容，不能只改一个常量且忽略后台约10秒查询。只读源的即时撤销/禁用/到期校验保持；不得跨请求复用旧ready/引入TTL授权缓存。若采用秒级等待，总请求等待须有明确上限且到期诚实报来源延迟，不阻塞发布锁、不能无限线程或重试。
+
+补定向真实时间顺序的纯并发例：校验耗时超过旧50ms，正常间隔请求能最终取得本次ready；有后台慢query排队也必须有界且后继可恢复，不靠密集轮询碰运气；撤销/关闭/更换来源期间结果仍拒绝。复用原测试，不跑全suite/浏览器/原生大矩阵。候选后中央实际HTTP验证原cursor7/package1可达，再评估来源证明/进度投影；未真实通过前不宣称数据通路恢复。
+
+精确写集仍为本Plan原七路径，不新建端点/前端轮询协议/schema/writer；无法在该范围安全完成则报具体必要接口，禁止隐式更改授权缓存语义。原Graph owner单独候选，中央独立审阅/部署，原Q4记录和rev3选择保持。
+
 Status: Approved implementation scope
 Date: 2026-09-16
 Package: C; original W7.4-workstream-history-relation-decision-ux

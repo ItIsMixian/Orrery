@@ -2,6 +2,8 @@
 
 Status: Approved index of concrete planned work; not runtime or completion authority
 
+当前C数据通路返工：graph-response-reliability Plan追加实际50ms响应等待造成稀疏请求饥饿的修复，原七路径；保留原Q4订阅rev3/cursor7，不新建包或伪造记录。
+
 2026-09-16优先收口：[真实验收补登与执行图收口](2026-09-16-live-acceptance-closeout.md)，原C/DOC-DEMO等既有包的操作接续，不新建包。先核旧明确接受的精确交付，再正式feedback/query与实际Graph消费；不能以色彩/作者记录冒充正式接受或可回收。
 
 2026-09-16 C颜色原包返工：graph-package-state-colors Plan追加真实反馈范围，修旧pending误催验收及已交Unknown灰虚线；原四路径/原身份不变。责任核查在acceptance-responsibility-reconciliation Validation，补正式接受不能借UI改色代替。

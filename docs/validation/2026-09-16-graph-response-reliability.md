@@ -1,5 +1,9 @@
 # Graph响应可靠性验证
 
+## 2026-09-16 真实请求饥饿：返工Pending
+
+旧55纯PASS没有证明慢校验最终交付ready。实际Graph145/162ms均checking；原owner用户权限query9.674s ready/fresh/packages1/cursor7，check_current161ms；中央独立query8.369s同cursor7且pending0。订阅enabled rev3，不重签/重建/重放。需按Plan本次修订让同请求有界获得校验结果，保留撤销门；旧“有界可响应”通过不能替代正式数据可达。
+
 中央后继：exact462942df2f0dcd0d64e5f0f0e1d39b84ed411b1a独立审阅无阻断，中央复跑下述55纯测试PASS0.714s/exit0，已本地整合4eced3e2532b4646324b372505dbd298ede8648d。真实服务未重启或验收；16新测试登记待补。下文Candidate是原交付时点，不外推真实部署。
 
 Status: Candidate implemented; pending integration and real service readback
