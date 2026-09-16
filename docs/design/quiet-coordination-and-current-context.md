@@ -1,5 +1,9 @@
 # 安静协调与按需更新项目上下文
 
+## 2026-09-16 已确认最小落地边界
+
+维护者已确认[ADR-0058](../decisions/0058-native-sync-at-authorized-operation-boundaries.md)与[ADR-0059](../decisions/0059-verified-delivery-query-only-pending-items.md)对应的选择：E仅在已授权本机写入/接续边界同步自身，现有Hook/讨论/read仍只读；Q3仅核实交付入本机待办供查询，不主动发送或伪称原生quiet。复用原包/已交组件；实际调用点、可信来源、事件语义、幂等和精确写面先沿原Plan收拢，不以本段授任意文件或执行权限。
+
 Date: 2026-09-06
 
 Status: Approved — 2026-09-06；Q1有界准备已授权，产品写入等待exact-scope gate

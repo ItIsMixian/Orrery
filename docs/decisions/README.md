@@ -18,6 +18,9 @@ For new drafts, ensure the current authoring guidance is available in context: r
 
 ## Project Orrery decisions
 
+- [ADR-0059: 核实交付的本机待处理与查询降级](0059-verified-delivery-query-only-pending-items.md) — Accepted；不主动发送、不混淆交付与整个任务完成，具体接线待实施。
+- [ADR-0058: 已授权操作边界的自身同步](0058-native-sync-at-authorized-operation-boundaries.md) — Accepted；普通Hook/讨论/查询不获得写权限，原E精确调用点待收拢。
+
 - [ADR-0057: 封存父项用于只读冲突观察](0057-archived-parent-conflict-observation.md) — Accepted 2026-09-15；具体证据组合已确认并要求实施，原E续接，未完成产品验证。
 
 - [ADR-0056: 四个完整工作入口](0056-four-outcome-workflow-skills.md) — Accepted 2026-09-15；四入口及Dispatch迁移已获维护者批准，本地实现／安装待验证，不公开发布。
