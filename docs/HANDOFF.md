@@ -1,5 +1,7 @@
 # 跨会话交接
 
+最新：Graph可靠性已本地整合4eced3e（candidate462942d、独立审阅/中央55纯PASS0.714s），真实服务未部署。Graph自身session/part76及6178session/part62已完成候选观察，无须再维护07a8。个人分流按dd936ef Plan三路径，后继在本次证据提交后稳定基线准入；不要先宣布页面生效或重放Q4。用户草稿原哈希恢复且未提交。颜色、Skill源命名规则/安装、新增测试映射仍有待办。
+
 最新：Q3已审阅整合32ca286（候选f90786f，中央13纯PASS），测试登记/真实启用另续。Graph尚未产品写入，被6178及07a8观察Unknown阻塞；已请6178维护自身观察并只读定位07a8，不改peer。原C颜色Plan已提交准备交Graph，在可靠性之后接续，不让未完成来源涂假颜色。用户草稿保全恢复且未提交，不清理stash/工作树。
 
 Q3最新接口修订：原owner只读发现没有持久具体返回会话绑定，且旧validation-passed建议整合。按ADR0059查询降级明确采用本机execution-coordination常量箱、包级next_event与严格来源形状分流待查看；Plan增coordination_events.py为第五路径，schema/普通事件不变。待原owner登记实施，非新用户决定或通知授权。
