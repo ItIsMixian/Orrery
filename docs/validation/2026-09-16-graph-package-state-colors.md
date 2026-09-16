@@ -1,5 +1,11 @@
 # 工作包状态颜色验证
 
+## 2026-09-16 撤除已部署读回
+
+候选a984454中央源码审阅、26定向PASS0.016s后整合b90154e。仅Validation新增段落冲突，保留两侧原文后解决；用户草稿从保全stash f00bb3baea234e1cafa4e98f26723c6f333b8303恢复并核Git内容一致，stash及三个PO保留。
+
+按同源正常停止/唯一端口核验后启动新服务241352，未修改Q4订阅或记录。实际HTTP panel无--delivered与“已交付，非验收”额外图例，图例色块数4；随后generation120/reader ready/freshtrue/cursor7/package1/计划证明ready。不是浏览器视觉验收或其它包验收完成，不变更任何accepted/close事实。
+
 当前体验结论：维护者拒绝a1fffcc新增石色及额外图例；技术回归PASS不能覆盖该拒绝。原Plan已追加撤除专用色块的窄返工，保留交付事实、不造验收，当前Pending。
 
 ## 2026-09-16 撤除额外颜色候选

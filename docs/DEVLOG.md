@@ -1,5 +1,9 @@
 # 开发日志
 
+## 2026-09-16 撤掉拒绝配色并核部署
+
+a984454中央审阅/26PASS后合入b90154e，Validation冲突仅保留双方新增说明，用户草稿恢复核一致。正常同源停服后启动241352，实际panel无额外配色变量与图例、四个色块；generation120的Q4 reader/proof ready、cursor7。其余收口不能用未接受的多包/责任契约推进；保持原数据和草案，等待明确决定而非重复空转。
+
 ## 2026-09-16 Goal：防漏工作流实际安装
 
 cd7cbb2中央审阅/兼容复测后整合。核已安装旧hash并备份，通过窄apply_patch升级project/orchestrate/review，三格式PASS，companion与源一致、project既存正文保全。未改安装器默认保护，首次批处理patch格式失败未写入，最终标准patch成功。服务旧PID已不存在而身份文件仍ready，核空端口后单次恢复95652并读回Q4 ready/fresh/cursor7/proofready。新权限契约及正式收尾尚未解决，未清理任务/目录或伪造接受。
