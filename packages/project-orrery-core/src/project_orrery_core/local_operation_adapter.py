@@ -888,6 +888,58 @@ def _review_inputs(root, common, mappings):
     return [{"ref": ref, "sha256": _input_hash(root, common, ref)} for ref in sorted(refs)]
 
 
+def _recording_peers_admitted(overlap, expected_peers, identity):
+    """Consume only the in-process native collector result used by prepare.
+
+    This shape check is not an evidence verifier for caller JSON. The collector
+    owns identity/history/ancestry and before/after drift verification; prepare
+    offers no injected overlap/observation parameter. Keep Unknown diagnostics
+    intact and use their evidence only for this peer conflict check.
+    """
+    try:
+        rows = overlap["participation_diagnostics"]
+        if any(not isinstance(overlap[key], list)
+               for key in ("participation_diagnostics", "scopes", "unavailable_peers")):
+            return False
+        ids = [item["worktree_id"] for item in rows]
+        if (overlap["unavailable_peers"] or len(ids) != len(set(ids))
+                or set(ids) != expected_peers or identity["worktree_id"] in ids):
+            return False
+        for item in rows:
+            if item["status"] == "current":
+                continue
+            evidence = item.get("conflict_observation")
+            if (item["status"] != "unknown" or item["participant_effect"] != "unknown-safety-participant"
+                    or not isinstance(evidence, dict)
+                    or evidence.get("status") != "available"
+                    or evidence.get("use") != "peer-conflict-observation-only"
+                    or evidence.get("execution_authority") is not False
+                    or evidence.get("session_state") != "stale"
+                    or evidence.get("stale_reasons") != ["integration-oid-changed"]
+                    or item["findings"] != [{"code": "workstream-participation-session-unavailable",
+                                            "severity": "blocking-unknown", "reason_codes": []}]
+                    or not item["source_links"]
+                    or any(not isinstance(ref, str) or not ref.startswith("git-private:worktree-participation:")
+                           for ref in item["source_links"])):
+                return False
+            old, new = evidence.get("old_integration_oid"), evidence.get("observed_integration_oid")
+            scopes = [scope for scope in overlap["scopes"] if scope["worktree_id"] == item["worktree_id"]]
+            if (not all(isinstance(oid, str) and re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", oid)
+                        for oid in (old, new)) or old == new or new != identity["integration_oid"]
+                    or len(scopes) != 1 or scopes[0]["integration_oid"] != new
+                    or scopes[0]["integration_ref"] != identity["integration_ref"]
+                    or scopes[0]["workstream_id"] == overlap["current_scope"]["workstream_id"]):
+                return False
+            if "archived_parent" in evidence:
+                archived = evidence["archived_parent"]
+                if (not isinstance(archived, dict) or archived.get("use") != "peer-conflict-observation-only"
+                        or archived.get("execution_authority") is not False):
+                    return False
+        return True
+    except (KeyError, TypeError):
+        return False
+
+
 def prepare_local_context(project_root, *, policy_path, grant_id, actor_ref, host_ref, mode="write", history_ref=None, author_sha=None):
     """Explicit admission. Unsupported Git layouts never fall back to fixtures."""
     if mode not in {"read", "write"}:
@@ -927,13 +979,12 @@ def prepare_local_context(project_root, *, policy_path, grant_id, actor_ref, hos
     scope = overlap["current_scope"]
     expected_peers = {"local-" + hashlib.sha256(c._normalized_path(directory).encode()).hexdigest()[:24]
                       for member, directory in _members(common) if member not in {root, primary}}
-    diagnostics = {item["worktree_id"]: item for item in overlap["participation_diagnostics"]}
     findings = c._scope_refresh_findings(overlap["findings"], workstream_id=session["workstream_id"],
         inherited_frozen_ancestor_ids=overlap["inherited_frozen_ancestor_ids"])
     expansion = c.evaluate_scope_expansion(scope, session, findings)
-    if (overlap["unavailable_peers"] or expected_peers != set(diagnostics)
-            or any(item["status"] != "current" for item in diagnostics.values())
-            or not expansion["allowed"] or any(item.get("kind") == "unknown" or item.get("review_ready_blocked") for item in findings)):
+    if (not _recording_peers_admitted(overlap, expected_peers, status["identity"])
+            or not expansion["allowed"] or any(item.get("kind") in {"unknown", "direct"}
+                or item.get("severity") == "l3" or item.get("review_ready_blocked") for item in findings)):
         raise NeedsRevalidation("needs-revalidation: fresh native overlap or participation blocked")
     participation = inspect_participation_identity(root, identity=status["identity"], session=session, session_state="current")
     if (participation["status"] != "current" or participation["participant_effect"] != "workstream-peer"

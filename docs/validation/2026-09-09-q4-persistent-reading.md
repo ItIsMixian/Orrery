@@ -4,6 +4,23 @@
 
 当前两次prepare分别拒绝primary participation unknown、fresh native overlap or participation blocked；均未签可用context/写bind或delivery。主树草稿保全后已按hash恢复，stash99a56fca36d08c3f2ca24e8d18b9db15f17f61c8保留。中央真实只读对照本任务L0/allowed、无unavailable/findings，11个peer均有已核实conflict_observation，但adapter仍全量要求current；按activation Plan修订补三路径消费，不放宽自身执行或未知冲突门。待实现及验证。
 
+### 6178兼容候选：纯规则及单临时原生正例通过，待独立审阅
+
+代码/任务权威为 `457d5591e52e679472aee3fb07ba90a870919323` 的 activation Plan 本节；只改 local_operation_adapter.py、其既有测试文件及本 Validation。真实源码准入使用未修改 Core 公开入口：正常 L2 按“维护者委托、中央批准”确认，Scope62→63、expected34保留、findings=[]、local_work_allowed=true、review_ready_blocked=false；备份 `dfdc2f5fe5bbf38ac34db538ab8bb8e06d04599e3cc38276e4a4da04bb5c97c1.json`。自身公开 participation54→55，最终 session/participation current。没有确认Unknown/Direct/L3、维护peer或用候选record prepare自放行。
+
+修复只消费 prepare 自己调用真实 `inspect_worktree_overlap` 的返回值，不新增调用方观察/JSON参数。完整成员集合、诊断唯一性/无缺项、无unavailable必须成立。非current诊断仅接收原collector完整的专用只读观察：Unknown诊断/参与来源保留、execution_authority严格false、integration-only原因、实际观察版本及唯一对应peer scope匹配；可用封存父项证据仍限原用途。证据的身份/历史/祖先及前后漂移核验由原Core负责，私有适配检查不是外部字典的真实性验证器。普通current peer兼容；自己session/participation/Scope/指纹/角色/生命周期、primary、实际冲突和独立作者门继续保留，Direct/L3不依赖单个review_ready布尔值放行。不改schema、collector、通用participation状态或任何签发权限。
+
+分层执行（2026-09-15本机日期；UTC部分已为09-16）：
+
+- 首轮 `python -B -m unittest tests.test_local_operation_adapter.RecordingPeerAdmissionTests -v`：14项中1 FAIL，0.134秒。失败为测试外层participation替身遮蔽真实collector竞态；恢复真实reader并断言Unknown/available后14 PASS，0.149秒。后补真实封存父项消费、畸形清单及Direct/L3拒绝分支。
+- 最终纯命令 `python -B -m unittest tests.test_local_operation_adapter.RecordingPeerAdmissionTests tests.test_local_operation_adapter.NativeSessionReadCompatibilityTests tests.test_local_operation_adapter.InventoryCapacityTests tests.test_metadata_sync_concurrency.PeerConflictObservationTests tests.test_metadata_sync_concurrency.ArchivedParentConflictObservationTests -q`：55 PASS，1.852秒。16项新适配检查；纯测试禁止Popen，新增检查亦禁socket。真实Core collector配合受控Git观察/真实临时session与参与链，不能冒称完整原生Git验证；不签context或写正式事件。测试模块在打补丁前导入，避免泄漏模拟collector到其它测试。
+- 较宽组合另含 `CoordinationReferenceBudgetTests`：58项/3 ERROR，3.953秒；三个旧容量夹具仅写branch/integration_ref/head，不满足既有native session契约。AST对照授权基线确认该旧类及 `_read_native_session`、`_coordination_inputs` 全部未改。此既存迁移缺口明确保留，未为绿灯放宽读取或顺带修改夹具，不称全文件/全仓PASS。
+- 单临时原生命令 `python -B -m unittest tests.test_local_operation_adapter.RecordingPeerNativeTests -v`：1 ERROR，45.213秒，fresh native overlap or participation blocked。旧夹具peer复用LocalProject.admit的agent-one/host-one，而真实身份默认local-owner/local-host；原Core专用观察严格核相等并拒绝该组合。失败现场未输出完整collector诊断，不能冒称已拿到逐项现场拒绝原因。原用例Popen有500硬上限但计数打印在成功路径，此次没有精确计数；临时目录按fixture cleanup回收，未操作用户项目。已将新用例peer改为公开session/participation writer默认真实身份，并补失败也打印计数/collector诊断；修正版尚未重跑，已向中央申请同一用例额外一次窗口。不把该修正当原生PASS。
+- 后续中央按维护者低风险判断委托明确批准仅修正版同一用例再运行一次，独立本次500硬上限，不准自动第三轮。相同原生命令：1 PASS，44.625秒，258个子进程（包含夹具建立至清理），外网禁止。真实临时Git peer仅integration前进，原生collector返回unavailable=[]、诊断Unknown、专用conflict_observation available/execution_authority=false；既有真实prepare/签名签发成功，source_write_authority=not-granted、execution_capability=false，peer session原字节不变；既有query在禁止Popen下确认events=[]。独立author来自临时夹具，不使用真实旧grant/input，也未写临时bind/delivery。第一轮计数未知，两轮不能合称总计≤500；已无第三轮或旧原生矩阵。该正例为当前候选产品字节，封存父项路径仅纯collector/既有分层证据，不外推为新原生封存场景。
+- `git diff --check` PASS。未重跑旧大矩阵、真实prepare/workflow或服务；旧f7c85c09授权/b262 input不再尝试，没有新真实context/bind/delivery、订阅变更、反馈/验收/close。
+
+此候选仍需中央独立审阅，随后由中央针对新版本/实际Scope重新准备独立作者输入。源码兼容和临时原生通过不等于本次registry11真实记录或Graph消费已完成，Linux/真实用户服务均未外推。
+
 Status: Current Q4 CLI delivery and persistent Graph readback verified; user acceptance not recorded
 
 最终实际HTTP核验：部署3159238修复及604644a文档基线后，原8765以无locator普通启动，返回reader ready/fresh=true/cursor5、bound_plan_proofs ready；实际返回的Q4卡片模型为“运行待核对 · 已交付”，operation_progress eligible=true/delivery=delivered/coverage3/acceptance=unknown/closure=open。旧作者partial未改写，差异保留。此为真实服务数据与卡片模型核验，未做浏览器视觉自动验收；不将运行待核对改成假运行，也未登记人类接受。

@@ -20,6 +20,7 @@ from project_orrery_core import collaboration as c, operation_context as oc, tas
 from project_orrery_core.worktree_participation import declare_worktree_participation
 from project_orrery_core.local_operation_adapter import prepare_local_context, resume_local_context
 from tests.fixtures.collaboration.git_fixture import CollaborationGitFixture
+from tests import test_metadata_sync_concurrency as peer_fixtures
 
 
 class NativeSessionReadCompatibilityTests(unittest.TestCase):
@@ -111,6 +112,211 @@ class NativeSessionReadCompatibilityTests(unittest.TestCase):
         self.write(size=1024 * 1024 + 1)
         with self.assertRaises(ValueError):
             self.local._input_hash(self.root, self.root, 'git/orrery/worktree.json')
+
+
+class RecordingPeerAdmissionTests(unittest.TestCase):
+    """Pure adapter seams; not a substitute for native collector verification."""
+    class ReachedAuthorCheck(Exception):
+        pass
+
+    def setUp(self):
+        from project_orrery_core import local_operation_adapter as local, worktree_participation as p
+        self.local, self.p = local, p
+        self.native_collector = c.inspect_worktree_overlap
+        self.native_participation = p.inspect_participation_identity
+        self.enterContext(mock.patch('subprocess.Popen', side_effect=AssertionError('no processes')))
+        self.enterContext(mock.patch('socket.socket', side_effect=AssertionError('no network')))
+        self.temp = self.enterContext(tempfile.TemporaryDirectory(prefix='orrery-recording-peer-'))
+        self.root = Path(self.temp) / 'worker'
+        self.common = Path(self.temp) / '.git'
+        peer_dir = self.common / 'worktrees/peer'
+        import hashlib
+        self.peer_id = 'local-' + hashlib.sha256(c._normalized_path(peer_dir).encode()).hexdigest()[:24]
+        self.identity = dict(worktree_id='executor', head='b' * 40, integration_oid='b' * 40,
+                             integration_ref='refs/heads/main')
+        self.scope = dict(worktree_id='executor', workstream_id='own', scope_fingerprint='c' * 64)
+        self.session = dict(workstream_id='own', scope_revision=1, scope_fingerprint='c' * 64,
+                            runtime_condition='active', lifecycle_phase='implementing', findings=[])
+        self.status = dict(identity=self.identity, session=dict(state='current', record=self.session))
+        self.evidence = dict(status='available', use='peer-conflict-observation-only', execution_authority=False,
+            session_state='stale', stale_reasons=['integration-oid-changed'], old_integration_oid='a' * 40,
+            observed_integration_oid='b' * 40)
+        self.row = dict(worktree_id=self.peer_id, status='unknown', participant_effect='unknown-safety-participant',
+            conflict_observation=self.evidence, source_links=['git-private:worktree-participation:peer:1'],
+            findings=[dict(code='workstream-participation-session-unavailable', severity='blocking-unknown', reason_codes=[])])
+        self.overlap = dict(current_scope=self.scope, scopes=[self.scope, dict(worktree_id=self.peer_id,
+            workstream_id='peer', integration_oid='b' * 40, integration_ref='refs/heads/main')],
+            participation_diagnostics=[self.row], unavailable_peers=[], findings=[], inherited_frozen_ancestor_ids=[])
+        self.enterContext(mock.patch.object(local, '_layout', return_value=(self.root, self.common)))
+        self.enterContext(mock.patch.object(local, '_coordination_inputs', return_value=[]))
+        self.enterContext(mock.patch.object(local, '_members', return_value=[(self.root, self.common / 'worktrees/own'),
+                                                                          (Path(self.temp) / 'peer', peer_dir)]))
+        self.enterContext(mock.patch.object(c, 'inspect_worktree_status', return_value=self.status))
+        self.collect = self.enterContext(mock.patch.object(c, 'inspect_worktree_overlap', return_value=self.overlap))
+        self.enterContext(mock.patch.object(c, '_scope_refresh_findings', side_effect=lambda findings, **k: findings))
+        self.expansion = self.enterContext(mock.patch.object(c, 'evaluate_scope_expansion', return_value={'allowed': True}))
+        self.participation = self.enterContext(mock.patch.object(p, 'inspect_participation_identity', return_value={
+            'status': 'current', 'participant_effect': 'workstream-peer'}))
+        self.author = self.enterContext(mock.patch.object(local, '_anchor', side_effect=self.ReachedAuthorCheck))
+        self.issue = self.enterContext(mock.patch.object(local, '_issue_context', side_effect=AssertionError('no issuance')))
+
+    def prepare(self):
+        return prepare_local_context(self.root, policy_path='docs/policy.md', grant_id='grant',
+                                     actor_ref='owner', host_ref='host')
+
+    def admitted(self):
+        with self.assertRaises(self.ReachedAuthorCheck):
+            self.prepare()
+        self.author.assert_called_once()
+        self.issue.assert_not_called()
+
+    def refused(self, reason='fresh native overlap'):
+        with self.assertRaisesRegex(oc.NeedsRevalidation, reason):
+            self.prepare()
+        self.author.assert_not_called()
+        self.issue.assert_not_called()
+
+    def test_current_peer_remains_compatible(self):
+        self.row.update(status='current', participant_effect='workstream-peer', findings=[])
+        self.row.pop('conflict_observation')
+        self.admitted()
+
+    def test_observation_is_used_only_from_native_collect_call_and_not_mutated(self):
+        before = copy.deepcopy(self.overlap)
+        self.admitted()
+        self.collect.assert_called_once_with(self.root, peer_scopes=[])
+        self.assertEqual(self.overlap, before)
+        self.assertEqual(self.row['status'], 'unknown')
+        self.assertIs(self.evidence['execution_authority'], False)
+
+    def test_missing_duplicate_and_foreign_diagnostics_refused(self):
+        for rows in ([], [self.row, self.row], [{**self.row, 'worktree_id': 'foreign'}]):
+            with self.subTest(rows=len(rows)):
+                self.overlap['participation_diagnostics'] = rows
+                self.refused()
+
+    def test_malformed_inventory_is_not_an_empty_valid_inventory(self):
+        original = copy.deepcopy(self.overlap)
+        for key in ('participation_diagnostics', 'scopes', 'unavailable_peers'):
+            for value in (None, False, {}):
+                self.overlap.clear()
+                self.overlap.update(copy.deepcopy(original))
+                self.overlap[key] = value
+                self.refused()
+
+    def test_absent_boolean_incomplete_or_wrong_purpose_evidence_refused(self):
+        variants = [None, True, {}, {'status': 'available'},
+                    *[{**self.evidence, key: value} for key, value in (
+                        ('status', 'unknown'), ('use', 'execution'), ('execution_authority', True),
+                        ('execution_authority', 0), ('session_state', 'current'),
+                        ('stale_reasons', ['head-changed']), ('old_integration_oid', 'b' * 40),
+                        ('old_integration_oid', 'not-an-oid'), ('observed_integration_oid', 'd' * 40))]]
+        for value in variants:
+            with self.subTest(evidence=value):
+                self.row['conflict_observation'] = value
+                self.refused()
+
+    def test_unavailable_or_raced_scope_cannot_be_hidden_by_evidence(self):
+        self.overlap['unavailable_peers'] = [{'reason': 'local-worktree-scope-unavailable'}]
+        self.refused()
+        self.overlap['unavailable_peers'] = []
+        scopes = copy.deepcopy(self.overlap['scopes'])
+        for variant in ([self.scope], scopes + [scopes[1]],
+                        [self.scope, {**scopes[1], 'integration_oid': 'd' * 40}],
+                        [self.scope, {**scopes[1], 'integration_ref': 'refs/heads/foreign'}],
+                        [self.scope, {**scopes[1], 'workstream_id': 'own'}]):
+            self.overlap['scopes'] = variant
+            self.refused()
+
+    def test_wrong_diagnostic_provenance_and_role_refused(self):
+        original = copy.deepcopy(self.row)
+        for key, value in (('status', 'stale'), ('participant_effect', 'operational-non-workstream'),
+                           ('source_links', []), ('source_links', ['caller:assertion']), ('findings', []),
+                           ('findings', [dict(code='participation-identity-stale')])):
+            self.row.clear()
+            self.row.update(copy.deepcopy(original))
+            self.row[key] = value
+            self.refused()
+
+    def test_archived_parent_cannot_change_observation_purpose(self):
+        self.evidence['archived_parent'] = {'use': 'execution', 'execution_authority': False}
+        self.refused()
+        self.evidence['archived_parent'] = {'use': 'peer-conflict-observation-only', 'execution_authority': True}
+        self.refused()
+
+    def test_real_conflict_or_expansion_block_remains_rejected(self):
+        for finding in ({'kind': 'unknown'}, {'kind': 'direct', 'severity': 'l3', 'review_ready_blocked': True},
+                        {'kind': 'direct', 'review_ready_blocked': False}, {'severity': 'l3', 'review_ready_blocked': False},
+                        {'kind': 'authority', 'severity': 'l2', 'review_ready_blocked': True}):
+            self.overlap['findings'] = [finding]
+            self.refused()
+        self.overlap['findings'] = []
+        self.expansion.return_value = {'allowed': False}
+        self.refused()
+
+    def test_stale_executor_is_not_admitted_by_peer_evidence(self):
+        self.status['session']['state'] = 'stale'
+        self.refused('current Workstream session')
+        self.collect.assert_not_called()
+
+    def test_executor_participation_role_and_scope_still_required(self):
+        for value in ({'status': 'unknown', 'participant_effect': 'workstream-peer'},
+                      {'status': 'current', 'participant_effect': 'auxiliary-folded'}):
+            self.participation.return_value = value
+            self.refused('participation or Scope')
+        self.participation.return_value = {'status': 'current', 'participant_effect': 'workstream-peer'}
+        self.session['last_scope_expansion'] = {'level': 'l2', 'decision': 'blocked'}
+        self.refused('participation or Scope')
+        self.session.pop('last_scope_expansion')
+        self.session['scope_fingerprint'] = 'different'
+        self.refused('participation or Scope')
+
+    def test_executor_runtime_and_lifecycle_still_required(self):
+        self.session['runtime_condition'] = 'paused'
+        self.refused('participation or Scope')
+        self.session['runtime_condition'] = 'active'
+        self.session['lifecycle_phase'] = 'closed'
+        self.refused('participation or Scope')
+
+    def test_primary_unknown_still_blocks_before_peer_observation(self):
+        self.participation.return_value = {'status': 'unknown'}
+        with mock.patch.object(self.local.os.path, 'lexists', return_value=True):
+            self.refused('primary participation unknown')
+        self.collect.assert_not_called()
+
+    def test_caller_cannot_supply_observation_json(self):
+        with self.assertRaises(TypeError):
+            prepare_local_context(self.root, policy_path='docs/policy.md', grant_id='grant', actor_ref='owner',
+                                  host_ref='host', overlap=self.overlap)
+        self.issue.assert_not_called()
+
+    def test_real_core_collector_evidence_is_consumable_without_git(self):
+        fixture = peer_fixtures.PeerConflictObservationTests()
+        self.addCleanup(fixture.doCleanups)
+        self.enterContext(mock.patch.object(self.p, 'inspect_participation_identity', self.native_participation))
+        fixture.setUp()
+        fixture.collector = self.native_collector
+        result = fixture.collect(disjoint=True)
+        self.assertEqual(result['participation_diagnostics'][0]['status'], 'unknown')
+        self.assertEqual(result['participation_diagnostics'][0]['conflict_observation']['status'], 'available')
+        before = copy.deepcopy(result)
+        expected = {row['worktree_id'] for row in result['participation_diagnostics']}
+        self.assertTrue(self.local._recording_peers_admitted(result, expected, fixture.observer))
+        self.assertEqual(result, before)
+        raced = fixture.collect(disjoint=True, race='identity')
+        self.assertFalse(self.local._recording_peers_admitted(raced, expected, fixture.observer))
+
+    def test_real_archived_parent_collector_evidence_is_consumable(self):
+        fixture = peer_fixtures.ArchivedParentConflictObservationTests()
+        self.addCleanup(fixture.doCleanups)
+        self.enterContext(mock.patch.object(self.p, 'inspect_participation_identity', self.native_participation))
+        fixture.setUp()
+        fixture.collector = self.native_collector
+        result = fixture.collect(disjoint=True)
+        evidence = result['participation_diagnostics'][0]['conflict_observation']
+        self.assertEqual(evidence['archived_parent']['use'], 'peer-conflict-observation-only')
+        expected = {row['worktree_id'] for row in result['participation_diagnostics']}
+        self.assertTrue(self.local._recording_peers_admitted(result, expected, fixture.observer))
 
 
 class LocalProject:
@@ -224,6 +430,70 @@ class LocalProject:
 
     def close(self):
         self.fixture.close()
+
+
+class RecordingPeerNativeTests(unittest.TestCase):
+    def test_prepare_uses_real_integration_only_peer_observation(self):
+        """One disposable real prepare, hard process bound; no live project calls."""
+        import time
+        calls, native_popen = [], subprocess.Popen
+        started = time.monotonic()
+        self.addCleanup(lambda: print(
+            f'recording peer native: {len(calls)} subprocesses, {time.monotonic() - started:.3f}s', flush=True))
+        def bounded(*args, **kwargs):
+            if len(calls) >= 500:
+                raise AssertionError('recording peer native 500-process budget exceeded')
+            calls.append(args[0] if args else kwargs.get('args'))
+            return native_popen(*args, **kwargs)
+        with mock.patch('subprocess.Popen', side_effect=bounded), \
+             mock.patch('socket.socket', side_effect=AssertionError('no network')):
+            project = LocalProject(admit=False)
+            self.addCleanup(project.close)
+            primary = project.root
+            baseline = project.git('rev-parse', 'HEAD').strip()
+            project.git('update-ref', 'refs/heads/main', baseline)
+            peer = project.fixture.root / 'observation-peer'
+            project.git('worktree', 'add', '-b', 'codex/observation-peer', str(peer), baseline)
+            # The peer observer contract checks real local identity. LocalProject's
+            # agent-one/host-one synthetic executor is not that peer identity.
+            c.write_workstream_session(peer, workstream_id='observed-peer', primary_subsystem_id='project-structure',
+                                      expected_writes=['peer-only.txt'], evidence_freshness='current')
+            declare_worktree_participation(peer, participant_kind='workstream', workstream_id='observed-peer',
+                                           workstream_role='primary')
+            peer_session = c.worktree_session_path(peer)
+            before = peer_session.read_bytes()
+            project.root = primary
+            project.write('unrelated-integration.txt', 'integration advanced\n')
+            project.commit('Unrelated integration advance')
+            current = project.git('rev-parse', 'HEAD').strip()
+            project.git('update-ref', 'refs/heads/main', current)
+            worker = project.fixture.root / 'recording-worker'
+            project.git('worktree', 'add', '-b', 'codex/recording-worker', str(worker), current)
+            project.root, project.participation_revision = worker, 0
+            project.admit()
+            observed = []
+            collector = c.inspect_worktree_overlap
+            def capture(*args, **kwargs):
+                result = collector(*args, **kwargs)
+                observed.append(copy.deepcopy(result))
+                print(json.dumps({'native_unavailable': result['unavailable_peers'],
+                                  'native_participation': result['participation_diagnostics']}), flush=True)
+                return result
+            with mock.patch.object(c, 'inspect_worktree_overlap', side_effect=capture):
+                prepared = project.prepare()
+            self.assertEqual(len(observed), 1)
+            self.assertEqual(observed[0]['unavailable_peers'], [])
+            row, = observed[0]['participation_diagnostics']
+            self.assertEqual(row['status'], 'unknown')
+            self.assertEqual(row['conflict_observation']['status'], 'available')
+            self.assertEqual(row['conflict_observation']['use'], 'peer-conflict-observation-only')
+            self.assertIs(row['conflict_observation']['execution_authority'], False)
+            self.assertEqual(prepared['status'], 'ready')
+            self.assertEqual(prepared['source_write_authority'], 'not-granted')
+            self.assertFalse(prepared['execution_capability'])
+            self.assertEqual(peer_session.read_bytes(), before)
+            with mock.patch('subprocess.Popen', side_effect=AssertionError('query launched Git')):
+                self.assertEqual(op.query_operations(prepared['context'])['events'], [])
 
 
 class InventoryCapacityTests(unittest.TestCase):
