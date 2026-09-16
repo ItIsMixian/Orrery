@@ -30,9 +30,15 @@ close后新负反馈/撤销使closure_current=false并给原因，保留原close
 
 旧SubscriptionReader(root)及无slot参数CLI保持原路径/行为；slot_id=None表示legacy默认引用，不复制覆盖。命名槽在独立read-sources-v1空间，严格token校验，不接受路径穿越；仍单grant/单包受控更新。集合成员钉slot_id/subscription_revision/sha256/binding_refs，配置变更显式CAS，不自动追随槽更新、不自动发现来源。
 
+序列化约定：API slot_id=None对应集合成员slot_id="legacy-default"；该字符串只引用原默认订阅，不能创建命名槽，"default"也禁止作命名槽。服务无显式one-shot时仅检查已显式配置的固定集合ID "active"，不扫描发现其它集合；configure指定active即明确选用该集合，未配置则沿原默认，有配置但损坏/禁用/版本不支持则明确不可用，不隐式回退。其它集合ID只供显式CLI/API使用；公共Core选择器负责这一检查，Graph不自行猜私有路径。one-shot参数仍优先。
+
 Core公共入口：enable/inspect/update/disable_subscription增加可选slot_id；configure_read_collection(root,collection_id,members,expected_revision,expected_sha256,idempotency_key,enabled)；inspect_read_collection；CollectionReader(root,id).query()/check_current()。另提供受支持逐源Plan证明与opaque ReadCollectionContext给consumer，不让Graph访问私有capability。所有writer拒绝该只读集合能力。
 
-MAX_SOURCES=16，集合总binding不超过32，单槽原32限制保持。每源原2MiB上限保持；集合输出总上限8MiB，超限明确不可用，不能截断后声称完整。公共输出不含locator、签名秘密或本机绝对路径。后台并发最多4项，HTTP复核共享有界总预算，不按成员数累加3秒；失败成员必须保留状态/原因，不能过滤成不存在。
+MAX_SOURCES=16，集合总binding不超过32，单槽原32限制保持。集合完整bundle总上限2MiB，超限明确不可用，不能截断后声称完整；公共事件可在已证实共同前缀时按id/hash去重。公共输出不含locator、签名秘密或本机绝对路径。公共类冻结为ReadSourceCollectionReader，refresh默认60秒合作式总预算，耗尽后保留未完成成员且后继公平续接；不因每轮从第一项开始饿死后源。HTTP复核共享最多8秒预算（低于现10秒fetch），不能用已证实不足的50ms，不能等待后台9秒query持有的成员锁或publication锁。合作式deadline不承诺能中断挂起OS调用；无无限线程或遗留任务，无跨请求TTL-ready。失败成员必须保留状态/原因，不能过滤成不存在。
+
+公共refresh返回snapshot/currentness/plan_proofs/consumer_proof/budget_exhausted的同snapshot_token bundle；公共check_current、prepare/query_plan_proofs、prepare/query_consumer_proof不泄露内部能力。后台独立准备可做既有有界Git，HTTP方法不得做Git。每源证明配对订阅revision/hash、ledger/cursor和binding；token不一致不能贴旧证明。部署验收必须覆盖>50ms复核与>3s后台读取最终可达ready，不以短mock假证当前真实源。
+
+作者authorization-v2额外可选read_authority_continuations列表精确绑定continuation_id、操作member/host、旧新锚点hash/revision及preserved_sources；这是显式保全批准，不从维护命令字符串授予。receipt引用该已核独立作者policy/commit。新增source-v2仅technical-acceptance，具体技术payload严格定义在该资源$defs；旧source类型仍用v1。所有语义等价、子集、hash计算及签名门由Core真实校验，schema结构通过不是权限通过。
 
 集合输出schema_version1/kind=operation-read-collection，collection id/revision/hash，sources逐项slot版本/绑定/不可反解ledger_id/status/fresh/cursor/过滤snapshot/proof/reasons。单源失败仅降级对应包，集合partial。配置重复slot/binding直接拒绝，运行冲突不last-wins；公共事件只在id/hash一致时去重。
 

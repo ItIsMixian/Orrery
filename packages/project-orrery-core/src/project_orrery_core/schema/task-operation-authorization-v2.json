@@ -1,0 +1,524 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:orrery:task-operation-authorization:v2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "contract_type",
+    "policy_id",
+    "revision",
+    "status",
+    "project_ref",
+    "decision_ref",
+    "decision_sha",
+    "grants"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 2
+    },
+    "contract_type": {
+      "const": "task-operation-authorization"
+    },
+    "policy_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,159}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "status": {
+      "enum": [
+        "active",
+        "revoked"
+      ]
+    },
+    "project_ref": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,159}$"
+    },
+    "decision_ref": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "decision_sha": {
+      "type": "string",
+      "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+    },
+    "grants": {
+      "type": "array",
+      "maxItems": 128,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "grant_id",
+          "revision",
+          "status",
+          "actor_kind",
+          "member_id",
+          "host_id",
+          "workstream_id",
+          "platform_session_ref",
+          "plan_id",
+          "package_id",
+          "registry_revision",
+          "plan_sha",
+          "plan_path",
+          "anchor",
+          "scope_ref",
+          "scope_revision",
+          "permitted_operation_kinds",
+          "required_scope_refs",
+          "review_policy_ref",
+          "input_source_refs",
+          "acceptance_policy"
+        ],
+        "properties": {
+          "grant_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,159}$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "status": {
+            "enum": [
+              "active",
+              "revoked"
+            ]
+          },
+          "actor_kind": {
+            "const": "project-authorized-agent"
+          },
+          "member_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,159}$"
+          },
+          "host_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,159}$"
+          },
+          "workstream_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,159}$"
+          },
+          "platform_session_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plan_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,159}$"
+          },
+          "package_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,159}$"
+          },
+          "registry_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "plan_sha": {
+            "type": "string",
+            "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+          },
+          "plan_path": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "anchor": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,159}$"
+          },
+          "scope_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "scope_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "permitted_operation_kinds": {
+            "type": "array",
+            "maxItems": 10,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "bind",
+                "delivery",
+                "technical-review",
+                "feedback",
+                "rework",
+                "acceptance-carry-forward",
+                "close",
+                "reopen",
+                "acceptance-policy",
+                "technical-acceptance"
+              ]
+            },
+            "minItems": 1
+          },
+          "required_scope_refs": {
+            "type": "array",
+            "maxItems": 64,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "review_policy_ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "input_source_refs": {
+            "type": "array",
+            "maxItems": 64,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "acceptance_policy": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "policy_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,159}$"
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2147483647
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "plan_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,159}$"
+              },
+              "package_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,159}$"
+              },
+              "plan_sha": {
+                "type": "string",
+                "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+              },
+              "plan_path": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "anchor": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,159}$"
+              },
+              "requirements_sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "scopes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "scope_ref": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512
+                    },
+                    "responsibility": {
+                      "enum": [
+                        "technical",
+                        "user",
+                        "both"
+                      ]
+                    },
+                    "technical": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "properties": {
+                            "assessor_refs": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,159}$"
+                              },
+                              "maxItems": 32,
+                              "minItems": 1,
+                              "uniqueItems": true
+                            },
+                            "condition_ids": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,159}$"
+                              },
+                              "maxItems": 64,
+                              "minItems": 1,
+                              "uniqueItems": true
+                            },
+                            "evidence_modes": {
+                              "type": "array",
+                              "items": {
+                                "enum": [
+                                  "author-verified-input",
+                                  "native-review"
+                                ]
+                              },
+                              "maxItems": 2,
+                              "minItems": 1,
+                              "uniqueItems": true
+                            }
+                          },
+                          "required": [
+                            "assessor_refs",
+                            "condition_ids",
+                            "evidence_modes"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "scope_ref",
+                    "responsibility",
+                    "technical"
+                  ],
+                  "allOf": [
+                    {
+                      "if": {
+                        "properties": {
+                          "responsibility": {
+                            "const": "user"
+                          }
+                        }
+                      },
+                      "then": {
+                        "properties": {
+                          "technical": {
+                            "type": "null"
+                          }
+                        }
+                      },
+                      "else": {
+                        "properties": {
+                          "technical": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "properties": {
+                              "assessor_refs": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,159}$"
+                                },
+                                "maxItems": 32,
+                                "minItems": 1,
+                                "uniqueItems": true
+                              },
+                              "condition_ids": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,159}$"
+                                },
+                                "maxItems": 64,
+                                "minItems": 1,
+                                "uniqueItems": true
+                              },
+                              "evidence_modes": {
+                                "type": "array",
+                                "items": {
+                                  "enum": [
+                                    "author-verified-input",
+                                    "native-review"
+                                  ]
+                                },
+                                "maxItems": 2,
+                                "minItems": 1,
+                                "uniqueItems": true
+                              }
+                            },
+                            "required": [
+                              "assessor_refs",
+                              "condition_ids",
+                              "evidence_modes"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  ]
+                },
+                "maxItems": 64,
+                "minItems": 1,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "policy_id",
+              "revision",
+              "sha256",
+              "plan_id",
+              "package_id",
+              "plan_sha",
+              "plan_path",
+              "anchor",
+              "requirements_sha256",
+              "scopes"
+            ]
+          }
+        }
+      }
+    },
+    "read_authority_continuations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "continuation_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,159}$"
+          },
+          "member_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,159}$"
+          },
+          "host_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,159}$"
+          },
+          "old_anchor_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "old_anchor_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "new_anchor_sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "new_anchor_revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "preserved_sources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "source_context_ref": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,159}$"
+                },
+                "source_sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "catalog_sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "grant_sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "policy_sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "subscription_revision": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2147483647
+                },
+                "subscription_sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "binding_refs": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "maxItems": 32,
+                  "minItems": 1,
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "source_context_ref",
+                "source_sha256",
+                "catalog_sha256",
+                "grant_sha256",
+                "policy_sha256",
+                "subscription_revision",
+                "subscription_sha256",
+                "binding_refs"
+              ]
+            },
+            "maxItems": 32,
+            "minItems": 1,
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "continuation_id",
+          "member_id",
+          "host_id",
+          "old_anchor_sha256",
+          "old_anchor_revision",
+          "new_anchor_sha256",
+          "new_anchor_revision",
+          "preserved_sources"
+        ]
+      },
+      "maxItems": 16,
+      "minItems": 0,
+      "uniqueItems": true
+    }
+  }
+}

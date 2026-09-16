@@ -15,6 +15,8 @@ Validation: [Pending](../../validation/2026-09-16-acceptance-and-read-source-con
 
 中央唯一bootstrap Design列明六个新schema文件，随后核兼容/引用并提交exact资源SHA供两方消费，不更改旧strict枚举。Graph的product接线须以已冻结Core API为输入，可先纯适配/夹具但不编造权限正例；真实串联在后端候选审阅后进行。测试路由、State/global入口和独立作者真实启用批次由中央维护。
 
+中央资源结构验证写面另含tests/test_acceptance_read_resource_schemas.py及其CI映射，仅静态结构/新旧兼容拒绝，不冒充签名/CAS权限语义测试；后端负责实际语义拒绝与真实来源验证。
+
 ## 完整结果
 
 修复原K3/Q4/C收尾链：原Q4合法订阅保全，其它原包独立授权后可组合展示；每范围按原Plan指定技术/用户/双重验收，真实证据齐全后正式close，历史和消费者门保留。实际HTTP验证记录→状态→执行/历史视图变化，而不只fixture或颜色。正式旧接受不重问，未验收质量门不凭“基本验过”跳过。
