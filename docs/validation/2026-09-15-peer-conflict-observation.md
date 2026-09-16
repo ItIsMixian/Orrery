@@ -21,6 +21,27 @@ Plan: [实施范围](../implementation/plans/2026-09-15-peer-conflict-observatio
 
 维护者已接受Design并要求实施。原6178已完成下面的实现、自检及07a8只读证据核查，仍待中央独立审阅/整合与后继真实准入；原19113a4的证据不自动覆盖此新增分支。
 
+### 2026-09-16独立审阅返工：跨Workstream绑定inventory
+
+中央独立审阅发现 `1d7da42427d33105a02d92a1d8125992faa6ead2` 仅读取父ID自身v2链，不能排除另一Workstream有效v2链复用相同封存worktree ID的active/未释放绑定；无现存目录或新participation时仍可能采用旧封存证据。该候选尚未整合，此条阻断属于原ADR-0057范围内遗漏。下面“最终”哈希和56项结果属于1d7da424当时状态，不覆盖此次返工最终字节。
+
+返工保持原三路径，产品/作者基线未另扩展。首次候选的公开无确认观察返回Scope60、findings=[]、local_work_allowed=false，备份 `f6c6bcee790a41f02c1bfe817f919b87a6550e75eeba050a14b9088e47006d8d.json`；未以候选获源码准入。维护者明确授权中央判断既有范围内低风险确认，中央据此批准本次Scope60正常L2，非用户再次逐项点击。授权不涵盖Unknown/Direct/L3、证据不足、新范围、宿主拒绝、产品权限策略改变、新ADR接受、发布或删除。
+
+实际确认使用 `git show e1b7d770bd1d336446b47c2ca72fad14cee0bab2:packages/project-orrery-core/src/project_orrery_core/collaboration.py` 读取已整合原检查器字节，在该Python进程加载执行，未改工作树或将候选用于自放行。首次外层断言因raw overlap包含其它peer之间的全局L2而提前停止、没有写入；随后由原公开refresh按既有_scope_refresh_findings正常筛选本任务相关项、内部重算并拒绝不安全确认，未手工删除finding或绕过peer。
+
+以实际完整版本/身份条件确认通过：Scope60→61，findings=[]、local_work_allowed=true、review_ready_blocked=false；原字节备份 `06e7deb2e625a2c39a4536ff5200882af0069cc400d0aa0b52b3773947d90b1a.json`，session version `a6db8c88a18151abf98fc9e954e949ea66bafdb38db3fb27e6dece180438a003`。只有此后写返工产品。
+
+修正复用公开 `inspect_workstream_catalog` 的有界严格v1/v2 inventory，不再仅按父ID读取。catalog degraded、有诊断或读取失败即Unknown；检查所有其它身份完整v2链中的相关worktree绑定。跨Workstream复用同一封存ID，即使其它身份后来released，仍按身份复用不明保守拒绝。不同worktree ID的无关绑定不产生假匹配，但仍进入全catalog证据摘要。只有新式保全、没有完整参与链可定位历史worktree ID时，遇任何已知绑定保持Unknown，不能伪称绑定范围已核实。父ID自身原active/状态检查保持，全catalog纳入前后摘要；没有修改catalog reader、writer或schema。
+
+最终自检命令仍为下面三类纯测试的组合：`ArchivedParentConflictObservationTests`、`PeerConflictObservationTests`、`MetadataSyncConcurrencyTests`，60/60 PASS，2.365秒，exit0；原56边界保持，新增4项，全部禁止Popen。`git diff --check`通过。新增exact IDs前缀 `tests.test_metadata_sync_concurrency.ArchivedParentConflictObservationTests.`，由中央整合时登记：
+
+- `test_cross_workstream_binding_without_live_tree_or_participation_refuses`
+- `test_unrelated_binding_is_not_a_false_match_but_enters_snapshot`
+- `test_cross_identity_catalog_race_discards_observation`
+- `test_incomplete_catalog_and_unbound_preservation_stay_unknown`
+
+本次只读调用真实公开catalog返回ready、37项、diagnostics=[]、无degraded item、writes_performed=false，说明当前真实inventory接口可完整返回；这不是再次执行07a8 archived helper或后继准入。未重跑临时原生或全矩阵。原443子进程证据仅复用实际父移除、原路径采集和原缺链拒绝部分，不声明覆盖本次跨身份catalog修正；新增跨身份、摘要竞争及不完整拒绝由最终纯测试覆盖。全部真实peer/父项/角色记录、服务、凭据与正式交付事件未改。原生观察Scope61写入与未确认源码权限/正式收尾保持区分；提交后需观察同步时不伪装成已current。
+
 ### 本轮基线、引导与准入
 
 代码与作者基线为 `e1b7d770bd1d336446b47c2ca72fad14cee0bab2`，原E/原6178/三个文件不变。先干净快进、读取ADR-0057/Approved Design/dated amendment及完整reference notice，再走未修改原门。第一次无确认刷新仍有唯一07a8 Unknown，备份 `19d6031d19899b79016c41e57e02ace479689a42b7d6bcf81bcabd9fb041c164.json`；没有候选自放行。

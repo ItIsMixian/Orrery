@@ -1281,6 +1281,67 @@ class ArchivedParentConflictObservationTests(unittest.TestCase):
         next(self.h.preservation_storage_root(self.root).rglob('*.json')).write_bytes(b'{')
         self.assert_refused()
 
+    def other_binding(self, *, worktree_id='archived-tree', binding_state='active'):
+        h = self.h
+        identifier = 'other-workstream'
+        def append(event_type, payload):
+            current = h.inspect_workstream_identity(self.root, identifier)
+            h.append_workstream_identity_event(self.root, workstream_id=identifier,
+                expected_revision=current['revision'], expected_previous_event_sha256=current['last_event_sha256'],
+                idempotency_key='other-' + str(current['revision']), occurred_at='2026-09-16T00:00:00Z',
+                event_type=event_type, source_class='tool-derived', evidence_refs=['fixture:other-binding'], payload=payload)
+        if not h.inspect_workstream_identity(self.root, identifier)['events']:
+            append('registration', dict(label='other', authority_ref='docs/plan.md', primary_subsystem_id='unmapped',
+                organization_refs=[], organization_absence_reason='standalone-task'))
+        append('binding-observed', dict(adapter='fixture', host_id='local-host', session_id='other-session',
+            worktree_id=worktree_id, binding_state=binding_state))
+
+    def test_cross_workstream_binding_without_live_tree_or_participation_refuses(self):
+        before = {f: f.read_bytes() for f in self.part.rglob('*.json')}
+        self.assertFalse(self.collect(disjoint=True)['unavailable_peers'])
+        self.other_binding()
+        self.assert_refused()
+        self.other_binding(binding_state='released')
+        self.assert_refused()  # Historical identity reuse remains ambiguous.
+        self.assertEqual({f: f.read_bytes() for f in self.part.rglob('*.json')}, before)
+
+    def test_unrelated_binding_is_not_a_false_match_but_enters_snapshot(self):
+        first = self.collect(disjoint=True)['participation_diagnostics'][0]['conflict_observation']['archived_parent']
+        self.other_binding(worktree_id='different-tree')
+        result = self.collect(disjoint=True)
+        self.assertFalse(result['unavailable_peers'])
+        second = result['participation_diagnostics'][0]['conflict_observation']['archived_parent']
+        self.assertNotEqual(first['evidence_sha256'], second['evidence_sha256'])
+
+    def test_cross_identity_catalog_race_discards_observation(self):
+        original = self.h.inspect_workstream_catalog
+        calls = 0
+        def read(root):
+            nonlocal calls
+            calls += 1
+            result = original(root)
+            if calls == 1:
+                self.other_binding()
+            return result
+        with patch.object(self.h, 'inspect_workstream_catalog', side_effect=read):
+            self.assert_refused()
+        self.assertEqual(calls, 2)
+
+    def test_incomplete_catalog_and_unbound_preservation_stay_unknown(self):
+        self.other_binding(worktree_id='different-tree')
+        self.preservation()
+        self.archive_file.unlink()
+        self.assert_refused()  # New-style preservation alone cannot locate this binding.
+        self.save_parent()
+        directory = self.h.history_storage_root(self.root) / 'identity-events/other-workstream'
+        next(directory.glob('*.json')).write_bytes(b'{')
+        self.assertEqual(self.h.inspect_workstream_catalog(self.root)['status'], 'degraded')
+        self.assert_refused()
+        for catalog in ({'status': 'degraded', 'diagnostics': ['catalog-entry-limit'], 'items': []},
+                        {'status': 'unavailable', 'diagnostics': ['identity-catalog-degraded'], 'items': []}):
+            with patch.object(self.h, 'inspect_workstream_catalog', return_value=catalog):
+                self.assert_refused()
+
 
 if __name__ == "__main__":
     unittest.main()

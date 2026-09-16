@@ -2871,7 +2871,26 @@ def _archived_parent_conflict_observation(root, candidate, session, context):
         return None
     if not branch or any(i.get('branch') == branch for i in live):
         return None
-    identity = history.inspect_workstream_identity(root, parent)
+    catalog = history.inspect_workstream_catalog(root)
+    if catalog['status'] not in {'ready', 'unavailable'} or catalog['diagnostics']:
+        return None  # A partial inventory cannot prove absence of another binding.
+    identity = {'status': 'unavailable', 'events': []}
+    for item in catalog['items']:
+        other = item.get('v2')
+        if other is None:
+            continue
+        if item['workstream_id'] == parent:
+            identity = other
+        for event in other['events']:
+            if event['event_type'] != 'binding-observed':
+                continue
+            binding = event['payload']
+            # Preservation alone has no worktree ID with which to disambiguate
+            # known bindings. Cross-identity reuse of the exact historical ID
+            # is also ambiguous even if that other identity later released it.
+            if terminal is None or (item['workstream_id'] != parent
+                                    and binding['worktree_id'] == terminal['worktree_id']):
+                return None
     if identity['status'] == 'degraded':
         return None
     bindings = [e['payload'] for e in identity['events'] if e['event_type'] == 'binding-observed']
@@ -2887,7 +2906,7 @@ def _archived_parent_conflict_observation(root, candidate, session, context):
             or _resolve_commit_oid(candidate, session['head'], 'peer HEAD') != session['head']
             or not _git_succeeds(candidate, 'merge-base', '--is-ancestor', base, session['head'])):
         return None
-    digest = hashlib.sha256(json.dumps([records, chains, preserved, parent_history, identity],
+    digest = hashlib.sha256(json.dumps([records, chains, preserved, parent_history, catalog],
         sort_keys=True, separators=(',', ':')).encode('utf-8')).hexdigest()
     return {'parent_workstream_id': parent, 'task_base_oid': base,
             'current_parent_session': 'missing', 'source_refs': sorted(refs),
