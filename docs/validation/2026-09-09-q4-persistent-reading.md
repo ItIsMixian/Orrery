@@ -1,5 +1,17 @@
 # Q4持续读取验收
 
+## 2026-09-16 registry11真实登记与重启读回：完成
+
+代码fe5f4805488189cb9a1e9c73275c9c820dc29410、独立author edce4050adcb50bc879d955a573647fa0652888b、原6178 Scope64；固定intent q4-current-fe5f480-registry11。重启前prepare及前缀query成功（cursor5/pending空），唯一delivery-workflow明确completed/writes=true，cursor7/hash04f74f9ff16c57331fdd86213270dcfb785009e91af5a7c1c7dd2ee3c8210c86，binding:ea3820e8b9ea31b592107d87fc0e318f。随后用户要求暂停，后置query取消，不把该取消当写入失败或重放理由。
+
+用户恢复后中央仅从受支持历史上下文签发ROOT只读能力，独立query确认同cursor7/hash、registry11唯一Q4绑定、coverage3、remaining=[]、三项acceptance unverified、closed=false、pending空。未重放delivery/换intent。控制资料仍仅本机私有文件，不输出凭据。
+
+公开subscription-update预期revision2→3，仅同Q4新binding，include_future原值保留，旧设置原bytes/事件保全。新独立reader ready/fresh。中央正常启动唯一127.0.0.1:8765进程（初始PID2776，仅启动记录，后续须重核），无locator参数、进程级DOCSITE_AI_ENABLED=0、不改保存AI设置；无Team或模型请求。
+
+实际HTTP /api/v1/workstreams/graph返回ready、reader ready/fresh、cursor7、bound_plan_proofs ready。返回的data-wx-source模型中唯一Q4卡片status为“运行待核对 · 已交付”，current_note“已交3项；仍未交0项”；operation_progress eligible=true、delivery=delivered、delivery_scope_count=3、acceptance=unknown、closure=open。consumer-domain仍unknown/can_collapse=false；没有人类验收、close或自动折叠。该证据是实际HTTP/卡片模型，未做浏览器视觉自动测试，也不外推全宿主Hook或其它工作包完成。
+
+理念草稿已原字节恢复（84C2C3021D91FFC9F8EC944CB769C411A41DED18FFFB2742CAD291C35345E2EA），恢复stash保留；不夹带用户未提交正文。此次Q4限定结果完成，后继按维护者指定转小修改快速通道设计/接口核查。
+
 ## prepare兼容修复中央整合：16df906
 
 独立源码审阅通过，中央在最终16df90627ce1a786ea54ae5ee17b83ca281c8cc8复跑五类定向55纯测试，55 PASS/1.826秒；diff-check通过，三路径已本地快进整合。17项新测试登记；原生第二次258子进程证据复用，不将首轮未知计数合并称总计500，也不称旧容量夹具或全仓CI通过。

@@ -1,5 +1,7 @@
 # 文档系统 State
 
+2026-09-16当前事实：Q4 registry11正式交付cursor7已由重启后的独立只读查询及真实8765 HTTP/卡片模型核实，三scope完整、remaining空，订阅rev3同包选择；eligibletrue/已交付，验收未核实/未收尾。只读消费者域仍Unknown，未自动收起；不是全平台自动Hook或公开发布。
+
 2026-09-15：c48291e已本地整合受控历史交付等价显示，需真实来源证明包/相关输入未变，验收和close不迁移。中央35纯PASS；当前实际Q4因E范围引用改变不能沿用，reader ready不等于当前交付已核实。未部署8765，详见Graph-operation-pipeline Validation。
 
 Updated: 2026-09-07

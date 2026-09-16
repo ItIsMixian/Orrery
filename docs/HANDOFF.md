@@ -4,6 +4,12 @@ Updated: 2026-09-09
 
 ## 当前控制状态
 
+2026-09-16恢复后已完成：只读query独立确认Q4 cursor7/hash04f74f9f…/registry11/coverage3/remaining[]/unverified/closedfalse，不重放delivery。ROOT订阅公开update rev2→3，同包新binding ea3820e8b9ea31b592107d87fc0e318f；普通8765无locator启动，本进程AI禁用，HTTP reader/proof ready且卡片“运行待核对 · 已交付”、eligibletrue。未验收/close/consumer-domain，不能自动收起。停机暂停已被用户明确解除；下面旧停点不再当当前指令。后继小修改快速通道设计/接口核查，Q4本次结果不要重做。root理念正文未提交保留。
+
+暂停最终回报补充：原6178已停且无在途调用。delivery-workflow在暂停前明确exit0/completed/writes_performed=true，cursor7/hash04f74f9ff16c57331fdd86213270dcfb785009e91af5a7c1c7dd2ee3c8210c86，binding:ea3820e8b9ea31b592107d87fc0e318f；下面“结果尚未取得/indeterminate”已被此回报替代，禁止重放delivery。后置query被Ctrl+C取消，尚无独立读回；恢复先只读query核固定intent/cursor7/三scope及未验收未关闭，再处理ROOT订阅读回。含凭据的控制文件只在本机.git/worktrees/project-orrery13/orrery/q4-fe5f480-cli-control.json，不输出内容。ROOT理念草稿已实际恢复并hash一致，stash保留。等待用户明确恢复。
+
+用户要求暂停准备重启（内存紧张）：立即停止新增操作。代码HEAD fe5f4805488189cb9a1e9c73275c9c820dc29410，独立author edce4050adcb50bc879d955a573647fa0652888b，Q4 registry11/Scope64，固定intent q4-current-fe5f480-registry11，请求.project-orrery-backup/q4-fe5f480-workflow-request.json。原6178报告prepare成功、前缀cursor5/pending空、delivery-workflow已调用一次；最后写入结果尚未取得，必须按indeterminate保全，恢复后先query该意图和真实前缀，不直接重放或换ID。没有更新ROOT订阅或启动服务。已通知原执行者安全边界暂停。草稿保全stash c4e1611c65ab403a7c4e7e4a9d561d901019fd8c保留，恢复校验目标hash84C2C3021D91FFC9F8EC944CB769C411A41DED18FFFB2742CAD291C35345E2EA。不要自动恢复工作，等待用户重启后明确继续。
+
 最新：16df906三路径prepare兼容修复已审阅整合，中央55纯PASS/1.826s；17测试登记。旧f7c85c09/b262授权与input不再尝试，需原6178按新最终基线核Scope，中央新作者条件后CLI。ROOT理念草稿仍未提交且原样恢复，不覆盖/夹带；后续若需临时干净窗口须精确保全并最终恢复。未有registry11新context/bind/delivery/订阅选择/服务读回。
 
 最新：Q4正式prepare两次均拒绝未签context/事件；ROOT临时保全草稿已恢复（hash84C2C302…），原作者grant f7c85c09及b262输入保留。已定位adapter未消费Core有效peer冲突观察：本任务真实L0、无unavailable/findings，而11peer观察available仍被旧status检查拒绝。已补activation Plan精确三路径修复，原6178承接；不是再维护peer。修复后需按新实际版本更新作者输入/授权，不能直接复用旧签发条件。小修改通道仍在Q4之后。
