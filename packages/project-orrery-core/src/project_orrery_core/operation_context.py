@@ -55,7 +55,14 @@ def shape(value, rule):
         raise OperationError("schema constant mismatch")
     if "enum" in rule and value not in rule["enum"]:
         raise OperationError("schema enum mismatch")
-    kinds = {"object": dict, "array": list, "string": str, "integer": int, "null": type(None)}
+    if 'not' in rule:
+        try:
+            shape(value, rule['not'])
+        except OperationError:
+            pass
+        else:
+            raise OperationError('schema excluded value')
+    kinds = {"object": dict, "array": list, "string": str, "integer": int, "boolean": bool, "null": type(None)}
     if "type" in rule and type(value) is not kinds[rule["type"]]:
         raise OperationError("schema type mismatch")
     if isinstance(value, dict):
@@ -156,7 +163,8 @@ class IsolatedOperationHost:
     """Test adapter with independent authority/evidence; never adopts a directory."""
     def __init__(self, catalog):
         privacy(catalog)
-        if len(canonical(catalog)) > MAX_BYTES or not isinstance(catalog, dict) or set(catalog) != {"packages", "policy"}:
+        if (len(canonical(catalog)) > MAX_BYTES or not isinstance(catalog, dict)
+                or set(catalog) not in ({"packages", "policy"}, {"packages", "policy", "catalog_version"})):
             raise OperationError("invalid fixture catalog")
         if not 1 <= len(catalog["packages"]) <= 32:
             raise OperationError("fixture package limit")

@@ -390,6 +390,79 @@ def prepare_binding_plans(project_root, *, read_context):
     return prepared
 
 
+def check_binding_plans_current(prepared):
+    """Git0 currentness without waiting on the slow prepare/query global lock."""
+    state = _PREPARED_PLANS.get(prepared) if type(prepared) is PreparedBindingPlans else None
+    if state is None:
+        return False
+    try:
+        _current(state)
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def collection_consumer_proof(project_root, domain_path, *, read_context, retain_prepared=None):
+    """Internal reader bridge. Every member must supply an actual local read capability."""
+    from . import read_subscription as subscriptions
+    from .read_source_collection import _collection_inputs
+    collection = _collection_inputs(read_context, project_root)
+    contexts, binding_refs, expected_cursor = (collection[k] for k in ('contexts', 'binding_refs', 'expected_cursor'))
+    if not isinstance(contexts, list) or not 1 <= len(contexts) <= 16:
+        raise OperationError('bounded independent read contexts required')
+    authorized = set()
+    snapshots = []
+    project = None
+    identity = None
+    for context in contexts:
+        capability = require_context(context)
+        host, record = capability['host'], capability['record']
+        if type(host) is not local._LocalHost or record['mode'] != 'read' or 'read_subscription' not in capability:
+            raise NeedsRevalidation('independent subscribed local reader required')
+        value = subscriptions._read(host, capability['read_subscription'].get('slot_id'))
+        subscriptions._source(host, value)
+        observed = (record['project_ref'], local._file_identity(host.common), local._file_identity(host.store))
+        if identity is not None and observed != identity:
+            raise NeedsRevalidation('collection ledger mismatch')
+        identity, project = observed, record['project_ref']
+        authorized.update(value['selection'])
+        snapshot = _read_operations(host.root, host.common, project, context)
+        if snapshot['cursor'] != expected_cursor or snapshot['pending_operations']:
+            raise NeedsRevalidation('collection complete prefix changed')
+        snapshots.append(snapshot)
+    if set(binding_refs) != authorized:
+        raise NeedsRevalidation('collection membership is not independent read authorization')
+    prepared = prepare_consumer_domain(project_root, domain_path, read_context=contexts[0])
+    if retain_prepared is not None:
+        retain_prepared(prepared)
+    domain = _PREPARED.get(prepared)
+    # All declared packages need authorized exact bindings, not only packages
+    # with currently visible records. Missing subscriptions never mean none.
+    packages = snapshots[0]['packages']
+    if any(not any(row['package_id'] == key and row['binding_ref'] in authorized
+                   and row['plan_id'] == domain['registry']['plan_id'] for row in packages)
+           for key in domain['packages']):
+        return _result(domain, reasons=['consumer-domain-read-coverage-incomplete'])
+    result = query_consumer_domain(prepared, contexts[0])
+    for context in contexts:
+        record = task_operations.query_operations(context)
+        if record['cursor'] != expected_cursor or record['pending_operations']:
+            raise NeedsRevalidation('collection consumer prefix raced')
+    return result
+
+
+def check_consumer_domain_current(prepared):
+    """Revalidate a prepared domain's exact files without Git or a slow lock."""
+    state = _PREPARED.get(prepared) if type(prepared) is PreparedConsumerDomain else None
+    if state is None:
+        return False
+    try:
+        _current(state)
+        return True
+    except (OSError, ValueError):
+        return False
+
+
 def query_binding_plans(prepared, read_context):
     """Revalidate opaque content evidence with Git0; never prove consumers absent."""
     result = {'evidence_kind': 'bound-plan-content-consistency', 'status': 'unknown',
@@ -561,6 +634,13 @@ def current_closure(state, events):
             or state['closed_coverage'] != delivery['coverage']):
         return {'status': 'open', 'reason_codes': ['closure-incomplete-or-open']}
     close = state['last_close']
+    if close and close.get('schema_version') == 2:
+        from .acceptance_responsibility import closure_current
+        current = closure_current(state)
+        if current['status'] != 'valid':
+            return {'status': 'unknown', 'reason_codes': current['reasons'] or ['closure-responsibility-invalidated']}
+        return {'status': 'closed', 'reason_codes': [], 'reason': 'completed',
+                'operation_ref': close['operation_id'], 'revision': close['revision']}
     if not close or close['payload']['coverage'] != delivery['coverage']:
         return {'status': 'unknown', 'reason_codes': ['closure-record-unverified']}
     reason = close['payload']['reason']
@@ -644,6 +724,8 @@ def query_consumer_domain(prepared, read_context):
                 consumer_reasons[key] = ['consumer-binding-plan-needs-revalidation']
                 continue
             closure = current_closure(operation_states[row['binding_ref']], prefix)
+            if row.get('closure_current', {}).get('status') == 'invalidated':
+                closure = {'status': 'unknown', 'reason_codes': row['closure_current']['reasons']}
             closures[key] = closure
             consumer_state[key] = {'closed': 'none', 'open': 'present', 'unknown': 'unknown'}[closure['status']]
             if closure['status'] == 'unknown':

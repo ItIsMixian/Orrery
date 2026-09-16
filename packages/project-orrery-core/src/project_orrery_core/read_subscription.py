@@ -8,11 +8,12 @@ from __future__ import annotations
 import copy
 import datetime as dt
 import os
+import re
 from pathlib import Path
 import threading
 import time
 
-from .operation_context import OperationError, NeedsRevalidation, canonical, digest, read_json, require_context, timestamp
+from .operation_context import OperationError, NeedsRevalidation, canonical, digest, read_json, require_context, timestamp, shape
 from .exclusive_resource_platform import domain_lock, publish_record, replace_fence, checked_stat
 
 
@@ -25,11 +26,16 @@ def _now():
     return dt.datetime.now(dt.timezone.utc)
 
 
-def _paths(root):
+def _paths(root, slot_id=None):
     from .local_operation_adapter import _layout
     root, common = _layout(root)
     name = "read-subscription-" + digest(os.path.normcase(str(root)))
     directory = common / "orrery/operation-issuer-v1"
+    if slot_id is not None:
+        if not isinstance(slot_id, str) or not re.fullmatch(r'[a-z0-9][a-z0-9_-]{0,63}', slot_id) or slot_id in ('default', 'legacy-default'):
+            raise OperationError('invalid named subscription slot')
+        directory = common / 'orrery/read-sources-v1' / digest(os.path.normcase(str(root)))
+        name = slot_id
     return root, common, directory / (name + ".json"), directory / (name + ".lock")
 
 
@@ -42,6 +48,13 @@ def _document(host, path):
     from .local_operation_adapter import _private_permissions
     _private_permissions(path, directory=False)
     value = read_json(path)
+    if isinstance(value, dict) and value.get('format') == 'read-subscription-slot-v1':
+        from .schema import _read_schema
+        shape(value, _read_schema('read-subscription-slot-v1.json'))
+        if value['issuer_key_id'] != host.issuer.key_id:
+            raise NeedsRevalidation('named subscription issuer changed')
+        host.issuer.verify({k: v for k, v in value.items() if k != 'signature'}, value['signature'])
+        return value
     fields = {"format", "revision", "enabled", "source_context_ref", "source_sha256", "catalog_sha256",
               "identity", "actor_ref", "host_ref", "selection", "include_future", "initial_cursor",
               "created_at", "issuer_key_id", "signature"}
@@ -55,13 +68,16 @@ def _document(host, path):
     return value
 
 
-def _read(host):
-    root, common, path, lock = _paths(host.root)
+def _read(host, slot_id=None):
+    root, common, path, lock = _paths(host.root, slot_id)
     if (root, common) != (host.root, host.common):
         raise NeedsRevalidation("subscription project/common locator changed")
     checked_stat(lock)
     _publication_clear(path.parent)
     value = _document(host, path)
+    if (slot_id is not None and value.get('slot_id') != slot_id or
+            slot_id is None and value.get('format') == 'read-subscription-slot-v1'):
+        raise NeedsRevalidation('subscription slot identity mismatch')
     if not value['enabled'] or not 1 <= value['revision'] <= MAX_UPDATES + 1:
         raise NeedsRevalidation("invalid initial subscription")
     _history(host, path, value)
@@ -69,6 +85,8 @@ def _read(host):
     if os.path.lexists(disabled):
         stopped = _document(host, disabled)
         expected = {**value, "revision": value["revision"] + 1, "enabled": False}
+        if slot_id is not None:
+            expected['previous_sha256'] = digest(value)
         if {k: v for k, v in stopped.items() if k != "signature"} != {k: v for k, v in expected.items() if k != "signature"}:
             raise NeedsRevalidation("subscription disable record conflicts")
         return stopped
@@ -95,10 +113,11 @@ def _history(host, path, current):
         if value['revision'] != number or not value['enabled']:
             raise NeedsRevalidation('subscription history revision invalid')
         if previous is None:
-            if value['format'] != 'read-subscription-v1':
+            if value['format'] not in ('read-subscription-v1', 'read-subscription-slot-v1'):
                 raise NeedsRevalidation('subscription original history missing')
         else:
-            if value['format'] != 'read-subscription-v2' or value['previous_sha256'] != digest(previous):
+            if (value['format'] not in ('read-subscription-v2', 'read-subscription-slot-v1')
+                    or value.get('slot_id') != previous.get('slot_id') or value['previous_sha256'] != digest(previous)):
                 raise NeedsRevalidation('subscription history chain changed')
             _same_package(host, previous, value)
         # Revoking an earlier source cannot be laundered by an update.
@@ -110,6 +129,10 @@ def _history(host, path, current):
 
 def _create_history_directory(directory):
     from .local_operation_adapter import _private_permissions, _windows_security
+    from .feedback_coverage import _ancestors
+    _ancestors(directory)
+    if not directory.parent.exists():
+        _create_history_directory(directory.parent)
     if os.name == 'nt':
         # Use the issuer's explicit owner/SYSTEM/admin ACL, not Python's
         # platform-specific mkdir(0700) ACL interpretation.
@@ -172,7 +195,8 @@ def _source(host, subscription):
     _, source = _anchor(host.common)
     if any(source[k] != original["author_source"][k] for k in
            ("anchor_ref", "anchor_id", "anchor_revision", "anchor_sha256", "author_ref")):
-        raise NeedsRevalidation("subscription authority source replaced")
+        from .read_authority_continuation import verify_continuation
+        verify_continuation(host, subscription, original, catalog, source)
     _highwater(host.common, host.issuer)
     if _now() < timestamp(subscription["created_at"]):
         raise NeedsRevalidation("subscription clock moved backward")
@@ -200,11 +224,13 @@ def _publication_clear(directory):
                 raise NeedsRevalidation("unresolved subscription publication or storage bound")
 
 
-def _save(host, value, *, disabled=False):
+def _save(host, value, *, disabled=False, slot_id=None):
     value = {k: v for k, v in value.items() if k != "signature"}
     value["issuer_key_id"] = host.issuer.key_id
     value["signature"] = host.issuer.sign(value)
-    path = _paths(host.root)[2]
+    path = _paths(host.root, slot_id)[2]
+    if slot_id is not None:
+        _create_history_directory(path.parent)
     if disabled:
         path = path.with_suffix(".disabled.json")
     payload = canonical(value)
@@ -220,7 +246,7 @@ def _save(host, value, *, disabled=False):
 
 
 def enable_subscription(root, *, context_ref, actor_ref, host_ref, selection, include_future,
-                        expected_revision=0):
+                        expected_revision=0, slot_id=None):
     """Explicit selection from a currently valid service-root read context.
 
     Disabled records are terminal. They cannot be revived by a stale enable or
@@ -237,7 +263,9 @@ def enable_subscription(root, *, context_ref, actor_ref, host_ref, selection, in
         raise OperationError("current read context and exact reader identity required")
     if not isinstance(selection, list) or not selection:
         raise OperationError("explicit binding selection required")
-    _, _, path, lock = _paths(host.root)
+    _, _, path, lock = _paths(host.root, slot_id)
+    if slot_id is not None:
+        _create_history_directory(path.parent)
     with domain_lock(lock):
         if os.path.lexists(path) or os.path.lexists(path.with_suffix(".disabled.json")):
             raise OperationError("subscription already exists; never replace or revive")
@@ -249,17 +277,24 @@ def enable_subscription(root, *, context_ref, actor_ref, host_ref, selection, in
             source_context_ref=original["context_id"], source_sha256=digest(original), catalog_sha256=digest(host.catalog),
             identity=_identity(host), actor_ref=actor_ref, host_ref=host_ref, selection=copy.deepcopy(selection),
             include_future=include_future, initial_cursor=current["cursor"], created_at=_now().isoformat())
+        if slot_id is not None:
+            value.update(schema_version=1, format='read-subscription-slot-v1', slot_id=slot_id, previous_sha256=None)
+        from .task_operations import binding_reference
+        completed = {binding_reference(e['workstream_id'], e['payload']) for e in current['events']
+                     if e['kind'] == 'bind' and e['revision'] <= current['cursor']['revision']}
+        if not set(selection) <= completed:
+            raise NeedsRevalidation('subscription selection lacks completed binding')
         _source(host, value)
         require_context(context)
         try:
-            _save(host, value)
+            _save(host, value, slot_id=slot_id)
         except (OSError, ValueError, KeyboardInterrupt):
             return {"status": "indeterminate", "writes_performed": None, "execution_capability": False}
     return {"status": "enabled", "revision": 1, "selection": selection, "include_future": include_future,
             "execution_capability": False}
 
 
-def update_subscription(root, *, context_ref, selection, expected_revision, include_future=None):
+def update_subscription(root, *, context_ref, selection, expected_revision, include_future=None, slot_id=None):
     """Explicit same-package replacement with exact revision and current reader.
 
     v1 bytes are retained as history; the current v2 format makes old readers
@@ -272,9 +307,9 @@ def update_subscription(root, *, context_ref, selection, expected_revision, incl
     host, record = state['host'], state['record']
     if record['mode'] != 'read':
         raise OperationError('subscription update requires current read context')
-    root, common, path, lock = _paths(root)
+    root, common, path, lock = _paths(root, slot_id)
     with domain_lock(lock):
-        old = _read(host)
+        old = _read(host, slot_id)
         if type(expected_revision) is not int or old['revision'] != expected_revision:
             raise OperationError('subscription revision changed')
         if old['revision'] > MAX_UPDATES:
@@ -291,6 +326,8 @@ def update_subscription(root, *, context_ref, selection, expected_revision, incl
             identity=_identity(host), actor_ref=record['actor_ref'], host_ref=record['host_ref'],
             selection=copy.deepcopy(selection), include_future=future, initial_cursor=current['cursor'],
             created_at=_now().isoformat(), previous_sha256=digest(old))
+        if slot_id is not None:
+            value.update(schema_version=1, format='read-subscription-slot-v1', slot_id=slot_id)
         _source(host, value)
         _same_package(host, old, value)
         # Catalog membership alone is not a completed canonical binding.
@@ -299,7 +336,7 @@ def update_subscription(root, *, context_ref, selection, expected_revision, incl
         if not set(selection) <= completed:
             raise NeedsRevalidation('subscription selection lacks completed binding')
         require_context(context)
-        if _read(host) != old:
+        if _read(host, slot_id) != old:
             raise NeedsRevalidation('subscription update raced')
         value['issuer_key_id'] = host.issuer.key_id
         value['signature'] = host.issuer.sign(value)
@@ -315,7 +352,7 @@ def update_subscription(root, *, context_ref, selection, expected_revision, incl
                 raise NeedsRevalidation('subscription changed during publication')
             require_context(context)
             replace_fence(path, payload)
-            if _read(host) != value:
+            if _read(host, slot_id) != value:
                 raise NeedsRevalidation('subscription publication not confirmed')
         except (OSError, ValueError, KeyboardInterrupt):
             return {'status': 'indeterminate', 'writes_performed': None, 'execution_capability': False}
@@ -323,33 +360,36 @@ def update_subscription(root, *, context_ref, selection, expected_revision, incl
             'include_future': value['include_future'], 'writes_performed': True, 'execution_capability': False}
 
 
-def inspect_subscription(root):
+def inspect_subscription(root, slot_id=None):
     from .local_operation_adapter import _LocalHost
     try:
-        _, _, path, _ = _paths(root)
+        _, _, path, _ = _paths(root, slot_id)
         if not os.path.lexists(path) and not os.path.lexists(path.with_suffix(".disabled.json")):
             return {"status": "not-configured", "enabled": False, "revision": 0, "execution_capability": False}
         host = _LocalHost(root)  # create=False, including after key loss.
-        value = _read(host)
+        value = _read(host, slot_id)
         if value["enabled"]:
             _source(host, value)
         return {"status": "enabled" if value["enabled"] else "disabled", "enabled": value["enabled"],
-                "revision": value["revision"], "selection": value["selection"],
+                "revision": value["revision"], "sha256": digest(value), "selection": value["selection"],
                 "include_future": value["include_future"], "execution_capability": False}
     except (OSError, ValueError, KeyError, TypeError):
         return {"status": "unavailable", "enabled": False, "fresh": False, "execution_capability": False}
 
 
-def disable_subscription(root, *, expected_revision):
+def disable_subscription(root, *, expected_revision, slot_id=None):
     from .local_operation_adapter import _LocalHost
     host = _LocalHost(root)
-    with domain_lock(_paths(root)[3]):
-        value = _read(host)
+    with domain_lock(_paths(root, slot_id)[3]):
+        value = _read(host, slot_id)
         if type(expected_revision) is not int or value["revision"] != expected_revision:
             raise OperationError("subscription revision changed")
         if value["enabled"]:
             try:
-                _save(host, {**value, "enabled": False, "revision": value["revision"] + 1}, disabled=True)
+                stopped = {**value, 'enabled': False, 'revision': value['revision'] + 1}
+                if slot_id is not None:
+                    stopped['previous_sha256'] = digest(value)
+                _save(host, stopped, disabled=True, slot_id=slot_id)
             except (OSError, ValueError, KeyboardInterrupt):
                 return {"status": "indeterminate", "writes_performed": None, "execution_capability": False}
         return {"status": "disabled", "revision": value["revision"] + int(value["enabled"]),
@@ -359,7 +399,7 @@ def disable_subscription(root, *, expected_revision):
 def _validate_lease(host, state):
     """Called at each ordinary Core read, not only at lease construction."""
     lease = state["read_subscription"]
-    current = _read(host)
+    current = _read(host, lease['slot_id']) if lease.get('slot_id') is not None else _read(host)
     if digest(current) != lease["subscription_sha256"]:
         raise NeedsRevalidation("subscription disabled or replaced")
     original, catalog, snapshot = _source(host, current)
@@ -377,13 +417,15 @@ class SubscriptionReader:
     The returned projection is confined to exact binding selections. Unselected
     global events remain in their original archive, not in this projection.
     """
-    def __init__(self, root):
+    def __init__(self, root, slot_id=None):
         self.root = Path(root)
+        self.slot_id = slot_id
         self._lock = threading.Lock()
         self._context = None
         self._last = None
         self._retry_at = 0.0
         self._failures = 0
+        self._technical_observation = None
 
     def _read_context(self):
         """Private background proof seam; never serialize this capability."""
@@ -394,7 +436,17 @@ class SubscriptionReader:
     def check_current(self):
         """Request-side validation only: no renewal, publication or Git."""
         try:
-            self._read_context()
+            # Do not wait for a slow background query holding _lock.
+            context = self._context
+            require_context(context)
+            observation = getattr(self, '_technical_observation', None)
+            if observation is not None:
+                from .task_operations import technical_source_currentness
+                observed_context, events, stamp = observation
+                if observed_context is not context or technical_source_currentness(context, events) != stamp:
+                    return False
+            if context is not self._context:
+                return False
             return True
         except (OSError, ValueError, KeyError, TypeError):
             return False
@@ -408,19 +460,21 @@ class SubscriptionReader:
                 return {"status": "unavailable", "fresh": False, "snapshot": copy.deepcopy(self._last),
                         "execution_capability": False}
             try:
-                _, _, path, _ = _paths(self.root)
+                _, _, path, _ = _paths(self.root, self.slot_id)
                 if not os.path.lexists(path) and not os.path.lexists(path.with_suffix(".disabled.json")):
                     # A formerly enabled reader must not conceal lost settings.
                     return {"status": "not-configured" if self._last is None else "unavailable",
                             "fresh": False, "snapshot": copy.deepcopy(self._last), "execution_capability": False}
                 host = _LocalHost(self.root)
-                value = _read(host)
+                value = _read(host, self.slot_id) if self.slot_id is not None else _read(host)
                 original, catalog, snapshot = _source(host, value)
                 now = _now()
                 if (self._context is None or now >= timestamp(_CAPABILITIES[self._context]["read_subscription"]["expires_at"])
                         or _CAPABILITIES[self._context]['read_subscription']['subscription_sha256'] != digest(value)):
                     lease = {"subscription_sha256": digest(value), "created_at": now.isoformat(),
                              "expires_at": (now + dt.timedelta(seconds=LEASE_SECONDS)).isoformat()}
+                    if self.slot_id is not None:
+                        lease['slot_id'] = self.slot_id
                     host.catalog = catalog
                     context = OperationContext()
                     state = {"host": host, "record": original,
@@ -435,6 +489,15 @@ class SubscriptionReader:
                     raise NeedsRevalidation("subscription excludes future records")
                 events = [e for e in result["events"] if (binding_reference(e["workstream_id"], e["payload"])
                           if e["kind"] == "bind" else e["binding_ref"]) in selected]
+                from .task_operations import technical_source_currentness
+                technical_events = [e for e in events if e['kind'] == 'technical-acceptance']
+                stamp = technical_source_currentness(context, technical_events)
+                # A changed evidence source during reduction needs another
+                # bounded refresh, not an old closure with a new dependency stamp.
+                if technical_events:
+                    checked = query_operations(context)
+                    if checked != result or technical_source_currentness(context, technical_events) != stamp:
+                        raise NeedsRevalidation('technical evidence changed during projection')
                 allowed_ids = {e["operation_id"] for e in events}
                 if result["pending_operations"]:
                     raise NeedsRevalidation("subscription source has incomplete records")
@@ -448,6 +511,7 @@ class SubscriptionReader:
                     raise NeedsRevalidation("subscription projection byte limit")
                 # Final check catches disable/revocation during source reading.
                 require_context(context)
+                self._technical_observation = (context, copy.deepcopy(technical_events), stamp)
                 self._last = projection
                 self._failures = 0
                 return {"status": "ready", "fresh": True, "snapshot": copy.deepcopy(projection),

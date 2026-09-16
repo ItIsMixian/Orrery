@@ -7,15 +7,19 @@ import os
 import re
 
 from . import feedback_coverage as feedback
-from .operation_context import (OperationError, canonical, digest, evidence, privacy, publish,
+from .operation_context import (OperationError, NeedsRevalidation, canonical, digest, evidence, privacy, publish,
                                 read_json, require_context, shape, controlled_feedback_root, issuance, currentness_claims)
 from .schema import _read_schema
 
 SCHEMA = _read_schema("task-operation-v1.json")
+SCHEMA_V2 = _read_schema('task-operation-v2.json')
 MAX_OPERATIONS = 256
 
 
 def validate_catalog(catalog):
+    version = catalog.get('catalog_version', 1)
+    if version not in (1, 2) or type(version) is not int:
+        raise OperationError('unsupported catalog version')
     policy = catalog["policy"]
     if (not isinstance(policy, dict) or set(policy) != {"ref", "actors", "agent_transcription"}
             or type(policy["agent_transcription"]) is not bool or not isinstance(policy["actors"], list)
@@ -23,7 +27,10 @@ def validate_catalog(catalog):
         raise OperationError("invalid controlled policy")
     identities = set()
     for package in catalog["packages"]:
-        if set(package) != {"workstream_id", "binding", "required_scopes", "requires_review", "input_refs"}:
+        fields = {"workstream_id", "binding", "required_scopes", "requires_review", "input_refs"}
+        if version == 2:
+            fields.add('acceptance_policy')
+        if set(package) != fields:
             raise OperationError("invalid registry package")
         shape(package["binding"], SCHEMA["allOf"][0]["then"]["properties"]["payload"])
         shape(package["workstream_id"], SCHEMA["properties"]["workstream_id"])
@@ -35,6 +42,9 @@ def validate_catalog(catalog):
         if key in identities:
             raise OperationError("duplicate registry package")
         identities.add(key)
+        if version == 2:
+            from .acceptance_responsibility import validate_policy
+            validate_policy(package['acceptance_policy'], package)
 
 
 def event_hash(record):
@@ -44,7 +54,10 @@ def event_hash(record):
 def validate_operation(record):
     if len(canonical(record)) > 128 * 1024:
         raise OperationError("operation byte limit")
-    shape(record, SCHEMA)
+    version = record.get('schema_version')
+    if type(version) is not int or version not in (1, 2):
+        raise OperationError('unsupported operation version')
+    shape(record, SCHEMA if version == 1 else SCHEMA_V2)
     privacy(record)
     if (record["revision"] == 1) != (record["previous_event_sha256"] is None):
         raise OperationError("operation prior hash/revision mismatch")
@@ -177,15 +190,52 @@ def _apply(context, event, states):
                        "requirements": package, "deliveries": {}, "reviews": {}, "feedback": {},
                        "acceptance": {}, "rework": [], "closed": False, "closed_coverage": [], "last_close": None,
                        "history": [], "current_delivery": None}
+        states[ref].update(acceptance_policy=copy.deepcopy(package.get('acceptance_policy')), assessments={})
         return {"binding_ref": ref}
     if event["binding_ref"] not in states:
         raise OperationError("operation binding unresolved")
     state = states[event["binding_ref"]]
     if event["workstream_id"] != state["workstream_id"]:
         raise OperationError("workstream binding mismatch")
-    if state["closed"] and kind not in {"rework", "feedback", "reopen"}:
+    if state["closed"] and kind not in {"rework", "feedback", "reopen", "technical-acceptance", "acceptance-policy"}:
         raise OperationError("closed package requires explicit rework/reopen")
     binding, requirements = state["binding"], state["requirements"]
+    if kind == 'acceptance-policy':
+        from .acceptance_responsibility import validate_policy, base_requirements
+        _, catalog = issuance(context, event['context_ref'])
+        candidates = [p for p in catalog['packages'] if p['binding'] == binding and p['workstream_id'] == event['workstream_id']]
+        if len(candidates) != 1 or base_requirements(candidates[0]) != base_requirements(requirements):
+            raise OperationError('acceptance policy cannot change original requirements')
+        policy = candidates[0].get('acceptance_policy')
+        if not policy:
+            raise OperationError('explicit author acceptance policy required')
+        validate_policy(policy, requirements)
+        if payload['reason_ref'] != catalog['policy']['ref'] and evidence(context, payload['reason_ref']) is None:
+            raise OperationError('acceptance policy reason source unresolved')
+        previous = state.get('acceptance_policy')
+        if (payload['previous_policy_sha256'] != (previous['sha256'] if previous else None)
+                or payload['policy_sha256'] != policy['sha256']
+                or payload['requirements_sha256'] != digest(base_requirements(requirements))
+                or previous and (policy['policy_id'] != previous['policy_id'] or policy['revision'] <= previous['revision'])):
+            raise OperationError('acceptance policy revision/CAS mismatch')
+        state['acceptance_policy'] = copy.deepcopy(policy)
+        return dict(policy_sha256=policy['sha256'])
+    if kind == 'technical-acceptance':
+        from .operation_source_evidence import operation_source
+        from .acceptance_responsibility import validate_assessment
+        _check_coverage(state, payload['coverage'])
+        receipt, assessment = operation_source(context, payload['source_ref'], kind, event['context_ref'])
+        descriptor, _ = issuance(context, event['context_ref'])
+        validate_assessment(assessment, state, descriptor['actor_ref'])
+        actual_coverage = {(x['delivery_ref'], x['version'], x['scope_ref']) for x in assessment['assertions']}
+        if (digest(receipt) != payload['source_sha256'] or assessment['assessment_id'] != payload['assessment_id']
+                or assessment['acceptance_policy_sha256'] != payload['policy_sha256']
+                or actual_coverage != {(x['delivery_ref'], x['version'], x['scope_ref']) for x in payload['coverage']}
+                or assessment['assessment_id'] in state['assessments']):
+            raise OperationError('technical source coverage or immutable identity mismatch')
+        state['assessments'][assessment['assessment_id']] = dict(payload=assessment, source_ref=payload['source_ref'],
+            source_sha256=payload['source_sha256'], context_ref=event['context_ref'])
+        return dict(assessment_id=assessment['assessment_id'], source_sha256=payload['source_sha256'])
     for name in ("coverage", "affected_coverage", "unchanged_coverage"):
         for item in payload.get(name, []):
             if (item["plan_id"], item["package_id"]) != (binding["plan_id"], binding["package_id"]):
@@ -342,7 +392,13 @@ def _apply(context, event, states):
         if any(evidence(context, ref) is None for ref in payload["evidence_refs"]):
             raise OperationError("close evidence unresolved")
         if payload["reason"] == "completed":
-            if current["completeness"] != "complete" or any(_decision(state, x) != "accepted" for x in current["coverage"]):
+            if event['schema_version'] == 2:
+                from .acceptance_responsibility import close_eligibility
+                result = close_eligibility(state)
+                if (not result['eligible'] or payload['acceptance_policy_sha256'] != result['policy_sha256']
+                        or payload['acceptance_evidence_digest'] != result['evidence_digest']):
+                    raise OperationError('close conditions: responsibility or exact evidence unmet')
+            elif current["completeness"] != "complete" or any(_decision(state, x) != "accepted" for x in current["coverage"]):
                 raise OperationError("close conditions: incomplete or unaccepted coverage")
             reviewed = { _coverage_key(x) for r in state["reviews"].values() for x in r["coverage"] }
             if requirements["requires_review"] and any(_coverage_key(x) not in reviewed for x in current["coverage"]):
@@ -390,6 +446,11 @@ def _states(context, records):
 def _authorize_write(context, event, states):
     """Historical issuances permit reading; current exact grants permit mutation."""
     current = require_context(context)
+    if event['kind'] == 'close' and event['payload']['reason'] == 'completed':
+        from .acceptance_responsibility import close_eligibility
+        bound = states.get(event['binding_ref'])
+        if not bound or event['schema_version'] != 2 or not close_eligibility(bound, invalid_sources=_invalid_technical_sources(context, bound))['eligible']:
+            raise OperationError('completed close requires explicit current responsibility and evidence')
     if current["record"].get("adapter") == "local":
         if current["record"]["mode"] != "write" or event["kind"] not in current["snapshot"]["grant"]["permitted_operation_kinds"]:
             raise OperationError("current write authority: operation kind or mode not granted")
@@ -421,7 +482,20 @@ def _authorize_write(context, event, states):
         if bound is None or bound["workstream_id"] != event["workstream_id"]:
             raise OperationError("current write authority: binding unresolved")
         required = bound["requirements"]
-    if required not in current["host"].catalog["packages"]:
+    candidates = current['host'].catalog['packages']
+    if event['kind'] != 'bind':
+        effective = {**required, 'acceptance_policy': states[event['binding_ref']].get('acceptance_policy')}
+        if event['kind'] == 'acceptance-policy':
+            from .acceptance_responsibility import base_requirements
+            candidates = [p for p in candidates if p['binding'] == required['binding']
+                          and p['workstream_id'] == required['workstream_id']
+                          and base_requirements(p) == base_requirements(required)]
+            permitted = len(candidates) == 1 and candidates[0].get('acceptance_policy') is not None
+        else:
+            permitted = required in candidates if effective['acceptance_policy'] is None else effective in candidates
+    else:
+        permitted = required in candidates
+    if not permitted:
         raise OperationError("current write authority: exact package/binding/scope no longer granted")
     if event["kind"] == "feedback" and event["payload"].get("actor_ref") != current["record"]["actor_ref"]:
         raise OperationError("feedback actor does not match prepared executor")
@@ -464,8 +538,11 @@ def authorize_feedback_append(context, record):
         authorized = False
         for state in states.values():
             delivery = state["deliveries"].get(item["delivery_ref"])
+            required = state['requirements']
+            if state.get('acceptance_policy') is not None:
+                required = {**required, 'acceptance_policy': state['acceptance_policy']}
             if (state["workstream_id"] == item["workstream_id"] and delivery is not None
-                    and state["requirements"] in current["host"].catalog["packages"]
+                    and required in current["host"].catalog["packages"]
                     and any((x["version"], x["scope_ref"]) == (item["head_oid"], item["scope_ref"])
                             for x in delivery["coverage"])):
                 authorized = True
@@ -532,7 +609,7 @@ def record_operation(context, *, workstream_id, kind, payload, idempotency_key, 
             raise OperationError("operation CAS/count mismatch")
         if any(_receipt(context, event) is None for event in records):
             raise OperationError("registration-pending: replay the unfinished intent first")
-        event = {"schema_version": 1, "contract_type": "task-operation-event", **intent,
+        event = {"schema_version": state['host'].catalog.get('catalog_version', 1), "contract_type": "task-operation-event", **intent,
                  "operation_id": "operation-"+digest(idempotency_key)[:32], "revision": len(records)+1,
                  "previous_event_sha256": records[-1]["event_sha256"] if records else None,
                  "recorded_at": recorded_at or dt.datetime.now(dt.timezone.utc).isoformat(),
@@ -578,6 +655,46 @@ def feedback_projection(context):
     return sources, deliveries
 
 
+def _invalid_technical_sources(context, state):
+    """Current invalidation is a projection; immutable receipt replay is unchanged."""
+    current = require_context(context)
+    if current['record'].get('adapter') != 'local':
+        return set()
+    from .operation_source_evidence import validate_technical_inputs
+    host = current['host']
+    invalid = set()
+    for record in state.get('assessments', {}).values():
+        try:
+            descriptor, _ = issuance(context, record['context_ref'])
+            if os.path.lexists(host.issuer.directory / ('revoked-' + digest(descriptor['context_id']))):
+                raise OperationError('assessment source authorization revoked')
+            from .local_operation_adapter import _relative
+            fingerprint = descriptor['source_fingerprints'][0]
+            snapshot = read_json(host.common / _relative(fingerprint['ref'][4:]))
+            if digest(snapshot) != fingerprint['sha256']:
+                raise OperationError('assessment source snapshot changed')
+            validate_technical_inputs({'host': host, 'snapshot': snapshot, 'record': descriptor}, record['payload'])
+        except (OSError, ValueError, KeyError, TypeError):
+            invalid.add(record['source_ref'])
+    return invalid
+
+
+def technical_source_currentness(context, events):
+    """Git0 projection dependency stamp, including revocation without new events."""
+    technical = [event for event in events if event['kind'] == 'technical-acceptance']
+    if not technical:
+        return digest([])
+    current = require_context(context)
+    assessments = {}
+    for event in technical:
+        receipt, payload = current['host'].sources_archive.load(event['payload']['source_ref'])
+        if digest(receipt) != event['payload']['source_sha256']:
+            raise NeedsRevalidation('technical source receipt changed')
+        assessments[event['operation_id']] = dict(payload=payload, source_ref=event['payload']['source_ref'],
+                                                 context_ref=event['context_ref'])
+    return digest(sorted(_invalid_technical_sources(context, {'assessments': assessments})))
+
+
 def query_operations(context, *, cursor=None, selected_packages=()):
     if not isinstance(selected_packages, (tuple, list)) or len(selected_packages) > 32:
         raise OperationError("selected package limit")
@@ -606,9 +723,14 @@ def query_operations(context, *, cursor=None, selected_packages=()):
         consumers = [x for x in relations if x["status"] != "unknown" and x["active"]
                      and (x["source_plan_id"], x["source_package_id"]) == (state["binding"]["plan_id"], package_id)]
         consumer_status = "present" if consumers else "unknown" if relation_unknown else "none"
+        from .acceptance_responsibility import acceptance_state, close_eligibility, closure_current
+        invalid = _invalid_technical_sources(context, state)
         packages.append({"binding_ref": state["binding_ref"], "workstream_id": state["workstream_id"],
             "plan_id": state["binding"]["plan_id"], "package_id": package_id, "purpose": state["binding"]["purpose"],
             "closed": state["closed"], "delivery": delivery, "acceptance": coverage,
+            'acceptance_state': acceptance_state(state, invalid_sources=invalid),
+            'close_eligibility': close_eligibility(state, invalid_sources=invalid),
+            'closure_current': closure_current(state, invalid_sources=invalid),
             "closed_coverage": state["closed_coverage"],
             "rework": state["rework"], "feedback_sources": {k: v["source"] for k, v in state["feedback"].items()},
             "operation_revision": records[-1]["revision"] if records else 0,

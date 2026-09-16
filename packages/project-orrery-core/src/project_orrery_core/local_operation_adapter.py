@@ -17,6 +17,8 @@ import json
 import re
 import subprocess
 import uuid
+import time
+from contextvars import ContextVar
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -25,6 +27,18 @@ from .feedback_coverage import _ancestors, _safe
 from .schema import _read_schema
 
 MAX_MERGED_INPUTS = 512
+_GIT_READ_DEADLINE = ContextVar('orrery_git_read_deadline', default=None)
+
+
+@contextmanager
+def git_read_budget(deadline):
+    """One cooperative deadline shared by all Git reads in a prepare command."""
+    previous = _GIT_READ_DEADLINE.get()
+    token = _GIT_READ_DEADLINE.set(min(previous, deadline) if previous is not None else deadline)
+    try:
+        yield
+    finally:
+        _GIT_READ_DEADLINE.reset(token)
 
 
 def _merge_input_inventory(*groups):
@@ -389,9 +403,16 @@ def _annotation(raw, marker, schema):
 
 
 def _git(root, *args):
-    completed = subprocess.run(["git", "-C", str(root), *args], capture_output=True,
-        timeout=20, env={**os.environ, "GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0"},
-        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    deadline = _GIT_READ_DEADLINE.get()
+    remaining = 20 if deadline is None else min(20, deadline - time.monotonic())
+    if remaining <= 0:
+        raise NeedsRevalidation('total-prepare-budget-exhausted')
+    try:
+        completed = subprocess.run(["git", "-C", str(root), *args], capture_output=True,
+            timeout=remaining, env={**os.environ, "GIT_OPTIONAL_LOCKS": "0", "GIT_TERMINAL_PROMPT": "0"},
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except subprocess.TimeoutExpired as exc:
+        raise NeedsRevalidation('bounded-prepare-Git-timeout') from exc
     if completed.returncode or len(completed.stdout) > 2 * 1024 * 1024:
         raise OperationError("committed author source unavailable")
     return completed.stdout
@@ -1021,8 +1042,9 @@ def prepare_local_context(project_root, *, policy_path, grant_id, actor_ref, hos
     if not policy_path.startswith("docs/") or not policy_path.endswith(".md"):
         raise OperationError("author policy must be a project Markdown document")
     policy_raw = _author_blob(root, source, policy_path)
-    policy = _annotation(policy_raw, "<!-- orrery:operation-authorizations:v1 -->",
-                         _read_schema("task-operation-authorization-v1.json"))
+    version = 2 if '<!-- orrery:operation-authorizations:v2 -->' in policy_raw else 1
+    policy = _annotation(policy_raw, f"<!-- orrery:operation-authorizations:v{version} -->",
+                         _read_schema(f"task-operation-authorization-v{version}.json"))
     if read_json(root / ".project-orrery.json").get("name") != policy["project_ref"] or policy["project_ref"] != anchor["project_ref"]:
         raise OperationError("author policy project identity mismatch")
     grants = [g for g in policy["grants"] if g["grant_id"] == grant_id]
@@ -1056,6 +1078,11 @@ def prepare_local_context(project_root, *, policy_path, grant_id, actor_ref, hos
                "packages": [{"workstream_id": grant["workstream_id"], "binding": binding,
                              "required_scopes": grant["required_scope_refs"], "requires_review": review_policy["mode"] == "required",
                              "input_refs": grant["input_source_refs"]}]}
+    if version == 2:
+        from .acceptance_responsibility import validate_policy
+        catalog['catalog_version'] = 2
+        catalog['packages'][0]['acceptance_policy'] = copy.deepcopy(grant['acceptance_policy'])
+        validate_policy(grant['acceptance_policy'], catalog['packages'][0])
     store = common / "orrery/task-operations-v1"
     _ancestors(store)
     store.mkdir(parents=True, exist_ok=True)

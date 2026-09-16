@@ -1,12 +1,43 @@
 # 验收责任与多包读源接线验证
 
-Status: Pending
+Status: Backend candidate self-check complete; integration / real activation pending
 Authority: [Plan](../implementation/plans/2026-09-16-acceptance-and-read-source-contracts.md)
 
-ADR0060/0061已由维护者确认，当前仅正式化及精确契约准备，无新schema/产品/授权/反馈/close/订阅集合写入。按Plan五项切片逐项记录真实证据；原Q4单包成功不能替代本批多包与收尾通过。
+ADR0060/0061已由维护者确认。下列阶段记录分别说明资源准备、后端候选与尚未执行的真实启用；没有创建本项目新授权、反馈、close或订阅集合。原Q4单包成功不能替代本批多包与收尾通过。
 
 ## 2026-09-16 中央资源bootstrap
 
 六个新增JSON Schema已完成，旧strict schema未变。中央10项静态结构/新旧拒绝测试PASS0.098s（jsonschema既有exclusive-fixture依赖；缺依赖环境明确skip，不增加默认runtime依赖），独立只读审阅无阻断；按建议明确None与legacy-default映射。测试已登记至CI映射，不声称全仓CI或签名/CAS语义通过。初次定向patch因JSON尾逗号未匹配拒绝，无文件修改，修正上下文后通过。
 
-正式产品语义尚未实现；完成资源提交后原6178按exact资源/写集准入，Graph使用冻结公共接口，二者不能自行扩schema。实际启用v2前须先部署新reader、保全旧Q4，再执行独立作者批次。
+该bootstrap阶段尚无产品语义实现；后续实现证据如下。实际启用v2前须先部署新reader、保全旧Q4，再执行独立作者批次。
+
+## 2026-09-16 原6178后端候选
+
+基线/六资源为`f54beb498ac2f3edc1d798ac35c2c5ceb90c61b0`；公共Python接口补充读取自作者提交`08a543594388d6a1b4758b405bd99782b5fb62d0`同名Design，不FF覆盖现场、不改变资源。15路径准入已通过，local_work_allowed=true/findings=[]；最终session version为`e82dcabbb7168c470e0faa1f7e39afdfd21a3424be0fe64bc1633866701ed06a`，备份为`39e4c62b4a3d19a2d634dbb91eccfdd63a6d62b894bd3f9111c75eea238e1475`。中央负责State/DEVLOG/全局入口与测试路由；本候选没有改这些文件或六schema。
+
+### 已实现边界
+
+- v2独立作者policy完整原scope/责任/condition/assessor精确核验；legacy显式policy升级保持原requirements与bind历史，双CAS/幂等继续走原账本。技术来源须独立冻结输入或已核原生review，不能将自述passed提升成验收。
+- 用户反馈与技术验收独立；completed-close绑定policy与证据digest，原native-review门继续生效。新负反馈/技术证据失效影响当前有效性，不删除历史close。订阅读取还复核技术输入/撤销依赖，不能只因账本cursor没变沿用旧结论。
+- 命名槽与签名/CAS集合保持原默认路径；`inspect_subscription`补充可用于集合CAS的sha256。active存在但失效/禁用/遗失主文件且仍留history/lock时不隐式回退。集合不授写权；opaque ReadCollectionContext只有内部真实来源登记才可用于consumer。
+- refresh共享60秒合作式deadline，HTTP currentness共享最多8秒、不等待成员refresh锁、不启动Git；Plan后台prepare的Git受剩余预算约束。成员与Plan proof均公平续接；失败保留源；16源/32bindings/完整bundle 2MiB；精确token不匹配拒绝旧请求。仅全体当前、同ledger/完整cursor且无pending才形成共同投影，consumer仍走原完整域门。
+- 白名单加法保全receipt核作者commit/祖先关系、精确旧新anchor和原订阅材料；只写新receipt、不写anchor或旧订阅。链上限16、签名和精确身份/选择保全，不复活撤销。真正anchor切换仍由中央按其授权执行。
+
+### 定向证据
+
+解释器统一为`C:/Users/1/anaconda3/python.exe -B -X utf8 -m unittest`。没有跑全仓suite、启动用户服务、调用模型或网络。
+
+1. 规则/私有签名存储/兼容/资源联合检查：以下selectors共71项PASS，2.979s；其中`PolicyUpgradeJournalTests`使用原isolated fixture的Git初始化/prepare，其余采用无进程规则或存储验证，不能统称全部Git0：
+   `tests.test_acceptance_responsibility tests.test_read_source_collection tests.test_read_authority_continuation tests.test_read_subscription.SubscriptionRulesTests tests.test_read_subscription.PublicationRulesTests tests.test_read_subscription.SubscriptionSourceRulesTests tests.test_read_subscription.SubscriptionUpdateRulesTests tests.test_read_subscription.SubscriptionUpdatePublicationTests tests.test_read_subscription.SignedSubscriptionHistoryTests tests.test_acceptance_read_resource_schemas`。
+2. `tests.test_acceptance_read_source_local.NativeAcceptanceReadSourceTests.test_signed_technical_close_named_slot_collection_and_revocation -v`：隔离真实签发/来源/账本/签名持久化链PASS，79.772s、179个子进程（含fixture设置）；正常技术passed不写human accepted；篡改独立技术输入后closed历史仍在、closure_current=invalidated；命名槽禁用后不可用。读取段显式禁止Popen，未以mock替代授权正例。
+3. `tests.test_acceptance_read_source_local.NativeAcceptanceReadSourceTests.test_legacy_preservation_and_two_independent_package_sources -v`：另一隔离真实链PASS，81.583s、313个子进程（含fixture设置）；真实作者提交批准receipt、幂等保全、fixture模拟后续anchor切换，旧默认订阅原字节不变；两个独立grant分别bind/read，集合共同cursor可达ready，禁用第二槽仅它降级、第一源仍ready。读取段禁止Popen。这里的旧默认为rev1，不冒称操作过真实Q4 rev3；实际anchor CAS/用户服务部署不由fixture模拟证明。
+4. 慢源公平性用受控时钟模拟每源9秒查询及每源161ms currentness（不是实际墙钟性能测量）；实际原生正例耗时另列。API精确token、证明shape/绑定过滤、缓存失效、无成员锁等待、总输出失败、签名篡改/CAS/history/禁用和不能伪造集合能力均有定向检查。
+
+迭代中的失败不隐藏：首次原生链76.096s/179进程在测试传入未归档close证据时拒绝，修正为签名回执引用；第二次70.172s/179进程暴露无新账本事件时技术输入变化仍复用旧结果，已补依赖时效复核；第三次80.197s/179进程已通过失效检查，但测试误传disable身份参数失败，修正为既有签名后最终通过。另有纯夹具字段/旧mock兼容、升级后feedback仍比较旧policy的问题，均定向修复，不把早期失败计为通过。
+
+### 保留的验收/迁移事项
+
+- 未创建本项目新grant/continuation/slot/collection/反馈/close，未改真实Q4 rev3/历史/选择/原grant/原archive，未启用L2，不push或发布。正式交付操作记录仍待中央独立作者批次与合法绑定，不能以本页冒充正式账本写入。
+- Graph组合投影/HTTP/完整Plan与consumer-domain联调、真实reader先部署和真实Q4 rev3保全/其它包正式补登，由中央与Graph原owner继续；本候选的无域状态保持Unknown，不宣称整轮真实接线完成。
+- 旧测试中“无acceptance policy仍可新增completed-close”的正例需按ADR0061迁移为显式policy或历史replay验证；旧strict schema和历史事件仍保留。不为让旧正例继续通过而恢复隐式验收，也未越权修改Plan白名单外旧测试文件。
+- 合作式budget不能硬中断挂起的OS读取；本实现不为超时另生线程/进程。不是内存调查结果，也不将这些功能检查推断为进程对象/内存问题的根因。
