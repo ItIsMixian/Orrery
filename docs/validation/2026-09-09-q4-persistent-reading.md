@@ -1,5 +1,11 @@
 # Q4持续读取验收
 
+## prepare兼容修复中央整合：16df906
+
+独立源码审阅通过，中央在最终16df90627ce1a786ea54ae5ee17b83ca281c8cc8复跑五类定向55纯测试，55 PASS/1.826秒；diff-check通过，三路径已本地快进整合。17项新测试登记；原生第二次258子进程证据复用，不将首轮未知计数合并称总计500，也不称旧容量夹具或全仓CI通过。
+
+独立作者f7c85c09及b262输入仅保留失败历史，不用于新代码签发。下一步原owner核新实际Scope/版本，中央重新提交最窄当前版本作者/输入，再正常CLI和读回。用户理念草稿经可恢复保全后逐字节恢复，stash d60e55ecb58a4dce9df1d3d9df65d4ef306a403d保留，未夹带提交。
+
 ## 当前registry11正式prepare兼容：Pending
 
 当前两次prepare分别拒绝primary participation unknown、fresh native overlap or participation blocked；均未签可用context/写bind或delivery。主树草稿保全后已按hash恢复，stash99a56fca36d08c3f2ca24e8d18b9db15f17f61c8保留。中央真实只读对照本任务L0/allowed、无unavailable/findings，11个peer均有已核实conflict_observation，但adapter仍全量要求current；按activation Plan修订补三路径消费，不放宽自身执行或未知冲突门。待实现及验证。

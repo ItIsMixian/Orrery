@@ -4,6 +4,8 @@ Updated: 2026-09-09
 
 ## 当前控制状态
 
+最新：16df906三路径prepare兼容修复已审阅整合，中央55纯PASS/1.826s；17测试登记。旧f7c85c09/b262授权与input不再尝试，需原6178按新最终基线核Scope，中央新作者条件后CLI。ROOT理念草稿仍未提交且原样恢复，不覆盖/夹带；后续若需临时干净窗口须精确保全并最终恢复。未有registry11新context/bind/delivery/订阅选择/服务读回。
+
 最新：Q4正式prepare两次均拒绝未签context/事件；ROOT临时保全草稿已恢复（hash84C2C302…），原作者grant f7c85c09及b262输入保留。已定位adapter未消费Core有效peer冲突观察：本任务真实L0、无unavailable/findings，而11peer观察available仍被旧status检查拒绝。已补activation Plan精确三路径修复，原6178承接；不是再维护peer。修复后需按新实际版本更新作者输入/授权，不能直接复用旧签发条件。小修改通道仍在Q4之后。
 
 最新安排：用户明确先Q4后小修改快速通道。Q4正常workflow Plan已追加registry11真实记录核对/绑定交付/读回范围，仍原6178、原三required scopes，中央独立作者；阶段一只读准备，未签grant或写记录。准入低风险L2中央受托判断，Unknown/Direct/L3不覆盖。root product-philosophy未提交用户改动保持不动。

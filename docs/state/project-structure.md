@@ -10,6 +10,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- 16df906已本地整合：正式记录prepare消费真实collector的有效专用peer观察，保留旧Unknown和不授执行权标记，自己/primary/作者/冲突门保持。独立审阅与中央55纯测试通过，实际registry11签发尚待核。
+
 - 2026-09-15：ADR-0057封存父项观察5579e8d已本地整合。完整历史身份/基点及跨身份catalog用于只读冲突比较，缺证据仍Unknown、不授执行权；独立复审及中央60纯测试通过。旧原生证据不外推最终catalog分支，真实Graph准入尚待核。
 
 - 2026-09-15：E的只读peer冲突观察修复19113a4已本地整合。仅integration前进且身份/参与链有效的primary可供原冲突采集，不授予其执行权；真实变化继续Unknown，Direct/L3保持。中央46纯测试PASS及Worker最小原生195子进程场景已核；真实C/Q4准入待核。见[定向验收](../validation/2026-09-15-peer-conflict-observation.md)。

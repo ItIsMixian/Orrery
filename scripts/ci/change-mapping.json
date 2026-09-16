@@ -308,6 +308,292 @@
   ],
   "tests": [
     {
+      "test_id": "test_local_operation_adapter.RecordingPeerAdmissionTests.test_current_peer_remains_compatible",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Recording prepare consumes native peer evidence without granting peer execution; central 55 pure checks pass."
+    },
+    {
+      "test_id": "test_local_operation_adapter.RecordingPeerAdmissionTests.test_observation_is_used_only_from_native_collect_call_and_not_mutated",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Recording prepare consumes native peer evidence without granting peer execution; central 55 pure checks pass."
+    },
+    {
+      "test_id": "test_local_operation_adapter.RecordingPeerAdmissionTests.test_missing_duplicate_and_foreign_diagnostics_refused",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Recording prepare consumes native peer evidence without granting peer execution; central 55 pure checks pass."
+    },
+    {
+      "test_id": "test_local_operation_adapter.RecordingPeerAdmissionTests.test_malformed_inventory_is_not_an_empty_valid_inventory",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Recording prepare consumes native peer evidence without granting peer execution; central 55 pure checks pass."
+    },
+    {
+      "test_id": "test_local_operation_adapter.RecordingPeerAdmissionTests.test_absent_boolean_incomplete_or_wrong_purpose_evidence_refused",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Recording prepare consumes native peer evidence without granting peer execution; central 55 pure checks pass."
+    },
+    {
+      "test_id": "test_local_operation_adapter.RecordingPeerAdmissionTests.test_unavailable_or_raced_scope_cannot_be_hidden_by_evidence",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Recording prepare consumes native peer evidence without granting peer execution; central 55 pure checks pass."
+    },
+    {
+      "test_id": "test_local_operation_adapter.RecordingPeerAdmissionTests.test_wrong_diagnostic_provenance_and_role_refused",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Recording prepare consumes native peer evidence without granting peer execution; central 55 pure checks pass."
+    },
+    {
+      "test_id": "test_local_operation_adapter.RecordingPeerAdmissionTests.test_archived_parent_cannot_change_observation_purpose",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Recording prepare consumes native peer evidence without granting peer execution; central 55 pure checks pass."
+    },
+    {
+      "test_id": "test_local_operation_adapter.RecordingPeerAdmissionTests.test_real_conflict_or_expansion_block_remains_rejected",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Recording prepare consumes native peer evidence without granting peer execution; central 55 pure checks pass."
+    },
+    {
+      "test_id": "test_local_operation_adapter.RecordingPeerAdmissionTests.test_stale_executor_is_not_admitted_by_peer_evidence",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Recording prepare consumes native peer evidence without granting peer execution; central 55 pure checks pass."
+    },
+    {
+      "test_id": "test_local_operation_adapter.RecordingPeerAdmissionTests.test_executor_participation_role_and_scope_still_required",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Recording prepare consumes native peer evidence without granting peer execution; central 55 pure checks pass."
+    },
+    {
+      "test_id": "test_local_operation_adapter.RecordingPeerAdmissionTests.test_executor_runtime_and_lifecycle_still_required",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Recording prepare consumes native peer evidence without granting peer execution; central 55 pure checks pass."
+    },
+    {
+      "test_id": "test_local_operation_adapter.RecordingPeerAdmissionTests.test_primary_unknown_still_blocks_before_peer_observation",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Recording prepare consumes native peer evidence without granting peer execution; central 55 pure checks pass."
+    },
+    {
+      "test_id": "test_local_operation_adapter.RecordingPeerAdmissionTests.test_caller_cannot_supply_observation_json",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Recording prepare consumes native peer evidence without granting peer execution; central 55 pure checks pass."
+    },
+    {
+      "test_id": "test_local_operation_adapter.RecordingPeerAdmissionTests.test_real_core_collector_evidence_is_consumable_without_git",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Recording prepare consumes native peer evidence without granting peer execution; central 55 pure checks pass."
+    },
+    {
+      "test_id": "test_local_operation_adapter.RecordingPeerAdmissionTests.test_real_archived_parent_collector_evidence_is_consumable",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Recording prepare consumes native peer evidence without granting peer execution; central 55 pure checks pass."
+    },
+    {
+      "test_id": "test_local_operation_adapter.RecordingPeerNativeTests.test_prepare_uses_real_integration_only_peer_observation",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "promotion"
+      ],
+      "cost_class": "heavy",
+      "budget_seconds": 120,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Corrected native fixture: 44.625s/258 children; earlier failed run count unknown, retained separately."
+    },
+    {
       "test_id": "test_task_operation_projection.DeliveryEquivalenceProofTests.test_unrelated_package_keeps_exact_single_package_and_unknown_axes",
       "owner_surface": "Team/LAN",
       "owner_shard": "team-ui-server",
