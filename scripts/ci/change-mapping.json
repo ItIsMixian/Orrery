@@ -101,6 +101,9 @@
     {
       "id": "collaboration-maintenance",
       "patterns": [
+        "packages/project-orrery-core/src/project_orrery_core/verified_delivery_inbox.py",
+        "packages/project-orrery-cli/src/project_orrery_cli/delivery.py",
+        "tests/test_verified_delivery_inbox.py",
         "packages/project-orrery-core/src/project_orrery_core/collaboration.py",
         "packages/project-orrery-core/src/project_orrery_core/execution_planning.py",
         "packages/project-orrery-core/src/project_orrery_core/local_operation_adapter.py",
@@ -191,6 +194,10 @@
     {
       "id": "observatory-graph",
       "patterns": [
+        "packages/project-orrery-observatory/src/project_orrery_observatory/task_operation_projection.py",
+        "packages/project-orrery-observatory/src/project_orrery_observatory/workstream_experience.py",
+        "packages/project-orrery-observatory/src/project_orrery_observatory/relation_inbox.py",
+        "tests/test_personal_relation_triage.py",
         "packages/project-orrery-observatory/src/project_orrery_observatory/workstream_relation_graph.py",
         "packages/project-orrery-observatory/src/project_orrery_observatory/workstream_graph_cache.py",
         "packages/project-orrery-observatory/src/project_orrery_observatory/workstream_graph_presentation.py",
@@ -313,6 +320,1128 @@
     }
   ],
   "tests": [
+    {
+      "test_id": "test_personal_relation_triage.PersonalRelationTriageInjectionTests.test_injection_preserves_source_and_escapes_script_text",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_personal_relation_triage.PersonalRelationTriageTests.test_authority_never_substitutes_for_fresh_complete_endpoints",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 5,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_personal_relation_triage.PersonalRelationTriageTests.test_current_dependency_and_absorption_use_core_semantics",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 5,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_personal_relation_triage.PersonalRelationTriageTests.test_current_dependency_without_accept_still_has_a_real_gate_decision",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 5,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_personal_relation_triage.PersonalRelationTriageTests.test_dom_gate_change_without_accept_keeps_existing_cas_and_reclassifies",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 5,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_personal_relation_triage.PersonalRelationTriageTests.test_dom_groups_counts_search_and_refresh_preserve_expansion",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 5,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_personal_relation_triage.PersonalRelationTriageTests.test_dom_missing_source_fields_remain_visible_without_actions_or_writes",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 5,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_personal_relation_triage.PersonalRelationTriageTests.test_dom_permission_denial_does_not_remove_the_record",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 5,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_personal_relation_triage.PersonalRelationTriageTests.test_dom_request_only_has_no_actions_and_zero_current_todos",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 5,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_personal_relation_triage.PersonalRelationTriageTests.test_dom_selected_record_survives_filter_and_reveals_sources",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 5,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_personal_relation_triage.PersonalRelationTriageTests.test_empty_or_pending_only_payload_does_not_claim_full_history",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 5,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_personal_relation_triage.PersonalRelationTriageTests.test_full_payload_counts_history_and_preserves_source_objects",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 5,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_personal_relation_triage.PersonalRelationTriageTests.test_only_explicit_states_form_history_not_age_or_publication",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 5,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_personal_relation_triage.PersonalRelationTriageTests.test_permission_request_only_and_snapshot_are_not_history",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 5,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_personal_relation_triage.PersonalRelationTriageTests.test_unknown_lineage_and_partial_semantics_stay_under_check",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 5,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_task_operation_projection.PackageColorDisplayTests.test_accepted_author_requires_version_and_complete_delivery",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_task_operation_projection.PackageColorDisplayTests.test_current_formal_acceptance_green_but_active_work_remains_blue",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_task_operation_projection.PackageColorDisplayTests.test_delivered_without_request_or_runtime_retains_solid_delivery",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_task_operation_projection.PackageColorDisplayTests.test_formal_conflict_and_rework_do_not_keep_old_green",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_task_operation_projection.PackageColorDisplayTests.test_fresh_formal_delivery_retained_but_stale_receipt_not_colored",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_task_operation_projection.PackageColorDisplayTests.test_known_block_vs_paused_idle_and_not_started",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_task_operation_projection.PackageColorDisplayTests.test_legacy_pending_is_not_a_user_request",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_task_operation_projection.PackageColorDisplayTests.test_new_receipt_does_not_inherit_unmatched_author_pending",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_task_operation_projection.PackageColorDisplayTests.test_old_acceptance_never_follows_equivalent_delivery",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_task_operation_projection.PackageColorDisplayTests.test_reopened_does_not_keep_accepted_color",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_task_operation_projection.PackageColorDisplayTests.test_running_partial_keeps_blue_and_delivery_axis",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_task_operation_projection.PackageColorDisplayTests.test_shared_actor_never_colors_all_packages_blue",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_task_operation_projection.PackageColorDisplayTests.test_stale_and_conflicted_runtime_have_specific_reasons",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_task_operation_projection.ResponseReachabilityTests.test_background_queue_then_slow_validation_can_finish_same_request",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_task_operation_projection.ResponseReachabilityTests.test_background_subscription_work_does_not_hold_reader_lock",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_task_operation_projection.ResponseReachabilityTests.test_completed_validation_is_not_reused_after_disable_revoke_or_expiry",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_task_operation_projection.ResponseReachabilityTests.test_explicit_locator_response_rechecks_currentness_without_reusing_ready",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_task_operation_projection.ResponseReachabilityTests.test_old_validation_cannot_publish_across_generation_change_or_close",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_task_operation_projection.ResponseReachabilityTests.test_queue_timeout_is_bounded_and_next_sparse_request_recovers",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_task_operation_projection.ResponseReachabilityTests.test_replaced_source_rejects_old_candidate_and_worker_start_failure_is_bounded",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_task_operation_projection.ResponseReachabilityTests.test_revocation_during_slow_check_is_not_published_ready",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_task_operation_projection.ResponseReachabilityTests.test_slow_check_is_bounded_single_flight_and_does_not_hold_publication_lock",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_task_operation_projection.ResponseReachabilityTests.test_slow_query_cadence_starts_after_completion",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_task_operation_projection.ResponseReachabilityTests.test_sparse_slow_checks_deliver_each_requests_own_result",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_task_operation_projection.ResponseReachabilityTests.test_validation_timeout_discards_late_result_and_remains_single_flight",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_unified_observatory.ResponseReliabilityTests.test_access_log_does_not_include_query_string",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_unified_observatory.ResponseReliabilityTests.test_disconnected_headers_and_body_never_send_second_response",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_unified_observatory.ResponseReliabilityTests.test_failed_bad_request_reply_and_closed_stream_do_not_escape",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_unified_observatory.ResponseReliabilityTests.test_graph_response_routes_through_bounded_reader",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_unified_observatory.ResponseReliabilityTests.test_health_does_not_call_snapshot_or_wait_for_publication",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_unified_observatory.ResponseReliabilityTests.test_health_hints_trigger_existing_sparse_poll_without_read_authority",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_unified_observatory.ResponseReliabilityTests.test_normal_success_and_business_bad_request_keep_semantics",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_unified_observatory.ResponseReliabilityTests.test_request_wait_budget_is_below_existing_browser_fetch_timeout",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_unified_observatory.ResponseReliabilityTests.test_root_template_response_implementation_stays_identical",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_unified_observatory.ResponseReliabilityTests.test_service_health_keeps_read_currentness_separate",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_unified_observatory.ResponseReliabilityTests.test_started_response_and_failed_log_sink_never_retry_socket",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_verified_delivery_inbox.NativeVerifiedDeliveryInboxTests.test_verified_delivery_preview_apply_and_new_process_inspect",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "promotion"
+      ],
+      "cost_class": "heavy",
+      "budget_seconds": 120,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_verified_delivery_inbox.VerifiedDeliveryInboxTests.test_apply_and_repeat_use_real_storage_without_notifying_or_viewing",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_verified_delivery_inbox.VerifiedDeliveryInboxTests.test_cli_default_preview_apply_error_and_old_inspect_are_read_only",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_verified_delivery_inbox.VerifiedDeliveryInboxTests.test_concurrent_event_after_queue_is_not_reported_as_current_success",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_verified_delivery_inbox.VerifiedDeliveryInboxTests.test_event_success_queue_failure_recovers_only_missing_step",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_verified_delivery_inbox.VerifiedDeliveryInboxTests.test_false_validation_and_wrong_exact_coverage_refuse",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_verified_delivery_inbox.VerifiedDeliveryInboxTests.test_foreign_original_project_worktree_or_grant_binding_refuses",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_verified_delivery_inbox.VerifiedDeliveryInboxTests.test_incomplete_cursor_remaining_scope_and_caller_verified_flags_refuse",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_verified_delivery_inbox.VerifiedDeliveryInboxTests.test_lost_event_ack_and_cas_error_do_not_blind_retry",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_verified_delivery_inbox.VerifiedDeliveryInboxTests.test_new_version_supersedes_and_old_version_cannot_replace_new",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_verified_delivery_inbox.VerifiedDeliveryInboxTests.test_package_playbook_waits_but_ordinary_validation_still_requests_integration",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_verified_delivery_inbox.VerifiedDeliveryInboxTests.test_pending_hash_gap_wrong_kind_and_missing_binding_refuse",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_verified_delivery_inbox.VerifiedDeliveryInboxTests.test_personal_owner_and_source_root_are_real_conditions",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_verified_delivery_inbox.VerifiedDeliveryInboxTests.test_preview_is_read_only_and_partial_is_preserved",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_workstream_relation_graph_observatory.PackageColorLegendTests.test_current_registry_author_observations_through_real_model",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
+    {
+      "test_id": "test_workstream_relation_graph_observatory.PackageColorLegendTests.test_semantic_legend_and_distinct_quiet_styles",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Exact scoped closeout regression: retain source, authority, acceptance and response safety. Conservative routing budget, not a full-CI pass."
+    },
     {
       "test_id": "test_delivery_workflow.LocalDeliveryWorkflowTests.test_cancellation_stops_native_or_prepare_without_delivery",
       "owner_surface": "W1-W2",

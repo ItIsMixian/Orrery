@@ -1,5 +1,7 @@
 # 跨会话交接
 
+Goal当前：371d193正式读源饥饿修复已部署到8765/503780并实际核reader ready/fresh/cursor7/package1，计划证明ready/Q4已交3剩0；原rev3未改，偶发checking可退避恢复。最近67测试及路径路由补登记、66非原生PASS3.155s，未跑原生或全仓。C/DOC-DEMO无正式binding/delivery，不能只写feedback；技术责任close与多包独立读源两份PO仍Proposed，等待明确选择，不自动放宽权限。三个未提交PO/用户理念草稿原样保留。当前仍未整图收口，不能完成goal。
+
 最新：中央限定技术验收已落盘2026-09-16-central-technical-acceptance，E/Q3联合71PASS1.207s；四项技术范围通过不生成human accepted/close。E/Q3陈旧作者说明与候选引用已修正；用户明确不接受新增配色，当前新颜色体验不能判通过。旧用户验收正式补登、Skill/Design防漏实施仍未完成，不得用作者技术表冒称操作账本已更新。
 
 最新：验收显示返工a1fffcc已FF整合，独立审阅/中央26定向PASS0.015s，未部署核验；用户草稿和未提交L2 Proposed文件保留。旧pending不作用户请求，可信已交Unknown实线；不把本次保守显示等同正式验收补登完成。三Skill/Design窄patch建议已收到未实施；后续还需实际请求来源及历史version/coverage授权登记。
