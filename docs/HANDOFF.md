@@ -4,6 +4,8 @@ Updated: 2026-09-09
 
 ## 当前控制状态
 
+最新：C/Q4 c48291e已审阅整合，中央35纯回归PASS，10新测试登记。真实只读订阅ready/fresh，旧Q4 registry7；等价证明因E.scope_ref相对registry7实际变化拒绝，诊断related-producer-mapping-changed。不要再重复修本次五路径或为绿卡放宽证明；当前版本正式bind/delivery需要另走作者授权，本阶段没有真实写记录/启动服务许可。root docs/product-philosophy.md用户未提交修改保持原字节，不提交/删除；恢复stash b4aebfb3b13618e83939390a429e3a44a985cad0保留。
+
 最新：5579e8d已整合，中央60纯PASS/2.486秒、独立复审关闭跨v2绑定漏检。下一步原6178只同步自身提交观察，再由原Graph接续当前代码/原五路径，不重做peer维护或三路径释放。用户授权中央看管与原范围低风险L2判断，不将其当Unknown/Direct/L3覆盖、产品发布或关闭许可。443原生证据仍是旧加载字节，最终catalog分支未原生重跑。
 
 2026-09-15最新：维护者确认封存父项证据边界并要求实施，已正式化ADR-0057、Approved Design及原E dated amendment/Pending。仍原6178三路径，Graph E原包登记同步；不再询问相同设计接受。没有追加旧peer修正授权，不得使用候选自放行；原门阻塞须给具体操作需求。用户允许本轮wait跟进。

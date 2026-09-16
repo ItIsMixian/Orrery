@@ -1,5 +1,13 @@
 # 正式记录到Graph隔离联调
 
+## 中央审阅、整合与实际来源核查
+
+c48291e37ce7ea3f35d311d4b789d14578b06289五路径经独立源码审阅无阻断；中央复跑34项纯回归PASS/0.062秒及单项乱序回归PASS/0.021秒，合计35项（不累加Worker次数）。旧临时原生328 Git进程证据复用，未重跑。已本地快进整合；整合前两份非候选作者改动暂存保全，后逐字节恢复，stash b4aebfb3b13618e83939390a429e3a44a985cad0保留，product-philosophy未夹带提交。
+
+实际只读订阅refresh成功，ready/fresh、Q4 registry7。新Core proof ready，但旧5/6/7的delivery_equivalence均拒绝related-producer-mapping-changed；只读诊断保留原异常，不改结果。Git对象比较确认registry7→11期间E.scope_ref由2026-09-08-debt-closeout.md改为2026-09-15-peer-conflict-observation.md，属于本规则要求拒绝的相关生产者映射变化，不是仅新增无关包。未把旧验收/close升级，也未更改正式记录。
+
+因此代码范围已交并整合，不能称当前Q4已获得跨版本显示资格。8765未运行，未部署或做浏览器验收；后续如需当前版本正式绑定/交付，必须先按独立作者授权流程核范围与证据，不借只读订阅签写权限。当前阶段禁止真实操作写入的边界保持。10项新增测试登记；全仓既存CI欠项仍未结清。
+
 ## 2026-09-15 未变包跨登记版本：候选与定向证据
 
 任务说明为 `9e10761a05461860d2e00cc1c05e0f1111582840` 中 current-binding-version-selection Plan 的精确五路径段；最终代码基线 `1f0fcda08438de6db08aef98007448c058d2a4c1`。原恢复树快进保留旧候选；原6178通过公开释放入口交出三路径，Scope56/expected33及原bytes备份 `8b9779b4ac83018f4ba36cef51393dabde732e9ba939b739c6e29cb5e28dae6f` 已核。先前Unknown未确认，等待对应修复和自观察后，本任务fresh findings=[]。

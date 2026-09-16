@@ -4,6 +4,12 @@ Status: ADR-0057 candidate 5579e8d reviewed and locally integrated; actual C/Q4 
 
 ## 中央最终复核：5579e8d
 
+### 最终代码的真实Graph只读检查
+
+中央从1f0fcda调用原Graph恢复树的真实inspect_worktree_overlap：unavailable_peers=[]，07a8封存父项观察available且execution_authority=false，证据摘要604cb894d0469baa5ae8049179c492713e872d377687ebaa3e3d9ca6c02471b9。仅4条其它peer之间L2（W7.5/W8.1、W8.5/W8.6），无Graph任务参与；未代其它peer确认。此前双方观察同步期间报告scope unavailable，稳定后本次未复现，不宣称已证明第一次失效的唯一原因。
+
+此为最终代码真实只读collector证据，不授予Graph源码权；原Graph仍须在自己的公开Scope入口实际复核。中央已按维护者委托批准原五路径追加/同范围正常L2，Unknown/Direct/L3不得覆盖。没有继续修改07a8或其父记录。
+
 独立审阅发现1d7da424漏查其它Workstream的持久绑定链，已返原owner在原三路径修复；5579e8d改用严格公开catalog并纳入前后摘要，独立复审确认阻断关闭。中央复跑最终三类共60项纯测试，60 PASS/2.486秒；diff-check通过，本地从e1b7d77快进到5579e8d92ed509c9b4a1f07e906ab0de5c1cb16d。14项新增纯测试已登记，不声称全仓CI通过。
 
 旧443子进程原生场景只复用父环境移除与路径检查证据，不覆盖最终catalog修正。最终代码依赖纯测试与源码审阅；真实后继准入仍待核，不能称服务部署或全E收尾。维护者已授权中央判断已批准范围内非L3/L4的正常L2，Unknown/Direct/证据不足不降级放行；每次实际确认仍需原门复核及准确来源。

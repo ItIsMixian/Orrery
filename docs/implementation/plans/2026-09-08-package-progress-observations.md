@@ -126,7 +126,7 @@ Status: Author-recorded observations; not runtime or approval authority
       "candidate_oid": "fc71b42df2e6cfc4afe13fad947358d3650693ec",
       "integration_oid": "693bff8ba56ae32e195bfb3c0a51cfd6059532ea",
       "recorded_at": "2026-09-09T19:22:02Z",
-      "current_note": "原Graph已安排当前/历史绑定版本分离修复：旧记录保留，只有当前registry与明确来源证明唯一符合才更新卡片，同版本多绑定仍待核对。为Q4真实部分交付准备，尚未交修复，不制造进度。",
+      "current_note": "c48291e跨版本等价交付显示已本地整合，中央35纯回归与独立审阅通过；实际Q4因相关E范围引用变化仍拒绝沿用。旧记录可读，未部署服务或生成新正式记录。",
       "primary_subsystem_id": "documentation-system",
       "affected_subsystem_ids": [],
       "purpose": "把工作安排、当前进度和历史关系画在同一观测台里，帮助理解谁在推进、需要什么输入。"

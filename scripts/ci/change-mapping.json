@@ -308,6 +308,183 @@
   ],
   "tests": [
     {
+      "test_id": "test_task_operation_projection.DeliveryEquivalenceProofTests.test_unrelated_package_keeps_exact_single_package_and_unknown_axes",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance",
+        "observatory-graph"
+      ],
+      "reason": "Delivery-only equivalence pure regression; central combined 35 checks pass; 2s conservative per-test budget."
+    },
+    {
+      "test_id": "test_task_operation_projection.DeliveryEquivalenceProofTests.test_scope_mapping_dependencies_groups_evidence_changes_reject",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance",
+        "observatory-graph"
+      ],
+      "reason": "Delivery-only equivalence pure regression; central combined 35 checks pass; 2s conservative per-test budget."
+    },
+    {
+      "test_id": "test_task_operation_projection.DeliveryEquivalenceProofTests.test_preparation_reads_configured_committed_sources_and_produces_no_authority",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance",
+        "observatory-graph"
+      ],
+      "reason": "Delivery-only equivalence pure regression; central combined 35 checks pass; 2s conservative per-test budget."
+    },
+    {
+      "test_id": "test_task_operation_projection.DeliveryEquivalenceProofTests.test_preparation_document_budget_fails_closed",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance",
+        "observatory-graph"
+      ],
+      "reason": "Delivery-only equivalence pure regression; central combined 35 checks pass; 2s conservative per-test budget."
+    },
+    {
+      "test_id": "test_task_operation_projection.DeliveryEquivalenceProofTests.test_opaque_query_revalidates_relations_and_does_not_leak_mutable_proof",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance",
+        "observatory-graph"
+      ],
+      "reason": "Delivery-only equivalence pure regression; central combined 35 checks pass; 2s conservative per-test budget."
+    },
+    {
+      "test_id": "test_task_operation_projection.DeliveryEquivalenceProofTests.test_source_configuration_drift_invalidates_without_git",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance",
+        "observatory-graph"
+      ],
+      "reason": "Delivery-only equivalence pure regression; central combined 35 checks pass; 2s conservative per-test budget."
+    },
+    {
+      "test_id": "test_task_operation_projection.DeliveryEquivalenceNativeTests.test_real_binding_survives_unrelated_registration_but_not_plan_change",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "promotion"
+      ],
+      "cost_class": "heavy",
+      "budget_seconds": 120,
+      "dependencies": [
+        "collaboration-maintenance",
+        "observatory-graph"
+      ],
+      "reason": "Bounded real Local/reader/Graph evidence: worker 60.457s, 328 Git subprocesses; 120s conservative budget."
+    },
+    {
+      "test_id": "test_graph_operation_http.CurrentBindingSelectionTests.test_equivalent_delivery_has_source_version_but_no_acceptance_or_close",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance",
+        "observatory-graph"
+      ],
+      "reason": "Delivery-only equivalence pure regression; central combined 35 checks pass; 2s conservative per-test budget."
+    },
+    {
+      "test_id": "test_graph_operation_http.CurrentBindingSelectionTests.test_equivalence_never_overrides_unique_current_and_is_order_independent",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance",
+        "observatory-graph"
+      ],
+      "reason": "Delivery-only equivalence pure regression; central combined 35 checks pass; 2s conservative per-test budget."
+    },
+    {
+      "test_id": "test_graph_operation_http.CurrentBindingSelectionTests.test_equivalence_requires_all_live_proof_and_projection_joins",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance",
+        "observatory-graph"
+      ],
+      "reason": "Delivery-only equivalence pure regression; central combined 35 checks pass; 2s conservative per-test budget."
+    },
+    {
       "test_id": "test_metadata_sync_concurrency.ArchivedParentConflictObservationTests.test_complete_retired_chain_preserves_paths_and_no_execution_or_writes",
       "owner_surface": "W1-W2",
       "owner_shard": "w1-w2-a",
