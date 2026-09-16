@@ -1,5 +1,65 @@
 # 四入口Skill验收
 
+## 2026-09-16 防漏反馈与会话命名：源候选
+
+Status: Source candidate prepared; central review/integration and installed-copy update pending
+
+权威/代码基线 `0a86cb9cad9c946ba6adeab8a99ea7fc8693d75a`，复用原
+`SKILL-WORKFLOWS`、`codex/four-workflow-skills` 和原隔离树；没有新建任务或工作树。
+本次实际只改三份源SKILL.md及本Validation，处于Plan五路径内；既有测试无需改动，
+不新增匹配措辞的测试来冒充行为验证。安装器、Core权限、真实反馈与服务未改。
+
+### 准入与保全
+
+原树clean、HEAD `26a34ef48b92cd700e46211337ff586faf0eca06`，取得精确原树工具写入批准后
+仅ff-only到权威基线。公开完整CAS refresh最初得到唯一Graph peer Unknown，停止产品写入，
+没有confirm Unknown或维护peer；保全备份 `c3dbb04d5d07ca62f6e8196ddeff1899e51d491ce332640d57635e4459e7c1ca`。
+自身participation公开CAS从revision1到2，只更新观察，primary/active/claims和历史保持。
+中央通知原Graph owner恢复观察后，第二次正常refresh为findings=[]、纯L2，Scope4，完整版本
+`500896c9e52d7a5a05776f0242f8f8c7a1e739cbce983cc87e39df11a65bbe90`；备份
+`1f61d5ea36560cabf22c66bb7d7594caa65cd862def994306a4123651dd16ac2`。
+中央依据维护者低风险委托批准该exact版本/身份；执行前核HEAD/integration仍为基线、clean fingerprint
+及findings一致，通过公开CAS确认L2，Scope5、allowed=true/findings=[]/review_ready_blocked=false，
+完整版本 `568b71a25cb251c5656f2ec93d2ae1c9206ebdddfdd6226e22652b10bb0083a0`，备份
+`50bc642f170a00c1eb3d9a6cfabf92cc54e687b08502e5f148a904aa562fef99`。五路径本就在原16expected内，
+没有扩写或缩减历史声明。只在该正常准入后修改产品。
+
+### 源规则与验证
+
+- project-orrery：讨论责任/验收前复用已有决定与明确反馈；缺结构化记录不等于用户未确认，按需补来源。
+- orchestrate：明确现有技术/用户责任与版本范围；有操作授权才登记反馈并读回，缺项留已授权记录或上下文，
+  不变成再次索要接受；复用会话时按职责维护名称，用户自定义名称除非另获改名许可保持，名称不改变身份/状态。
+- review：保持review-only无反馈写权；技术通过不新增人类验收门或冒充接受，明确反馈按授权/绑定登记并读回。
+
+三份源Skill的skill-creator quick_validate通过。首次project校验因Windows默认GBK读取UTF-8正文失败；
+仅该项改用 `python -B -X utf8 .../quick_validate.py skills/project-orrery` 通过，另两项首次通过。
+这是一处校验运行编码问题，未改Skill内容绕过格式门。
+
+`python -B -m unittest tests.test_workflow_skills -v`：20项，19 PASS / 1 SKIP，0.855秒；
+跳过项为环境不支持真实symlink创建。覆盖临时安装预演、应用、幂等、未知修改保护、保全/失败恢复及引用检查。
+没有实际安装或修改其它Skill，没有跑全仓suite或宣称全仓CI债务消失。
+
+按Plan完成独立只读前向场景评估：评估者自行读三份Skill及task-scope，检查已有明确旧反馈、
+无人工门的技术任务、多版本歧义、新版缺沿用依据、只读无反馈权和复用会话命名六例。
+结果保持精确版本/范围、默认只读、授权登记及不重复索要接受。评估指出自定义名称及内部跟进载体可更明确，
+已窄化为另获改名许可、仅已授权记录或保留上下文；同一独立评估者复读改动段落，确认两处歧义解决。
+此为文本行为推演，不是真实宿主端到端测试。
+
+最终措辞修订后三Skill均以UTF-8 quick_validate通过；现有兼容组最终再次20项，19 PASS / 1 SKIP，
+0.728秒（`python -B -X utf8 -m unittest tests.test_workflow_skills -q`），`git diff --check`通过。
+
+### 安装与记录边界
+
+现有install_workflow_skills.py会拒绝与新源不同的既有companion，而且project入口仅合并导航块，
+不能用原install --apply宣称本次正文规则已经升级。中央已核installed project-orrery有既存正文差异；
+须在独立审阅/整合后备份、核精确旧字节、只补本次差异，不整文件覆盖未知修改。本候选不扩安装器范围，
+没有安装或宣称当前所有会话已加载新规则。
+
+没有本包正式operation grant，不借用Q4凭据写delivery/feedback；源候选及本验证交中央审阅并维护
+State/DEVLOG/全局入口，正式记录/安装状态分别核实。技术通过不替代用户接受、整合、发布或close。
+
+## 2026-09-15 已安装版本与原验收（历史）
+
 Status: Locally integrated and installed; scoped checks passed; baseline-wide CI debt and host end-to-end limits remain
 Plan: [实施范围](../implementation/plans/2026-09-15-four-workflow-skills.md)
 Decision: [ADR-0056](../decisions/0056-four-outcome-workflow-skills.md)

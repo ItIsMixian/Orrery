@@ -19,9 +19,19 @@ acceptance criteria, applicable evidence and requested action. Reuse current kno
 - Integrate an already reviewed candidate still checks evidence applicability and performs
   the target's required integration checks; do not rerun a full review mechanically.
 
-A user's scoped feedback may be recorded only through the project's authorized feedback
-policy and exact delivery binding. Technical review alone is not human acceptance.
-An ambiguous "okay" does not approve another version, integration or release.
+Keep technical review and user acceptance separate, using the existing assignment
+and criteria for this exact scope. Technical completion does not create a human
+acceptance requirement, and technical review alone is not human acceptance.
+
+Check existing scoped feedback before requesting a user decision. Review-only mode
+does not authorize writing feedback. Only with authorization for that operation,
+the project's transcription policy and an exact delivery binding, record explicit
+feedback through the supported entry and read back its version, coverage and source
+attribution. Preserve a missing binding, authority or writeback as internal follow-up
+in already-authorized records or retained context; do not ask the user to repeat
+clear feedback. Clarify actual scope or version ambiguity
+without transferring acceptance to a different version. Acceptance does not authorize
+integration, release, closure or cleanup.
 
 ## Review the outcome
 

@@ -19,6 +19,11 @@ not waive explicit path, host, cost, review, integration, release or deletion ga
 Read [task-scope.md](../project-orrery/references/task-scope.md) when scope or adjacent
 responsibility needs clarification.
 
+Identify the existing technical reviewer and any explicitly assigned user acceptance,
+with the exact delivery version, scope and criteria. Do not make every delivery wait
+for human acceptance. Internal evidence or recording gaps are coordination work,
+not automatically user decisions.
+
 ## Choose an executor
 
 1. Continue in the current conversation when that is sufficient and permitted.
@@ -31,6 +36,13 @@ Skill selection does not itself create a conversation, branch or Graph node. Pre
 work identity when replacing an executor. Subagents may share a directory: isolate concurrent
 writers before work. Follow the host's actual consent and creation rules; never use a new
 executor to evade a blocked existing one. Preserve user model/resource preferences.
+
+When arranging or reusing a conversation, check whether its visible name describes
+the current outcome. If its responsibility changed and the host permits renaming,
+update the name; preserve an explicit user-chosen name unless the user authorizes
+renaming it. Keep the stable identity and history; do not rename for routine progress
+or use a title as completion or acceptance evidence. Missing rename support does not
+block execution.
 
 For a new or materially amended handoff, use [dispatch.md](references/dispatch.md).
 Do not repeat this handoff procedure for every ordinary in-scope implementation step.
@@ -46,8 +58,17 @@ When available, use coordination inspection-plan to bound that inspection.
   already-authorized ready work while waiting.
 - Candidate requiring review or authorized integration: select the matching mode of
   orrery-review, with exact candidate and evidence references. Review is not merge permission.
-- Human acceptance or a genuinely new scope/authority decision: surface one actionable,
+- An outstanding acceptance assigned to the user, or a genuinely new scope/authority
+  decision: check existing scoped feedback first, then surface one actionable,
   deduplicated item with the result location, version, affected scope and question.
+  Do not ask for acceptance already explicitly given for that version and scope.
+- Explicit scoped feedback: when project policy, the exact delivery binding and
+  authorization for the feedback operation are established, record it through the
+  supported operation and read back the version, coverage and attributed source.
+  If binding, authorization or writeback is missing, preserve the feedback reference
+  and track the precise gap in already-authorized records or retained context. Do not
+  turn it into another user acceptance request. Ask only about an actual ambiguity
+  or a new authority decision.
 - After review, integration or a cleared dependency: check the remaining approved outcomes
   again and actually continue what is ready. A delivered receipt is not the end of the Plan.
 

@@ -24,6 +24,8 @@ Before proposing a direction, compare it with the relevant decisions and scope a
 
 Distinguish an existing agreement from an implementation clarification, scope extension or conflicting decision. Continue settled points without asking for approval again; explain the actual difference when a change needs a decision. Use ADR/Design for recorded decisions and Plan for authorized scope. Unformalized discussion can explain intent but does not grant product-write authority. If no reliable record is available, state that gap rather than claiming the idea is new or inventing a prior decision.
 
+Before discussing responsibility or acceptance, check the applicable agreement and scoped feedback already available in context. Retrieve only missing or changed relevant evidence. A missing structured record may be a recording gap, not a missing user decision; do not ask the user to repeat explicit feedback merely because it was not recorded.
+
 ## Consume the existing Meta Model before project facts
 
 Acquire the required inventory on first use or when its version changes. Reuse the complete, unchanged inventory
