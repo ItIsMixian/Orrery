@@ -102,6 +102,12 @@
       "id": "collaboration-maintenance",
       "patterns": [
         "packages/project-orrery-core/src/project_orrery_core/collaboration.py",
+        "packages/project-orrery-core/src/project_orrery_core/execution_planning.py",
+        "packages/project-orrery-core/src/project_orrery_core/local_operation_adapter.py",
+        "packages/project-orrery-core/src/project_orrery_core/operation_consumer_sources.py",
+        "tests/test_operation_prepare_sync.py",
+        "tests/test_local_operation_adapter.py",
+        "tests/test_task_operation_projection.py",
         "packages/project-orrery-core/src/project_orrery_core/maintenance*.py",
         "packages/project-orrery-core/src/project_orrery_core/workspace_*.py",
         "packages/project-orrery-core/src/project_orrery_core/workstream_program_hierarchy.py",
@@ -307,6 +313,207 @@
     }
   ],
   "tests": [
+    {
+      "test_id": "test_operation_prepare_sync.OperationPrepareFastPathTests.test_current_state_skips_sync_but_runs_complete_prepare_once",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Current-state synchronization omission with one full prepare; 28 pure checks independently pass, conservative per-test budget."
+    },
+    {
+      "test_id": "test_operation_prepare_sync.OperationPrepareFastPathTests.test_repeated_calls_reobserve_and_prepare_without_reusing_authority",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Current-state synchronization omission with one full prepare; 28 pure checks independently pass, conservative per-test budget."
+    },
+    {
+      "test_id": "test_operation_prepare_sync.OperationPrepareFastPathTests.test_stale_state_syncs_once_then_prepares_once",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Current-state synchronization omission with one full prepare; 28 pure checks independently pass, conservative per-test budget."
+    },
+    {
+      "test_id": "test_operation_prepare_sync.OperationPrepareFastPathTests.test_stale_or_wrong_participation_never_selects_fast_path",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Current-state synchronization omission with one full prepare; 28 pure checks independently pass, conservative per-test budget."
+    },
+    {
+      "test_id": "test_operation_prepare_sync.OperationPrepareFastPathTests.test_scope_revision_fingerprint_and_unadmitted_gates_keep_sync_path",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Current-state synchronization omission with one full prepare; 28 pure checks independently pass, conservative per-test budget."
+    },
+    {
+      "test_id": "test_operation_prepare_sync.OperationPrepareFastPathTests.test_owner_lifecycle_binding_and_identity_conditions_not_bypassed",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Current-state synchronization omission with one full prepare; 28 pure checks independently pass, conservative per-test budget."
+    },
+    {
+      "test_id": "test_operation_prepare_sync.OperationPrepareFastPathTests.test_dependency_gate_is_retained_not_replaced_by_prepare",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Current-state synchronization omission with one full prepare; 28 pure checks independently pass, conservative per-test budget."
+    },
+    {
+      "test_id": "test_operation_prepare_sync.OperationPrepareFastPathTests.test_observation_failure_does_not_sync_or_prepare",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Current-state synchronization omission with one full prepare; 28 pure checks independently pass, conservative per-test budget."
+    },
+    {
+      "test_id": "test_operation_prepare_sync.OperationPrepareFastPathTests.test_prepare_drift_rejection_and_unknown_outcome_do_not_retry_or_sync",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Current-state synchronization omission with one full prepare; 28 pure checks independently pass, conservative per-test budget."
+    },
+    {
+      "test_id": "test_operation_prepare_sync.OperationPrepareFastPathTests.test_cli_explicit_sync_reports_not_needed_and_strips_context",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Current-state synchronization omission with one full prepare; 28 pure checks independently pass, conservative per-test budget."
+    },
+    {
+      "test_id": "test_operation_prepare_sync.OperationPrepareFastPathTests.test_actual_prepare_rechecks_executor_after_fast_path_observation",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Current-state synchronization omission with one full prepare; 28 pure checks independently pass, conservative per-test budget."
+    },
+    {
+      "test_id": "test_operation_prepare_sync.NativeOperationPrepareSyncTests.test_valid_grant_sync_prepare_ready_and_original_reader",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "promotion"
+      ],
+      "cost_class": "heavy",
+      "budget_seconds": 120,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Bounded real fast-path prepare/reader; worker 22.804s, 258 children, not paired performance benchmark."
+    },
     {
       "test_id": "test_local_operation_adapter.RecordingPeerAdmissionTests.test_current_peer_remains_compatible",
       "owner_surface": "W1-W2",

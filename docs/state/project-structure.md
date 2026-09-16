@@ -10,6 +10,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- 2026-09-16：SMALL-CHANGE首段aaa59f2已本地整合，current状态跳过冗余sync但保留完整prepare及额外implementation关系门；独立源码审阅、中央28纯PASS，原生临时258子进程证据分层保留。未实现跨操作准入证明复用，不宣称完整快通道或正式验收。
+
 - 16df906已本地整合：正式记录prepare消费真实collector的有效专用peer观察，保留旧Unknown和不授执行权标记，自己/primary/作者/冲突门保持。独立审阅与中央55纯测试通过，实际registry11签发尚待核。
 
 - 2026-09-15：ADR-0057封存父项观察5579e8d已本地整合。完整历史身份/基点及跨身份catalog用于只读冲突比较，缺证据仍Unknown、不授执行权；独立复审及中央60纯测试通过。旧原生证据不外推最终catalog分支，真实Graph准入尚待核。

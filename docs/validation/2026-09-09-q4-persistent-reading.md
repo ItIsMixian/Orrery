@@ -2,6 +2,8 @@
 
 ## 2026-09-16 registry11真实登记与重启读回：完成
 
+后继实际核查：registry12新增SMALL-CHANGE后，8765刷新至generation78，Graph/reader/proof均ready；返回模型中SMALL-CHANGE节点revision12可见，Q4保持eligible=true、“运行待核对 · 已交付（沿用登记v11）”、已交3项/仍未交0项。期间旧缓存刷新短暂待核对/stale，刷新后恢复；未重绑或重写Q4交付。此为新增无关包后真实沿用证据，不是浏览器视觉验收。
+
 代码fe5f4805488189cb9a1e9c73275c9c820dc29410、独立author edce4050adcb50bc879d955a573647fa0652888b、原6178 Scope64；固定intent q4-current-fe5f480-registry11。重启前prepare及前缀query成功（cursor5/pending空），唯一delivery-workflow明确completed/writes=true，cursor7/hash04f74f9ff16c57331fdd86213270dcfb785009e91af5a7c1c7dd2ee3c8210c86，binding:ea3820e8b9ea31b592107d87fc0e318f。随后用户要求暂停，后置query取消，不把该取消当写入失败或重放理由。
 
 用户恢复后中央仅从受支持历史上下文签发ROOT只读能力，独立query确认同cursor7/hash、registry11唯一Q4绑定、coverage3、remaining=[]、三项acceptance unverified、closed=false、pending空。未重放delivery/换intent。控制资料仍仅本机私有文件，不输出凭据。

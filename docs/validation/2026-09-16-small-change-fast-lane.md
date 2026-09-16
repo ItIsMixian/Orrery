@@ -1,6 +1,12 @@
 # 小修改快速通道：调用编排首段
 
-Status: Candidate verified; independent review and integration pending
+Status: First-slice implementation independently reviewed and locally integrated; no human acceptance or formal operation close
+
+## 中央验收与关机停点
+
+候选aaa59f2ca55bda7ddc74eecf677c5306c34a96d5经独立源码审阅无阻断；中央复跑最终28纯测试，28 PASS/0.552秒，diff-check通过并在干净整合状态快进候选。用户三份作者文件临时保全后逐字节恢复，stash62d1acf905f3b7265541dfc3b9fb58e728fbdac6保留，未提交理念正文。11项新纯测试及适用原生测试登记，补对应代码路径映射；旧全仓CI债务仍未解决。
+
+本首段按Plan已完成调用编排结果：current分支0 sync/1完整prepare；不是完整快速通道、跨操作权限证明复用或新的真实SMALL-CHANGE交付授权。没有对该包代录验收/close。用户要求本轮完成后关机，故不继续派发下一阶段；保存交接后使用非强制系统关机，不删除草稿/备份。
 Plan: [精确实施范围](../implementation/plans/2026-09-16-small-change-fast-lane.md)
 
 ## 候选范围与实际准入

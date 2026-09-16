@@ -4,6 +4,10 @@ Updated: 2026-09-09
 
 ## 当前控制状态
 
+2026-09-16关机前当前停点：用户要求监督本轮完成后关机。SMALL-CHANGE首段aaa59f2已独立审阅、中央28纯PASS/0.552s并本地整合，0 sync/1完整prepare，旧安全门保持。新测试及路径映射已登记，旧全仓CI债务保留；不是完整快速通道或正式验收/close。Q4此前cursor7/订阅3/实际HTTP已完成，不重放。用户理念正文未提交保留，备份stash62d1acf…及其它恢复副本未删除。完成记录后执行非强制关机；不要自动派新任务，等用户下次明确继续。
+
+最新实际显示已核：8765 generation78/registry12，SMALL-CHANGE节点已消费显示；Q4沿用registry11交付eligibletrue、3项/0剩余，Graph/reader/proof ready，未再写Q4。快速通道首段已交原6178按3677500基线实施，尚待候选；不要重复Q4签发/交付/订阅更新。此次短暂stale属于刷新过程记录，最终已恢复ready。
+
 当前后继：Q4本轮实际记录与8765读回已完成；进入SMALL-CHANGE首段编排优化，见2026-09-16-small-change-fast-lane Plan/Pending。原6178复用，只改execution_planning.py、test_operation_prepare_sync.py、本段Validation；完整prepare不省略，不新建CLI/Skill/会话。独立作者授权仍仅Q4，不可挪给新包写正式事件。root用户理念草稿未提交保持不动。
 
 2026-09-16恢复后已完成：只读query独立确认Q4 cursor7/hash04f74f9f…/registry11/coverage3/remaining[]/unverified/closedfalse，不重放delivery。ROOT订阅公开update rev2→3，同包新binding ea3820e8b9ea31b592107d87fc0e318f；普通8765无locator启动，本进程AI禁用，HTTP reader/proof ready且卡片“运行待核对 · 已交付”、eligibletrue。未验收/close/consumer-domain，不能自动收起。停机暂停已被用户明确解除；下面旧停点不再当当前指令。后继小修改快速通道设计/接口核查，Q4本次结果不要重做。root理念正文未提交保留。
