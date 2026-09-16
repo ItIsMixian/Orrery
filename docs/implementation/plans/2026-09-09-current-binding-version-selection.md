@@ -2,6 +2,18 @@
 
 Status: Approved bounded follow-through of existing version-bound Graph scope
 
+## 2026-09-16：修复收口记录引起的图状态回退
+
+维护者要求先修图，再实施已确认E/Q3最小接线。实际generation86显示Q4当前证明unknown，原因是共享debt-closeout Plan新增纯调度段导致整文件blob改变；Q4包段未变，cursor7交付未丢。同时C→D/E/Q4/K6等输入观察仍为unknown，已有可消费组件也留着recorded-unavailable。
+
+中央先将纯调度段移至2026-09-16-existing-package-closeout.md，保留全部安排和历史；核共享debt-closeout工作内容与原fe5f480绑定版本diff为空。今后非范围的收口说明不追加到该绑定范围文件，不为此重绑/重复delivery。不能直接忽略共享规范正文或凭标题猜包外文字无关；本次不做通用章节语义推断。
+
+中央按已核组件证据对齐输入可用性观察，并补SKILL原有Q4依赖的明确观察；输入身份、消费者/生产者、分组要求和已有证据引用不改。实际Q3宿主投递、Q5整体验收仍不可用。只更新author-recorded，不伪造正式输入就绪或验收/close。
+
+原Graph owner产品精确三路径：operation_consumer_sources.py（现有Core目录）、tests/test_task_operation_projection.py、docs/validation/2026-09-08-graph-operation-pipeline.md。只修delivery equivalence把观测值更新误当范围变更：输入分组比较区分`observation`与输入定义，仅可用性观测变化不撤销旧交付显示；当前输入闸门仍按当前观测独立显示，等价证明不证明输入ready。包映射、依赖、输入ID/成员/生产者/分组规则、证据引用与内容均继续严格比较；不忽略整组差异、负反馈、Plan变更或缺证据。普通query Git0/无新权限不变。
+
+先纯回归证明仅观测变化仍可沿用、真实输入定义/证据/Plan变化仍拒绝、当前负反馈/验收/收尾不提升。复用现有原生证据，不默认重跑矩阵；确需代表案例按原500单项上限。源码先正常准入，中央受托处理原范围正常L2，不确认Unknown/Direct/L3。候选经审阅整合后中央唯一受控服务更新与实际读回，不改正式事件或source grant。此修复完成再续E/Q3，不扩大任务数。
+
 ## 2026-09-15 后继：未变包跨登记版本的交付显示
 
 当前实际服务generation71已消费registry9；Q4真实delivery仍绑定registry7，remaining_scope=[]。中央已只读核对Q4登记项完全相同，scope_ref指向的Plan blob也相同；但_binding_role把所有较旧登记版本归historical，导致当前摘要Unknown。新增其它工作包不应导致未变包重新开发，也不能以此放宽写权限／验收／消费者判断。

@@ -6,6 +6,8 @@ Date: 2026-09-08
 
 本文件沿用各包已列输入，现与registry revision12对齐；版本迁移不代表重新验证。AND只汇合已列项，不宣称全量覆盖。K0/C0准备依据和B读取基础、Q2投递记录接口保留原作者证据；其余输入不制造当前ready。正式消费前仍核证据，原任务/条件/批准记录不改。
 
+2026-09-16输入核对：C的Graph/历史读取、D的受控接续、E的规划/fresh/显式对账接口、K3记录接口及Q4真实读取交付已有证据，相关观察更新为recorded-available；依据[逐包收口](../../validation/2026-09-16-existing-package-closeout.md)与[Q4实际读回](../../validation/2026-09-09-q4-persistent-reading.md)。原输入身份、生产者、要求与原证据引用保留；本段补充当前审阅依据，不把可用接口等同E全包完成、真实宿主quiet或用户验收。Q3→Q5、Q5→K6仍不可用。SKILL-WORKFLOWS仅补既有Q4依赖的明确输入观察，不新增依赖。
+
 <!-- orrery:package-inputs:v1 -->
 ```json
 {
@@ -119,7 +121,7 @@ Date: 2026-09-08
           "input_id": "C-to-D",
           "producer_package_id": "C",
           "label": "工作图与历史查询交付",
-          "observation": "unknown",
+          "observation": "recorded-available",
           "evidence_refs": [
             "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md",
             "docs/validation/2026-09-08-current-package-input-reconciliation.md"
@@ -148,7 +150,7 @@ Date: 2026-09-08
           "input_id": "C-to-E",
           "producer_package_id": "C",
           "label": "工作图与历史查询交付",
-          "observation": "unknown",
+          "observation": "recorded-available",
           "evidence_refs": [
             "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md",
             "docs/validation/2026-09-08-current-package-input-reconciliation.md"
@@ -224,7 +226,7 @@ Date: 2026-09-08
           "input_id": "C-to-Q4",
           "producer_package_id": "C",
           "label": "工作图与历史查询交付",
-          "observation": "unknown",
+          "observation": "recorded-available",
           "evidence_refs": [
             "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md",
             "docs/validation/2026-09-08-current-package-input-reconciliation.md"
@@ -234,7 +236,7 @@ Date: 2026-09-08
           "input_id": "E-to-Q4",
           "producer_package_id": "E",
           "label": "增量对账接口",
-          "observation": "recorded-unavailable",
+          "observation": "recorded-available",
           "evidence_refs": [
             "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md",
             "docs/validation/2026-09-08-current-package-input-reconciliation.md"
@@ -263,7 +265,7 @@ Date: 2026-09-08
           "input_id": "Q4-to-Q5",
           "producer_package_id": "Q4",
           "label": "按需读取与对账交付",
-          "observation": "recorded-unavailable",
+          "observation": "recorded-available",
           "evidence_refs": [
             "docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md",
             "docs/validation/2026-09-08-current-package-input-reconciliation.md"
@@ -301,7 +303,7 @@ Date: 2026-09-08
           "input_id": "C-to-K6",
           "producer_package_id": "C",
           "label": "工作图与历史查询交付",
-          "observation": "unknown",
+          "observation": "recorded-available",
           "evidence_refs": [
             "docs/validation/2026-09-07-w7-4-graph-planning-preview.md",
             "docs/validation/2026-09-08-graph-operation-reader.md"
@@ -311,7 +313,7 @@ Date: 2026-09-08
           "input_id": "D-to-K6",
           "producer_package_id": "D",
           "label": "回收接续交付",
-          "observation": "recorded-unavailable",
+          "observation": "recorded-available",
           "evidence_refs": [
             "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md",
             "docs/validation/2026-09-08-current-package-input-reconciliation.md"
@@ -321,7 +323,7 @@ Date: 2026-09-08
           "input_id": "E-to-K6",
           "producer_package_id": "E",
           "label": "增量对账接口",
-          "observation": "recorded-unavailable",
+          "observation": "recorded-available",
           "evidence_refs": [
             "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md",
             "docs/validation/2026-09-08-current-package-input-reconciliation.md"
@@ -331,7 +333,7 @@ Date: 2026-09-08
           "input_id": "K3-to-K6",
           "producer_package_id": "K3",
           "label": "验收覆盖与过程记录",
-          "observation": "recorded-unavailable",
+          "observation": "recorded-available",
           "evidence_refs": [
             "docs/implementation/plans/2026-09-08-k3-feedback-coverage.md",
             "docs/validation/2026-09-08-current-package-input-reconciliation.md"
@@ -345,6 +347,24 @@ Date: 2026-09-08
           "evidence_refs": [
             "docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md",
             "docs/validation/2026-09-08-current-package-input-reconciliation.md"
+          ]
+        }
+      ]
+    },
+    {
+      "group_id": "inputs-SKILL-WORKFLOWS",
+      "consumer_package_id": "SKILL-WORKFLOWS",
+      "stage": "本包所列接口接入前",
+      "operator": "all",
+      "coverage": "listed-only",
+      "inputs": [
+        {
+          "input_id": "Q4-to-SKILL-WORKFLOWS",
+          "producer_package_id": "Q4",
+          "label": "按需读取与状态对账接口",
+          "observation": "recorded-available",
+          "evidence_refs": [
+            "docs/validation/2026-09-09-q4-persistent-reading.md"
           ]
         }
       ]

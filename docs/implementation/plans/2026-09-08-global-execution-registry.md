@@ -2,7 +2,7 @@
 
 Status: Approved index of concrete planned work; not runtime or completion authority
 
-2026-09-16：按[灰色包收口安排](2026-09-08-debt-closeout.md#2026-09-16冻结新增范围按原承诺收口灰色包)核C/E/D/Q3/Q5/K6原包，不新增节点或改依赖。registry12保持16包；先核证据再更新交付观察，不把核对安排当已完成或新增执行身份。
+2026-09-16：按[灰色包收口安排](2026-09-16-existing-package-closeout.md)核C/E/D/Q3/Q5/K6原包，不新增节点或改依赖。registry12保持16包；当前图回退修复见[current-binding修订](2026-09-09-current-binding-version-selection.md)，先修输入观察/稳定范围来源，不重放交付。之后按用户确认E/Q3最小边界继续。
 
 2026-09-15：原Q4当前记录核对/正常交付接续见[既有激活Plan本次修订](2026-09-10-q4-normal-workflow-activation.md#2026-09-15当前登记版本的既有交付重新核对)。保持registry11/15包及Q4主范围，不因本次重新核对复制工作包；正式记录尚未更新。
 

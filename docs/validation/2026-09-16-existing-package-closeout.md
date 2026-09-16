@@ -1,7 +1,7 @@
 # 原工作包冻结范围收口
 
 Status: C/D original implementation scopes delivered; E automatic-trigger gap retained; Q3/Q5/K6 gaps classified
-Authority: [收口安排](../implementation/plans/2026-09-08-debt-closeout.md)
+Authority: [独立收口安排](../implementation/plans/2026-09-16-existing-package-closeout.md)（由共享债务Plan移出，内容保留）
 Audit baseline: f84d88130e1adf36382590e7521ed668016f1d8f
 
 ## C：产品已交，不因下游或真实域未配置保持partial

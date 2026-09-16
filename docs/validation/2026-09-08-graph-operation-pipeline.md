@@ -1,5 +1,9 @@
 # 正式记录到Graph隔离联调
 
+## 2026-09-16 收口回退修复：Pending
+
+实际ready/generation86/reader ready、cursor7，但Q4绑定Plan blob由2d2efea变de373d9；Git diff仅新增2026-09-16收口调度段，包范围未改。中央把该段完整移至独立调度Plan后，工作文件与原绑定fe5f480的debt-closeout diff为空。另已核输入观察未与C/D等交付对齐。待原Graph修可用性观察不影响交付范围等价比较，并审阅/部署/实际读回；不重放Q4交付，不把输入ready与历史交付混同。
+
 ## 当前registry11交付重新核对：Pending
 
 维护者要求先完成Q4，再推进小修改快速通道。按正常workflow activation Plan的2026-09-15修订核旧三范围与E输入变化、独立作者授权、正式bind/delivery、同包读选择及真实Graph一致性。当前尚未新增授权或正式记录，不提前计为通过。
