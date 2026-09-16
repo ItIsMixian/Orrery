@@ -2,6 +2,8 @@
 
 Status: Approved index of concrete planned work; not runtime or completion authority
 
+Q3同包接口修订：2026-09-16-q3-verified-delivery-inbox Plan已明确本机固定角色箱及包级待查看投影，精确五路径，原身份/依赖不变；不是新的通知或整合任务。
+
 2026-09-16 Q3实施补充：[核实交付入本机待处理箱](2026-09-16-q3-verified-delivery-inbox.md)，原6178四路径承接；保留原包/依赖/registry12，不新建任务。E候选4e0f85d已整合，新增17测试已补登记；Q3待准入实施，不称已交付或主动通知可用。
 
 2026-09-16 E原包实施补充：[授权接续交付一次调用](2026-09-16-e-authorized-operation-sync.md)，原6178六路径承接。原E身份/依赖和registry12的16包不变，此为本轮可定位的追加范围；不改Q4历史绑定。Q3按ADR-0059准备后续具体范围，尚未派发产品写入。

@@ -24,6 +24,8 @@ Validation: [Pending](../../validation/2026-09-16-q3-verified-delivery-inbox.md)
 
 ## 四路径唯一写集
 
+以下初版四路径经下方dated amendment扩大为五路径，仅增加已有生命周期投影消费者，不开放schema或其他writer。
+
 - packages/project-orrery-core/src/project_orrery_core/verified_delivery_inbox.py（新增）
 - packages/project-orrery-cli/src/project_orrery_cli/delivery.py
 - tests/test_verified_delivery_inbox.py（新增）
@@ -36,3 +38,12 @@ Validation: [Pending](../../validation/2026-09-16-q3-verified-delivery-inbox.md)
 纯测试覆盖假passed/异项目/错误coverage/未知绑定或目标/未完成前缀拒绝、预演零写、同版去重、新版替代、partial保留、CAS失败、事件成功队列失败原意图恢复、输出脱敏、旧查询零副作用。一个临时真实本地存储场景通过产品入口读取合法交付→预演→apply→新进程inspect唯一待处理项→重复不增事件，核仍未sent/viewed/accepted/closed。复用合法fixture和原存储，不触真实中央/模型/网络，不跑全suite；重Git串行且最多500子进程。真实项目启用另由中央核实际来源和固定目标，不把临时例当已部署。
 
 完成后交回exact候选与分层证据；仅最终结果或实质阻塞回报。不重新开发Q2/Q4，不把Q3查询降级宣传为宿主主动安静通知。
+
+## 2026-09-16 接口核实修订：本机角色箱与查询生命周期
+
+原owner只读核实两处接口差异：reference-notice的返回任务仅为传输入参，未有已登记具体会话路由reader；validation-passed的旧playbook固定建议request-integration。依据ADR-0059本轮只查询、不投递的已接受边界，作以下实施澄清，不新建角色、服务、凭据或任务。
+
+1. 固定目标采用项目Git-common私有队列里的既有逻辑角色常量 `execution-coordination`，不对应聊天会话。移除本Plan初版要求的具体返回任务绑定前提。新入口不接受自由route-target，固定该值；来源仍必须同项目、合法绑定/精确交付与验证。只读capability不授原生/交付写权，本机队列操作仍核既定Personal/member/host条件。此降级只让本机查询者读取，不能据此宣称可向中央会话送达。
+2. 增加唯一产品写路径 `packages/project-orrery-core/src/project_orrery_core/coordination_events.py`，仅调整 `plan_execution_lifecycle` 对明确包级查询事件的投影。使用现有可选facts.next_event=`await-delivery-inspection`、validation_status=passed及适配器定义的稳定包级event_key/source-reference形状组合识别；不得仅凭任意next_event覆盖普通事件。包级事件必须投影为await-delivery-inspection及等待查看的sequence，不建议整Workstream整合；grants全部false，无写入/转发。普通validation-passed原request-integration完全保留。标记仅分类，真实性仍由来源适配核验，不是凭据。
+3. 不修改coordination-event-v1 schema。原task-operation binding:引用完整保留为来源，不能冒充已有64hex平台绑定；若需兼容hash字段，使用有域区分的确定性来源身份摘要，明确只是该来源关联摘要，不赋予平台/执行权限。适配器与查询应可回到原真实binding和版本；若旧消费者仍会误认来源则停报具体调用点。
+4. 新测试仍归tests/test_verified_delivery_inbox.py，增加partial包验证事件不建议整合、普通validation-passed语义不变、孤立/伪标记不冒充核实来源、固定角色无会话ID或任意重定向，以及来源hash可追溯测试。其余四路径、失败保全和测试预算不变。原6178先登记这五路径再实施，不重复E或全peer维护。
