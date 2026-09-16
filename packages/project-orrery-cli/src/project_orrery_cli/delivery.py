@@ -14,6 +14,7 @@ from project_orrery_core.coordination_delivery import (
 )
 
 from .protocol import JsonExitCode, emit, issue, response
+from project_orrery_core.verified_delivery_inbox import queue_verified_delivery
 
 
 def _target(parser: argparse.ArgumentParser) -> None:
@@ -34,6 +35,14 @@ def build_parser() -> argparse.ArgumentParser:
     append.add_argument("record", type=Path)
     append.add_argument("--expected-revision", type=int, required=True)
     append.add_argument("--dry-run", action="store_true")
+    verified = actions.add_parser("queue-verified", help="Verify one delivery into the local query-only role inbox")
+    verified.add_argument("--target", type=Path, required=True)
+    verified.add_argument("--context-ref", required=True, help="Existing source-read locator, never queue authority")
+    verified.add_argument("--operation-id", required=True)
+    verified.add_argument("--member-id", required=True)
+    verified.add_argument("--host-id", required=True)
+    verified.add_argument("--apply", action="store_true", help="Explicit local enqueue; default is read-only preview")
+    verified.add_argument("--json", action="store_true", dest="json_output")
     return parser
 
 
@@ -55,7 +64,17 @@ def main(argv: list[str] | None = None) -> int:
     arguments = build_parser().parse_args(argv)
     command = f"coordination-delivery-{arguments.action}"
     try:
-        if arguments.action == "inspect":
+        if arguments.action == "queue-verified":
+            data = queue_verified_delivery(arguments.target, context_ref=arguments.context_ref,
+                operation_id=arguments.operation_id, member_id=arguments.member_id, host_id=arguments.host_id,
+                apply=arguments.apply)
+            if data["status"] in {"rejected", "indeterminate"}:
+                if arguments.json_output:
+                    emit(response(command, status="error", exit_code=JsonExitCode.OPERATION_FAILED, data=data))
+                else:
+                    print(json.dumps(data, ensure_ascii=False))
+                return int(JsonExitCode.OPERATION_FAILED)
+        elif arguments.action == "inspect":
             data = load_coordination_deliveries(arguments.target)
         elif arguments.action == "validate":
             record = _load(arguments.record)

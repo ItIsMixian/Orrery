@@ -562,6 +562,8 @@ def reconcile_coordination_transition(previous: Mapping[str, Any] | None, curren
 def plan_execution_lifecycle(event: Mapping[str, Any]) -> dict[str, Any]:
     """Project the complete preauthorized playbook without granting any gated action."""
     value = normalize_coordination_event(event)
+    from .verified_delivery_inbox import is_package_query_event
+    package_query = is_package_query_event(value)
     next_by_type = {
         "platform-started": "continue-implementation", "platform-resumed": "continue-implementation",
         "platform-idle": "await-meaningful-transition", "candidate-frozen": "immutable-focused-validation",
@@ -574,9 +576,11 @@ def plan_execution_lifecycle(event: Mapping[str, Any]) -> dict[str, Any]:
     return {
         "schema_version": 1, "contract_type": "execution-first-lifecycle-playbook",
         "return_to": "execution-coordination",
-        "normal_sequence": ["implementation", "candidate-freeze", "immutable-focused-validation",
-                            "in-scope-correction", "integration-request"],
-        "next_action": next_by_type[value["event_type"]],
+        "normal_sequence": (["await-delivery-inspection"] if package_query else
+                            ["implementation", "candidate-freeze", "immutable-focused-validation",
+                             "in-scope-correction", "integration-request"]),
+        "next_action": "await-delivery-inspection" if package_query else next_by_type[value["event_type"]],
+        **({"source_verification": "not-performed-by-projection"} if package_query else {}),
         "product_attention": value["route"]["product_escalation"],
         "product_escalation_reason": value["escalation_reason"],
         "grants": {"merge": False, "push": False, "closure": False, "cleanup": False, "release": False},
