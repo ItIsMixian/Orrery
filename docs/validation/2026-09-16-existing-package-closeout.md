@@ -1,6 +1,6 @@
 # 原工作包冻结范围收口
 
-Status: C implementation closeout verified; E/D owner reconciliation pending; Q3/Q5/K6 gaps classified
+Status: C/D original implementation scopes delivered; E automatic-trigger gap retained; Q3/Q5/K6 gaps classified
 Authority: [收口安排](../implementation/plans/2026-09-08-debt-closeout.md)
 Audit baseline: f84d88130e1adf36382590e7521ed668016f1d8f
 
@@ -18,4 +18,10 @@ Audit baseline: f84d88130e1adf36382590e7521ed668016f1d8f
 - Q5：原场景中的预览交付、普通失败处理、真实产品决定、入口不可用、通知后暂不验收尚未组合成真实宿主流程。Q4记录→图这一子条件已过，不能重列待实现；精确反馈/返工/再次交付必须有真实反馈或明确测试范围，不能编造用户拒绝。
 - K6：复用已接受页面、Q4成功子链及保全组件证据。剩余为连接/恢复/总体验收及对应能力前置；多人、真实迁移/回收不因“总验收”名称获得授权。不把D未接通变成K6额外开发，也不让已交Q2/K3/Q4继续partial。
 
-这些结论来自现有源文档和已记录证据；本次没有复测、调用真实投递、写feedback/close或配置消费者域。E/D原owner矩阵尚待回报，再安排其精确后继。
+这些结论来自现有源文档和已记录证据；本次没有复测、调用真实投递、写feedback/close或配置消费者域。
+
+## D／E原owner矩阵
+
+D受控查询/预演、同一未完成身份的新环境恢复、幂等/失败保全已按原范围交付：d9b936dbf59d9f0313f89c7a7db8483bdee47012，经8b824437daf8e88e48aba3188e065fd21deb92a5整合，原生同身份恢复进入规划1 PASS/36.137s及纯拒绝/中央16项证据见debt-closeout Validation。真实Codex创建/恢复是原Plan明确排除的启用范围，CLI未提供host/manifest launch与rebind未支持为能力限制，不倒算受控交付未完成。D作者观察改delivered/integrated，不写正式接受或close。
+
+E共享源规划、fresh、复用/依赖/冲突场景及D恢复身份进入规划已有8b824437及selector c6917b9证据；显式Scope/participation完整CAS同步ea339be/01f825d→ebd92e28、prepare16df906与首段aaa59f2亦已交，不重做。真正剩余是commit/import/binding/stop常态可信触发接线；显式CLI及pending正式操作重放不能冒充该自动调用。原owner下一步仅定位现有受信调用者/授权来源与最小文件集，若无则明确外部阻塞，不新增服务/凭据或扩大为全外部Git捕获。
