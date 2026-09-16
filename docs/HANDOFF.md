@@ -1,5 +1,7 @@
 # 跨会话交接
 
+最新：cd7cbb2三Skill防漏/责任/命名已FF整合并实际安装，19兼容PASS/1SKIP、三格式PASS；安装备份feedback-workflow-install-d33d7f3ccc5e4e5f974a7f2e7bfedc98保留，project原正文逐字保全。旧服务503780实际已退出，确认端口空闲后单次恢复95652；当前HTTP519ms/Graph ready/reader ready/fresh/cursor7/package1/proofready。退出原因未证实，不声称长期无故障。DOC-DEMO作者范围建议纠正为四个结果，质量门不另拆产品；正式补登仍缺合法机器来源和权限扩展兼容，多包/责任close两个提案尚未接受。当前goal不能完成。
+
 Goal当前：371d193正式读源饥饿修复已部署到8765/503780并实际核reader ready/fresh/cursor7/package1，计划证明ready/Q4已交3剩0；原rev3未改，偶发checking可退避恢复。最近67测试及路径路由补登记、66非原生PASS3.155s，未跑原生或全仓。C/DOC-DEMO无正式binding/delivery，不能只写feedback；技术责任close与多包独立读源两份PO仍Proposed，等待明确选择，不自动放宽权限。三个未提交PO/用户理念草稿原样保留。当前仍未整图收口，不能完成goal。
 
 最新：中央限定技术验收已落盘2026-09-16-central-technical-acceptance，E/Q3联合71PASS1.207s；四项技术范围通过不生成human accepted/close。E/Q3陈旧作者说明与候选引用已修正；用户明确不接受新增配色，当前新颜色体验不能判通过。旧用户验收正式补登、Skill/Design防漏实施仍未完成，不得用作者技术表冒称操作账本已更新。

@@ -1,5 +1,13 @@
 # 四入口Skill验收
 
+## 2026-09-16 防漏反馈与命名已整合安装
+
+Exact candidate cd7cbb2a8f9ec862fbc5c844d26e6a2ad86603d8 已中央源码审阅并FF整合；复用独立六场景文本检查，中央兼容20项执行结果19 PASS/1真实symlink SKIP/0.766s。不是宿主端到端写回测试。
+
+本机三Skill已升级。旧安装器默认拒绝差异companion且仅合并project导航，未关闭此保护或改安装器。中央核三文件精确旧hash、非reparse及LF后，保全原文件至`.project-orrery-backup/feedback-workflow-install-d33d7f3ccc5e4e5f974a7f2e7bfedc98`，用apply_patch仅应用本次delta。Windows批处理传多行patch首次格式失败，未产生源修改；备份保留，随后标准apply_patch成功。orchestrate/review安装hash与已审源完全一致；project入口新增段落去除后与备份字节一致，所有既存正文差异保留。三安装态quick_validate均PASS。
+
+规则现在在已安装源中；已运行的旧会话不自动重读，不能称所有历史任务已自动补登。真实验收/close仍需要已有受支持操作和有效授权；本次没有权限、正式反馈、服务、发布或工作树回收动作。
+
 ## 2026-09-16 防漏反馈与会话命名：源候选
 
 Status: Source candidate prepared; central review/integration and installed-copy update pending
