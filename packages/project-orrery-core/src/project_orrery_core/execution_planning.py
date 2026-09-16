@@ -294,6 +294,46 @@ def reconcile_execution_records(context: Any, *, cursor: Mapping[str, Any] | Non
             "git_calls": 0, "model_calls": 0, "source": after["source"]}
 
 
+def _native_sync_unnecessary(root: Path, status: Mapping[str, Any]) -> bool:
+    """Fresh local maintenance decision only, never a reusable admission proof.
+
+    The caller obtains status from the native reader in this invocation. Do not
+    collect a second full overlap here: the complete prepare still owns that
+    check. Retain the owner/binding and implementation relation gate which sync
+    additionally enforces; a failed observation cannot become a fast path.
+    """
+    from . import worktree_participation as participation
+    from .workstream_relation_capture import relation_gate_eligibility
+    c = collaboration
+    session, identity = status["session"]["record"], status["identity"]
+    if status["session"]["state"] != "current":
+        return False
+    observation = session.get("scope_observation") or {}
+    fingerprint = session.get("scope_fingerprint")
+    if (c.load_collaboration_config(root).project_mode != "personal" or session["project_mode"] != "personal"
+            or identity["is_primary"] or Path(identity["worktree_path"]).resolve() != root.resolve()
+            or any(session[key] != identity[key] for key in c._SESSION_IDENTITY_FIELDS)
+            or session["member_id"] != identity["member_id"] or session["host_id"] != identity["host_id"]
+            or session["active_host_id"] != identity["host_id"] or session["observability"] != "local"
+            or session["runtime_condition"] != "active" or not session.get("platform_session")
+            or session["lifecycle_phase"] not in {"implementing", "validating", "review-ready"}
+            or not isinstance(fingerprint, str) or not re.fullmatch(r"[0-9a-f]{64}", fingerprint)
+            or observation.get("scope_fingerprint") != fingerprint
+            or observation.get("scope_revision") != session["scope_revision"]
+            or not c._session_scope_gate(session)["allowed"]
+            or any(f.get("disposition") in {"open", "acknowledged"} for f in session.get("findings", []))):
+        return False
+    part = participation.inspect_participation_identity(root, identity=identity, session=session, session_state="current")
+    event = part.get("event") or {}
+    if (part["status"] != "current" or part.get("participant_effect") != "workstream-peer"
+            or event.get("participant_kind") != "workstream" or event.get("workstream_role") != "primary"
+            or event.get("worktree_id") != identity["worktree_id"] or event.get("workstream_id") != session["workstream_id"]
+            or event.get("claim_state") != "active" or event.get("participation_state") != "active"):
+        return False
+    return relation_gate_eligibility(root, source_workstream_id=session["workstream_id"],
+                                     required_for="implementation")["eligible"] is True
+
+
 def prepare_operation_with_native_sync(project_root: Path, *, policy_path: str, grant_id: str,
                                        actor_ref: str, host_ref: str, author_sha: str | None = None) -> dict[str, Any]:
     """Explicit write-prepare composition, never used by ordinary record/query.
@@ -322,19 +362,25 @@ def prepare_operation_with_native_sync(project_root: Path, *, policy_path: str, 
             "expected_identity": {key: status["identity"][key] for key in collaboration._SESSION_IDENTITY_FIELDS},
             "reason": "Explicit task-operations prepare --sync-native maintenance",
         }
+        skip_sync = _native_sync_unnecessary(root, status)
     except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
         return {**result, "reason": "native target conditions unavailable", "native_sync": {
             "status": "refused", "writes_performed": False, "local_work_allowed": False}}
-    try:
-        synchronized = sync_local_execution(root, **conditions, apply=True)
-    except (OSError, ValueError, TypeError, subprocess.SubprocessError):
-        # An exceptional native call may have published before losing its result.
-        # Preserve its input conditions, not a false 'nothing was written' claim.
-        return {**result, "reason": "native maintenance outcome unconfirmed", "native_sync": {
-            "status": "indeterminate", "writes_performed": None, "local_work_allowed": False,
-            "original_conditions": conditions, "automatic_retry_allowed": False}}
+    if skip_sync:
+        synchronized = {"status": "not-needed", "performed": False, "writes_performed": False,
+            "steps_completed": [], "local_work_allowed": False, "execution_capability": False,
+            "reason": "local-state-current; full-prepare-required"}
+    else:
+        try:
+            synchronized = sync_local_execution(root, **conditions, apply=True)
+        except (OSError, ValueError, TypeError, subprocess.SubprocessError):
+            # An exceptional native call may have published before losing its result.
+            # Preserve its input conditions, not a false 'nothing was written' claim.
+            return {**result, "reason": "native maintenance outcome unconfirmed", "native_sync": {
+                "status": "indeterminate", "writes_performed": None, "local_work_allowed": False,
+                "original_conditions": conditions, "automatic_retry_allowed": False}}
     result["native_sync"] = synchronized
-    if synchronized.get("status") != "synchronized" or synchronized.get("local_work_allowed") is not True:
+    if not skip_sync and (synchronized.get("status") != "synchronized" or synchronized.get("local_work_allowed") is not True):
         return {**result, "reason": "native maintenance did not clear preparation"}
     result["prepare_attempted"] = True
     try:

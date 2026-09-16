@@ -200,11 +200,197 @@ class OperationPrepareSyncTests(unittest.TestCase):
         self.assertEqual(fixture.fixture.path.read_bytes(), before)
 
 
+class OperationPrepareFastPathTests(unittest.TestCase):
+    run_cli = OperationPrepareSyncTests.run_cli
+
+    def setUp(self):
+        from types import SimpleNamespace
+        from project_orrery_core import workstream_relation_capture as relations
+        OperationPrepareSyncTests.setUp(self)
+        self.enterContext(patch('socket.socket', side_effect=AssertionError('pure test attempted network')))
+        self.identity.update(is_primary=False, worktree_path=str(self.root), member_id='actor', host_id='host')
+        self.session.update(self.identity)
+        self.session.update(project_mode='personal', active_host_id='host', observability='local',
+            workstream_id='task-one', lifecycle_phase='implementing', runtime_condition='active',
+            platform_session={'adapter': 'fixture', 'session_id': 'bound'}, scope_fingerprint='f' * 64,
+            scope_observation={'scope_revision': 7, 'scope_fingerprint': 'f' * 64}, findings=[])
+        self.status['session']['state'] = 'current'
+        self.part = dict(status='current', participant_effect='workstream-peer', event=dict(
+            participant_kind='workstream', workstream_role='primary', worktree_id=self.identity['worktree_id'],
+            workstream_id='task-one', claim_state='active', participation_state='active'))
+        self.observe = self.enterContext(patch.object(c, 'inspect_worktree_status', return_value=self.status))
+        self.config = self.enterContext(patch.object(c, 'load_collaboration_config', return_value=SimpleNamespace(project_mode='personal')))
+        self.part_reader = self.enterContext(patch.object(p, 'inspect_participation_identity', return_value=self.part))
+        self.dependencies = self.enterContext(patch.object(relations, 'relation_gate_eligibility', return_value={'eligible': True}))
+        self.sync = self.enterContext(patch.object(ep, 'sync_local_execution', return_value=self.synced))
+        self.prepared = {'status': 'ready', 'context': object(), 'execution_capability': False,
+                         'source_write_authority': 'not-granted'}
+        self.original_prepare = oc.prepare_operation_context
+        self.prepare = self.enterContext(patch.object(oc, 'prepare_operation_context', return_value=self.prepared))
+        self.enterContext(patch.object(c, 'inspect_worktree_overlap', side_effect=AssertionError('redundant overlap before prepare')))
+
+    def run_prepare(self):
+        return ep.prepare_operation_with_native_sync(self.root, **self.arguments)
+
+    def fallback_refused(self):
+        self.sync.return_value = {'status': 'refused', 'local_work_allowed': False, 'writes_performed': False}
+        self.sync.reset_mock()
+        result = self.run_prepare()
+        self.sync.assert_called_once()
+        self.prepare.assert_not_called()
+        self.assertFalse(result['prepare_attempted'])
+
+    def test_current_state_skips_sync_but_runs_complete_prepare_once(self):
+        before = copy.deepcopy(self.status)
+        result = self.run_prepare()
+        self.sync.assert_not_called()
+        self.observe.assert_called_once_with(self.root)
+        self.prepare.assert_called_once_with(**self.arguments, project_root=self.root, mode='write')
+        self.assertIs(result['context'], self.prepared['context'])
+        self.assertEqual(result['native_sync']['status'], 'not-needed')
+        self.assertFalse(result['native_sync']['performed'])
+        self.assertFalse(result['native_sync']['writes_performed'])
+        self.assertFalse(result['native_sync']['local_work_allowed'])
+        self.assertEqual(result['native_sync']['steps_completed'], [])
+        self.assertFalse(result['execution_capability'])
+        self.assertEqual(result['source_write_authority'], 'not-granted')
+        self.assertEqual(self.status, before)
+
+    def test_repeated_calls_reobserve_and_prepare_without_reusing_authority(self):
+        for _ in range(2):
+            self.assertTrue(self.run_prepare()['prepare_completed'])
+        self.assertEqual(self.observe.call_count, 2)
+        self.assertEqual(self.part_reader.call_count, 2)
+        self.assertEqual(self.dependencies.call_count, 2)
+        self.assertEqual(self.prepare.call_count, 2)
+        self.sync.assert_not_called()
+
+    def test_stale_state_syncs_once_then_prepares_once(self):
+        self.status['session']['state'] = 'stale'
+        result = self.run_prepare()
+        self.sync.assert_called_once()
+        self.prepare.assert_called_once()
+        self.part_reader.assert_not_called()
+        self.assertEqual(result['native_sync'], self.synced)
+
+    def test_stale_or_wrong_participation_never_selects_fast_path(self):
+        original = copy.deepcopy(self.part)
+        for key, value in (('status', 'unknown'), ('participant_effect', 'auxiliary-folded')):
+            self.part[key] = value
+            self.fallback_refused()
+            self.part.clear()
+            self.part.update(copy.deepcopy(original))
+        for key, value in (('participant_kind', 'operational'), ('workstream_role', 'auxiliary'),
+                           ('worktree_id', 'foreign'), ('workstream_id', 'foreign'),
+                           ('claim_state', 'released'), ('participation_state', 'retired')):
+            self.part['event'][key] = value
+            self.fallback_refused()
+            self.part.clear()
+            self.part.update(copy.deepcopy(original))
+
+    def test_scope_revision_fingerprint_and_unadmitted_gates_keep_sync_path(self):
+        original = copy.deepcopy(self.session)
+        mutations = [dict(scope_fingerprint=None), dict(scope_fingerprint='e' * 64),
+            dict(scope_observation={}), dict(scope_revision=8),
+            dict(last_scope_expansion={'level': 'l2', 'decision': 'blocked'}),
+            dict(findings=[{'kind': 'unknown', 'severity': 'l2', 'disposition': 'open'}]),
+            dict(findings=[{'kind': 'direct', 'severity': 'l3', 'disposition': 'open'}]),
+            dict(findings=[{'kind': 'authority', 'severity': 'l2', 'disposition': 'acknowledged',
+                            'acknowledgements': [{'member_id': 'actor'}]}])]
+        for mutation in mutations:
+            self.session.update(mutation)
+            self.fallback_refused()
+            self.session.clear()
+            self.session.update(copy.deepcopy(original))
+
+    def test_owner_lifecycle_binding_and_identity_conditions_not_bypassed(self):
+        original = copy.deepcopy(self.session)
+        for key, value in (('project_mode', 'team'), ('member_id', 'foreign'), ('host_id', 'foreign'),
+                           ('active_host_id', 'foreign'), ('observability', 'unavailable'),
+                           ('runtime_condition', 'paused'), ('lifecycle_phase', 'integrated'),
+                           ('platform_session', None), ('head', 'e' * 40)):
+            self.session[key] = value
+            self.fallback_refused()
+            self.session.clear()
+            self.session.update(copy.deepcopy(original))
+        self.identity['is_primary'] = True
+        self.fallback_refused()
+        self.identity['is_primary'] = False
+        self.identity['worktree_path'] = str(self.root.parent)
+        self.fallback_refused()
+
+    def test_dependency_gate_is_retained_not_replaced_by_prepare(self):
+        self.dependencies.return_value = {'eligible': False}
+        self.fallback_refused()
+        self.dependencies.assert_called_once_with(self.root, source_workstream_id='task-one', required_for='implementation')
+
+    def test_observation_failure_does_not_sync_or_prepare(self):
+        for seam in (self.config, self.part_reader, self.dependencies):
+            seam.side_effect = OSError('unavailable local evidence')
+            result = self.run_prepare()
+            self.assertEqual(result['status'], 'needs-revalidation')
+            self.assertFalse(result['prepare_attempted'])
+            self.assertFalse(result['native_sync']['writes_performed'])
+            self.sync.assert_not_called()
+            self.prepare.assert_not_called()
+            seam.side_effect = None
+
+    def test_prepare_drift_rejection_and_unknown_outcome_do_not_retry_or_sync(self):
+        for error in (oc.NeedsRevalidation('changed since observation'), oc.OperationError('grant revoked'),
+                      OSError('receipt unavailable')):
+            self.prepare.reset_mock()
+            self.prepare.side_effect = error
+            result = self.run_prepare()
+            self.prepare.assert_called_once()
+            self.sync.assert_not_called()
+            self.assertFalse(result['prepare_completed'])
+            self.assertFalse(result['automatic_retry_allowed'])
+            self.assertNotIn('context', result)
+        self.prepare.side_effect = None
+        for status in ('rejected', 'needs-revalidation', 'indeterminate'):
+            self.prepare.reset_mock()
+            self.prepare.return_value = {'status': status, 'writes_performed': None}
+            result = self.run_prepare()
+            self.assertEqual(result['status'], status)
+            self.assertFalse(result['prepare_completed'])
+            self.prepare.assert_called_once()
+            self.sync.assert_not_called()
+
+    def test_cli_explicit_sync_reports_not_needed_and_strips_context(self):
+        code, result = self.run_cli(['prepare', '--sync-native', '--project', str(self.root),
+            '--policy-path', 'docs/policy.md', '--grant-id', 'grant-one', '--actor-ref', 'actor', '--host-ref', 'host'])
+        self.assertEqual(code, 0)
+        self.assertEqual(result['native_sync']['status'], 'not-needed')
+        self.assertNotIn('context', result)
+        self.sync.assert_not_called()
+        self.prepare.assert_called_once()
+
+    def test_actual_prepare_rechecks_executor_after_fast_path_observation(self):
+        from project_orrery_core import local_operation_adapter as local
+        changed = copy.deepcopy(self.status)
+        changed['session']['state'] = 'stale'
+        self.observe.side_effect = [self.status, changed]
+        self.prepare.side_effect = self.original_prepare
+        with patch.object(local, '_layout', return_value=(self.root, self.root / '.git')), \
+             patch.object(local, '_coordination_inputs', return_value=[]), \
+             patch.object(local, '_issue_context', side_effect=AssertionError('stale issuance')):
+            result = self.run_prepare()
+        self.assertEqual(self.observe.call_count, 2)
+        self.assertEqual(result['status'], 'needs-revalidation')
+        self.assertIn('current Workstream session required', result['reason'])
+        self.assertEqual(result['native_sync']['status'], 'not-needed')
+        self.assertFalse(result['prepare_completed'])
+        self.sync.assert_not_called()
+        self.prepare.assert_called_once()
+
+
 class NativeOperationPrepareSyncTests(unittest.TestCase):
     def test_valid_grant_sync_prepare_ready_and_original_reader(self):
+        import time
         from tests.test_local_operation_adapter import LocalProject
         from project_orrery_core.local_operation_adapter import resume_local_context
         native_popen, calls, phase_counts = subprocess.Popen, [], {}
+        started = time.monotonic()
         phase = "fixture"
         def counted(*args, **kwargs):
             if len(calls) >= 500:
@@ -216,7 +402,8 @@ class NativeOperationPrepareSyncTests(unittest.TestCase):
         environment.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
             GIT_CONFIG_COUNT="2", GIT_CONFIG_KEY_0="core.hooksPath", GIT_CONFIG_VALUE_0="",
             GIT_CONFIG_KEY_1="init.templateDir", GIT_CONFIG_VALUE_1="")
-        with patch.dict(os.environ, environment, clear=True), patch("subprocess.Popen", side_effect=counted):
+        with patch.dict(os.environ, environment, clear=True), patch("subprocess.Popen", side_effect=counted), \
+             patch('socket.socket', side_effect=AssertionError('native fixture attempted network')):
             project = None
             try:
                 project = LocalProject(admit=False)
@@ -241,11 +428,19 @@ class NativeOperationPrepareSyncTests(unittest.TestCase):
                                                 workstream_role="primary")
                 session_path = Path(initial["session_path"])
                 before = session_path.read_bytes()
-                phase = "actual-sync-and-prepare"
-                result = ep.prepare_operation_with_native_sync(target, policy_path=project.policy_path,
-                    grant_id="grant-one", actor_ref="local-owner", host_ref="local-host")
-                self.assertEqual(result["native_sync"]["status"], "synchronized", result)
-                self.assertFalse(result["native_sync"]["writes_performed"])  # Actual-current no-op path.
+                phase = "actual-current-prepare"
+                with patch.object(ep, 'sync_local_execution', side_effect=AssertionError('redundant sync')) as sync, \
+                     patch.object(oc, 'prepare_operation_context', wraps=oc.prepare_operation_context) as prepare, \
+                     patch.object(c, 'inspect_worktree_overlap', wraps=c.inspect_worktree_overlap) as overlap:
+                    result = ep.prepare_operation_with_native_sync(target, policy_path=project.policy_path,
+                        grant_id="grant-one", actor_ref="local-owner", host_ref="local-host")
+                sync.assert_not_called()
+                prepare.assert_called_once()
+                overlap.assert_called_once()  # Full prepare keeps its real overlap; no duplicate sync scans.
+                self.assertEqual(result["native_sync"]["status"], "not-needed", result)
+                self.assertFalse(result["native_sync"]["performed"])
+                self.assertFalse(result["native_sync"]["writes_performed"])
+                self.assertFalse(result["native_sync"]["local_work_allowed"])
                 self.assertEqual(result["status"], "ready", result)
                 self.assertTrue(result["prepare_completed"])
                 self.assertEqual(session_path.read_bytes(), before)
@@ -262,7 +457,8 @@ class NativeOperationPrepareSyncTests(unittest.TestCase):
             finally:
                 if project is not None:
                     project.close()
-                print("native success subprocesses:", len(calls), "phases:", phase_counts, flush=True)
+                print("native success subprocesses:", len(calls), "phases:", phase_counts,
+                      "elapsed_seconds:", round(time.monotonic() - started, 3), flush=True)
 
     def test_sync_then_real_prepare_refusal_keeps_native_maintenance(self):
         native_popen, calls = subprocess.Popen, []
