@@ -912,13 +912,41 @@ class LegacyCompatibleHandler(BaseHTTPRequestHandler):
         self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         self.send_header("Content-Security-Policy", self._CSP)
 
-    def _send(self, code: int, content_type: str, body: bytes) -> None:
-        self.send_response(code)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(body)))
-        self._send_security_headers()
-        self.end_headers()
-        self.wfile.write(body)
+    def send_response(self, code: int, message: str | None = None) -> None:
+        # Covers inherited/static handlers too: a started response is never
+        # replaced by a second HTTP status line after a transport failure.
+        self._response_started = True
+        super().send_response(code, message)
+
+    def _response_failure(self, error: Exception, phase: str) -> None:
+        self.close_connection = True
+        path = urlsplit(self.path).path[:512]
+        path = "".join(c if c.isprintable() else "?" for c in path)
+        elapsed = max(0.0, time.monotonic() - getattr(self, "_request_started_at", time.monotonic()))
+        try:
+            self.server.state.logger.warning(
+                "response ended path=%s phase=%s error_type=%s elapsed_ms=%d",
+                path, phase, type(error).__name__, round(elapsed * 1000),
+            )
+        except (OSError, ValueError):
+            pass  # A failed diagnostic sink must not cause another socket write.
+
+    def _send(self, code: int, content_type: str, body: bytes, *,
+              extra_headers: tuple[tuple[str, str], ...] = ()) -> None:
+        phase = "headers"
+        self._response_started = True
+        try:
+            self.send_response(code)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            self._send_security_headers()
+            for name, value in extra_headers:
+                self.send_header(name, value)
+            self.end_headers()
+            phase = "body"
+            self.wfile.write(body)
+        except (OSError, ValueError) as error:
+            self._response_failure(error, phase)
 
     def _send_json(self, code: int, data: dict[str, Any]) -> None:
         body = json.dumps(data, ensure_ascii=False).encode("utf-8")
@@ -990,7 +1018,7 @@ class UnifiedHandler(LegacyCompatibleHandler):
     server: UnifiedServer
 
     def log_message(self, fmt: str, *args: Any) -> None:
-        self.server.state.logger.info("%s %s", self.command, self.path)
+        self.server.state.logger.info("%s %s", self.command, urlsplit(self.path).path[:512])
 
     def _cookie_authorized(self) -> bool:
         cookie = SimpleCookie()
@@ -1002,16 +1030,9 @@ class UnifiedHandler(LegacyCompatibleHandler):
 
     def _send_page(self) -> None:
         body = self.server.state.current_page()
-        self.send_response(HTTPStatus.OK)
-        self.send_header("Content-Type", "text/html; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self._send_security_headers()
-        self.send_header(
-            "Set-Cookie",
-            f"{COOKIE_NAME}={self.server.state.control_token}; HttpOnly; SameSite=Strict; Path=/",
-        )
-        self.end_headers()
-        self.wfile.write(body)
+        self._send(HTTPStatus.OK, "text/html; charset=utf-8", body, extra_headers=(
+            ("Set-Cookie", f"{COOKIE_NAME}={self.server.state.control_token}; HttpOnly; SameSite=Strict; Path=/"),
+        ))
 
     def _exact_body(self, expected: set[str]) -> dict[str, Any]:
         value = self._read_json_body()
@@ -1043,6 +1064,8 @@ class UnifiedHandler(LegacyCompatibleHandler):
         return {"query": query, "hits": hits, "bounded": True}
 
     def do_GET(self) -> None:  # noqa: N802
+        self._request_started_at = time.monotonic()
+        self._response_started = False
         if not self._host_authorized():
             self._send_json(HTTPStatus.MISDIRECTED_REQUEST, {"error": "Host must match the current loopback listener"})
             return
@@ -1151,6 +1174,9 @@ class UnifiedHandler(LegacyCompatibleHandler):
                 return
             super().do_GET()
         except (OSError, ValueError) as error:
+            if self._response_started:
+                self._response_failure(error, "response")
+                return
             self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(error)[:400]})
 
     def do_POST(self) -> None:  # noqa: N802
