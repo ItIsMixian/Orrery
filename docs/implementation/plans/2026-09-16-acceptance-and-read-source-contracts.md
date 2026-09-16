@@ -5,6 +5,16 @@ Date: 2026-09-16
 Decisions: [ADR-0060](../../decisions/0060-explicit-multi-package-read-sources.md)、[ADR-0061](../../decisions/0061-explicit-acceptance-responsibility-and-closeout.md)
 Validation: [Pending](../../validation/2026-09-16-acceptance-and-read-source-contracts.md)
 
+已核双方蓝图并冻结[实现契约](../../design/acceptance-and-read-source-contracts.md)。下一前置为中央六资源bootstrap及以下exact路径原生准入，完成前不写产品。
+
+### 精确产品写入归属（资源提交后生效）
+
+原6178独占Core前缀packages/project-orrery-core/src/project_orrery_core/下read_subscription.py、local_operation_adapter.py、operation_context.py、operation_source_evidence.py、task_operations.py、operation_consumer_sources.py，以及新增acceptance_responsibility.py、read_source_collection.py、read_authority_continuation.py；CLI仅packages/project-orrery-cli/src/project_orrery_cli/operations.py。验证独占tests/test_acceptance_responsibility.py、tests/test_read_source_collection.py、tests/test_read_authority_continuation.py、tests/test_acceptance_read_source_local.py及本同名Validation。不得改collaboration.py/schema.py/旧feedback或原生review writer。
+
+原Graph独占Observatory前缀packages/project-orrery-observatory/src/project_orrery_observatory/下task_operation_projection.py、workstream_graph_cache.py、workstream_experience.py；如实际启动需要显式collection_id参数，则root/template scripts/docsite/serve_orrery.py二路径包含在本完整交付内，不增新端点。测试为tests/test_task_operation_projection.py、tests/test_graph_operation_http.py、tests/test_unified_observatory.py、tests/test_workstream_relation_graph_observatory.py；证据独占docs/validation/2026-09-16-graph-multi-source-closeout.md。
+
+中央唯一bootstrap Design列明六个新schema文件，随后核兼容/引用并提交exact资源SHA供两方消费，不更改旧strict枚举。Graph的product接线须以已冻结Core API为输入，可先纯适配/夹具但不编造权限正例；真实串联在后端候选审阅后进行。测试路由、State/global入口和独立作者真实启用批次由中央维护。
+
 ## 完整结果
 
 修复原K3/Q4/C收尾链：原Q4合法订阅保全，其它原包独立授权后可组合展示；每范围按原Plan指定技术/用户/双重验收，真实证据齐全后正式close，历史和消费者门保留。实际HTTP验证记录→状态→执行/历史视图变化，而不只fixture或颜色。正式旧接受不重问，未验收质量门不凭“基本验过”跳过。
