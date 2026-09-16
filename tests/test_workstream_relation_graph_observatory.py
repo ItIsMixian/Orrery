@@ -43,7 +43,12 @@ class PackageColorLegendTests(unittest.TestCase):
         self.assertIn('.wx-node.paused>rect', source)
         self.assertIn('.wx-node.review-wait>rect', source)
         self.assertIn('item.acceptance_display.label', source)
-        self.assertIn('.wx-node.delivered>rect{fill:#292e2d;stroke:var(--delivered);stroke-dasharray:none', source)
+        self.assertIn('.wx-node.delivered>rect{stroke-dasharray:none;fill-opacity:1}', source)
+        self.assertIn('.wx-node.recorded>rect,.wx-page .wx-node.unknown>rect,.wx-page .wx-node.delivered>rect{fill:#202b2e;stroke:#8c999b}', source)
+        for rejected in ('--delivered', '#c6c9bb', '#292e2d', '.wx-node.delivered .wx-code', '已交付，非验收</span>'):
+            self.assertNotIn(rejected, source)
+        legend = source.split('<div class="wx-legend">', 1)[1].split('</div>', 1)[0]
+        self.assertEqual(legend.count('<i '), 4)
 
     def test_current_registry_author_observations_through_real_model(self):
         from project_orrery_core.planning_context import _parse_progress, _bind_progress

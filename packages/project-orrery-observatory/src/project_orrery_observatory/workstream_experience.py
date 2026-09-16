@@ -487,7 +487,7 @@ def render_workstream_experience(projection: Mapping[str, Any]) -> str:
 <div class="wx-summary"><strong data-wx-title>当前工作与交付</strong><p data-wx-summary></p></div>
 <div class="wx-canvas" data-wg-viewport tabindex="0" aria-label="可滚动工作图画布"><svg data-wx-svg role="group" aria-label="任务与交付关系"></svg></div>
 <div class="wx-error" data-wg-layout-failure hidden><b>ELK 布局未完成</b><p data-wx-error></p><button data-wx-retry>重试 ELK</button><span>同事实清单仍可阅读。</span></div>
-<div class="wx-legend"><span><i style="background:var(--running)"></i>正在实施 / 调查 / 验证</span><span><i style="background:var(--waiting)"></i>明确受阻 / 等待人工输入</span><span><i style="background:var(--delivered)"></i>已交付，非验收</span><span><i style="background:var(--review)"></i>待用户验收（仅明确请求；当前来源未提供）</span><span><i style="background:var(--accepted)"></i>对应版本与范围已验收</span><span>技术审阅不等于验收；安排待核对不代表用户待办。灰框原因见卡片详情；灰点线不阻止并行。</span></div>
+<div class="wx-legend"><span><i style="background:var(--running)"></i>正在实施 / 调查 / 验证</span><span><i style="background:var(--waiting)"></i>明确受阻 / 等待人工输入</span><span><i style="background:var(--review)"></i>待用户验收（仅明确请求；当前来源未提供）</span><span><i style="background:var(--accepted)"></i>对应版本与范围已验收</span><span>技术审阅不等于验收；安排待核对不代表用户待办。灰框原因见卡片详情；灰点线不阻止并行。</span></div>
 <aside class="wx-inspector" data-wx-inspector hidden aria-label="选中项说明"><button class="wx-close" data-wx-close aria-label="关闭说明">×</button><div data-wx-detail></div></aside>
 <dialog class="wx-source-reader" data-wx-source-reader aria-label="来源文档"><header><button data-wx-source-back>返回上一份</button><button data-wx-source-latest>查看最新版本</button><button data-wx-source-close aria-label="关闭文档">关闭</button></header><p data-wx-source-version></p><h2 data-wx-source-title></h2><div data-wx-source-links></div><div data-wx-source-body></div></dialog>
 <details class="wx-ledger" data-wx-ledger><summary>同事实可读清单</summary><div data-wx-list></div></details>
@@ -590,10 +590,8 @@ WORKSTREAM_EXPERIENCE_CSS += r'''
 .wx-page .wx-node.review-wait>rect{fill:#242b30;stroke:#c0cbd1;stroke-dasharray:none}
 .wx-page .wx-node.review>rect{stroke:var(--review)}
 .wx-page .wx-node.accepted>rect{stroke:var(--accepted)}
-.wx-page{--delivered:#c6c9bb}
-.wx-page .wx-node.delivered>rect{fill:#292e2d;stroke:var(--delivered);stroke-dasharray:none;fill-opacity:1}
-.wx-page .wx-node.delivered .wx-code{fill:var(--delivered)}
-.wx-page .wx-node.recorded>rect,.wx-page .wx-node.unknown>rect{fill:#202b2e;stroke:#8c999b}
+.wx-page .wx-node.delivered>rect{stroke-dasharray:none;fill-opacity:1}
+.wx-page .wx-node.recorded>rect,.wx-page .wx-node.unknown>rect,.wx-page .wx-node.delivered>rect{fill:#202b2e;stroke:#8c999b}
 .wx-page .wx-node.recorded .wx-code{fill:#b7c3c5}
 .wx-page .wx-edge.unknown{stroke:#8c999b;stroke-dasharray:none}
 .wx-page .wx-edge.problem-source{stroke:#8c999b;stroke-dasharray:2 7}
