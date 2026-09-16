@@ -10,6 +10,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- 2026-09-15：ADR-0057封存父项观察5579e8d已本地整合。完整历史身份/基点及跨身份catalog用于只读冲突比较，缺证据仍Unknown、不授执行权；独立复审及中央60纯测试通过。旧原生证据不外推最终catalog分支，真实Graph准入尚待核。
+
 - 2026-09-15：E的只读peer冲突观察修复19113a4已本地整合。仅integration前进且身份/参与链有效的primary可供原冲突采集，不授予其执行权；真实变化继续Unknown，Direct/L3保持。中央46纯测试PASS及Worker最小原生195子进程场景已核；真实C/Q4准入待核。见[定向验收](../validation/2026-09-15-peer-conflict-observation.md)。
 
 - 最新候选推进至 `3a0a56f3e0d0920eae006f1eed280b69f6f3e8ea`：新增projection_git_cache仅在一次Observatory provider调用显式启用，默认CLI/guard、status/diff/mutation和退出后的manifest复核不缓存，512项/2MiB上限，不创建持久事实库。原120秒服务上限未改，真实generation19及后续20已发布；未合流root。下条a7db77a是其历史预览基础。

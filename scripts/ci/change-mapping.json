@@ -308,6 +308,244 @@
   ],
   "tests": [
     {
+      "test_id": "test_metadata_sync_concurrency.ArchivedParentConflictObservationTests.test_complete_retired_chain_preserves_paths_and_no_execution_or_writes",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "ADR-0057 archived-parent strict pure fixture; Popen forbidden. Central final 60-test suite 2.486s; per-test budget is conservative."
+    },
+    {
+      "test_id": "test_metadata_sync_concurrency.ArchivedParentConflictObservationTests.test_absent_truncated_unreleased_wrong_base_and_multilevel_refuse",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "ADR-0057 archived-parent strict pure fixture; Popen forbidden. Central final 60-test suite 2.486s; per-test budget is conservative."
+    },
+    {
+      "test_id": "test_metadata_sync_concurrency.ArchivedParentConflictObservationTests.test_duplicate_or_reused_identity_refuses",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "ADR-0057 archived-parent strict pure fixture; Popen forbidden. Central final 60-test suite 2.486s; per-test budget is conservative."
+    },
+    {
+      "test_id": "test_metadata_sync_concurrency.ArchivedParentConflictObservationTests.test_inventory_failure_parent_reappearance_and_object_failure_refuse",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "ADR-0057 archived-parent strict pure fixture; Popen forbidden. Central final 60-test suite 2.486s; per-test budget is conservative."
+    },
+    {
+      "test_id": "test_metadata_sync_concurrency.ArchivedParentConflictObservationTests.test_preservation_only_and_consistent_chain_are_accepted",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "ADR-0057 archived-parent strict pure fixture; Popen forbidden. Central final 60-test suite 2.486s; per-test budget is conservative."
+    },
+    {
+      "test_id": "test_metadata_sync_concurrency.ArchivedParentConflictObservationTests.test_preservation_contradiction_cannot_fall_back_to_good_chain",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "ADR-0057 archived-parent strict pure fixture; Popen forbidden. Central final 60-test suite 2.486s; per-test budget is conservative."
+    },
+    {
+      "test_id": "test_metadata_sync_concurrency.ArchivedParentConflictObservationTests.test_pending_preservation_cannot_be_hidden_by_committed_only_reader",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "ADR-0057 archived-parent strict pure fixture; Popen forbidden. Central final 60-test suite 2.486s; per-test budget is conservative."
+    },
+    {
+      "test_id": "test_metadata_sync_concurrency.ArchivedParentConflictObservationTests.test_archive_evidence_race_is_not_adopted",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "ADR-0057 archived-parent strict pure fixture; Popen forbidden. Central final 60-test suite 2.486s; per-test budget is conservative."
+    },
+    {
+      "test_id": "test_metadata_sync_concurrency.ArchivedParentConflictObservationTests.test_new_active_binding_and_conflicting_status_refuse",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "ADR-0057 archived-parent strict pure fixture; Popen forbidden. Central final 60-test suite 2.486s; per-test budget is conservative."
+    },
+    {
+      "test_id": "test_metadata_sync_concurrency.ArchivedParentConflictObservationTests.test_self_lineage_and_damaged_preservation_do_not_fall_back",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "ADR-0057 archived-parent strict pure fixture; Popen forbidden. Central final 60-test suite 2.486s; per-test budget is conservative."
+    },
+    {
+      "test_id": "test_metadata_sync_concurrency.ArchivedParentConflictObservationTests.test_cross_workstream_binding_without_live_tree_or_participation_refuses",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "ADR-0057 archived-parent strict pure fixture; Popen forbidden. Central final 60-test suite 2.486s; per-test budget is conservative."
+    },
+    {
+      "test_id": "test_metadata_sync_concurrency.ArchivedParentConflictObservationTests.test_unrelated_binding_is_not_a_false_match_but_enters_snapshot",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "ADR-0057 archived-parent strict pure fixture; Popen forbidden. Central final 60-test suite 2.486s; per-test budget is conservative."
+    },
+    {
+      "test_id": "test_metadata_sync_concurrency.ArchivedParentConflictObservationTests.test_cross_identity_catalog_race_discards_observation",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "ADR-0057 archived-parent strict pure fixture; Popen forbidden. Central final 60-test suite 2.486s; per-test budget is conservative."
+    },
+    {
+      "test_id": "test_metadata_sync_concurrency.ArchivedParentConflictObservationTests.test_incomplete_catalog_and_unbound_preservation_stay_unknown",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "fast",
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "ADR-0057 archived-parent strict pure fixture; Popen forbidden. Central final 60-test suite 2.486s; per-test budget is conservative."
+    },
+    {
       "test_id": "test_metadata_sync_concurrency.PeerConflictObservationTests.test_forward_integration_only_is_observation_not_current_or_grant",
       "owner_surface": "W1-W2",
       "owner_shard": "w1-w2-a",

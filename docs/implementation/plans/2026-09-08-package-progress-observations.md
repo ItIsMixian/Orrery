@@ -175,7 +175,7 @@ Status: Author-recorded observations; not runtime or approval authority
       "candidate_oid": null,
       "integration_oid": "44ebdef116f5896deda282d5896dba644256ab01",
       "recorded_at": "2026-09-09T19:22:02Z",
-      "current_note": "peer仅整合基线前进的冲突观察修复19113a4已本地整合；中央46纯测试与原生临时场景证据通过，执行权及真实冲突保持。封存父项续接已获ADR-0057批准、待实现，非全E收尾。",
+      "current_note": "封存父项冲突观察5579e8d已本地整合；跨身份绑定漏检已修，独立复审与中央60纯测试通过，执行权与真实冲突保持。真实C/Q4准入待核，非全E收尾。",
       "primary_subsystem_id": "multi-worktree-collaboration",
       "affected_subsystem_ids": [],
       "purpose": "让规划和执行复用同一套项目事实，只核对相关变化，减少重复扫描和重复安排。"

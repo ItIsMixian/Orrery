@@ -1,6 +1,12 @@
 # E：peer冲突观察定向验收
 
-Status: Candidate 19113a4 reviewed and locally integrated; actual C/Q4 readmission pending
+Status: ADR-0057 candidate 5579e8d reviewed and locally integrated; actual C/Q4 readmission pending
+
+## 中央最终复核：5579e8d
+
+独立审阅发现1d7da424漏查其它Workstream的持久绑定链，已返原owner在原三路径修复；5579e8d改用严格公开catalog并纳入前后摘要，独立复审确认阻断关闭。中央复跑最终三类共60项纯测试，60 PASS/2.486秒；diff-check通过，本地从e1b7d77快进到5579e8d92ed509c9b4a1f07e906ab0de5c1cb16d。14项新增纯测试已登记，不声称全仓CI通过。
+
+旧443子进程原生场景只复用父环境移除与路径检查证据，不覆盖最终catalog修正。最终代码依赖纯测试与源码审阅；真实后继准入仍待核，不能称服务部署或全E收尾。维护者已授权中央判断已批准范围内非L3/L4的正常L2，Unknown/Direct/证据不足不降级放行；每次实际确认仍需原门复核及准确来源。
 
 ## 中央复核与本地整合
 
