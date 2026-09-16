@@ -1,5 +1,13 @@
 # 四入口Skill本地实现与安装
 
+## 2026-09-16 防漏反馈及会话名称的窄修订
+
+维护者已要求落实，不新增Skill/工作包/权限。精确源写面为skills/project-orrery/SKILL.md、skills/orrery-orchestrate/SKILL.md、skills/orrery-review/SKILL.md、tests/test_workflow_skills.py（仅必要语义/兼容测试，不靠文案匹配冒行为）、docs/validation/2026-09-15-four-workflow-skills.md。复用原SKILL-WORKFLOWS隔离树/身份并正常准入，中央不与其他执行者并写源；不修改安装器或全局配置。
+
+project入口讨论责任/验收前核已有决定，缺结构化记录不等于未确认，按需读缺失来源不每轮全读。orchestrate按已批准版本/范围核技术与用户责任，内部缺证据/补登不直接转用户待办；收到明确反馈时在正式操作授权成立下登记并读回，缺绑定/授权则内部跟进，仅具体歧义提问。review保持默认只读，不因该规则自动授写反馈权；正式操作授权成立时才能代录，技术通过不自动要求或冒充人工接受。复用会话时名称表达当前结果，职责变化才更新，尊重用户明确名称，不用状态标题冒充验收，不改稳定身份。
+
+验证三Skill格式/既有安装兼容以及有界独立场景审阅：已有明确旧反馈、技术任务无人工门、范围歧义、新版不沿用、无授权无法补写、复用会话改名。先源候选审阅整合，安装另用原备份/预演入口，未安装不得称所有Agent已加载。不启动真实验收写入或模型/服务，不重做整个四入口设计。
+
 Status: Approved — 2026-09-15维护者明确同意实施
 Delivery: 本地实现、整合与备份安装已完成；证据和限制见Validation，不代表公开发布或底层宿主全链验收。
 Governing ADR: [ADR-0056](../../decisions/0056-four-outcome-workflow-skills.md)
