@@ -1,5 +1,9 @@
 # E：授权操作同步验证
 
+## 中央审阅与本地整合
+
+Exact candidate `4e0f85d3af05e99053d38ed81f22615746cfd6e5` 已由独立只读审阅者检查授权分离、CAS/checkpoint、故障事实与旧路径隔离，无阻断。中央于该候选工作树独立复跑下列58项纯测试，PASS/0.629s/exit0，未复跑native。已快进本地integration至该SHA；唯一用户product-philosophy草稿精确保全并原哈希恢复，stash保留，无push/发布。下文Worktree措辞描述Worker交回时点；当前已本地整合，不代表真实启用/正式交付记录/人工验收。新增17测试全局登记待中央完成。
+
 Status: Worktree candidate implemented; focused evidence below; integration and acceptance pending
 Authority: [Approved Plan](../implementation/plans/2026-09-16-e-authorized-operation-sync.md)
 

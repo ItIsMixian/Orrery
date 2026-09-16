@@ -10,6 +10,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- 2026-09-16：E授权接续交付入口4e0f85d已独立审阅并本地整合；新显式resume-local模式组合自身同步、完整prepare和交付读回，普通查询/Hook不新增写入。中央58纯PASS0.629s；Worker临时原生正例与最终纯证据分层。真实项目启用/正式E交付记录及验收未执行，见2026-09-16-e-authorized-operation-sync Validation。
+
 - 2026-09-16：SMALL-CHANGE首段aaa59f2已本地整合，current状态跳过冗余sync但保留完整prepare及额外implementation关系门；独立源码审阅、中央28纯PASS，原生临时258子进程证据分层保留。未实现跨操作准入证明复用，不宣称完整快通道或正式验收。
 
 - 16df906已本地整合：正式记录prepare消费真实collector的有效专用peer观察，保留旧Unknown和不授执行权标记，自己/primary/作者/冲突门保持。独立审阅与中央55纯测试通过，实际registry11签发尚待核。
