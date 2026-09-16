@@ -342,6 +342,8 @@ class PackageColorDisplayTests(unittest.TestCase):
         self.assertTrue(node['status'].startswith('已交付'))
         self.assertIn('运行待核对', node['status'])
         self.assertIn('尚未提请验收', node['status'])
+        self.assertEqual(node['acceptance_display']['state'], 'not-requested')
+        self.assertNotEqual(node['visual'], self.display(phase='created')['visual'])
 
     def test_fresh_formal_delivery_retained_but_stale_receipt_not_colored(self):
         for eligible, expected in ((True, 'delivered'), (False, 'unknown')):
