@@ -193,6 +193,68 @@ class DeliveryEquivalenceProofTests(unittest.TestCase):
         self.assertEqual(proof['bound_registry_revision'], 1)
         self.assertEqual(proof['registry_revision'], 2)
 
+    def test_observation_changes_preserve_delivery_not_current_input_readiness(self):
+        observations = ('unknown', 'recorded-available', 'recorded-unavailable', 'recorded-rejected')
+        for old in observations:
+            for current in observations:
+                with self.subTest(old=old, current=current):
+                    self.inputs['groups'][0]['inputs'][0]['observation'] = old
+                    self.current_inputs['groups'][0]['inputs'][0]['observation'] = current
+                    untouched = copy.deepcopy((self.inputs, self.current_inputs))
+                    proof = self.compare()
+                    self.assertEqual(proof['status'], 'matched')
+                    self.assertEqual(proof['input_groups_sha256'], self.s.digest(self.current_inputs['groups']))
+                    self.assertFalse(proof['acceptance_carried'])
+                    self.assertFalse(proof['execution_capability'])
+                    self.assertEqual(proof['consumer_status'], 'unknown')
+                    self.assertEqual((self.inputs, self.current_inputs), untouched)
+
+    def test_observation_change_cannot_hide_input_definition_or_evidence_changes(self):
+        pristine = copy.deepcopy(self.current_inputs)
+        changes = (('group_id', 'changed'), ('consumer_package_id', 'producer'),
+                   ('operator', 'any'), ('stage', 'after'), ('coverage', 'complete'),
+                   ('input_id', 'other-input'), ('producer_package_id', 'unrelated'),
+                   ('label', 'different requirement'), ('evidence_refs', ['docs/other.md']),
+                   ('inputs', []))
+        for field, value in changes:
+            self.current_inputs = copy.deepcopy(pristine)
+            group = self.current_inputs['groups'][0]
+            group['inputs'][0]['observation'] = 'recorded-available'
+            target = group if field in group else group['inputs'][0]
+            target[field] = value
+            with self.subTest(field=field), self.assertRaises(oc.NeedsRevalidation):
+                self.compare()
+        self.current_inputs = copy.deepcopy(pristine)
+        self.current_inputs['groups'][0]['inputs'][0]['observation'] = 'recorded-available'
+        with self.assertRaisesRegex(oc.NeedsRevalidation, 'related-input-content-changed'):
+            self.compare(lambda p: 'changed-evidence-blob')
+
+    def test_preparation_keeps_current_observation_source_and_proof(self):
+        self.current_inputs['groups'][0]['inputs'][0]['observation'] = 'recorded-unavailable'
+        state, event = self.prepared_sources()
+        proof = state['delivery_versions'][op.binding_reference('task-one', self.binding)]
+        self.assertEqual(proof['status'], 'matched')
+        self.assertEqual(proof['input_groups_sha256'], self.s.digest(self.current_inputs['groups']))
+        self.assertIn('docs/inputs.md', state['sources'])
+        self.assertEqual(self.current_inputs['groups'][0]['inputs'][0]['observation'], 'recorded-unavailable')
+
+    def test_current_input_gates_still_project_current_observation(self):
+        from project_orrery_observatory.workstream_experience import build_experience_model
+        plan = {**self.new, 'source': {'sha': 'b' * 40}}
+        for observation, readiness, status in (
+                ('unknown', 'unknown', '输入待核对'),
+                ('recorded-available', 'recorded-available', '已有可用记录'),
+                ('recorded-unavailable', 'waiting', '等待交付'),
+                ('recorded-rejected', 'rejected', '体验未通过')):
+            with self.subTest(observation=observation):
+                self.current_inputs['groups'][0]['inputs'][0]['observation'] = observation
+                self.assertEqual(self.compare()['status'], 'matched')
+                model = build_experience_model({'planning_context': {'planning': {
+                    'plans': [plan], 'package_inputs': [{**self.current_inputs,
+                        'source': {'sha': 'b' * 40, 'path': 'docs/inputs.md'}}]}}})
+                edge, = [edge for edge in model['edges'] if edge.get('authored_input')]
+                self.assertEqual((edge['readiness'], edge['status']), (readiness, status))
+
     def test_scope_mapping_dependencies_groups_evidence_changes_reject(self):
         pristine = copy.deepcopy((self.new, self.current_inputs))
         for change in ('scope_ref', 'task_ids', 'depends_on', 'producer', 'group', 'evidence', 'missing',

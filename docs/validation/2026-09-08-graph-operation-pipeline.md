@@ -1,5 +1,19 @@
 # 正式记录到Graph隔离联调
 
+## 2026-09-16 输入观测与交付要求分离：候选已实现，待整合读回
+
+代码与权威基线 `2e796d11e14cb07277a57629d2842f501196a644`，范围为 current-binding-version-selection Plan 最新三路径段。原恢复树从 c48291e 正常快进，未维护 peer。中央通知6178自身观察同步完成后，本任务公开完整身份/版本条件 refresh：findings=[]，原范围 L2 依中央受维护者委托批准正常确认；最终 Scope52、local_work_allowed=true，participation73。确认备份 `95e4d9d52570f84c3d283b73ca0445fdd912c37fad8ebdd4cedd185a147c6210.json`，此前未确认 refresh 备份 `6b6abd7e4c512c00ec0397cb3fc17461bacc658e41ed6bd3c5e0b5ac0187afb2.json`，均在原 Git-private session-backups；expected 写集未增加，未确认 Unknown/Direct/L3。
+
+Core `_delivery_equivalence` 只在比较相关输入的要求定义时移除每个 input 的 `observation` 字段，保留其它字段、成员、顺序与全部证据引用/blob严格比较；不忽略 Plan 正文或猜测章节语义。原组不变，证明仍保存完整当前输入组的摘要，来源失效/预核和 query Git0 不变；当前输入闸门继续消费当前观测。交付显示沿用不授予输入ready、执行、验收、close或消费者资格。
+
+定向纯验证：
+
+- 修复前新增观测组合测试 `2a1c22`：1项/0.015s/exit1，16组合中12种观测变化稳定报 related-inputs-changed，复现回退。
+- 修复后38项PASS/0.061s（954a51）。补充真实显示模型的纯输入闸门检查时，夹具初缺必需source，39项/0.060s失败（98cd51）；仅补夹具来源，不改显示产品代码。
+- 最终 `217816`：**39项PASS/0.059s/exit0**。命令为 `python -B -X utf8 -m unittest tests.test_task_operation_projection.DeliveryEquivalenceProofTests tests.test_graph_operation_http.CurrentBindingSelectionTests tests.test_graph_operation_http.CachedPlanProofRulesTests tests.test_graph_operation_http.RuntimeDeliverySummaryTests tests.test_task_operation_projection.TaskOperationProjectionTests.test_out_of_order_preparation_cannot_replace_latest_proof_or_retry -q`。
+
+新增4项覆盖16种观测组合不撤销交付/不改原数据、10种输入定义与证据引用变化拒绝、证据blob变化拒绝、后台准备保留当前来源及完整摘要、当前unknown/available/unavailable/rejected仍各自显示原闸门。复用已有测试覆盖Plan证明缺失/变化、映射/依赖/来源失效、多候选、负反馈、旧验收与close不晋升、乱序及缓存；纯证明接缝有mock，不冒充新Local签发。纯测试禁止子进程；没有重跑原生/HTTP矩阵、UI/浏览器/几何/lint或启动服务，没有真实grant/事件/交付/反馈/close写入。实际页面更新由中央审阅整合后受控读回，本候选不宣称已部署。
+
 ## 2026-09-16 收口回退修复：Pending
 
 实际ready/generation86/reader ready、cursor7，但Q4绑定Plan blob由2d2efea变de373d9；Git diff仅新增2026-09-16收口调度段，包范围未改。中央把该段完整移至独立调度Plan后，工作文件与原绑定fe5f480的debt-closeout diff为空。另已核输入观察未与C/D等交付对齐。待原Graph修可用性观察不影响交付范围等价比较，并审阅/部署/实际读回；不重放Q4交付，不把输入ready与历史交付混同。

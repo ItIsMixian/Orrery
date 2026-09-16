@@ -249,7 +249,16 @@ def _delivery_equivalence(binding, workstream_id, old_registry, registry, old_in
         return selected
 
     old_groups, new_groups = groups(old_inputs, old_registry, before), groups(inputs, registry, after)
-    if old_groups != new_groups:
+    def requirements(selected):
+        # Only the availability observation is not a delivery requirement. Keep
+        # every other field, membership and ordering strict, including evidence.
+        # Do not alter the source groups: current input gates and their source
+        # fingerprint must still consume the actual current observations.
+        return [{**group, 'inputs': [
+            {field: value for field, value in item.items() if field != 'observation'}
+            for item in group['inputs']]} for group in selected]
+
+    if requirements(old_groups) != requirements(new_groups):
         raise NeedsRevalidation('related-inputs-changed')
     producers = {item['producer_package_id'] for g in new_groups for item in g['inputs']}
     if any(d['package_id'] not in producers for d in package['depends_on']):
