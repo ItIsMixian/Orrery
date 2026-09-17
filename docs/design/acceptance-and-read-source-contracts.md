@@ -24,6 +24,22 @@ delivery validation、technical acceptance和user feedback三轴独立。技术a
 
 ## 2. completed-close
 
+### 2026-09-17 ADR0062字段冻结：历史目标、决策与代录
+
+沿现有authorization-v2/source-v2增加可选对象，旧省略路径行为不变；不新增事件种类，不改task-operation-v2。资源使用strict object、现有token/40或64位版本/64位摘要限制，所有引用非空且至多512字符。跨字段和权限条件由Core核验，schema通过不等于授权。
+
+- grant.historical_binding_target：必填binding_ref、binding_sha256、bind_operation_id、bind_revision、bind_event_sha256、bind_receipt_sha256、source_context_ref、source_sha256、catalog_sha256、requirements_sha256、original_inputs、deliveries。original_inputs为完整原input_refs的{ref,sha256}数组（0–64）；deliveries为1–64个{operation_id,revision,event_sha256,receipt_sha256,delivery_ref,version,coverage_sha256}。引用唯一、事件/完成receipt/签名归档/项目root与store/issuer/member/host/同workstream须匹配；receipt摘要本身不是签名权威。历史模式不得bind/delivery，不能用当前Scope重建原binding。
+- grant.technical_input_sources：{ref,sha256}数组，0–64，摘要按规范化JSON；历史目标模式须显式提供（可空），原input_source_refs仍保持原requirements含义。只授权technical-acceptance及其决策来源，不扩其他操作证据来源。
+- acceptance_policy.technical_authority：authority_id、mode（central或solo）、assessor_ref、decision_host_ref、decision_session_ref、approval_ref、approval_sha。每技术scope的assessor_refs与授权一致。Solo必须匹配当前grant的member/host/非空platform_session_ref；central可由另一会话代录，但只消费独立作者冻结决策。同member、标题和Skill都不授中央权。
+- acceptance_policy.task_review_migration：migration_id、historical_target_sha256、original_requirements_sha256、original_requires_review=true、replaces=generic-native-review-required、replacement=authorized-technical-acceptance、applies_to=completed-task-close、coverage、approval_ref、approval_sha。coverage沿原五字段，1–64条，必须完整匹配获准迁移的旧delivery/version/scopes；必须同时有technical_authority与历史目标。原requires_review保留，新条件仅用于明确迁移的任务close；用户范围、否决/返工/撤销和源码治理门不移除。
+- technical_payload.decision_provenance：authority_id、mode、decision_host_ref、decision_session_ref、decided_at（RFC3339）、decision_source={ref,sha256}。有新technical_authority的policy要求该对象，旧policy省略兼容。payload.assessor_ref为决策者，source receipt.actor_ref仍为实际代录者；不得继续机械要求二者相等。只有显式Solo同会话可称self-review，central也不自动声称independent。
+
+冻结决策JSON为完整payload移除decision_provenance.decision_source后的对象；每条依据和该决策文件均在technical_input_sources中逐项匹配。摘要顺序：不可变历史材料→target摘要→policy（排除自身sha256）→依据与决策JSON→decision_source/payload→grant/context/source/event。policy不含决策文件摘要，决策文件不含自身及未来grant/context/event摘要；approval_sha指已存在的批准提交，不制造自引用。来源标为independent-author-attested，不冒称Harness认证模型发言或账号。
+
+公共只读inspect_historical_acceptance_target(project_root, *, binding_ref, delivery_refs, expected_cursor)及CLI historical-acceptance-inspect仅提取待批材料，返回status/reasons/cursor/historical_binding_target/material_sha256/original_requirements/current_acceptance_policy_sha256/coverage/blockers及writes_performed=false/execution_capability=false；无issuer创建、凭据签发或私密locator输出。写入复用prepare→acceptance-policy→source-record→technical-acceptance→close。新schema字段旧程序无法识别时必须失败关闭；旧记录不自动迁移。
+
+三处task-close门（close_eligibility、_authorize_write、close reducer）共同消费同一精确迁移判定；不可只改展示。公共query保留原验收轴，新增technical的授权/模式/决策会话/实际时间、代录身份、决策ref/hash与信任类别，以及task_review_requirement（原要求、迁移ID/批准、原生满足或显式替代状态、coverage、拒绝原因）。close evidence_digest覆盖迁移和决策来源；新技术输入漂移/证据撤销不得继续宣称有效closure。Graph接线只消费经过Core核验的结果及当前范围证明，不把旧交付等价无条件升级为验收/收尾。
+
 须完整当前delivery及完整coverage，每scope满足所配置责任；原requires_review仍独立生效；当前覆盖无未解决负反馈、返工、冲突或撤销，保全证据齐。close事件绑定policy摘要与验收证据摘要，写前再核作者/权限/CAS。历史返工按确切版本和明确替代消解，不能因数组有历史项永久阻断，也不能静默忽略负反馈。
 
 close后新负反馈/撤销使closure_current=false并给原因，保留原close，不伪造用户reopen。图收拢另核consumer，不直接删除工作树。原acceptance.decision只保留用户反馈语义；新增逐coverage acceptance_state含responsibility、technical状态/缺条件/证据、user状态/反馈及总体satisfied/pending/conflict/revoked/legacy-unconfigured，close_eligibility由Core计算。
