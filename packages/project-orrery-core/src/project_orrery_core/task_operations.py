@@ -71,6 +71,10 @@ def binding_reference(workstream_id, binding):
 
 def _load(context):
     host = require_context(context)["host"]
+    return _load_host_events(host)
+
+
+def _load_host_events(host):
     directory = host.store / "events"
     feedback._ancestors(directory)
     if not directory.exists():
@@ -213,6 +217,12 @@ def _apply(context, event, states):
         if payload['reason_ref'] != catalog['policy']['ref'] and evidence(context, payload['reason_ref']) is None:
             raise OperationError('acceptance policy reason source unresolved')
         previous = state.get('acceptance_policy')
+        if previous:
+            old_responsibilities = {x['scope_ref']: x['responsibility'] for x in previous['scopes']}
+            if any((old_responsibilities[x['scope_ref']] in {'user', 'both'} and x['responsibility'] not in {'user', 'both'}) or
+                   (old_responsibilities[x['scope_ref']] == 'both' and x['responsibility'] != 'both')
+                   for x in policy['scopes']):
+                raise OperationError('policy upgrade cannot remove required user acceptance')
         if (payload['previous_policy_sha256'] != (previous['sha256'] if previous else None)
                 or payload['policy_sha256'] != policy['sha256']
                 or payload['requirements_sha256'] != digest(base_requirements(requirements))
@@ -235,6 +245,12 @@ def _apply(context, event, states):
             raise OperationError('technical source coverage or immutable identity mismatch')
         state['assessments'][assessment['assessment_id']] = dict(payload=assessment, source_ref=payload['source_ref'],
             source_sha256=payload['source_sha256'], context_ref=event['context_ref'])
+        if assessment.get('decision_provenance'):
+            from .local_operation_adapter import _snapshot_for_record
+            snapshot = _snapshot_for_record(require_context(context)['host'], descriptor)
+            state['assessments'][assessment['assessment_id']]['recorder'] = dict(
+                actor_ref=descriptor['actor_ref'], host_ref=descriptor['host_ref'],
+                session_ref=snapshot['grant']['platform_session_ref'])
         return dict(assessment_id=assessment['assessment_id'], source_sha256=payload['source_sha256'])
     for name in ("coverage", "affected_coverage", "unchanged_coverage"):
         for item in payload.get(name, []):
@@ -401,7 +417,10 @@ def _apply(context, event, states):
             elif current["completeness"] != "complete" or any(_decision(state, x) != "accepted" for x in current["coverage"]):
                 raise OperationError("close conditions: incomplete or unaccepted coverage")
             reviewed = { _coverage_key(x) for r in state["reviews"].values() for x in r["coverage"] }
-            if requirements["requires_review"] and any(_coverage_key(x) not in reviewed for x in current["coverage"]):
+            from .acceptance_responsibility import task_review_requirement
+            if (requirements["requires_review"] and
+                    task_review_requirement(state)['status'] != 'explicitly-replaced' and
+                    any(_coverage_key(x) not in reviewed for x in current["coverage"])):
                 raise OperationError("close conditions: required technical review missing")
         state["closed"] = True
         state["closed_coverage"] = copy.deepcopy(payload["coverage"])
@@ -446,6 +465,8 @@ def _states(context, records):
 def _authorize_write(context, event, states):
     """Historical issuances permit reading; current exact grants permit mutation."""
     current = require_context(context)
+    if current.get('historical_inspection'):
+        raise OperationError('historical inspection cannot write')
     if event['kind'] == 'close' and event['payload']['reason'] == 'completed':
         from .acceptance_responsibility import close_eligibility
         bound = states.get(event['binding_ref'])
@@ -454,6 +475,9 @@ def _authorize_write(context, event, states):
     if current["record"].get("adapter") == "local":
         if current["record"]["mode"] != "write" or event["kind"] not in current["snapshot"]["grant"]["permitted_operation_kinds"]:
             raise OperationError("current write authority: operation kind or mode not granted")
+        historical = current['snapshot']['grant'].get('historical_binding_target')
+        if historical and (event['kind'] in {'bind', 'delivery'} or event['binding_ref'] != historical['binding_ref']):
+            raise OperationError('historical grant permits only exact target updates')
         if event["kind"] == "delivery" and (event["payload"]["head_oid"] not in current["snapshot"]["validation_heads"]
                 or event["payload"]["artifact_sha256"] is not None or not event["payload"]["validation_refs"]):
             raise OperationError("current write authority: delivery needs exact prepared head and validation")
@@ -473,7 +497,9 @@ def _authorize_write(context, event, states):
                 _, proof = current["host"].sources_archive.load(ref)
                 if any(_review_matches(entry["mapping"], proof) for entry in current["snapshot"]["reviews"]):
                     covered.extend(proof["coverage"])
-            if any(x not in covered for x in event["payload"]["coverage"]):
+            from .acceptance_responsibility import task_review_requirement
+            if (task_review_requirement(bound)['status'] != 'explicitly-replaced' and
+                    any(x not in covered for x in event["payload"]["coverage"])):
                 raise OperationError("current write authority: current required native review missing")
     if event["kind"] == "bind":
         required = _package(context, event)
@@ -673,6 +699,11 @@ def _invalid_technical_sources(context, state):
             snapshot = read_json(host.common / _relative(fingerprint['ref'][4:]))
             if digest(snapshot) != fingerprint['sha256']:
                 raise OperationError('assessment source snapshot changed')
+            if snapshot['grant'].get('acceptance_policy', {}).get('technical_authority'):
+                from .local_operation_adapter import _anchor
+                anchor, author = _anchor(host.common)
+                if anchor['status'] != 'active' or author != descriptor.get('author_source'):
+                    raise NeedsRevalidation('central decision authorization source needs revalidation')
             validate_technical_inputs({'host': host, 'snapshot': snapshot, 'record': descriptor}, record['payload'])
         except (OSError, ValueError, KeyError, TypeError):
             invalid.add(record['source_ref'])
@@ -723,7 +754,7 @@ def query_operations(context, *, cursor=None, selected_packages=()):
         consumers = [x for x in relations if x["status"] != "unknown" and x["active"]
                      and (x["source_plan_id"], x["source_package_id"]) == (state["binding"]["plan_id"], package_id)]
         consumer_status = "present" if consumers else "unknown" if relation_unknown else "none"
-        from .acceptance_responsibility import acceptance_state, close_eligibility, closure_current
+        from .acceptance_responsibility import acceptance_state, close_eligibility, closure_current, task_review_requirement
         invalid = _invalid_technical_sources(context, state)
         packages.append({"binding_ref": state["binding_ref"], "workstream_id": state["workstream_id"],
             "plan_id": state["binding"]["plan_id"], "package_id": package_id, "purpose": state["binding"]["purpose"],
@@ -731,6 +762,7 @@ def query_operations(context, *, cursor=None, selected_packages=()):
             'acceptance_state': acceptance_state(state, invalid_sources=invalid),
             'close_eligibility': close_eligibility(state, invalid_sources=invalid),
             'closure_current': closure_current(state, invalid_sources=invalid),
+            'task_review_requirement': task_review_requirement(state, invalid_sources=invalid),
             "closed_coverage": state["closed_coverage"],
             "rework": state["rework"], "feedback_sources": {k: v["source"] for k, v in state["feedback"].items()},
             "operation_revision": records[-1]["revision"] if records else 0,

@@ -655,7 +655,8 @@ def _fixed_inputs(root, common, session, grant):
         reference = session.get(name)
         if reference:
             files.add("git-ref/" + _relative(reference))
-    for ref in [*grant["input_source_refs"], *session.get("governing_docs", []), *session.get("expected_writes", [])]:
+    for ref in [*grant["input_source_refs"], *[x['ref'] for x in grant.get('technical_input_sources', [])],
+                *session.get("governing_docs", []), *session.get("expected_writes", [])]:
         if ref.startswith("git-private/"):
             _input_path(root, common, ref)
             files.add("git/" + ref[len("git-private/"):])
@@ -791,6 +792,16 @@ class _LocalHost:
         return resolve_source(context, reference, expected_hash)
 
     def validate(self, state):
+        if state.get('historical_inspection'):
+            original, catalog = self.archive.load(state['record']['context_id'])
+            if (original != state['inspection_record'] or catalog != self.catalog or
+                    state['record'] != {**original, 'mode': 'read'} or
+                    _snapshot_for_record(self, original) != state['snapshot'] or
+                    state['snapshot']['root_identity'] != _file_identity(self.root) or
+                    state['snapshot']['store_identity'] != _file_identity(self.store) or
+                    os.path.lexists(self.issuer.directory / ('revoked-' + digest(original['context_id'])))):
+                raise NeedsRevalidation('historical inspection source changed or revoked')
+            return state
         if "read_subscription" in state:
             from .read_subscription import _validate_lease
             return _validate_lease(self, state)
@@ -851,7 +862,98 @@ def resume_local_context(project_root, context_ref):
     return context
 
 
-def _review_policy(root, source, anchor, grant):
+def _snapshot_for_record(host, record):
+    refs = record['source_fingerprints']
+    if len(refs) != 1 or not refs[0]['ref'].startswith('git/orrery/operation-inputs-v1/'):
+        raise OperationError('historical input snapshot locator invalid')
+    value = read_json(host.common / _relative(refs[0]['ref'][4:]))
+    if digest(value) != refs[0]['sha256']:
+        raise OperationError('historical input snapshot changed')
+    return value
+
+
+@contextmanager
+def _historical_inspection(host, record, catalog):
+    """Ephemeral read-only replay, never published or returned as a capability."""
+    from .operation_context import OperationContext, _CAPABILITIES, require_context
+    context = OperationContext()
+    host.catalog = catalog
+    _CAPABILITIES[context] = dict(host=host, record={**record, 'mode': 'read'},
+        inspection_record=record, historical_inspection=True, snapshot=_snapshot_for_record(host, record))
+    try:
+        require_context(context)
+        yield context
+        require_context(context)
+    finally:
+        del _CAPABILITIES[context]
+
+
+def _historical_target(host, binding_ref, delivery_refs, expected_cursor):
+    from . import task_operations as op
+    from .acceptance_responsibility import base_requirements
+    events = op._load_host_events(host)
+    candidates = [e for e in events if e['kind'] == 'bind' and
+                  op.binding_reference(e['workstream_id'], e['payload']) == binding_ref]
+    if len(candidates) != 1 or not isinstance(delivery_refs, list) or not 1 <= len(delivery_refs) <= 64 or len(set(delivery_refs)) != len(delivery_refs):
+        raise OperationError('exact historical binding and unique deliveries required')
+    bind = candidates[0]
+    record, catalog = host.archive.load(bind['context_ref'])
+    with _historical_inspection(host, record, catalog) as context:
+        view = op.query_operations(context)
+        if view['cursor'] != expected_cursor or view['pending_operations']:
+            raise NeedsRevalidation('historical inspection cursor changed or incomplete')
+        states = op._states(context, events)
+        bound = states.get(binding_ref)
+        if not bound or op._receipt(context, bind) is None:
+            raise OperationError('historical binding lacks completed receipt')
+        rows, coverage = [], []
+        for ref in delivery_refs:
+            selected = [e for e in events if e['kind'] == 'delivery' and e['binding_ref'] == binding_ref and e['payload']['delivery_ref'] == ref]
+            if len(selected) != 1 or ref not in bound['deliveries'] or op._receipt(context, selected[0]) is None:
+                raise OperationError('historical delivery lacks exact completed event')
+            event = selected[0]
+            origin, _ = host.archive.load(event['context_ref'])
+            if any(origin[k] != record[k] for k in ('project_ref', 'worktree_ref', 'actor_ref', 'host_ref', 'issuer_key_id')):
+                raise OperationError('historical delivery identity mismatch')
+            if os.path.lexists(host.issuer.directory / ('revoked-' + digest(origin['context_id']))):
+                raise OperationError('historical delivery authorization revoked')
+            delivery = bound['deliveries'][ref]
+            versions = {x['version'] for x in delivery['coverage']}
+            if len(versions) != 1:
+                raise OperationError('historical delivery version ambiguous')
+            receipt = read_json(op._receipt_path(context, event))
+            rows.append(dict(operation_id=event['operation_id'], revision=event['revision'], event_sha256=event['event_sha256'],
+                receipt_sha256=receipt['receipt_sha256'], delivery_ref=ref, version=next(iter(versions)), coverage_sha256=digest(delivery['coverage'])))
+            coverage.extend(copy.deepcopy(delivery['coverage']))
+        snapshot = _snapshot_for_record(host, record)
+        inventory = {x['ref']: x['sha256'] for x in snapshot['inventory']}
+        original_inputs = []
+        for ref in bound['requirements']['input_refs']:
+            key = 'git/' + ref[len('git-private/'):] if ref.startswith('git-private/') else 'project/' + ref
+            if key not in inventory or _input_hash(host.root, host.common, key) != inventory[key]:
+                raise NeedsRevalidation('original historical input missing or changed')
+            original_inputs.append(dict(ref=ref, sha256=inventory[key]))
+        target = dict(binding_ref=binding_ref, binding_sha256=digest(bound['binding']),
+            bind_operation_id=bind['operation_id'], bind_revision=bind['revision'], bind_event_sha256=bind['event_sha256'],
+            bind_receipt_sha256=read_json(op._receipt_path(context, bind))['receipt_sha256'],
+            source_context_ref=record['context_id'], source_sha256=digest(record), catalog_sha256=digest(catalog),
+            requirements_sha256=digest(base_requirements(bound['requirements'])), original_inputs=original_inputs, deliveries=rows)
+        if op.query_operations(context)['cursor'] != expected_cursor:
+            raise NeedsRevalidation('historical material raced')
+        return target, bound, record, coverage
+
+
+def inspect_historical_acceptance_target(project_root, *, binding_ref, delivery_refs, expected_cursor):
+    host = _LocalHost(project_root)  # Existing issuer only; no mkdir/sign/store.
+    target, bound, _, coverage = _historical_target(host, binding_ref, delivery_refs, expected_cursor)
+    from .acceptance_responsibility import base_requirements, close_eligibility
+    return dict(status='ready', reasons=[], cursor=copy.deepcopy(expected_cursor), historical_binding_target=target,
+        material_sha256=digest(target), original_requirements=base_requirements(bound['requirements']),
+        current_acceptance_policy_sha256=(bound.get('acceptance_policy') or {}).get('sha256'), coverage=coverage,
+        blockers=close_eligibility(bound)['reasons'], writes_performed=False, execution_capability=False)
+
+
+def _review_policy(root, source, anchor, grant, *, migrated=False):
     reference = grant["review_policy_ref"]
     if reference.count("#") != 1:
         raise OperationError("review policy needs an exact author fragment")
@@ -865,6 +967,10 @@ def _review_policy(root, source, anchor, grant):
                         _read_schema("task-operation-review-policy-v1.json"))
     if value["policy_id"] != fragment or any(value[k] != grant[k] for k in ("plan_id", "package_id", "plan_sha", "plan_path", "anchor")):
         raise OperationError("review policy exact package binding mismatch")
+    if migrated:
+        if value['mode'] != 'required' or 'technical-review' in grant['permitted_operation_kinds']:
+            raise OperationError('task migration cannot change original review mode or grant native review')
+        return value, [], {'path': path, 'sha256': hashlib.sha256(raw.encode()).hexdigest()}, []
     from . import review
     verified = []
     _, common = _layout(root)
@@ -1058,11 +1164,63 @@ def prepare_local_context(project_root, *, policy_path, grant_id, actor_ref, hos
     platform = session.get("platform_session") or {}
     if grant["platform_session_ref"] is not None and grant["platform_session_ref"] != platform.get("session_id"):
         raise OperationError("grant platform session mismatch")
+    historical = grant.get('historical_binding_target')
+    historical_package = None
+    if historical:
+        from . import task_operations as op
+        historical_host = _LocalHost(root)
+        events = op._load_host_events(historical_host)
+        cursor = dict(revision=len(events), event_sha256=events[-1]['event_sha256'] if events else None)
+        target, bound, original, coverage = _historical_target(historical_host, historical['binding_ref'],
+            [x['delivery_ref'] for x in historical['deliveries']], cursor)
+        if (target != historical or any(original[k] != actual for k, actual in
+                (('actor_ref', actor_ref), ('host_ref', host_ref), ('worktree_ref', session['worktree_id']),
+                 ('project_ref', policy['project_ref']))) or bound['workstream_id'] != session['workstream_id'] or
+                set(grant['permitted_operation_kinds']) & {'bind', 'delivery'} or
+                'technical_input_sources' not in grant):
+            raise OperationError('historical target identity/material or operation grant mismatch')
+        historical_package = copy.deepcopy(bound['requirements'])
+        binding = historical_package['binding']
+        if (any(grant[k] != binding[k] for k in ('plan_id', 'package_id', 'plan_path', 'anchor', 'registry_revision', 'scope_ref')) or
+                grant['plan_sha'] != binding['authority_sha'] or
+                grant['required_scope_refs'] != historical_package['required_scopes'] or
+                grant['input_source_refs'] != historical_package['input_refs']):
+            raise OperationError('historical grant changes original binding or requirements')
+        from .acceptance_responsibility import validate_policy
+        validate_policy(grant['acceptance_policy'], historical_package)
+        migration = grant['acceptance_policy'].get('task_review_migration')
+        if migration and (migration['historical_target_sha256'] != digest(target) or
+                migration['coverage'] != coverage or coverage != bound['deliveries'][bound['current_delivery']]['coverage']):
+            raise OperationError('migration requires exact current historical delivery coverage')
+        previous = bound.get('acceptance_policy')
+        if previous:
+            old_rules = {x['scope_ref']: x['responsibility'] for x in previous['scopes']}
+            if any((old_rules[x['scope_ref']] in {'user', 'both'} and x['responsibility'] not in {'user', 'both'}) or
+                   (old_rules[x['scope_ref']] == 'both' and x['responsibility'] != 'both')
+                   for x in grant['acceptance_policy']['scopes']):
+                raise OperationError('historical policy cannot remove user responsibility')
+    elif grant.get('acceptance_policy', {}).get('task_review_migration'):
+        raise OperationError('task review migration requires explicit historical target')
+    authority = grant.get('acceptance_policy', {}).get('technical_authority')
+    if authority:
+        if not grant.get('platform_session_ref') or 'technical_input_sources' not in grant:
+            raise OperationError('technical authority requires exact recorder session and frozen inputs')
+        if authority['mode'] == 'solo' and (authority['assessor_ref'], authority['decision_host_ref'], authority['decision_session_ref']) != (actor_ref, host_ref, platform.get('session_id')):
+            raise OperationError('Solo authority belongs to another session')
+        for approval in [authority, *([grant['acceptance_policy']['task_review_migration']] if grant['acceptance_policy'].get('task_review_migration') else [])]:
+            _committed(root, approval['approval_sha'], approval['approval_ref'])
+        inputs = grant['technical_input_sources']
+        if len({x['ref'] for x in inputs}) != len(inputs):
+            raise OperationError('technical input references must be unique')
+        for ref in inputs:
+            if digest(read_json(_input_path(root, common, ref['ref']))) != ref['sha256']:
+                raise OperationError('technical input differs from author frozen hash')
     before_inputs = _fixed_inputs(root, common, session, grant)
     if _read_native_session(Path(status["session"]["path"])) != session:
         raise NeedsRevalidation("needs-revalidation: prepared session raced")
     _committed(root, policy["decision_sha"], policy["decision_ref"])
-    plan = _committed(root, grant["plan_sha"], grant["plan_path"])
+    plan = (_git(root, 'cat-file', 'blob', grant['plan_sha'] + ':' + _relative(grant['plan_path'])).decode('utf-8').replace('\r\n', '\n')
+            if historical else _committed(root, grant["plan_sha"], grant["plan_path"]))
     plan_anchor = '<a id="' + grant["anchor"] + '"></a>'
     if plan.count(plan_anchor) != 1:
         raise OperationError("exact Plan anchor missing or duplicated")
@@ -1071,7 +1229,8 @@ def prepare_local_context(project_root, *, policy_path, grant_id, actor_ref, hos
     purposes = re.findall(r"(?m)^Purpose:\s*([^\r\n]+)$", section)
     if package_ids != [grant["package_id"]] or len(purposes) != 1:
         raise OperationError("Plan package purpose missing or ambiguous")
-    review_policy, reviews, review_blob, review_inputs = _review_policy(root, source, anchor, grant)
+    review_policy, reviews, review_blob, review_inputs = _review_policy(root, source, anchor, grant,
+        migrated=bool(historical and grant.get('acceptance_policy', {}).get('task_review_migration')))
     binding = {k: grant[k] for k in ("plan_id", "package_id", "registry_revision", "plan_path", "anchor", "scope_ref", "scope_revision")}
     binding.update(authority_sha=grant["plan_sha"], purpose=purposes[0].strip(), evidence_refs=[grant["plan_path"]])
     catalog = {"policy": {"ref": policy_path, "actors": [actor_ref], "agent_transcription": "feedback" in grant["permitted_operation_kinds"]},
@@ -1081,6 +1240,10 @@ def prepare_local_context(project_root, *, policy_path, grant_id, actor_ref, hos
     if version == 2:
         from .acceptance_responsibility import validate_policy
         catalog['catalog_version'] = 2
+        if historical_package:
+            if historical_package['requires_review'] != (review_policy['mode'] == 'required'):
+                raise OperationError('historical original review requirement changed')
+            catalog['packages'][0] = historical_package
         catalog['packages'][0]['acceptance_policy'] = copy.deepcopy(grant['acceptance_policy'])
         validate_policy(grant['acceptance_policy'], catalog['packages'][0])
     store = common / "orrery/task-operations-v1"

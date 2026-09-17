@@ -44,6 +44,79 @@ def assessment(state, identity='assessment-one', decision='passed', supersedes=(
 
 
 class ResponsibilityTests(unittest.TestCase):
+    def migrated(self, responsibility='technical'):
+        state=scenario(responsibility)
+        state['requirements']['requires_review']=True
+        policy=state['acceptance_policy']
+        policy['requirements_sha256']=digest(ar.base_requirements(state['requirements']))
+        policy['technical_authority']=dict(authority_id='central',mode='central',assessor_ref='reviewer',
+            decision_host_ref='host',decision_session_ref='central-session',approval_ref='docs/decision.md',approval_sha='a'*40)
+        policy['task_review_migration']=dict(migration_id='migration',historical_target_sha256='e'*64,
+            original_requirements_sha256=policy['requirements_sha256'],original_requires_review=True,
+            replaces='generic-native-review-required',replacement='authorized-technical-acceptance',applies_to='completed-task-close',
+            coverage=copy.deepcopy(state['deliveries']['delivery:one']['coverage']),approval_ref='docs/decision.md',approval_sha='a'*40)
+        policy['sha256']=digest({k:v for k,v in policy.items() if k!='sha256'})
+        return state
+
+    def central_assessment(self,state,identity='central-one',mode='central'):
+        legacy=copy.deepcopy(state); legacy['acceptance_policy'].pop('technical_authority')
+        record=assessment(legacy,identity)
+        payload=record['payload']
+        payload['decision_provenance']=dict(authority_id='central',mode=mode,decision_host_ref='host',
+            decision_session_ref='central-session',decided_at='2026-09-17T00:00:00Z',decision_source=dict(ref='decision',sha256='f'*64))
+        ar.validate_assessment(payload,state,'recorder')
+        state['assessments'][identity]=record
+        return record
+
+    def test_central_decision_and_recorder_are_separate(self):
+        state=self.migrated(); record=self.central_assessment(state)
+        self.assertTrue(ar.close_eligibility(state)['eligible'])
+        self.assertTrue(state['requirements']['requires_review'])
+        self.assertFalse(state['reviews'])
+        self.assertEqual(ar.task_review_requirement(state)['status'],'explicitly-replaced')
+        record['payload']['decision_provenance']['decision_session_ref']='same-member-worker'
+        with self.assertRaises(OperationError): ar.validate_assessment(record['payload'],state,'reviewer')
+
+    def test_migration_does_not_remove_user_or_negative_feedback_gate(self):
+        state=self.migrated('both'); self.central_assessment(state)
+        self.assertFalse(ar.close_eligibility(state)['eligible'])
+        accept_user(state); self.assertTrue(ar.close_eligibility(state)['eligible'])
+        accept_user(state,'rejected'); self.assertFalse(ar.close_eligibility(state)['eligible'])
+
+    def test_migration_does_not_cover_another_version_or_policy(self):
+        state=self.migrated(); self.central_assessment(state)
+        state['acceptance_policy']['task_review_migration']['coverage'][0]['version']='c'*40
+        self.assertIn('required-native-review-missing',ar.close_eligibility(state)['reasons'])
+
+    def test_authority_cannot_be_inferred_from_assessor_identity(self):
+        state=self.migrated()
+        legacy=copy.deepcopy(state); legacy['acceptance_policy'].pop('technical_authority')
+        record=assessment(legacy)
+        with self.assertRaises(OperationError): ar.validate_assessment(record['payload'],state,'reviewer')
+
+    def test_applicability_has_independent_exact_supersession(self):
+        state=self.migrated()
+        target=dict(plan_id='plan',package_id='demo',workstream_id='worker',registry_path='docs/registry.md',
+            registry_revision=2,registry_sha256='a'*64,package_sha256='b'*64,input_requirements_sha256='c'*64,
+            producer_mappings_sha256='d'*64,plan=dict(path='docs/plan.md',anchor='package-demo',bound_blob='a'*40,current_blob='a'*40),
+            input_evidence=[],reviewed_changes=[])
+        state['acceptance_policy']['task_review_migration']['scope_applicability_target']=target
+        policy=state['acceptance_policy']; policy['sha256']=digest({k:v for k,v in policy.items() if k!='sha256'})
+        first=self.central_assessment(state,'first')
+        first['payload']['scope_applicability']=dict(target_sha256=digest(target),decision='not-applicable',reason='Needs correction',
+            evidence_refs=[dict(ref='proof',sha256='a'*64)],supersedes=[])
+        ar.validate_assessment(first['payload'],state,'recorder')
+        second=self.central_assessment(state,'second')
+        second['payload']['scope_applicability']={**copy.deepcopy(first['payload']['scope_applicability']),'decision':'applicable'}
+        self.assertEqual(ar.applicability_decision(state)['status'],'conflict')
+        second['payload']['scope_applicability']['supersedes']=[dict(assessment_id='first',source_sha256=first['source_sha256'])]
+        ar.validate_assessment(second['payload'],state,'recorder')
+        self.assertEqual(ar.applicability_decision(state)['status'],'matched')
+        self.assertEqual(ar.applicability_decision(state,invalid_sources=[second['source_ref']])['status'],'revoked')
+        self.assertFalse(second['payload']['assertions'][0]['supersedes'])
+        second['payload']['scope_applicability']['supersedes'][0]['source_sha256']='0'*64
+        with self.assertRaises(OperationError): ar.validate_assessment(second['payload'],state,'recorder')
+
     def setUp(self):
         self.enterContext(patch('subprocess.Popen', side_effect=AssertionError('no processes')))
         self.enterContext(patch('socket.socket', side_effect=AssertionError('no network')))

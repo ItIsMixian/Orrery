@@ -18,6 +18,51 @@ from project_orrery_core.operation_context import OperationError, digest
 from tests.test_local_operation_adapter import LocalProject
 
 
+class CentralDecisionInputTests(unittest.TestCase):
+    def setUp(self):
+        from project_orrery_core.operation_source_evidence import validate_technical_inputs
+        self.validate=validate_technical_inputs
+        self.enterContext(mock.patch('subprocess.Popen',side_effect=AssertionError('no processes')))
+        self.enterContext(mock.patch('socket.socket',side_effect=AssertionError('no network')))
+        self.root=Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.authority=dict(authority_id='central',mode='solo',assessor_ref='agent',decision_host_ref='host',decision_session_ref='session')
+        self.payload=dict(assessment_id='one',assessor_ref='agent',binding_ref='binding',acceptance_policy_sha256='a'*64,
+            decision_provenance=dict(authority_id='central',mode='solo',decision_host_ref='host',decision_session_ref='session',decided_at='2026-09-17T00:00:00Z'),
+            assertions=[dict(evidence_mode='author-verified-input',evidence_refs=[dict(ref='facts.json',sha256=digest({'result':'passed'}))])])
+        frozen=copy.deepcopy(self.payload)
+        (self.root/'facts.json').write_text(json.dumps({'result':'passed'}),encoding='utf-8')
+        (self.root/'decision.json').write_text(json.dumps(frozen),encoding='utf-8')
+        self.payload['decision_provenance']['decision_source']=dict(ref='decision.json',sha256=digest(frozen))
+        self.grant=dict(member_id='agent',host_id='host',platform_session_ref='session',acceptance_policy=dict(technical_authority=self.authority),
+            technical_input_sources=[self.payload['decision_provenance']['decision_source'],self.payload['assertions'][0]['evidence_refs'][0]])
+        self.state=dict(host=SimpleNamespace(root=self.root,common=self.root/'.git'),snapshot=dict(grant=self.grant),record={})
+
+    def test_explicit_solo_self_review_and_separate_central_transcription(self):
+        self.validate(self.state,self.payload)
+        self.authority['mode']=self.payload['decision_provenance']['mode']='central'
+        frozen=copy.deepcopy(self.payload); del frozen['decision_provenance']['decision_source']
+        (self.root/'decision.json').write_text(json.dumps(frozen),encoding='utf-8')
+        self.payload['decision_provenance']['decision_source']['sha256']=digest(frozen)
+        self.grant['member_id']='different-recorder'
+        self.grant['platform_session_ref']='worker-session'
+        self.validate(self.state,self.payload)
+
+    def test_same_member_different_session_cannot_claim_solo(self):
+        self.grant['platform_session_ref']='other-session'
+        with self.assertRaisesRegex(OperationError,'Solo'): self.validate(self.state,self.payload)
+
+    def test_worker_cannot_change_frozen_decision_or_evidence(self):
+        self.payload['assessment_id']='replacement'
+        with self.assertRaisesRegex(OperationError,'differs'): self.validate(self.state,self.payload)
+        self.payload['assessment_id']='one'
+        (self.root/'facts.json').write_text('{}',encoding='utf-8')
+        with self.assertRaisesRegex(OperationError,'changed'): self.validate(self.state,self.payload)
+
+    def test_missing_whitelist_and_future_decision_rejected(self):
+        self.grant['technical_input_sources']=self.grant['technical_input_sources'][:1]
+        with self.assertRaises(OperationError): self.validate(self.state,self.payload)
+
+
 class SourceEvidenceTests(unittest.TestCase):
     def _assert_archive_limit(self, *, payload_directory):
         from project_orrery_core import operation_source_evidence as source

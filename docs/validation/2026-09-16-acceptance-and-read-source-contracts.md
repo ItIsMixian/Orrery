@@ -1,5 +1,29 @@
 # 验收责任与多包读源接线验证
 
+## 2026-09-17 ADR0062 历史目标与中央/Solo接线（6178 Candidate）
+
+Authority/code baseline：`e2dc7c4b8b04813cefc432fd111cf98ed728ef9f`；资源由中央在`b3e3aec`冻结，原生review/collaboration/schema及生产记录均未修改。原6178公开CAS只追加`tests/test_operation_source_evidence.py`；刷新后Scope82/session `3a7dbb07f3941c4ee2e9d05efe7af3d2665d4ae3880df043d39d6efbd41b515c`、participation71 current、findings=[]、local_work_allowed=true。该准入不是持续授权或其它peer维护。
+
+实现：只读historical-acceptance-inspect从现有issuer/签名归档、完整账本与完成receipt提取精确旧目标，不创建issuer或发布context；内部临时只读能力不可用于writer。prepare保持当前Scope/身份，另核旧binding/requirements/输入指纹、精确交付与同项目/actor/host/worktree；新增技术输入不改变原input_refs。当前独立作者冻结决策，中央验收者与代录者分离，Solo必须同一已授权会话；旧凭据不复活。原requires_review保留，三处close门共同消费精确task migration，不生成native-review事件；用户/both责任、负面反馈/返工/撤销保留。历史Plan按已签精确commit读取并统一CRLF，不要求工作树回退。
+
+公共query：`acceptance_state[].technical.technical_authority`与`technical.decisions[]`（assessment_id、decision_provenance、recorder={actor_ref,host_ref,session_ref}、trust_class=independent-author-attested）；包级`task_review_requirement`含original_requires_review、migration_id、historical_target_sha256、policy_sha256、coverage、approval_ref/sha、status/reasons。中央模式不声称独立人审或Harness认证。
+
+Core在既有opaque Plan proof通道提供独立`migration_applicability`，保持delivery_equivalence原delivery-only拒绝；精确核当前registry canonical digest、包定义、输入要求、producer和全部实际blob对，适用决定有独立supersedes、不last-wins。consumer同对象挂`binding_plan_versions[ref].migration_applicability`，只有真实当前完整domain等全部门通过才解释旧registry；适用不等于技术passed/user accepted/可折叠。原close历史保留，技术文件变动或中央授权来源变化时当前效力保守失效；后者需重新核验，不承诺跨作者修订自动沿用。
+
+### 已执行检查（解释器 `C:/Users/1/anaconda3/python.exe -B -X utf8 -m unittest`）
+
+- `tests.test_acceptance_responsibility.ResponsibilityTests`、`tests.test_operation_source_evidence.CentralDecisionInputTests`、`tests.test_local_operation_adapter.NativeSessionReadCompatibilityTests`、`tests.test_local_operation_adapter.RecordingPeerAdmissionTests`及原SubscriptionRules/PublicationRules/SubscriptionSourceRules/SubscriptionUpdateRules/SubscriptionUpdatePublication/SignedSubscriptionHistory：71 PASS / 0.502s。
+- `tests.test_task_operations`、上述ResponsibilityTests/CentralDecisionInputTests：39 PASS / 34.478s；含旧操作历史/幂等回归。
+- `tests.test_task_operation_projection.DeliveryEquivalenceProofTests`及ConsumerDomainTests的current_closure_stop_and_feedback_rules、formal_plan_anchor_rejects_fenced_and_headingless_blocks：12 PASS / 0.031s；未改Graph测试。
+- `tests.test_acceptance_read_resource_schemas tests.test_read_source_collection`：46 PASS / 0.515s；只消费中央资源，未修改schema/CI。
+- 最终规则复核ResponsibilityTests/CentralDecisionInputTests/DeliveryEquivalenceProofTests：31 PASS / 0.074s；以上集合重叠，不相加冒充独立测试数。
+- 隔离原生`NativeAcceptanceReadSourceTests.test_historical_scope_migration_central_proof_and_preservation`最终 PASS / 164.237s，619个子进程，硬计数上限1000/合作式240秒。真实临时Git、旧bind+delivery、原required review、Scope1→2、作者分支单调推进、旧write失效、公共inspect→prepare→policy→中央代录→close→原订阅读回→Core当前适用证明；中央和代录会话不同。旧binding/requirements/订阅及旧事件逐字保全，错误cursor/决策会话拒绝，证据改变后closed历史仍在且closure_current失效。delivery equivalence仍unknown，迁移适用matched；独立消费者域缺当前coverage时仍unknown，不假称可折叠。query/consumer query以禁止Popen检查Git0。
+- 隔离原生`NativeAcceptanceReadSourceTests.test_historical_scope_migration_solo_self_review` PASS / 142.996s，575个子进程；显式同会话Solo旧目标完整技术收尾与Core证明通过。该次在最后添加公共inspect错误cursor/consumer域拒绝断言之前执行；新增断言由最终中央链覆盖，未重复跑Solo。
+- 原生调试中四次失败分别为独立clone夹具不支持公共attach、夹具作者提交非单调、历史Plan新增读取未归一化CRLF、测试误读SubscriptionReader包装层；均保留失败事实，修正对应夹具/读取代码后才记以上PASS，未放宽原产品门。
+- AST解析与`git diff --check`通过。没有运行全仓suite、用户服务、真实Q4授权/订阅/验收或close；不是生产启用或Graph真实联调通过。夹具的session/Scope设置沿既有LocalProject完整CAS构造，真实adapter/签名/receipt/读取不mock；不是生产账户或模型发言认证。
+
+后续：中央独立审阅与Graph按实际字段联调，真实独立作者批次及原Q4 rev3保全另行执行。生产当前输入/registry/blob仍须到时重核，不把本隔离结果当正式历史补登。
+
 ## 2026-09-17 ADR0062接续：Pending
 
 中央按9e73dea/7599cfb冻结字段bootstrap authorization-v2/source-v2两现有资源，未新增资源/事件种类、未改旧必填字段。18静态检查PASS0.120s，独立三路径审阅无阻断并复跑18 PASS0.122s；authorization hash b4fa06761e615ae491b916eb0fcb1607f881560b37f09726dab2e7843272cd96、source hash 79e586fc9f93822221a6d0dba436720dab93979a2867fd5eab00b044fb5ff651。新增8项已登记。角色、签名、完整覆盖、差异集合、替代与撤销仍由后继Core实现验证，不能由结构通过外推；新数据必须等代码/读者升级后启用。

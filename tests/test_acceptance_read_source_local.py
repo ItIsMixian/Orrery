@@ -14,6 +14,157 @@ from project_orrery_core.operation_source_evidence import record_source
 
 
 class NativeAcceptanceReadSourceTests(unittest.TestCase):
+    def test_historical_scope_migration_central_proof_and_preservation(self):
+        self._historical_scope_migration('central')
+
+    def test_historical_scope_migration_solo_self_review(self):
+        self._historical_scope_migration('solo')
+
+    def _historical_scope_migration(self, mode):
+        """Real old bind/delivery, advanced Scope, author decision and Core proof."""
+        import datetime as dt
+        from pathlib import Path
+        from tests.test_operation_consumer_sources import DomainProject, annotation
+        from project_orrery_core import collaboration as c, local_operation_adapter as local
+        from project_orrery_core import operation_consumer_sources as consumer
+        original = subprocess.Popen
+        count, started = 0, time.monotonic()
+        def bounded(*args, **kwargs):
+            nonlocal count
+            count += 1
+            if count > 1000 or time.monotonic() - started > 240:
+                raise AssertionError('historical isolated chain bounded at 1000 processes/240s')
+            return original(*args, **kwargs)
+        with patch('subprocess.Popen', side_effect=bounded), patch('socket.socket', side_effect=AssertionError('no network')):
+            p = DomainProject()
+            try:
+                p.data['inputs']['groups'][0]['inputs'][0]['evidence_refs'] = ['docs/upstream.md']
+                p.write('docs/upstream.md', '# Existing upstream\n')
+                p.write_sources(); p.commit('Original explicit package inputs')
+                old_sha = p.git('rev-parse', 'HEAD').strip()
+                p.git('update-ref', p.source_ref, old_sha)
+                p.grant['plan_sha'] = p.review['plan_sha'] = old_sha
+                p.review['mode'] = 'required'
+                p.grant['platform_session_ref'] = 'recorder-session'
+                p.author_documents(); p.author_update(); p.admit()
+                p.admit(platform_session=dict(adapter='project-orrery-codex',session_id='recorder-session'))
+                issued = p.prepare(); p.context = issued['context']
+                host = oc.require_context(p.context)['host']
+                p.binding = copy.deepcopy(host.catalog['packages'][0]['binding'])
+                p.call('bind', p.binding)
+                record_source(p.context, source_type='validation', source_ref='validation:old', payload={**p.validation, 'evidence_ref':'docs/validation-input.json'})
+                p.call('delivery', dict(delivery_ref='delivery:one', head_oid=p.version, artifact_sha256=None, coverage=p.coverage,
+                    remaining_scope=[], validation_refs=['validation:old'], review_refs=[], completeness='complete'))
+                read = p.prepare(mode='read', history_ref=issued['descriptor']['context_id'])
+                sub.enable_subscription(p.root, context_ref=read['descriptor']['context_id'], actor_ref='agent-one', host_ref='host-one', selection=[p.binding_ref], include_future=True)
+                subscription_path = sub._paths(p.root)[2]
+                original_bytes = subscription_path.read_bytes()
+                event_bytes = {x.name:x.read_bytes() for x in (host.store/'events').glob('*.json')}
+                old_requirements = copy.deepcopy(host.catalog['packages'][0])
+                cursor = op.query_operations(p.context)['cursor']
+                inspection = local.inspect_historical_acceptance_target(p.root,binding_ref=p.binding_ref,delivery_refs=['delivery:one'],expected_cursor=cursor)
+                target = inspection['historical_binding_target']
+                self.assertFalse(inspection['writes_performed'])
+                with self.assertRaises(oc.OperationError):
+                    local.inspect_historical_acceptance_target(p.root,binding_ref=p.binding_ref,delivery_refs=['delivery:one'],expected_cursor=dict(revision=0,event_sha256=None))
+                p.data['registry']['revision'] = p.data['inputs']['registry_revision'] = 2
+                p.write(p.data['domain']['registry_path'], annotation('<!-- orrery:plan-packages:v1 -->',p.data['registry']))
+                p.write(p.data['domain']['input_groups_path'], annotation(consumer.INPUTS_MARKER,p.data['inputs']))
+                p.write('docs/upstream.md', '# Navigation only\n\n# Existing upstream\n')
+                p.commit('Current registry and explicit upstream navigation change')
+                current_sha = p.git('rev-parse','HEAD').strip()
+                p.git('update-ref',p.source_ref,current_sha)
+                blob = lambda sha,path:p.git('rev-parse',sha+':'+path).strip()
+                groups=p.data['inputs']['groups']
+                input_requirements=[{**g,'inputs':[{k:v for k,v in x.items() if k!='observation'} for x in g['inputs']]} for g in groups]
+                evidence=[dict(path='docs/upstream.md',bound_blob=blob(old_sha,'docs/upstream.md'),current_blob=blob(current_sha,'docs/upstream.md'))]
+                applicability=dict(plan_id='plan-one',package_id='package-a',workstream_id='task-one',
+                    registry_path=p.data['domain']['registry_path'],registry_revision=2,registry_sha256=oc.digest(p.data['registry']),
+                    package_sha256=oc.digest(p.data['registry']['packages'][0]), input_requirements_sha256=oc.digest(input_requirements),
+                    producer_mappings_sha256=oc.digest([p.data['registry']['packages'][1]]),
+                    plan=dict(path=p.plan_path,anchor=p.binding['anchor'],bound_blob=blob(old_sha,p.plan_path),current_blob=blob(current_sha,p.plan_path)),
+                    input_evidence=evidence,reviewed_changes=evidence)
+                assessor='central-agent' if mode=='central' else 'agent-one'
+                decision_session='central-session' if mode=='central' else 'recorder-session'
+                authority=dict(authority_id='central-approval',mode=mode,assessor_ref=assessor,decision_host_ref='host-one',
+                    decision_session_ref=decision_session,approval_ref='docs/decision.md',approval_sha=p.version)
+                policy=dict(policy_id='migrated',revision=1,**{k:p.grant[k] for k in ('plan_id','package_id','plan_sha','plan_path','anchor')},
+                    requirements_sha256=target['requirements_sha256'],technical_authority=authority,
+                    scopes=[dict(scope_ref='scope-a',responsibility='technical',technical=dict(assessor_refs=[assessor],condition_ids=['quality'],evidence_modes=['author-verified-input']))],
+                    task_review_migration=dict(migration_id='old-task-only',historical_target_sha256=oc.digest(target),
+                        original_requirements_sha256=target['requirements_sha256'],original_requires_review=True,replaces='generic-native-review-required',
+                        replacement='authorized-technical-acceptance',applies_to='completed-task-close',coverage=p.coverage,
+                        approval_ref='docs/decision.md',approval_sha=p.version,scope_applicability_target=applicability))
+                policy['sha256']=oc.digest(policy)
+                facts=dict(version=p.version,scope='scope-a',finding='Exact isolated validation and navigation-only input review')
+                p.write('docs/technical-facts.json',json.dumps(facts))
+                refs=[dict(ref='docs/technical-facts.json',sha256=oc.digest(facts))]
+                payload=dict(assessment_id='central-old',assessor_ref=assessor,binding_ref=p.binding_ref,acceptance_policy_sha256=policy['sha256'],
+                    decision_provenance=dict(authority_id=authority['authority_id'],mode=mode,decision_host_ref='host-one',decision_session_ref=decision_session,decided_at=dt.datetime.now(dt.timezone.utc).isoformat()),
+                    assertions=[dict(delivery_ref='delivery:one',version=p.version,scope_ref='scope-a',condition_id='quality',decision='passed',evidence_mode='author-verified-input',evidence_refs=refs,supersedes=[])],
+                    scope_applicability=dict(target_sha256=oc.digest(applicability),decision='applicable',reason='Exact navigation-only change reviewed against original scope.',evidence_refs=refs,supersedes=[]))
+                p.write('docs/technical-decision.json',json.dumps(payload))
+                decision_ref=dict(ref='docs/technical-decision.json',sha256=oc.digest(payload))
+                payload['decision_provenance']['decision_source']=decision_ref
+                p.grant.update(scope_revision=2,historical_binding_target=target,technical_input_sources=[decision_ref,*refs],acceptance_policy=policy,
+                    permitted_operation_kinds=['acceptance-policy','technical-acceptance','close'])
+                p.policy['schema_version']=2
+                p.write(p.policy_path,annotation('<!-- orrery:operation-authorizations:v2 -->',p.policy))
+                p.commit('Independent author freezes old target and current central decision')
+                author_commit=p.git('commit-tree',p.git('rev-parse','HEAD^{tree}').strip(),
+                    '-p',p.git('rev-parse',p.author_ref).strip(),'-p',p.git('rev-parse','HEAD').strip(),
+                    '-m','Independent monotonic migration approval').strip()
+                p.git('update-ref',p.author_ref,author_commit)
+                p.admit(scope_revision=2)
+                with self.assertRaises(oc.OperationError): op.query_operations(issued['context'])
+                prepared=p.prepare(); p.context=prepared['context']
+                self.assertEqual(oc.require_context(p.context)['record']['scope_revision'],2)
+                self.assertEqual(oc.require_context(p.context)['host'].catalog['packages'][0]['binding'],p.binding)
+                p.call('acceptance-policy',dict(previous_policy_sha256=None,policy_sha256=policy['sha256'],requirements_sha256=target['requirements_sha256'],reason_ref=p.policy_path))
+                bad=copy.deepcopy(payload); bad['decision_provenance']['decision_session_ref']='worker-self'
+                with self.assertRaises(oc.OperationError): record_source(p.context,source_type='technical-acceptance',source_ref='bad',payload=bad)
+                receipt=record_source(p.context,source_type='technical-acceptance',source_ref='central:old',payload=payload)
+                p.call('technical-acceptance',dict(assessment_id=payload['assessment_id'],source_ref='central:old',source_sha256=receipt['source_sha256'],policy_sha256=policy['sha256'],coverage=p.coverage))
+                row=op.query_operations(p.context)['packages'][0]
+                self.assertTrue(row['close_eligibility']['eligible'],row)
+                self.assertEqual(row['acceptance_state'][0]['technical']['technical_authority']['mode'],mode)
+                self.assertEqual(row['acceptance_state'][0]['technical']['decisions'][0]['recorder'],
+                    dict(actor_ref='agent-one',host_ref='host-one',session_ref='recorder-session'))
+                self.assertEqual(row['task_review_requirement']['status'],'explicitly-replaced')
+                p.call('close',dict(reason='completed',coverage=p.coverage,evidence_refs=['central:old'],acceptance_policy_sha256=policy['sha256'],acceptance_evidence_digest=row['close_eligibility']['evidence_digest']))
+                reader=sub.SubscriptionReader(p.root)
+                view=reader.query()
+                self.assertEqual(view['status'],'ready',view)
+                self.assertEqual(view['snapshot']['packages'][0]['closure_current']['status'],'valid')
+                p.read=reader._context
+                paths=[p.data['domain']['registry_path'],p.data['domain']['input_groups_path']]
+                with patch.object(consumer,'planning_input_paths',return_value=paths):
+                    proof=consumer.prepare_binding_plans(p.root,read_context=p.read)
+                    with patch('subprocess.Popen',side_effect=AssertionError('query must be Git0')):
+                        result=consumer.query_binding_plans(proof,p.read)['bindings'][p.binding_ref]
+                self.assertEqual(result['delivery_equivalence']['status'],'unknown')
+                self.assertEqual(result['migration_applicability']['status'],'matched',result)
+                self.assertFalse(result['migration_applicability']['acceptance_carried'])
+                with patch.object(consumer,'planning_input_paths',return_value=paths):
+                    domain=consumer.prepare_consumer_domain(p.root,p.domain_path,read_context=p.read)
+                    with patch('subprocess.Popen',side_effect=AssertionError('consumer query must be Git0')):
+                        consumer_result=consumer.query_consumer_domain(domain,p.read)
+                # An applicable old target does not excuse the independently
+                # incomplete current consumer domain or invent other bindings.
+                self.assertEqual(consumer_result['completeness'],'unknown')
+                self.assertNotEqual(consumer_result['binding_plan_versions'][p.binding_ref]['migration_applicability']['status'],'matched')
+                self.assertEqual(subscription_path.read_bytes(),original_bytes)
+                for name,raw in event_bytes.items(): self.assertEqual((host.store/'events'/name).read_bytes(),raw)
+                _,archive=host.archive.load(issued['descriptor']['context_id'])
+                self.assertEqual(archive['packages'][0],old_requirements)
+                p.write('docs/technical-facts.json',json.dumps({'tampered':True}))
+                invalid=reader.query()['snapshot']['packages'][0]
+                self.assertTrue(invalid['closed'])
+                self.assertEqual(invalid['closure_current']['status'],'invalidated')
+            finally:
+                p.close()
+                print(f'historical native migration: {count} processes, {time.monotonic()-started:.3f}s',flush=True)
+
     def test_legacy_preservation_and_two_independent_package_sources(self):
         from project_orrery_core import local_operation_adapter as local, read_authority_continuation as continuation
         original_popen = subprocess.Popen
