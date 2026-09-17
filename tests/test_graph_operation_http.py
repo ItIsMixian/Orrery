@@ -613,20 +613,39 @@ class CachedPlanProofNativeTests(unittest.TestCase):
 
 class SubscriptionHTTPTests(unittest.TestCase):
     def test_existing_background_subscription_increment_expiry_disable(self):
+        self.subscription_chain(collection=False)
+
+    def test_active_collection_background_increment_and_disable(self):
+        self.subscription_chain(collection=True)
+
+    def test_active_collection_technical_close_and_consumer_fold(self):
+        self.subscription_chain(collection=True, technical=True)
+
+    def subscription_chain(self, *, collection, technical=False):
         from project_orrery_core import read_subscription as subscription
         import datetime as dt
         started = time.monotonic()
         with isolated_io() as audit, ExitStack() as stack:
-            run = PipelineRun(card_sources=True)
+            run = PipelineRun(card_sources=True, consumer_domain=collection, technical_responsibility=technical)
             stack.callback(run.close)
             run.bind()
+            if technical:
+                run.call('delivery', run.delivery())
+                run.technical_close()
             enabled = subscription.enable_subscription(run.project.root, context_ref=run.ref,
                 actor_ref='agent-one', host_ref='host-one', selection=[run.binding_ref], include_future=True)
             self.assertEqual(enabled['status'], 'enabled', enabled)
+            if collection:
+                from project_orrery_core.read_source_collection import configure_read_collection
+                selected = subscription.inspect_subscription(run.project.root)
+                member = {'slot_id': 'legacy-default', 'subscription_revision': selected['revision'],
+                          'subscription_sha256': selected['sha256'], 'binding_refs': [run.binding_ref]}
+                configured = configure_read_collection(run.project.root, 'active', [member], 0, None, 'graph-native')
+                self.assertEqual(configured['status'], 'configured', configured)
             clock = [dt.datetime.now(dt.timezone.utc)]
             stack.enter_context(patch.object(subscription, '_now', side_effect=lambda: clock[0]))
             stack.enter_context(patch.dict(os.environ, {'ORRERY_PLANNING_INPUTS': run.registry_path,
-                'ORRERY_PLANNING_AUTHORITY_SHA': run.plan_source_sha}))
+                'ORRERY_PLANNING_AUTHORITY_SHA': '' if collection else run.plan_source_sha}))
             stack.enter_context(patch.object(service, 'ROOT', run.project.root))
             stack.enter_context(patch.object(service, 'legacy_serve', SimpleNamespace(
                 inject_qa=lambda page: page, _stop_managed_broker=lambda: None)))
@@ -645,7 +664,8 @@ class SubscriptionHTTPTests(unittest.TestCase):
                 audit['ports'].discard(port)
                 self.assertFalse(listener.is_alive())
             stack.callback(close_server)
-            delivery = WorkstreamGraphDelivery(run.project.root)  # No one-shot locator.
+            delivery = WorkstreamGraphDelivery(run.project.root,
+                consumer_domain_path=run.domain_path if technical else None)  # No one-shot locator.
             stack.callback(lambda: self.assertTrue(delivery.close(timeout=30)))
             state.graph_delivery = delivery
             delivery.start(provider=lambda: core_relation_provider(run.project.root), projector=project_core_relation_graph)
@@ -673,27 +693,64 @@ class SubscriptionHTTPTests(unittest.TestCase):
                     operations = (value.get('projection') or {}).get('task_operations') or {}
                     if operations.get('status') == 'ready' and (operations.get('cursor') or {}).get('revision') == revision:
                         return value
-                    self.assertLess(time.monotonic(), deadline, value.get('operation_reader_status'))
+                    self.assertLess(time.monotonic(), deadline, {
+                        'status': value.get('operation_reader_status'), 'reason': operations.get('reason'),
+                        'sources': [{k: s.get(k) for k in ('slot_id', 'status', 'fresh', 'reasons')}
+                                    for s in operations.get('sources', [])],
+                        'plan_proofs': (delivery._operation_reader._collection_bundle or {}).get('plan_proofs')
+                            if collection else None})
                     time.sleep(.5)
-            initial = await_revision(1)
-            run.call('delivery', run.delivery())
-            # Expire the existing short lease; the background, not this GET,
-            # must renew and consume the new signed operation receipt.
-            clock[0] += dt.timedelta(seconds=subscription.LEASE_SECONDS + 1)
-            updated = await_revision(2)
+            initial = await_revision(4 if technical else 1)
+            if technical:
+                updated = initial
+            else:
+                run.call('delivery', run.delivery())
+                # Expire the existing short lease; the background, not this GET,
+                # must renew and consume the new signed operation receipt.
+                clock[0] += dt.timedelta(seconds=subscription.LEASE_SECONDS + 1)
+                updated = await_revision(2)
             operations = updated['projection']['task_operations']
-            self.assertEqual([e['kind'] for e in operations['events']], ['bind', 'delivery'])
-            self.assertEqual(operations['packages'][0]['delivery']['completeness'], 'complete')
-            self.assertEqual(operations['consumer_domain']['completeness'], 'unknown')
-            self.assertNotEqual(initial['source_fingerprint'], updated['source_fingerprint'])
+            source_operations = operations['sources'][0]['snapshot'] if collection else operations
+            self.assertEqual([e['kind'] for e in source_operations['events']],
+                ['bind', 'delivery', 'technical-acceptance', 'close'] if technical else ['bind', 'delivery'])
+            self.assertEqual(source_operations['packages'][0]['delivery']['completeness'], 'complete')
+            self.assertEqual(operations['consumer_domain']['completeness'], 'complete' if technical else 'unknown')
+            if collection:
+                self.assertEqual(operations['kind'], 'operation-read-collection')
+                self.assertTrue(operations['sources'][0]['fresh'])
+                self.assertEqual(operations['sources'][0]['cursor'], source_operations['cursor'])
+                from project_orrery_observatory.workstream_experience import build_experience_model
+                model = build_experience_model(updated['projection'])
+                card = next(n for n in model['nodes'] if n['id'] == 'planned:plan-one:package-a')
+                self.assertTrue(card['operation_progress']['eligible'], {
+                    'plan_source': card.get('source'), 'proof': source_operations.get('bound_plan_proofs'),
+                    'role': card['operation_records'][0]['binding_role']})
+                self.assertEqual(card['operation_records'][0]['read_source']['slot_id'], 'legacy-default')
+                if not technical:
+                    self.assertFalse(card['operation_visibility']['can_collapse'])
+            if technical:
+                closed = updated
+                closed_model = build_experience_model(closed['projection'])
+                card = next(n for n in closed_model['nodes'] if n['id'] == 'planned:plan-one:package-a')
+                record = card['operation_records'][0]['record']
+                self.assertTrue(record['closed'])
+                self.assertEqual(record['closure_current']['status'], 'valid')
+                self.assertTrue(all(row['decision'] == 'unverified' for row in record['acceptance']))
+                self.assertEqual(card['operation_progress']['acceptance'], 'accepted')
+                self.assertTrue(card['operation_visibility']['can_collapse'], card['operation_visibility'])
+                self.assertIn('"responsibility": "technical"', closed['browser_delivery']['panel_html'])
+                self.assertEqual(card['acceptance_display']['rows'][0]['user']['status'], 'unverified')
+            if not technical:
+                self.assertNotEqual(initial['source_fingerprint'], updated['source_fingerprint'])
             self.assertEqual(subscription.disable_subscription(run.project.root, expected_revision=1)['status'], 'disabled')
             denied = get_graph()
-            self.assertEqual(denied['operation_reader_status'], 'stale')
+            self.assertEqual(denied['operation_reader_status'], 'unavailable' if collection else 'stale')
             self.assertFalse(denied['projection']['task_operations']['fresh'])
             self.assertEqual(audit['request_children'], 0)
             self.assertEqual(audit['violations'], [])
             print(json.dumps({'subscription_http_git_children': audit['children'], 'request_children': 0,
-                'elapsed_seconds': round(time.monotonic() - started, 3), 'cursor': 2}), flush=True)
+                'elapsed_seconds': round(time.monotonic() - started, 3), 'cursor': 4 if technical else 2,
+                'explicit_collection': collection}), flush=True)
 
 
 class GraphOperationHTTPTests(unittest.TestCase):

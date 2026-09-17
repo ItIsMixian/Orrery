@@ -31,6 +31,23 @@ from project_orrery_core.workstream_relations import build_relation_graph, build
 
 
 class PackageColorLegendTests(unittest.TestCase):
+    def test_responsibility_details_keep_technical_user_and_history_separate(self):
+        from project_orrery_observatory import workstream_experience as experience
+        source = Path(experience.__file__).read_text(encoding='utf-8')
+        for text in ('技术验收：', '用户体验：', '按既定责任不要求；无用户接受记录',
+                     '责任版本：', '技术证据：', '用户反馈：', '当前收尾效力：',
+                     '已失效，历史保留', '仅保留上次历史，不代表当前有效'):
+            self.assertIn(text, source)
+        from tests.test_task_operation_projection import ResponsibilityProjectionTests
+        rule = ResponsibilityProjectionTests()
+        progress = rule.progress(rule.record())
+        progress['eligible'] = True
+        display = experience._acceptance_display({'operation_progress': progress}, {})
+        self.assertEqual(display['state'], 'accepted')
+        self.assertEqual(display['rows'][0]['user']['status'], 'unverified')
+        progress['eligible'] = False
+        self.assertEqual(experience._acceptance_display({'operation_progress': progress}, {})['state'], 'unknown')
+
     def test_semantic_legend_and_distinct_quiet_styles(self):
         from project_orrery_observatory import workstream_experience as experience
         source = Path(experience.__file__).read_text(encoding='utf-8')
