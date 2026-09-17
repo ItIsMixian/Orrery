@@ -1,5 +1,7 @@
 # 跨会话交接
 
+决策分流已完成源整合及本机两入口安装：candidate a435723、merge cd8d3db，备份decision-routing-install-a435723。不要重复实施/索要确认；其它旧会话不自动重载。0060/0061后端65c8278仍按独立三项finding返工，不能以Skill完成代替产品收口。
+
 维护者已批准0059去重及中央决策分流：0059标Deprecated保留原文/编号/接受历史，当前Q3/Design引用回0040，已有授权不撤销。两入口Skill窄修订已写原Plan，源/安装尚待实施验证。0060/0061工作继续消费其f54精确资源/范围，不因本次治理文义纠正FF或重做需求。用户草稿/L2 Proposed保持。
 
 最新：ADR0060/0061已接受；双方契约冻结到acceptance-and-read-source-contracts Design/Plan，中央六新增schema与10静态测试bootstrap已备，独立审阅无阻断，旧strict资源保持。后台60s合作式/HTTP总≤8s避免50ms饥饿，16源/32bindings/总2MiB；默认服务只读取显式配置active集合，未配置仍原Q4。资源exact提交后原6178开始后端实现，Graph接口适配并行，实际写record/新订阅仍待代码验证与独立作者批次。L2不含本次授权，用户草稿保留。

@@ -1,5 +1,7 @@
 # 发布与工具链 State
 
+2026-09-16：决策分流窄修订a435723已本地整合cd8d3db并安装project-orrery/orrery-orchestrate；两安装态格式检查通过，原自定义正文与备份已核对保留。独立三场景文本评估通过，不是运行时强制保证；未公开发布，旧会话不自动重载。
+
 2026-09-16：三工作流入口防漏反馈/责任/命名修订cd7cbb2已本地整合并定向备份安装。中央19兼容PASS/1symlink SKIP、三安装态格式PASS，project入口既存正文保全；旧安装器未修改、未公开发布。旧运行会话不自动重载，本次不实现正式验收权限或全Graph收尾。
 
 2026-09-15最新：四入口候选26a34ef已本地合入并安装project-orrery／orrery-orchestrate／orrery-execute／orrery-review。19项回归PASS、1项真实symlink SKIP、四份安装后格式PASS；实际原文字节与Dispatch备份核对通过。旧Dispatch已移出本机发现位置，原正文和viewer工具保留；无公开发布。全仓测试登记465项缺口及旧schema夹具失败原基线已存在，不冒称全仓CI通过。宿主真实自动触发、subAgent写回和安静通知验收仍独立，详见[本次验证](../validation/2026-09-15-four-workflow-skills.md)。

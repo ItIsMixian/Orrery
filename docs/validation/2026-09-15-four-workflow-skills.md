@@ -1,5 +1,11 @@
 # 四入口Skill验收
 
+## 2026-09-16 决策分流已整合并安装
+
+候选a435723d3fd5bc33c081aacaeeea4f29bc132c18经中央检查两入口完整差异，与原三场景评估相符；本地合入cd8d3db。唯一冲突为本Validation两条独立历史追加，均完整保留。用户product-philosophy草稿已从精确stash 97b06c59f3587bf28c9b06a92534e66e283a0921恢复，stash未删除；L2草案未改。
+
+本机两入口在核精确旧SHA256后备份到`.project-orrery-backup/decision-routing-install-a435723`，apply_patch仅应用已审delta。安装后两份UTF-8 quick_validate均PASS；orchestrate安装文件与源hash一致；project将新段还原为备份旧段后全文严格一致，原自定义正文保留。复用独立三场景文本评估，不宣称机械强制路由或真实宿主端到端验证。未发布、未重启Console，未改正式验收记录；已启动的其它会话不会因此自动重新加载Skill。
+
 ## 2026-09-16 防漏反馈与命名已整合安装
 
 Exact candidate cd7cbb2a8f9ec862fbc5c844d26e6a2ad86603d8 已中央源码审阅并FF整合；复用独立六场景文本检查，中央兼容20项执行结果19 PASS/1真实symlink SKIP/0.766s。不是宿主端到端写回测试。
