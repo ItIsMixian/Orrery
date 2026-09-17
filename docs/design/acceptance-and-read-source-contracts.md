@@ -46,6 +46,18 @@ close后新负反馈/撤销使closure_current=false并给原因，保留原close
 
 ## 3. 旧Q4授权锚点保全
 
+### 2026-09-17 当前包适用证明：与历史验收分开
+
+真实Q4 fe5f480到9e73dea的旧delivery-equivalence仅因C Plan证据blob变化拒绝：aa4680b8442bc0eae3f17f85b665fc4f64daf6ad→c78f7ae3e5123421b3425100b02a2a76971f253c，是7d28907添加归一化头块，原正文保留。Q4自身Plan未变，package/输入定义/producer映射比较已通过。不得全局忽略这个变化，也不得仅靠文字“归一化”自动允许当前验收。
+
+冻结task_review_migration可选scope_applicability_target：plan_id、package_id、workstream_id、registry_path、registry_revision、registry_sha256（解析registry JSON的canonical摘要，不含Markdown说明）、package_sha256（完整包定义）、input_requirements_sha256（按现有规则只排除observation）、producer_mappings_sha256（相关producer按package ID排序后的完整对象数组）、plan={path,anchor,bound_blob,current_blob}、input_evidence和reviewed_changes（各为{path,bound_blob,current_blob}数组，0–64）。必须完整枚举所有相关证据；reviewed_changes恰等于实际不同blob项，不通配、不漏列。Q4自身Plan bound/current blob仍须相等，当前registry/包/输入/映射须符合冻结摘要；不能借此承认新scope或新交付。
+
+technical_payload可选scope_applicability={target_sha256,decision,reason,evidence_refs,supersedes}：decision为applicable/not-applicable/revoked，reason为1–512字符技术复核简述，不存聊天或凭据；evidence_refs沿{ref,sha256}1–32项并受technical_input_sources约束；supersedes沿{assessment_id,source_sha256}0–32项，只能明确替代同binding/policy/适用target的已有决定，不使用last-wins，也不替代独立技术条件。该对象进入冻结决策JSON及摘要，授权/决策人/时间复用technical_authority和decision_provenance。
+
+Core保留_delivery_equivalence原语义，新增独立migration_applicability证明，只在旧目标签名/完成receipt、当前批准、完整中央适用决定与当前精确源均核实后matched；未知/冲突/撤销分别标明。该证明绑定migration/target/policy/coverage/assessment与决策ref/hash、当前registry/Plan/输入/producer/证据源、账本cursor；集合仍沿同snapshot_token、订阅版本/摘要与ledger配对。scope适用不等于技术passed或用户accepted，不向未来不同内容自动继承。
+
+复用prepare/query_binding_plans公共opaque通道，不接受Graph自造证明。consumer仅在同证明成立时允许旧registry原绑定解释为当前包，仍核完整domain、全部相关绑定、无pending、current_closure、原生消费者veto及Plan/输入来源。Graph新增精确迁移适用分支，保留旧registry/Scope身份并展示实际Core结论；普通equivalent-delivery仍剥离acceptance/close。证明无效时保留历史详情，不变绿、不收起。没有新增endpoint/schema文件/事件种类，HTTP不得启动Git。
+
 旧默认订阅rev3/历史/选择/原grant和archive字节不改。新review策略白名单若需扩展，先部署支持reader，再在旧锚点有效时显式prepare/apply保全receipt，最后由中央CAS更新锚点。receipt绑定旧/新锚点完整hash和revision、相同project/anchor_id/author_ref/issuer/authorization_path、原白名单完整子集、精确保全source/context/catalog/grant及subscription摘要/绑定、独立作者授权commit/ref和幂等签名。
 
 只允许核实过的白名单加法；禁止撤销复活、换issuer/root/store/author/授权路径、删除旧review路径、扩大旧grant/selection、恢复撤销context。集合/receipt不是新grant。新reader必须核当前锚点等于receipt目标且旧材料未被改，历史链最多16，不跨撤销。中断时不自动修复或重试；没有合法receipt的新锚点使旧源明确不可用。旧二进制在锚点变更后仍fail closed，必须先升级reader，不承诺旧程序无感。
