@@ -11,6 +11,27 @@ d20dc2b7d60ba190a22465990b649a376144c675经原独立审阅者复核，原三项�
 Status: Backend candidate self-check complete; integration / real activation pending
 Authority: [Plan](../implementation/plans/2026-09-16-acceptance-and-read-source-contracts.md)
 
+## 2026-09-16 公共启用链补齐与旧收尾测试迁移
+
+当前原6178候选基线为中央稳定作者/代码`03cfd14519af9e927adb48cc264f61f954e62bea`，包含f24b7f0的同名Design公共inspect/apply补漏及Plan唯一追加`tests/test_task_operations.py`。公开append只追加该测试路径；其余原写集保留。无finding纯L2按中央本次精确条件CAS确认，最终Scope80/session `356be37598c2fc1a5226a54f263bcaa14b3f101d14bf4d76a5a1cc8fea8138dd`、备份`c92ff9c98c7d03a174d3743249a78908b04f5c37cf9848375a27372b4e06612e`，local_work_allowed=true/review_ready_blocked=false；自身part68指向03cfd14，active身份/claims未释放。该确认不是持续L2批准。
+
+### 实现与调用边界
+
+- `inspect_authority_continuation(root, continuation_id, new_anchor_path, actor_ref, host_ref, slot_ids)`（除root外均keyword）返回`approval`与`material_sha256`，供独立作者后续批准；不预要求已有批准，不签名、不创建issuer、不发布receipt，不暴露签名或私有文件路径。默认槽显式用`None`。原`prepare_authority_continuation(..., apply=True)`仍只发布独立作者精确批准的receipt。
+- 新`apply_authority_continuation`要求continuation_id、receipt_sha256、author_sha、expected_old_anchor_sha256/revision、新文件及new_anchor_sha256、actor_ref/host_ref、slot_ids；`apply=False`默认只读预演/核查，返回ready或applied且writes_performed=false。只有显式`apply=True`执行。核已发布签名receipt、独立作者当前批准/祖先与high-water、精确项目/身份/来源/白名单、旧新版本和文件字节hash；receipt锁及有序订阅锁内再次复核，旧anchor原字节先备份，再用平台身份/hash fence原子替换。备份后与替换后均复核；错误/中断返回indeterminate、writes_performed=null及精确readback摘要，不自动重试。相同已应用目标只读确认，漂移/撤销/不同目标拒绝。
+- CLI新增`task-operations authority-continuation-inspect`和`authority-continuation-apply`，沿`--project`与`--request` JSON传keyword；apply写入仍须request显式`apply:true`。没有修改集合API、Graph、旧strict schema、产品收尾门、真实订阅/grant/archive/账本或用户服务。
+- `tests/test_task_operations.py`仅对本文件迁移后的收尾场景设置v2显式user责任，并从公共close_eligibility取得政策/证据摘要；原技术review门、单/多Agent、负反馈、幂等、消费者、重开/历史与无Git断言保留。共享FixtureRun默认仍legacy，避免影响外部import；旧registry漂移测试仍覆盖legacy。新增旧无配置completed-close明确拒绝且原事件历史不变的回归。负例同时核精确reason/eligibility，不因报错提前到责任门而删除验证。
+
+### 本批实际验证
+
+解释器`C:/Users/1/anaconda3/python.exe -B -X utf8 -m unittest`；没有运行全仓suite。
+
+1. 最终selectors：`tests.test_acceptance_responsibility.ResponsibilityTests tests.test_read_source_collection tests.test_read_authority_continuation tests.test_read_subscription.SubscriptionRulesTests tests.test_read_subscription.PublicationRulesTests tests.test_read_subscription.SubscriptionSourceRulesTests tests.test_read_subscription.SubscriptionUpdateRulesTests tests.test_read_subscription.SubscriptionUpdatePublicationTests tests.test_read_subscription.SignedSubscriptionHistoryTests tests.test_acceptance_read_resource_schemas tests.test_task_operations -q`：**110 PASS，36.579s**。其中continuation模块15项：原4规则+11公共入口/签名存储/CLI测试；旧task_operations现18项。未运行PolicyUpgradeJournalTests或其它原生链。公共入口测试的source/author边界是显式隔离seam，真实签名、备份和平台替换不mock；不能以该层代替原生授权正例。
+2. 单独运行`tests.test_acceptance_read_source_local.NativeAcceptanceReadSourceTests.test_legacy_preservation_and_two_independent_package_sources -v`：**PASS，72.935s，343个子进程（含夹具）**，限定750进程/240秒。已改为公共inspect取精确tuple→真实独立作者提交→prepare/publish receipt→公共apply预演/应用/幂等→真实双源读取；不再调用fixture.write_anchor模拟切换。原默认订阅字节保全且禁用另一源仅partial。该夹具是默认rev1，不冒称真实Q4 rev3/生产anchor已操作。
+3. `git diff --check`通过。早期旧测试出现policy配对/公共输出字段及旧错误文案断言失败，已迁移并保留原负例语义；一次21项检查8错误，后一次17项仅缺review文案断言失败，最终上述110全PASS。continuation初次12项中2失败来自沙箱禁止Windows父目录pin句柄，保守返回indeterminate；获准隔离环境运行12/12及新增后的15/15 PASS（1.234s），未放宽平台门或mock掉替换。
+
+状态仍为candidate self-check，不是独立审阅、生产部署或正式交付账本写入。中央维护State/DEVLOG/测试路由并安排后续独立作者生产批次；本任务result prepared、recording pending。下文保留先前阶段证据；其“缺公共CAS、测试直接改anchor”的描述已由本节候选实现与新原生证据补齐，不能倒写为早期已通过。
+
 ADR0060/0061已由维护者确认。下列阶段记录分别说明资源准备、后端候选与尚未执行的真实启用；没有创建本项目新授权、反馈、close或订阅集合。原Q4单包成功不能替代本批多包与收尾通过。
 
 ## 2026-09-16 中央资源bootstrap

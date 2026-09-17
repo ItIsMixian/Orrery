@@ -37,7 +37,6 @@ class NativeAcceptanceReadSourceTests(unittest.TestCase):
                 self.assertEqual(sub.enable_subscription(p.root,context_ref=first_read['descriptor']['context_id'],
                     actor_ref='agent-one',host_ref='host-one',selection=[first_binding],include_future=True)['status'],'enabled')
                 default=sub._read(host)
-                old_source, old_catalog, _=sub._source(host,default)
                 default_path=sub._paths(p.root)[2]
                 preserved_bytes=default_path.read_bytes()
                 old_anchor, old_author=local._anchor(host.common)
@@ -45,10 +44,11 @@ class NativeAcceptanceReadSourceTests(unittest.TestCase):
                 new_raw=json.dumps(new_anchor).encode('utf-8')
                 new_path=p.fixture.root/'next-anchor.json'
                 new_path.write_bytes(new_raw)
-                preserved=[continuation._preserved(default,old_source,old_catalog)]
-                approval=dict(continuation_id='add-b',member_id='agent-one',host_id='host-one',
-                    old_anchor_sha256=old_author['anchor_sha256'],old_anchor_revision=1,
-                    new_anchor_sha256=hashlib.sha256(new_raw).hexdigest(),new_anchor_revision=2,preserved_sources=preserved)
+                inspection=continuation.inspect_authority_continuation(p.root,continuation_id='add-b',
+                    new_anchor_path=new_path,actor_ref='agent-one',host_ref='host-one',slot_ids=[None])
+                self.assertFalse(inspection['writes_performed'])
+                approval=inspection['approval']
+                self.assertEqual(inspection['material_sha256'],oc.digest(approval))
                 p.write(p.plan_path,(p.root/p.plan_path).read_text(encoding='utf-8')+
                     '\n<a id="package-b"></a>\n### Package B\n\nPackage ID: package-b\nPurpose: Independent second result\n')
                 p.commit('Temporary independent package B plan')
@@ -76,12 +76,19 @@ class NativeAcceptanceReadSourceTests(unittest.TestCase):
                 prepared=continuation.prepare_authority_continuation(p.root,**arguments)
                 self.assertEqual(prepared['status'],'prepared')
                 self.assertEqual(local._anchor(host.common)[0],old_anchor)
-                self.assertEqual(continuation.prepare_authority_continuation(p.root,**arguments,apply=True)['status'],'preserved')
+                receipt=continuation.prepare_authority_continuation(p.root,**arguments,apply=True)
+                self.assertEqual(receipt['status'],'preserved')
                 self.assertFalse(continuation.prepare_authority_continuation(p.root,**arguments,apply=True)['writes_performed'])
-                # Controlled fixture simulates the subsequent author-owned anchor
-                # switch, not a new runtime anchor writer or live-project CAS.
-                p.anchor=new_anchor
-                p.write_anchor()
+                apply_args=dict(continuation_id='add-b',receipt_sha256=receipt['receipt_sha256'],author_sha=author_sha,
+                    expected_old_anchor_sha256=approval['old_anchor_sha256'],expected_old_anchor_revision=1,
+                    new_anchor_path=new_path,new_anchor_sha256=approval['new_anchor_sha256'],
+                    actor_ref='agent-one',host_ref='host-one',slot_ids=[None])
+                self.assertEqual(continuation.apply_authority_continuation(p.root,**apply_args)['status'],'ready')
+                applied=continuation.apply_authority_continuation(p.root,**apply_args,apply=True)
+                self.assertEqual(applied['status'],'applied',applied)
+                self.assertTrue(applied['writes_performed'])
+                self.assertFalse(continuation.apply_authority_continuation(p.root,**apply_args,apply=True)['writes_performed'])
+                self.assertEqual(local._anchor(host.common)[0],new_anchor)
                 with patch('subprocess.Popen',side_effect=AssertionError('preserved reads spawn no Git')):
                     self.assertEqual(sub.SubscriptionReader(p.root).query()['status'],'ready')
                     self.assertEqual(default_path.read_bytes(),preserved_bytes)

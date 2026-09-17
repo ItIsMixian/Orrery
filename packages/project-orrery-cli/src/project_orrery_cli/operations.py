@@ -24,7 +24,8 @@ def main(argv=None):
     parser.add_argument("action", choices=["prepare", "source", "bind", "delivery", "delivery-workflow", "subscription-enable", "subscription-inspect", "subscription-disable", "subscription-update", "technical-review", "feedback", "rework",
                                          "acceptance-carry-forward", "close", "reopen", "query", 'acceptance-policy',
                                          'technical-acceptance', 'read-sources-configure', 'read-sources-inspect',
-                                         'read-sources-query', 'authority-continuation-prepare'])
+                                         'read-sources-query', 'authority-continuation-prepare',
+                                         'authority-continuation-inspect', 'authority-continuation-apply'])
     parser.add_argument("--context-ref")
     parser.add_argument('--slot-id')
     parser.add_argument('--collection-id', default='active')
@@ -74,7 +75,7 @@ def main(argv=None):
                 grant_id=args.grant_id, actor_ref=args.actor_ref, host_ref=args.host_ref, mode=args.mode,
                 history_ref=args.history_ref, context_ref=args.context_ref, author_sha=args.author_sha)
             result.pop("context", None)
-        elif args.action.startswith('read-sources-') or args.action == 'authority-continuation-prepare':
+        elif args.action.startswith('read-sources-') or args.action.startswith('authority-continuation-'):
             if not args.project or args.context_ref or args.history_ref:
                 raise OperationError('read source configuration requires explicit project, not execution context')
             arguments = read_json(Path(args.request).absolute()) if args.request else {}
@@ -85,6 +86,12 @@ def main(argv=None):
             elif args.action == 'authority-continuation-prepare':
                 from project_orrery_core.read_authority_continuation import prepare_authority_continuation
                 result = prepare_authority_continuation(Path(args.project), **arguments)
+            elif args.action == 'authority-continuation-inspect':
+                from project_orrery_core.read_authority_continuation import inspect_authority_continuation
+                result = inspect_authority_continuation(Path(args.project), **arguments)
+            elif args.action == 'authority-continuation-apply':
+                from project_orrery_core.read_authority_continuation import apply_authority_continuation
+                result = apply_authority_continuation(Path(args.project), **arguments)
             elif arguments:
                 raise OperationError('collection inspection/query does not accept write arguments')
             elif args.action == 'read-sources-inspect':

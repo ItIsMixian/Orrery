@@ -18,8 +18,20 @@ CATALOG = json.loads((ROOT / "tests/fixtures/task-operations/scenarios.json").re
 
 
 class FixtureRun:
-    def __init__(self):
-        self.host = oc.IsolatedOperationHost(CATALOG)
+    def __init__(self, *, explicit_responsibility=False):
+        self.catalog = copy.deepcopy(CATALOG)
+        if explicit_responsibility:
+            from project_orrery_core.acceptance_responsibility import base_requirements
+            self.catalog['catalog_version'] = 2
+            for package in self.catalog['packages']:
+                binding = package['binding']
+                policy = dict(policy_id='user-'+binding['package_id'], revision=1,
+                    **{k:binding[k] for k in ('plan_id','package_id','plan_path','anchor')},
+                    plan_sha=binding['authority_sha'], requirements_sha256=oc.digest(base_requirements(package)),
+                    scopes=[dict(scope_ref=s,responsibility='user',technical=None) for s in package['required_scopes']])
+                policy['sha256'] = oc.digest(policy)
+                package['acceptance_policy'] = policy
+        self.host = oc.IsolatedOperationHost(self.catalog)
         self.host.evidence("fixture:plan", {"authority": "a" * 40})
         self.host.evidence("fixture:validation", {"result": "passed"})
         self.host.evidence("fixture:explicit", {"explicit": True})
@@ -86,10 +98,36 @@ class FixtureRun:
                 "user_feedback_ref":user_ref, "coverage":delivery["coverage"]}
 
     def close_payload(self, delivery):
-        return {"coverage":delivery["coverage"], "reason":"completed", "evidence_refs":["fixture:explicit"]}
+        result = {"coverage":delivery["coverage"], "reason":"completed", "evidence_refs":["fixture:explicit"]}
+        if self.catalog.get('catalog_version') == 2:
+            package = next(p for p in op.query_operations(self.context)['packages'] if p['package_id']=='package-a')
+            result.update(acceptance_policy_sha256=package['close_eligibility']['policy_sha256'],
+                          acceptance_evidence_digest=package['close_eligibility']['evidence_digest'])
+        return result
+
+    def consumer_inputs(self, refs):
+        from project_orrery_core.acceptance_responsibility import base_requirements
+        package = self.host.catalog['packages'][0]
+        package['input_refs'] = refs
+        policy = package['acceptance_policy']
+        policy['requirements_sha256'] = oc.digest(base_requirements(package))
+        policy['sha256'] = oc.digest({k:v for k,v in policy.items() if k != 'sha256'})
 
 
 class TaskOperationTests(unittest.TestCase):
+    def test_legacy_unconfigured_close_remains_rejected_without_losing_history(self):
+        r=FixtureRun(explicit_responsibility=False)
+        self.addCleanup(r.host.close)
+        r.bind();delivery=r.delivery();r.review(delivery)
+        r.call('feedback',r.feedback_payload(delivery))
+        before=op.query_operations(r.context)
+        with patch.object(subprocess,'run',side_effect=AssertionError('no Git')):
+            with self.assertRaisesRegex(oc.OperationError,'explicit current responsibility'):
+                r.call('close',r.close_payload(delivery))
+            after=op.query_operations(r.context)
+        self.assertEqual(before['events'],after['events'])
+        self.assertFalse(after['packages'][0]['closed'])
+
     def test_query_never_grants_source_write_authority(self):
         run = FixtureRun()
         self.addCleanup(run.host.close)
@@ -102,13 +140,13 @@ class TaskOperationTests(unittest.TestCase):
         self.assertFalse(result["execution_capability"])
 
     def setUp(self):
-        self.run = FixtureRun()
+        self.run = FixtureRun(explicit_responsibility=True)
         self.addCleanup(self.run.host.close)
 
     def test_current_registry_grants_gate_new_writes_but_preserve_historical_reads(self):
         for change in ("removed", "scope", "authority", "requirements", "workstream", "rebinding"):
             with self.subTest(change=change):
-                r=FixtureRun()
+                r=FixtureRun(explicit_responsibility=False)
                 try:
                     r.bind()
                     original=op._load(r.context)[0]
@@ -159,7 +197,7 @@ class TaskOperationTests(unittest.TestCase):
                     self.assertEqual(view["cursor"]["revision"],2)
                     self.assertEqual(len(view["pending_operations"]),1)
                     self.assertEqual(fb._read(oc.controlled_feedback_root(r.context,r.host.root)),rows_before)
-                    r.host.catalog=copy.deepcopy(CATALOG)
+                    r.host.catalog=copy.deepcopy(r.catalog)
                     r.context=oc.prepare_operation_context(fixture=r.host,actor_ref="agent-one")["context"]
                     self.assertTrue(r.call("feedback",payload,key="pending-feedback")["deduplicated"])
                     self.assertEqual(len(fb._read(oc.controlled_feedback_root(r.context,r.host.root))),1)
@@ -268,25 +306,25 @@ class TaskOperationTests(unittest.TestCase):
         history=op.query_operations(r.context)["history"]
         r.host.evidence("input:consumer", {"source_plan_id":"plan-one", "source_package_id":"package-a",
                                            "target_plan_id":"plan-one", "target_package_id":"package-b", "active":True})
-        r.host.catalog["packages"]=copy.deepcopy(CATALOG["packages"][1:])
-        r.host.catalog["packages"][0]["input_refs"]=["input:consumer"]
+        r.host.catalog["packages"]=copy.deepcopy(r.catalog["packages"][1:])
+        r.consumer_inputs(["input:consumer"])
         with self.assertRaises(oc.NeedsRevalidation):op.query_operations(r.context)
         refreshed=oc.prepare_operation_context(fixture=r.host,actor_ref="agent-two")["context"]
         view=op.query_operations(refreshed)
         self.assertEqual(view["history"],history)
         self.assertEqual(view["packages"][0]["consumer_status"],"present")
         self.assertTrue(view["packages"][0]["execution_anchor"])
-        r.host.catalog["packages"][0]["input_refs"]=[]
+        r.consumer_inputs([])
         fresh=oc.prepare_operation_context(fixture=r.host,actor_ref="agent-two")["context"]
         self.assertFalse(op.query_operations(fresh)["packages"][0]["execution_anchor"])
-        r.host.catalog["packages"][0]["input_refs"]=["input:unresolved"]
+        r.consumer_inputs(["input:unresolved"])
         unknown=oc.prepare_operation_context(fixture=r.host,actor_ref="agent-two")["context"]
         unknown_view=op.query_operations(unknown)
         self.assertEqual(unknown_view["packages"][0]["consumer_status"],"unknown")
         self.assertTrue(unknown_view["packages"][0]["execution_anchor"])
         r.host.evidence("input:inactive", {"source_plan_id":"plan-one", "source_package_id":"package-a",
                                            "target_plan_id":"plan-one", "target_package_id":"package-b", "active":False})
-        r.host.catalog["packages"][0]["input_refs"]=["input:inactive"]
+        r.consumer_inputs(["input:inactive"])
         inactive=oc.prepare_operation_context(fixture=r.host,actor_ref="agent-two")["context"]
         self.assertEqual(op.query_operations(inactive)["packages"][0]["consumer_status"],"none")
 
@@ -301,17 +339,20 @@ class TaskOperationTests(unittest.TestCase):
         view=op.query_operations(r.context)
         self.assertTrue(all(x["decision"]=="conflicted" for x in view["packages"][0]["acceptance"]))
         self.assertEqual(view["packages"][1]["acceptance"],[])
-        with self.assertRaisesRegex(oc.OperationError,"unaccepted"):
+        self.assertFalse(view['packages'][0]['close_eligibility']['eligible'])
+        with self.assertRaisesRegex(oc.OperationError,"responsibility"):
             r.call("close",r.close_payload(delivery))
 
     def test_unverified_source_and_missing_review_cannot_close(self):
         r = self.run; r.bind(); delivery = r.delivery()
         result = r.call("feedback", r.feedback_payload(delivery, trusted=False))
         self.assertEqual(result["result"]["source"], "unverified")
-        with self.assertRaisesRegex(oc.OperationError, "unaccepted"):
+        self.assertFalse(op.query_operations(r.context)['packages'][0]['close_eligibility']['eligible'])
+        with self.assertRaisesRegex(oc.OperationError, "responsibility"):
             r.call("close", r.close_payload(delivery))
         r.call("feedback", r.feedback_payload(delivery, "confirmed"))
-        with self.assertRaisesRegex(oc.OperationError, "technical review"):
+        self.assertIn('required-native-review-missing',op.query_operations(r.context)['packages'][0]['close_eligibility']['reasons'])
+        with self.assertRaisesRegex(oc.OperationError, "responsibility"):
             r.call("close", r.close_payload(delivery))
         forged = {"delivery_ref":delivery["delivery_ref"], "review_ref":"missing-review", "review_sha256":"0"*64,
                   "coverage":delivery["coverage"]}
