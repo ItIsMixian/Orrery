@@ -7,6 +7,37 @@ Exact candidate cd7cbb2a8f9ec862fbc5c844d26e6a2ad86603d8 已中央源码审阅�
 本机三Skill已升级。旧安装器默认拒绝差异companion且仅合并project导航，未关闭此保护或改安装器。中央核三文件精确旧hash、非reparse及LF后，保全原文件至`.project-orrery-backup/feedback-workflow-install-d33d7f3ccc5e4e5f974a7f2e7bfedc98`，用apply_patch仅应用本次delta。Windows批处理传多行patch首次格式失败，未产生源修改；备份保留，随后标准apply_patch成功。orchestrate/review安装hash与已审源完全一致；project入口新增段落去除后与备份字节一致，所有既存正文差异保留。三安装态quick_validate均PASS。
 
 规则现在在已安装源中；已运行的旧会话不自动重读，不能称所有历史任务已自动补登。真实验收/close仍需要已有受支持操作和有效授权；本次没有权限、正式反馈、服务、发布或工作树回收动作。
+## 2026-09-16 决策分流：三路径源候选
+
+Status: Source candidate prepared; central integration and installed delta pending
+
+权威为 `08a543594388d6a1b4758b405bd99782b5fb62d0` 的本Plan决策分流修订；代码父版本保持
+`cd7cbb2a8f9ec862fbc5c844d26e6a2ad86603d8`，已核两版本的两份源Skill字节无差异，不为作者修订再次FF。
+仍为原SKILL-WORKFLOWS/原隔离树/原分支，实际仅两份源Skill及本Validation，不改ADR、安装器或全局入口。
+
+先在临时目录以apply_patch准备两份完整候选及精确delta。独立评估者只读候选规则、原ADR0040和三个
+原始假设请求，没有提供预期答案：查询降级判为0040已覆盖的接线，按原批准范围实施；边界不变的
+内部组合调整沿原权限推进，必要时才细化Design/Plan；取消成员本机确认的中央执行写权判为独立边界变化，
+先说明原规则/实质差异/代价及文档方案，讨论不授实施权。评估未发现分流阻断；它指出0040旧末尾的
+编号/准备文字为历史材料问题，本轮没有据此改ADR或推断Accepted自动授产品权。文本推演不代表真实
+宿主端到端或机械强制检查。临时候选两份quick_validate通过，中央另独立核格式与差异，无需重做三场景。
+
+后台自然窗口后，仅一次自身公开refresh(False)：HEAD cd7cbb2、integration 08a5435、clean，Scope5/16expected
+均保留，findings=[]、review_ready_blocked=false、纯L2。完整版本
+`6e5836f9a79d682f5a47374bc1b0e2bf67a4567a2fa3db146dc1fc2de3087988`，备份
+`6b9e7c3b70647c7740fb5fb047032abf4864b1b4a3b53963817b706d4ec5e504`。
+中央按既有委托批准该exact条件，执行前复核版本/identity/clean一致后公开CAS确认：Scope6、allowed=true、
+findings=[]，版本 `a12d97f62cd57b15e3101239849cc6e4d099508df629f5ebf033cd7d28bf0036`，备份
+`f299c341a18188a569a83bfc952456b446aec0fea4bc0ba1073c41c78ca20cb2`。未维护peer、扩写或缩减16项声明。
+只在该正常准入后应用已评估delta；保留原“未正式化讨论不授产品写权”的明确句子，不改变评估所得边界。
+
+project入口要求比较具体已有条款，区分bug/接线、边界内调整与新决定；不能证明独立差异就不另立ADR，
+真正改变时在确认前说明旧依据、变化及文档；已确认后正式化说明编号而不重复索要确认。orchestrate接住
+普通实施问题，继续其它获准工作和产品讨论，新决定单独呈现，不夹进进度。没有新增每轮全读ADR、普通
+编辑必需审阅者、通知/权限层或新Skill。
+
+最终源两份UTF-8 quick_validate及git diff --check通过。未重跑未变安装器/兼容套件，未运行native产品测试、
+模型/服务或反馈/关系写入；安装副本未改，后续由中央审阅整合后按精确旧hash/备份应用窄delta。
 
 ## 2026-09-16 防漏反馈与会话命名：源候选
 
