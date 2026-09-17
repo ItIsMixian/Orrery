@@ -23,6 +23,14 @@ Keep technical review and user acceptance separate, using the existing assignmen
 and criteria for this exact scope. Technical completion does not create a human
 acceptance requirement, and technical review alone is not human acceptance.
 
+Apply central technical acceptance only where the project authorizes it for this scope.
+In explicitly authorized Solo mode, the same session may implement and accept technically;
+label this self-review, not independent review or human approval. Preserve any separately
+required independent or user-experience gate. Transcription consumes the frozen authorized
+central decision; it cannot promote the recorder's own tests into that decision. Use only
+supported, authorized recording operations and read back the result; policy or Skill text
+alone does not prove the capability is enabled, acceptance recorded or the task closed.
+
 Check existing scoped feedback before requesting a user decision. Review-only mode
 does not authorize writing feedback. Only with authorization for that operation,
 the project's transcription policy and an exact delivery binding, record explicit

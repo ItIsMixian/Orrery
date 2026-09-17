@@ -24,6 +24,11 @@ with the exact delivery version, scope and criteria. Do not make every delivery 
 for human acceptance. Internal evidence or recording gaps are coordination work,
 not automatically user decisions.
 
+Where the project explicitly assigns central technical acceptance, use its authorized
+session and exact scope, not a title or ordinary Worker self-tests. A recording executor
+may transcribe only the authorized central decision and evidence frozen for that version
+and coverage; recording permission alone does not confer acceptance authority.
+
 ## Choose an executor
 
 1. Continue in the current conversation when that is sufficient and permitted.

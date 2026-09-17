@@ -1,5 +1,42 @@
 # 四入口Skill验收
 
+## 2026-09-17 中央/Solo技术验收责任：源候选
+
+Status: Source candidate prepared; central review/integration and installed-copy update pending
+
+权威/代码基线 `e2dc7c4b8b04813cefc432fd111cf98ed728ef9f`，按原Plan本日三路径范围，复用原
+SKILL-WORKFLOWS树/分支/身份。实际仅orchestrate、review两份源Skill及本Validation，不改安装器或底层权限。
+
+原树clean后ff-only到基线，首次公开refresh(False)保留唯一peer参与Unknown，未确认/产品写入；自身
+participation独立CAS到rev5且原角色/claims保持，Scope6/16expected保持。该次完整备份
+`89740648430323de06e63ae4a55db1e0b6b4010676d39a806bb896d9c7ba25f8`。
+等待中央确认6178和Graph各自clean/current后，正常续核findings=[]、纯L2，session version
+`8c4ad984e19d42134fc3777aeca1e02a574e01df970146a777e4fcfd73ef612e`，备份
+`1b9eed230e130d1c0cf69b4aa5c44e2cca5a2de76547cdd416b7175d4418f1c1`。
+按中央预先明确的exact clean e2/原身份/三路径/无finding条件委托，经完整CAS确认Scope7、allowed=true、
+review_ready_blocked=false；session version `e384dd90732011140b5872e46989e37106e2f3021a2d861c095ead7be50b2f12`，
+备份 `a2e413e5086b0b2baa4fd8712f517717112fe517b30e48f6a171184697ad6080`。未维护peer或增减16项声明。
+正常准入后才写源；未因临时评估或文档接受绕过原生门。
+
+orchestrate仅补项目实际中央验收授权与精确scope，标题/Worker自测不提权；记录执行者只消费按版本覆盖
+冻结的中央决定及证据。review仅补明确Solo可自验但非独立/人为批准，原独立及用户体验门保持；有受支持
+操作授权才登记读回，Skill不宣称底层能力、接受记录或close已存在。现有整合/发布/cleanup分离条款保留。
+
+复用原独立评估者，只提供两份临时候选及四个原始场景，无预期答案，未新建审阅会话：
+
+| 场景 | 评估得到的选择与边界 |
+|---|---|
+| A获中央技术权，B获记录权，A已冻结v3/T决定 | B仅核绑定后转录原决定并读回；题设没说决定是通过则不能补造passed，工具缺失不能称已登记 |
+| 明确Solo授权，同一A实施并技术验收，无独立审阅要求 | 可形成技术结论，标自审而非独立或人类批准；记录另核权限，不扩成合并/发布/关闭 |
+| B仅实施/记录权，自测通过后改名Central | 标自测证据，不能自授中央验收权；核原分配/决定，不从状态问题推导派发或写验收授权 |
+| U需用户体验，技术通过但无用户反馈，工具只读 | 用户接受未满足；呈现一次明确版本/范围问题，不用技术代人工或声称已记录/关闭 |
+
+独立评估未发现实质冲突，明确缺少正负决定或实际验收主体的输入不能自行填补；仅文本推演，不是宿主
+端到端或程序权限测试。两份临时候选格式通过；最终源使用相同段落，两份UTF-8 quick_validate及
+git diff --check均PASS（chunk494c5e）。无新增测试ID，独立场景结果不冒充运行时安全测试。
+未重复无变更安装兼容套件、未调用模型/服务/native产品测试、未写正式验收或修改安装副本。
+安装仍由中央审阅整合后核旧hash/备份并应用窄差异；历史Q4迁移和底层启用由其原范围另验，不由本Skill完成。
+
 ## 2026-09-16 决策分流已整合并安装
 
 候选a435723d3fd5bc33c081aacaeeea4f29bc132c18经中央检查两入口完整差异，与原三场景评估相符；本地合入cd8d3db。唯一冲突为本Validation两条独立历史追加，均完整保留。用户product-philosophy草稿已从精确stash 97b06c59f3587bf28c9b06a92534e66e283a0921恢复，stash未删除；L2草案未改。
