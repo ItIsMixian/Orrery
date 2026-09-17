@@ -31,6 +31,15 @@ from project_orrery_core.workstream_relations import build_relation_graph, build
 
 
 class PackageColorLegendTests(unittest.TestCase):
+    def test_migration_details_keep_decision_and_recorder_provenance(self):
+        from project_orrery_observatory import workstream_experience as experience
+        source = experience.WORKSTREAM_EXPERIENCE_JS
+        for text in ('中央技术验收', 'Solo 自验（非独立审阅）', '实际决策时间：', '决策会话：',
+                     '记录执行者：', '决策依据：', '独立作者核实；不代表人工签字或独立审阅',
+                     '旧身份保留 · 已核实当前精确范围适用', '保留历史，不作为当前结论',
+                     '精确范围已显式替代（原要求保留）', 'entry.display_eligible'):
+            self.assertIn(text, source)
+
     def test_responsibility_details_keep_technical_user_and_history_separate(self):
         from project_orrery_observatory import workstream_experience as experience
         source = Path(experience.__file__).read_text(encoding='utf-8')
