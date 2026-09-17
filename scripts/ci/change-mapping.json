@@ -340,6 +340,134 @@
   ],
   "tests": [
     {
+      "test_id": "test_acceptance_read_resource_schemas.AcceptanceReadResourceSchemaTests.test_historical_target_requires_complete_bounded_material",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 1,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "ADR0062 strict resource compatibility only; role, signature, migration and applicability semantics remain Core checks."
+    },
+    {
+      "test_id": "test_acceptance_read_resource_schemas.AcceptanceReadResourceSchemaTests.test_central_and_solo_authority_is_explicit_not_a_title",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 1,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "ADR0062 strict resource compatibility only; role, signature, migration and applicability semantics remain Core checks."
+    },
+    {
+      "test_id": "test_acceptance_read_resource_schemas.AcceptanceReadResourceSchemaTests.test_review_migration_is_exact_and_task_close_only",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 1,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "ADR0062 strict resource compatibility only; role, signature, migration and applicability semantics remain Core checks."
+    },
+    {
+      "test_id": "test_acceptance_read_resource_schemas.AcceptanceReadResourceSchemaTests.test_technical_input_sources_remain_separate_and_bounded",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 1,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "ADR0062 strict resource compatibility only; role, signature, migration and applicability semantics remain Core checks."
+    },
+    {
+      "test_id": "test_acceptance_read_resource_schemas.AcceptanceReadResourceSchemaTests.test_decision_provenance_requires_source_and_real_timestamp_shape",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 1,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "ADR0062 strict resource compatibility only; role, signature, migration and applicability semantics remain Core checks."
+    },
+    {
+      "test_id": "test_acceptance_read_resource_schemas.AcceptanceReadResourceSchemaTests.test_old_policy_and_payload_do_not_get_implicit_new_authority",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 1,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "ADR0062 strict resource compatibility only; role, signature, migration and applicability semantics remain Core checks."
+    },
+    {
+      "test_id": "test_acceptance_read_resource_schemas.AcceptanceReadResourceSchemaTests.test_applicability_target_requires_exact_definitions_and_blob_pairs",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 1,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "ADR0062 strict resource compatibility only; role, signature, migration and applicability semantics remain Core checks."
+    },
+    {
+      "test_id": "test_acceptance_read_resource_schemas.AcceptanceReadResourceSchemaTests.test_applicability_decision_is_separate_and_explicitly_superseded",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 1,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "ADR0062 strict resource compatibility only; role, signature, migration and applicability semantics remain Core checks."
+    },
+    {
       "test_id": "test_read_authority_continuation.ContinuationPublicTests.test_anchor_author_and_target_drift_rejected_before_write",
       "owner_surface": "W1-W2",
       "owner_shard": "w1-w2-a",

@@ -140,6 +140,115 @@ class AcceptanceReadResourceSchemaTests(unittest.TestCase):
         self.assertIs(assertion['additionalProperties'], False)
         self.assertIn('supersedes', assertion['required'])
 
+    def historical_target(self):
+        return dict(binding_ref='binding:old', binding_sha256=HASH,
+            bind_operation_id='bind-old', bind_revision=1, bind_event_sha256=HASH,
+            bind_receipt_sha256=HASH, source_context_ref='context:old', source_sha256=HASH,
+            catalog_sha256=HASH, requirements_sha256=HASH,
+            original_inputs=[dict(ref='fixture:original', sha256=HASH)],
+            deliveries=[dict(operation_id='delivery-old', revision=2, event_sha256=HASH,
+                receipt_sha256=HASH, delivery_ref='delivery:old', version='b'*40,
+                coverage_sha256=HASH)])
+
+    def grant_properties(self):
+        return load('task-operation-authorization-v2')['properties']['grants']['items']['properties']
+
+    def test_historical_target_requires_complete_bounded_material(self):
+        validator = Draft202012Validator(self.grant_properties()['historical_binding_target'])
+        value = self.historical_target()
+        validator.validate(value)
+        for key in ('binding_ref', 'bind_receipt_sha256', 'source_sha256', 'original_inputs', 'deliveries'):
+            broken = copy.deepcopy(value); broken.pop(key)
+            with self.assertRaises(ValidationError): validator.validate(broken)
+        for deliveries in ([], value['deliveries'] * 65):
+            broken = copy.deepcopy(value); broken['deliveries'] = deliveries
+            with self.assertRaises(ValidationError): validator.validate(broken)
+        value['restore_old_write_context'] = True
+        with self.assertRaises(ValidationError): validator.validate(value)
+
+    def test_central_and_solo_authority_is_explicit_not_a_title(self):
+        rule = self.grant_properties()['acceptance_policy']['properties']['technical_authority']
+        validator = Draft202012Validator(rule)
+        value = dict(authority_id='authority:one', mode='central', assessor_ref='central-assessor',
+            decision_host_ref='host', decision_session_ref='central-session',
+            approval_ref='docs/decisions/0062-central-and-solo-technical-acceptance.md', approval_sha='b'*40)
+        validator.validate(value)
+        value['mode'] = 'solo'; validator.validate(value)
+        for mode in ('worker', 'human', 'independent'):
+            with self.assertRaises(ValidationError): validator.validate({**value, 'mode': mode})
+        with self.assertRaises(ValidationError): validator.validate({**value, 'decision_session_ref': ''})
+        with self.assertRaises(ValidationError): validator.validate({**value, 'title': 'central'})
+
+    def test_review_migration_is_exact_and_task_close_only(self):
+        rule = self.grant_properties()['acceptance_policy']['properties']['task_review_migration']
+        validator = Draft202012Validator(rule)
+        value = dict(migration_id='migration:one', historical_target_sha256=HASH,
+            original_requirements_sha256=HASH, original_requires_review=True,
+            replaces='generic-native-review-required', replacement='authorized-technical-acceptance',
+            applies_to='completed-task-close', approval_ref='docs/decision.md', approval_sha='b'*40,
+            coverage=[dict(plan_id='plan', package_id='package', scope_ref='scope',
+                delivery_ref='delivery:old', version='b'*40)])
+        validator.validate(value)
+        for patch in ({'applies_to': 'source-integration'}, {'original_requires_review': False},
+                      {'original_requires_review': 1}, {'coverage': []}, {'skip_all_reviews': True}):
+            with self.assertRaises(ValidationError): validator.validate({**value, **patch})
+
+    def test_technical_input_sources_remain_separate_and_bounded(self):
+        properties = self.grant_properties()
+        validator = Draft202012Validator(properties['technical_input_sources'])
+        validator.validate([])
+        validator.validate([dict(ref='fixture:decision', sha256=HASH)])
+        with self.assertRaises(ValidationError): validator.validate([dict(ref='fixture:decision')])
+        with self.assertRaises(ValidationError): validator.validate([dict(ref=str(i), sha256=HASH) for i in range(65)])
+        self.assertEqual(properties['input_source_refs']['items']['type'], 'string')
+
+    def test_decision_provenance_requires_source_and_real_timestamp_shape(self):
+        rule = load('task-operation-source-v2')['$defs']['technical_payload']['properties']['decision_provenance']
+        validator = Draft202012Validator(rule, format_checker=Draft202012Validator.FORMAT_CHECKER)
+        value = dict(authority_id='authority:one', mode='central', decision_host_ref='host',
+            decision_session_ref='session', decided_at='2026-09-17T12:00:00Z',
+            decision_source=dict(ref='fixture:decision', sha256=HASH))
+        validator.validate(value)
+        for patch in ({'decided_at': 'yesterday'}, {'decision_source': {}}, {'mode': 'human'},
+                      {'harness_verified': True}):
+            with self.assertRaises(ValidationError): validator.validate({**value, **patch})
+
+    def test_old_policy_and_payload_do_not_get_implicit_new_authority(self):
+        grant = load('task-operation-authorization-v2')['properties']['grants']['items']
+        policy = grant['properties']['acceptance_policy']
+        payload = load('task-operation-source-v2')['$defs']['technical_payload']
+        self.assertNotIn('historical_binding_target', grant['required'])
+        self.assertNotIn('technical_authority', policy['required'])
+        self.assertNotIn('task_review_migration', policy['required'])
+        self.assertNotIn('decision_provenance', payload['required'])
+        # Conditional authority/migration relationships and signatures are Core checks.
+
+    def test_applicability_target_requires_exact_definitions_and_blob_pairs(self):
+        rule = self.grant_properties()['acceptance_policy']['properties']['task_review_migration'][
+            'properties']['scope_applicability_target']
+        validator = Draft202012Validator(rule)
+        value = dict(plan_id='plan', package_id='package', workstream_id='work', registry_path='docs/registry.md',
+            registry_revision=12, registry_sha256=HASH, package_sha256=HASH,
+            input_requirements_sha256=HASH, producer_mappings_sha256=HASH,
+            plan=dict(path='docs/plan.md', anchor='package', bound_blob='b'*40, current_blob='b'*40),
+            input_evidence=[dict(path='docs/evidence.md', bound_blob='b'*40, current_blob='c'*40)],
+            reviewed_changes=[dict(path='docs/evidence.md', bound_blob='b'*40, current_blob='c'*40)])
+        validator.validate(value)
+        for key in ('package_sha256', 'producer_mappings_sha256', 'input_evidence', 'reviewed_changes'):
+            broken=copy.deepcopy(value); broken.pop(key)
+            with self.assertRaises(ValidationError): validator.validate(broken)
+        with self.assertRaises(ValidationError): validator.validate({**value, 'ignore_other_changes': True})
+
+    def test_applicability_decision_is_separate_and_explicitly_superseded(self):
+        rule=load('task-operation-source-v2')['$defs']['technical_payload']['properties']['scope_applicability']
+        validator=Draft202012Validator(rule)
+        value=dict(target_sha256=HASH, decision='applicable', reason='Exact reviewed document change.',
+            evidence_refs=[dict(ref='fixture:scope-review', sha256=HASH)], supersedes=[])
+        for decision in ('applicable', 'not-applicable', 'revoked'):
+            validator.validate({**value, 'decision': decision})
+        for patch in ({'decision':'accepted'}, {'evidence_refs':[]}, {'supersedes':['old']}, {'reason':''}):
+            with self.assertRaises(ValidationError): validator.validate({**value, **patch})
+
     def test_preservation_receipt_requires_source_and_author_binding(self):
         schema = load('read-authority-continuation-v1')
         for key in ('old_anchor_sha256', 'new_anchor_sha256', 'preserved_sources',

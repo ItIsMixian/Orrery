@@ -1,5 +1,7 @@
 # 跨会话交接
 
+ADR0062资源已完成结构bootstrap（auth-v2/source-v2），18静态PASS与独立审阅通过；字段完整冻结于Design含scope_applicability_target/独立supersedes。下一步原6178实现历史目标+中央/Solo决策+精确任务review迁移+Core applicability/consumer；原Graph只消费证明/显示，不造等价。新授权/记录在读者和代码完成前禁启用。L2草案仍非本次范围，用户理念草稿保留。
+
 2026-09-17最新决定：维护者已明确同意旧Q4技术范围迁移，并确认今后中央授权会话技术验收、Solo自己验收。ADR0062/Design/原Plan已准备，解除此前“是否允许改变这批旧技术验收条件”的决定等待。接下来原6178先给完整字段/公共入口蓝图，中央独占资源bootstrap后才产品实施；原生review/collaboration不改，不假人审、不放开发布删除，不采用仍Proposed的L2持续批准。先前阻塞段保留为历史。
 
 ## 维护者恢复：2026-09-17

@@ -9,6 +9,8 @@ Validation: [Pending](../../validation/2026-09-16-acceptance-and-read-source-con
 
 ### 精确产品写入归属（资源提交后生效）
 
+2026-09-17最终接线补充：独立migration_applicability与consumer跨registry验证由原6178在既有operation_consumer_sources.py完成（不是可省略项）；不得只让close成功而Graph始终历史。原Graph在原task_operation_projection.py/workstream_experience.py及既定三测试文件中消费该Core证明、展示中央/Solo/代录来源，原cache路径仅必要兼容；使用原独立Graph Validation。接口严格按Design冻结，先Core能力可用再整体联调，不自行造适用证明。两Worker先核齐各自完整Scope，避免再次逐文件追加；中央实际迁移必须最后复核当前registry/输入blob，未配置新授权前不生产写入。
+
 2026-09-17 ADR0062接续：原K3/Q4/C包不另建任务。先固定中央/Solo权限来源、旧binding目标、技术输入与显式任务审阅要求迁移的完整字段及正负例；不得只补Scope比较。原6178准备及后续实施在原Core五路径local_operation_adapter.py、operation_context.py、operation_source_evidence.py、task_operations.py、acceptance_responsibility.py与CLI operations.py；允许必要同包read_subscription.py/operation_consumer_sources.py兼容修正，原Graph呈现仍归原owner。验证覆盖tests/test_local_operation_adapter.py、test_operation_source_evidence.py、test_task_operations.py、test_acceptance_responsibility.py、test_acceptance_read_source_local.py及本Validation；一次核完整写集，不再逐测试文件拆授权。原生review.py、collaboration.py、旧事件/feedback schema及writer不改，不放宽源码/合并/发布门。
 
 中央独占现有task-operation-authorization-v2.json/task-operation-source-v2.json及必要task-operation-v2.json资源、test_acceptance_read_resource_schemas.py与CI映射；精确shape另经蓝图冻结提交后Worker才消费。本段先授权准备，不允许资源未冻结时开始产品写入。必须验证当前Scope80对旧64目标的真实历史路径、中央与Solo正例、普通Worker自验拒绝、明确人工范围不跳过、新增技术输入不改旧requirements、旧拒绝/撤销/CAS/重放拒绝；复核按今天记，不倒写。真实写入仍需独立作者批次，原Q4订阅和历史先保全。

@@ -238,6 +238,140 @@
           "maxItems": 64,
           "minItems": 1,
           "uniqueItems": true
+        },
+        "decision_provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "authority_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,159}$"
+            },
+            "mode": {
+              "enum": [
+                "central",
+                "solo"
+              ]
+            },
+            "decision_host_ref": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,159}$"
+            },
+            "decision_session_ref": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "decided_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "decision_source": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "ref": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              },
+              "required": [
+                "ref",
+                "sha256"
+              ]
+            }
+          },
+          "required": [
+            "authority_id",
+            "mode",
+            "decision_host_ref",
+            "decision_session_ref",
+            "decided_at",
+            "decision_source"
+          ]
+        },
+        "scope_applicability": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "target_sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "decision": {
+              "enum": [
+                "applicable",
+                "not-applicable",
+                "revoked"
+              ]
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "evidence_refs": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "ref": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  },
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                },
+                "required": [
+                  "ref",
+                  "sha256"
+                ]
+              },
+              "minItems": 1,
+              "maxItems": 32,
+              "uniqueItems": true
+            },
+            "supersedes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "assessment_id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9._:@-]{0,159}$"
+                  },
+                  "source_sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                  }
+                },
+                "required": [
+                  "assessment_id",
+                  "source_sha256"
+                ]
+              },
+              "minItems": 0,
+              "maxItems": 32,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "target_sha256",
+            "decision",
+            "reason",
+            "evidence_refs",
+            "supersedes"
+          ]
         }
       },
       "required": [
