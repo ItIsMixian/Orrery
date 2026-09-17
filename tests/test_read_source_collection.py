@@ -249,6 +249,27 @@ class CollectionRulesTests(unittest.TestCase):
         self.reader.refresh()
         self.assertEqual(calls,['one','two','three','one'])
 
+    def test_near_deadline_failure_does_not_starve_final_currentness(self):
+        self.cost = 0
+        self.check_cost = .161
+        prepare,_=self._proof_seams()
+        calls=[]
+        def near_deadline_failure(root,read_context):
+            calls.append(read_context)
+            if read_context=='one':
+                self.clock+=59.4
+                raise NeedsRevalidation('failed before deadline')
+            return read_context
+        prepare.side_effect=near_deadline_failure
+        for _ in range(5):
+            bundle=self.reader.refresh()
+            self.assertFalse(bundle['budget_exhausted'])
+            self.assertEqual(bundle['snapshot']['status'],'partial')
+            proof=self.reader.query_plan_proofs()
+            self.assertEqual([r['status'] for r in proof['sources']],['unavailable','ready','ready'])
+        self.assertEqual(calls,['one','two','three'])
+        self.assertEqual(len(self.reader._proof_retry_at),1)
+
     def test_currentness_budget_expiry_revokes_all_rows(self):
         _,check=self._proof_seams()
         self.reader.refresh()

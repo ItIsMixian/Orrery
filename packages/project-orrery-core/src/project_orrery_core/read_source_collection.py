@@ -566,9 +566,10 @@ class ReadSourceCollectionReader:
                             self._proof_retry_at.pop(key, None)
                 except (OSError, ValueError, KeyError, TypeError):
                     failed = True
-                if failed and time.monotonic() >= deadline:
-                    # A budget-consuming failure yields one bounded refresh window
-                    # to other members. This caches no positive currentness result.
+                if failed:
+                    # Even a failure just before the deadline can leave too little
+                    # time for the final currentness fence. Every actual failure
+                    # yields a bounded retry window; no positive result is cached.
                     self._proof_retry_at[key] = time.monotonic() + 60
             rows[source['slot_id']] = row
         # After a failed attempt consumes the deadline, start AFTER that source.

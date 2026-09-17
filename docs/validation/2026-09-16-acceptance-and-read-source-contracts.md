@@ -55,3 +55,11 @@ ADR0060/0061已由维护者确认。下列阶段记录分别说明资源准备�
 最终命令：`C:/Users/1/anaconda3/python.exe -B -X utf8 -m unittest tests.test_acceptance_responsibility.ResponsibilityTests tests.test_read_source_collection tests.test_read_authority_continuation tests.test_read_subscription.SubscriptionRulesTests tests.test_read_subscription.PublicationRulesTests tests.test_read_subscription.SubscriptionSourceRulesTests tests.test_read_subscription.SubscriptionUpdateRulesTests tests.test_read_subscription.SubscriptionUpdatePublicationTests tests.test_read_subscription.SignedSubscriptionHistoryTests tests.test_acceptance_read_resource_schemas`：**80 PASS，0.537s**；`git diff --check`通过。本轮不运行PolicyUpgradeJournalTests或两条原生重链，不重跑全suite；旧原生证据仅复用，不能称本次新版本原生重验。
 
 结果准备完成；正式交付记录仍待合法绑定/作者批次（recording pending），后续由中央独立复审、维护State/DEVLOG与测试路由。没有真实服务部署、grant/订阅/操作账本写入、用户验收/close、push或release。
+
+### 近deadline失败的后继返工
+
+独立复审对`8b81bce7141223468bfb419e7f4dd4080e1ccfeb`补充反例：data cost=0、每源currentness=.161秒，源one的prepare耗59.4秒后失败，失败当时未超时，旧退避条件未触发，后续轮次最终核验持续耗尽预算。新增`test_near_deadline_failure_does_not_starve_final_currentness`先在原代码FAIL（0.038s），准确失败于budget_exhausted断言；全部耗时由受控时钟模拟，不实际sleep或启动子进程。
+
+修复将60秒有界退避应用于每个实际异常/非ready证明结果，而非只在异常当刻已超deadline时应用。成功prepare仅暂缓query仍不触发退避；每次HTTP复核、全局失效门、缓存键/上限与到期重试保持。新例连续五轮均partial并保留two/three的ready公共证明，one不重复抢占。与上一节相同selectors共**81 PASS，0.568s**，diff检查通过；没有重跑原生链或全suite。
+
+本次先停在Skill旧参与观察引发的Unknown，未确认Unknown或改peer；对应owner完成同步后，一次refresh(False)得findings=[]，中央精确一次条件确认仅用于HEAD8b81bce/integration6a024e07d25e7167c0ca8d5ee6255c85c31d8555、原expected不扩且clean。公开CAS确认结果local_work_allowed=true/review_ready_blocked=false，session `1941d35eefe9715e09c3eaafb88d59b329d18f8bf6c3ffed931b93e5d084a155`、备份`0fbaa46393b1ce473838b546c20f58224f0520ff239ffe7bde51b94c95eb102e`。这不是L2持续批准或新产品权限。只改原三路径，旧test_task_operations责任迁移由中央另行处理；正式recording/真实启用仍pending。
