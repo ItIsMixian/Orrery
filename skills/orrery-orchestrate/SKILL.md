@@ -54,8 +54,14 @@ output only to resolve a concrete gap; do not reload full worker transcripts.
 When available, use coordination inspection-plan to bound that inspection.
 
 - Routine progress: retain execution-side records, no acknowledgement ping or central relay.
-- In-scope failure: return a precise finding to the original executor; advance unrelated,
-  already-authorized ready work while waiting.
+- In-scope failure or implementation adjustment: the coordinator resolves the ordinary
+  implementation question with the responsible executor under the existing clauses and
+  explicit scope gates; continue other authorized work and the user's product discussion.
+  Do not turn a missing connection or staged implementation into another ADR or approval loop.
+- A genuinely new decision: compare the relevant prior clauses and isolate the uncovered
+  boundary change through project-orrery's decision guidance. Present the concrete change,
+  tradeoff and intended document separately from routine progress; stop only affected work
+  pending that decision. Do not infer acceptance from a general instruction to implement.
 - Candidate requiring review or authorized integration: select the matching mode of
   orrery-review, with exact candidate and evidence references. Review is not merge permission.
 - An outstanding acceptance assigned to the user, or a genuinely new scope/authority
