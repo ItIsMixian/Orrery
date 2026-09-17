@@ -35,6 +35,10 @@ Validation: [Pending](../../validation/2026-09-16-acceptance-and-read-source-con
 
 ## 必须证明的切片
 
+### 2026-09-16 既有收尾测试兼容补充
+
+作为已批准验收责任变更的必要测试维护，原6178写面追加`tests/test_task_operations.py`，仅迁移依赖隐式completed-close的旧测试夹具/断言到显式责任及证据，或明确验证旧历史只读回放。保持原单/多Agent、幂等、负反馈、重开、无Git等原断言；不删测试、不放宽产品授权，不改旧strict schema或真实记录。中央已在d20dc2b复现原single_and_multi_agent_chain用例被新显式责任门拒绝；新增81项通过不覆盖此旧正例迁移。此为原完整结果内验证补齐，不新增ADR/工作包；正常追加Scope后实施，结果仍写本Validation。
+
 1. Q4旧记录/订阅选择和权限不被替换；C/DOC-DEMO独立合法源接入，精确来源可追踪。
 2. 一源撤销/禁用/过期只降级对应源，集合不假complete；不同cursor不能制造全局一致性或无消费者结论。
 3. 明确技术范围可由授权中央证据完成，不伪写用户反馈；明确人工范围缺接受仍拒绝close，混合逐项核。
