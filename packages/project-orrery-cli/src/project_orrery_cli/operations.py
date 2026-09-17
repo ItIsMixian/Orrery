@@ -22,8 +22,12 @@ def execute(context, action, **arguments):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Task operations require a supported prepared context")
     parser.add_argument("action", choices=["prepare", "source", "bind", "delivery", "delivery-workflow", "subscription-enable", "subscription-inspect", "subscription-disable", "subscription-update", "technical-review", "feedback", "rework",
-                                         "acceptance-carry-forward", "close", "reopen", "query"])
+                                         "acceptance-carry-forward", "close", "reopen", "query", 'acceptance-policy',
+                                         'technical-acceptance', 'read-sources-configure', 'read-sources-inspect',
+                                         'read-sources-query', 'authority-continuation-prepare'])
     parser.add_argument("--context-ref")
+    parser.add_argument('--slot-id')
+    parser.add_argument('--collection-id', default='active')
     parser.add_argument("--project")
     parser.add_argument("--policy-path", default="docs/implementation/plans/2026-09-08-operation-authorizations.md")
     parser.add_argument("--grant-id")
@@ -41,6 +45,8 @@ def main(argv=None):
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     try:
+        if args.slot_id is not None and not args.action.startswith('subscription-'):
+            raise OperationError('slot id is only for explicit subscription operations')
         if args.native_recovery and not args.resume_local:
             raise OperationError("native recovery requires explicit local resumption")
         if args.resume_local:
@@ -68,10 +74,31 @@ def main(argv=None):
                 grant_id=args.grant_id, actor_ref=args.actor_ref, host_ref=args.host_ref, mode=args.mode,
                 history_ref=args.history_ref, context_ref=args.context_ref, author_sha=args.author_sha)
             result.pop("context", None)
+        elif args.action.startswith('read-sources-') or args.action == 'authority-continuation-prepare':
+            if not args.project or args.context_ref or args.history_ref:
+                raise OperationError('read source configuration requires explicit project, not execution context')
+            arguments = read_json(Path(args.request).absolute()) if args.request else {}
+            from project_orrery_core.read_source_collection import (
+                configure_read_collection, inspect_read_collection, ReadSourceCollectionReader)
+            if args.action == 'read-sources-configure':
+                result = configure_read_collection(Path(args.project), args.collection_id, **arguments)
+            elif args.action == 'authority-continuation-prepare':
+                from project_orrery_core.read_authority_continuation import prepare_authority_continuation
+                result = prepare_authority_continuation(Path(args.project), **arguments)
+            elif arguments:
+                raise OperationError('collection inspection/query does not accept write arguments')
+            elif args.action == 'read-sources-inspect':
+                result = inspect_read_collection(Path(args.project), args.collection_id)
+            else:
+                result = ReadSourceCollectionReader(Path(args.project), args.collection_id).query()
         elif args.action.startswith("subscription-"):
             if not args.project:
                 raise OperationError("explicit subscription project required")
             arguments = read_json(Path(args.request).absolute()) if args.request else {}
+            if 'slot_id' in arguments:
+                raise OperationError('subscription slot is selected only by --slot-id')
+            if args.slot_id is not None:
+                arguments['slot_id'] = args.slot_id
             if args.action == "subscription-enable":
                 result = enable_subscription(Path(args.project), context_ref=args.context_ref, **arguments)
             elif args.action == 'subscription-update':
@@ -79,9 +106,9 @@ def main(argv=None):
             elif args.action == "subscription-disable":
                 result = disable_subscription(Path(args.project), **arguments)
             else:
-                if arguments or args.context_ref:
+                if set(arguments) - {'slot_id'} or args.context_ref:
                     raise OperationError("subscription inspection accepts only project")
-                result = inspect_subscription(Path(args.project))
+                result = inspect_subscription(Path(args.project), **arguments)
         elif args.project and args.context_ref:
             context = resume_local_context(Path(args.project), args.context_ref)
             arguments = read_json(Path(args.request).absolute()) if args.request else {}

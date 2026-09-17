@@ -15,6 +15,14 @@ from .feedback_coverage import _ancestors
 from .schema import _read_schema
 
 SOURCE_SCHEMA = _read_schema("task-operation-source-v1.json")
+SOURCE_V2 = _read_schema('task-operation-source-v2.json')
+
+
+def _source_schema(record):
+    version = record.get('schema_version')
+    if type(version) is not int or version not in (1, 2):
+        raise OperationError('unsupported source version')
+    return SOURCE_SCHEMA if version == 1 else SOURCE_V2
 
 
 class _SourceArchive:
@@ -55,7 +63,7 @@ class _SourceArchive:
         if (transcribed != (material["source_class"] == "agent-transcribed")
                 or transcribed != (material["user_feedback_ref"] is not None)):
             raise OperationError("source attribution mismatch")
-        record = _seal(self.issuer, material, schema=SOURCE_SCHEMA, hash_field="record_sha256")
+        record = _seal(self.issuer, material, schema=_source_schema(material), hash_field="record_sha256")
         path = self._path(record["source_ref"])
         if os.path.lexists(path):
             previous, previous_payload = self.load(record["source_ref"])
@@ -83,7 +91,8 @@ class _SourceArchive:
         return record
 
     def load(self, source_ref):
-        record = _verify(self.issuer, read_json(self._path(source_ref)), schema=SOURCE_SCHEMA, hash_field="record_sha256")
+        raw = read_json(self._path(source_ref))
+        record = _verify(self.issuer, raw, schema=_source_schema(raw), hash_field="record_sha256")
         if record["source_ref"] != source_ref or record["payload_ref"] != "payload:" + record["payload_sha256"]:
             raise OperationError("source locator binding mismatch")
         payload = read_json(self.directory / "payloads" / (record["payload_sha256"] + ".json"))
@@ -136,14 +145,25 @@ def record_source(context, *, source_type, source_ref, payload, user_feedback_re
     if state["record"].get("adapter") != "local" or state["record"]["mode"] != "write":
         raise OperationError("source signing requires a current local write context")
     required = {"delivery": "delivery", "validation": "delivery", "technical-review": "technical-review",
-                "user-feedback": "feedback", "reopen-request": "reopen", "carry-forward": "acceptance-carry-forward"}
+                "user-feedback": "feedback", "reopen-request": "reopen", "carry-forward": "acceptance-carry-forward",
+                'technical-acceptance': 'technical-acceptance'}
     if source_type not in required or required[source_type] not in state["snapshot"]["grant"]["permitted_operation_kinds"]:
         raise OperationError("source kind not granted")
     privacy(payload)
     privacy(source_ref)
     if "#" in source_ref:
         raise OperationError("source reference cannot use a projection suffix")
-    if source_type == "validation":
+    if source_type == 'technical-acceptance':
+        from .acceptance_responsibility import validate_assessment
+        bound = _states(context).get(payload.get('binding_ref'))
+        if bound is None:
+            raise OperationError('technical source needs recorded binding')
+        policy = state['snapshot']['grant'].get('acceptance_policy')
+        if not policy or bound.get('acceptance_policy') != policy:
+            raise OperationError('technical source responsibility not currently authorized')
+        validate_assessment(payload, bound, state['record']['actor_ref'])
+        validate_technical_inputs(state, payload)
+    elif source_type == "validation":
         _fields(payload, "delivery_ref head_oid coverage result evidence_ref")
         _coverage(context, payload["coverage"], recorded=False)
         if (payload["result"] != "passed" or payload["head_oid"] not in state["snapshot"]["validation_heads"]
@@ -194,9 +214,54 @@ def record_source(context, *, source_type, source_ref, payload, user_feedback_re
         "grant_ref": descriptor["grant_ref"], "grant_revision": descriptor["grant_revision"], "grant_sha256": descriptor["grant_sha256"],
         "authority_sha": descriptor["authority_sha"], "payload_ref": "payload:" + digest(payload), "payload_sha256": digest(payload),
         "user_feedback_ref": user_feedback_ref, "recorded_at": dt.datetime.now(dt.timezone.utc).isoformat()}
+    if source_type == 'technical-acceptance':
+        material.update(schema_version=2, binding_ref=payload['binding_ref'],
+                        acceptance_policy_sha256=payload['acceptance_policy_sha256'])
     require_context(context)
     receipt = state["host"].sources_archive.store(material, payload, verify_current=lambda: require_context(context))
     return {"receipt": receipt, "source_sha256": digest(receipt), "git_calls": 0, "model_calls": 0}
+
+
+def validate_technical_inputs(state, payload):
+    """Verify independently frozen assertions; a valid signature alone is insufficient."""
+    from .local_operation_adapter import _input_path
+    for assertion in payload['assertions']:
+        matched = False
+        for evidence_ref in assertion['evidence_refs']:
+            matched = False  # Every cited input must resolve, not only the first.
+            if assertion['evidence_mode'] == 'author-verified-input':
+                if evidence_ref['ref'] not in state['snapshot']['grant']['input_source_refs']:
+                    raise OperationError('technical evidence outside independent author inputs')
+                value = read_json(_input_path(state['host'].root, state['host'].common, evidence_ref['ref']))
+                expected = {k: payload[k] for k in ('assessment_id', 'assessor_ref', 'binding_ref', 'acceptance_policy_sha256')}
+                expected['assertion'] = {k: v for k, v in assertion.items() if k != 'evidence_refs'}
+                if digest(value) != evidence_ref['sha256'] or value != expected:
+                    raise OperationError('technical assertion differs from exact author input')
+                matched = True
+            else:
+                for entry in state['snapshot']['reviews']:
+                    mapping, package = entry['mapping'], entry['package']
+                    if (evidence_ref['ref'] == mapping['review_package_id']
+                            and evidence_ref['sha256'] == mapping['review_package_content_hash']
+                            and assertion['delivery_ref'] == mapping['delivery_ref']
+                            and assertion['version'] == mapping['candidate_head']
+                            and assertion['scope_ref'] in mapping['coverage']
+                            and assertion['decision'] == 'passed'):
+                        from .operation_context import timestamp
+                        if dt.datetime.now(dt.timezone.utc) >= timestamp(package['validation_fresh_until']):
+                            raise OperationError('native technical review expired')
+                        # Native decisions were verified at prepare. Recheck their
+                        # exact files/ref/directory inventory without spawning Git.
+                        from .local_operation_adapter import _review_inputs
+                        inventory = {x['ref']: x['sha256'] for x in state['snapshot']['inventory']}
+                        observed = _review_inputs(state['host'].root, state['host'].common, [mapping])
+                        if any(inventory.get(x['ref']) != x['sha256'] for x in observed):
+                            raise OperationError('native technical review no longer valid')
+                        matched = True
+                if not matched:
+                    raise OperationError('technical native mapping unresolved')
+        if not matched:
+            raise OperationError('technical acceptance lacks verified evidence')
 
 
 def _review_matches(mapping, payload):
