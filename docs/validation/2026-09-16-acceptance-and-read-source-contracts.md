@@ -2,6 +2,8 @@
 
 ## 2026-09-16 中央整合检查
 
+真实启用检查另发现公共链未完整：prepare仅发布receipt，测试用私有_preserved和直接write_anchor模拟外部步骤，不能证明公共材料预演/anchor CAS。已在原Design/Plan明确补齐原续接结果，尚待实施，先前81定向PASS不覆盖该缺口。Graph已在6a90正常准入开始接线，不因该独立补漏重复其接口核查。
+
 d20dc2b7d60ba190a22465990b649a376144c675经原独立审阅者复核，原三项及59.4秒失败/161ms复核的反例均关闭，另9项纯边界PASS；中央候选81项PASS0.545s，本地合入66636cf602cc1af9b76ef91a0fffc52f88e533bc后同组81 PASS0.612s。没有重跑旧两条原生链或宣称真实部署。47个新测试（含两条原生与PolicyUpgradeJournal）分低成本/原生阶段登记，JSON与ID唯一性通过；全仓既存CI债务未清除。
 
 中央在8b81bce独立运行旧TaskOperationTests.test_single_and_multi_agent_chain_has_zero_git_and_package_history：因未声明责任而拒绝completed-close，符合新门但旧夹具需迁移，已在原Plan追加唯一测试路径给原owner，不放宽产品门。用户草稿精确stash 397995b380767dc6d20f3abe08100db11911a3c5保留，恢复后SHA256一致。真实授权/订阅/验收记录未改变，Graph接线继续。

@@ -28,6 +28,12 @@ close后新负反馈/撤销使closure_current=false并给原因，保留原close
 
 ## 4. 命名订阅与集合
 
+### 2026-09-16 真实启用公共入口补齐
+
+既有`prepare_authority_continuation`只发布保全receipt，不等于更新anchor。真实启用必须提供只读`inspect_authority_continuation`，按显式slot选择和新anchor文件核来源，返回独立作者批准所需精确旧/新hash、revision、preserved_sources及材料摘要；不要求先有该批准，不签发、创建issuer或写任何配置，不暴露locator/签名秘密。缺来源/撤销/非法白名单变化明确拒绝，不用私有字段拼接代替公共入口。
+
+显式`apply_authority_continuation`接收exact receipt身份/摘要、author_sha、expected旧anchor hash/revision和新文件摘要；在同一受控锁内复核独立作者批准、已发布receipt、原来源未撤销、订阅及归档仍一致、严格白名单加法。原字节保全备份完成后才原子替换anchor，禁止改旧订阅/grant/archive/账本。重复相同已应用目标只读确认，不同目标/CAS漂移拒绝；部分失败返回indeterminate及可读回依据，不自动重试。CLI提供对应inspect/apply入口，apply必须明确，不把低层replace_fence当权限检查。隔离真实正例必须经过该公共链，不能直接覆写anchor后冒称启用流程通过。此为第3节已批准中央CAS步骤的实现补漏，不增加信任主体或权限。
+
 旧SubscriptionReader(root)及无slot参数CLI保持原路径/行为；slot_id=None表示legacy默认引用，不复制覆盖。命名槽在独立read-sources-v1空间，严格token校验，不接受路径穿越；仍单grant/单包受控更新。集合成员钉slot_id/subscription_revision/sha256/binding_refs，配置变更显式CAS，不自动追随槽更新、不自动发现来源。
 
 序列化约定：API slot_id=None对应集合成员slot_id="legacy-default"；该字符串只引用原默认订阅，不能创建命名槽，"default"也禁止作命名槽。服务无显式one-shot时仅检查已显式配置的固定集合ID "active"，不扫描发现其它集合；configure指定active即明确选用该集合，未配置则沿原默认，有配置但损坏/禁用/版本不支持则明确不可用，不隐式回退。其它集合ID只供显式CLI/API使用；公共Core选择器负责这一检查，Graph不自行猜私有路径。one-shot参数仍优先。

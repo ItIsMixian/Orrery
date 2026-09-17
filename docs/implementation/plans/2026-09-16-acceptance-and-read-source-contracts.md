@@ -37,6 +37,8 @@ Validation: [Pending](../../validation/2026-09-16-acceptance-and-read-source-con
 
 ### 2026-09-16 既有收尾测试兼容补充
 
+同日真实启用核查确认continuation缺公共材料检查/anchor CAS。按Design第4节补充，在原6178已声明的read_authority_continuation.py、CLI operations.py及test_read_authority_continuation.py/test_acceptance_read_source_local.py内补齐；不新增写面/ADR/工作包。保留Graph正在执行的6a90接口，不改集合API或并写Observatory。测试覆盖只读材料检查零写入、批准/receipt缺失拒绝、旧新目标/作者/来源漂移、撤销、重复与不确定结果；原隔离保全正例改走公共入口。Graph运行期间不重复准入扫描或改其登记，等自然稳定窗口后原owner正常准入。实际生产启用仍须中央独立作者批次。
+
 作为已批准验收责任变更的必要测试维护，原6178写面追加`tests/test_task_operations.py`，仅迁移依赖隐式completed-close的旧测试夹具/断言到显式责任及证据，或明确验证旧历史只读回放。保持原单/多Agent、幂等、负反馈、重开、无Git等原断言；不删测试、不放宽产品授权，不改旧strict schema或真实记录。中央已在d20dc2b复现原single_and_multi_agent_chain用例被新显式责任门拒绝；新增81项通过不覆盖此旧正例迁移。此为原完整结果内验证补齐，不新增ADR/工作包；正常追加Scope后实施，结果仍写本Validation。
 
 1. Q4旧记录/订阅选择和权限不被替换；C/DOC-DEMO独立合法源接入，精确来源可追踪。
