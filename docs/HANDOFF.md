@@ -1,5 +1,7 @@
 # 跨会话交接
 
+最新Graph候选c4764f0已审阅合入36f7fd9，17项测试登记、中央72PASS；原Graph已做自身session current/part83，无待产品返工。6178接当前整合源，完成f24已明确的inspect/apply公共启用补漏及同Plan旧test_task_operations.py迁移；避免唤醒Graph反复准入。旧8765无进程/监听，待唯一隐藏实例恢复和真实读回。用户草稿/所有stash保留。
+
 后端最新d20dc2b已整合66636cf、81纯定向PASS；不再返工已关闭的原三项及近deadline反例。Graph原恢复树接此稳定源码，6178仅追加旧test_task_operations.py责任迁移，两个写面不交叉。真实Q4保全与正式记录批次仍待Graph代码联调后进行；不重建旧订阅。
 
 决策分流已完成源整合及本机两入口安装：candidate a435723、merge cd8d3db，备份decision-routing-install-a435723。不要重复实施/索要确认；其它旧会话不自动重载。0060/0061后端65c8278仍按独立三项finding返工，不能以Skill完成代替产品收口。

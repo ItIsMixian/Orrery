@@ -340,6 +340,274 @@
   ],
   "tests": [
     {
+      "test_id": "test_task_operation_projection.CollectionGraphTests.test_active_selection_and_one_shot_priority",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Explicit read collection and responsibility projection; isolated HTTP evidence is separate from pure checks and real activation."
+    },
+    {
+      "test_id": "test_task_operation_projection.CollectionGraphTests.test_common_prefix_does_not_imply_complete_consumer_domain",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Explicit read collection and responsibility projection; isolated HTTP evidence is separate from pure checks and real activation."
+    },
+    {
+      "test_id": "test_task_operation_projection.CollectionGraphTests.test_disabled_source_retains_only_same_subscription_history",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Explicit read collection and responsibility projection; isolated HTTP evidence is separate from pure checks and real activation."
+    },
+    {
+      "test_id": "test_task_operation_projection.CollectionGraphTests.test_duplicate_binding_is_conflict_not_last_source_wins",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Explicit read collection and responsibility projection; isolated HTTP evidence is separate from pure checks and real activation."
+    },
+    {
+      "test_id": "test_task_operation_projection.CollectionGraphTests.test_http_does_not_wait_for_background_refresh_or_old_generation",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Explicit read collection and responsibility projection; isolated HTTP evidence is separate from pure checks and real activation."
+    },
+    {
+      "test_id": "test_task_operation_projection.CollectionGraphTests.test_http_uses_one_public_check_and_shared_budget_above_50ms",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Explicit read collection and responsibility projection; isolated HTTP evidence is separate from pure checks and real activation."
+    },
+    {
+      "test_id": "test_task_operation_projection.CollectionGraphTests.test_independent_package_cursors_are_not_sorted_into_a_global_cursor",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Explicit read collection and responsibility projection; isolated HTTP evidence is separate from pure checks and real activation."
+    },
+    {
+      "test_id": "test_task_operation_projection.CollectionGraphTests.test_partial_preserves_qualified_source_and_never_invents_global_cursor",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Explicit read collection and responsibility projection; isolated HTTP evidence is separate from pure checks and real activation."
+    },
+    {
+      "test_id": "test_task_operation_projection.CollectionGraphTests.test_refresh_is_single_flight_across_graph_generations",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Explicit read collection and responsibility projection; isolated HTTP evidence is separate from pure checks and real activation."
+    },
+    {
+      "test_id": "test_task_operation_projection.CollectionGraphTests.test_token_source_proof_and_global_fence_mismatch_are_not_eligible",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Explicit read collection and responsibility projection; isolated HTTP evidence is separate from pure checks and real activation."
+    },
+    {
+      "test_id": "test_task_operation_projection.ResponsibilityProjectionTests.test_invalidated_close_stays_historical_not_current_closed",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Explicit read collection and responsibility projection; isolated HTTP evidence is separate from pure checks and real activation."
+    },
+    {
+      "test_id": "test_task_operation_projection.ResponsibilityProjectionTests.test_missing_user_mixed_scope_old_version_and_revoke_do_not_turn_green",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Explicit read collection and responsibility projection; isolated HTTP evidence is separate from pure checks and real activation."
+    },
+    {
+      "test_id": "test_task_operation_projection.ResponsibilityProjectionTests.test_mixed_responsibility_requires_each_exact_scope",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Explicit read collection and responsibility projection; isolated HTTP evidence is separate from pure checks and real activation."
+    },
+    {
+      "test_id": "test_task_operation_projection.ResponsibilityProjectionTests.test_technical_acceptance_is_not_fabricated_user_feedback",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Explicit read collection and responsibility projection; isolated HTTP evidence is separate from pure checks and real activation."
+    },
+    {
+      "test_id": "test_graph_operation_http.SubscriptionHTTPTests.test_active_collection_background_increment_and_disable",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "promotion"
+      ],
+      "cost_class": "heavy",
+      "budget_seconds": 180,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Explicit read collection and responsibility projection; isolated HTTP evidence is separate from pure checks and real activation."
+    },
+    {
+      "test_id": "test_graph_operation_http.SubscriptionHTTPTests.test_active_collection_technical_close_and_consumer_fold",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "promotion"
+      ],
+      "cost_class": "heavy",
+      "budget_seconds": 180,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Explicit read collection and responsibility projection; isolated HTTP evidence is separate from pure checks and real activation."
+    },
+    {
+      "test_id": "test_workstream_relation_graph_observatory.PackageColorLegendTests.test_responsibility_details_keep_technical_user_and_history_separate",
+      "owner_surface": "Team/LAN",
+      "owner_shard": "team-ui-server",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "observatory-graph"
+      ],
+      "reason": "Explicit read collection and responsibility projection; isolated HTTP evidence is separate from pure checks and real activation."
+    },
+    {
       "test_id": "test_acceptance_responsibility.PolicyUpgradeJournalTests.test_legacy_upgrade_preserves_binding_and_requires_original_review",
       "owner_surface": "W1-W2",
       "owner_shard": "w1-w2-a",

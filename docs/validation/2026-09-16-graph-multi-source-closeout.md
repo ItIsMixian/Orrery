@@ -1,5 +1,11 @@
 # Graph多来源与责任收尾消费验证
 
+## 2026-09-16 中央审阅与整合
+
+候选c4764f07085bbb4cd0f6f30ee1d75242f23919cc已本地合入36f7fd92cfd599ce78f777d59ffacf068c58cf7e。独立审阅三个产品文件及10项受控检查无阻断，最终提交clean且三文件SHA256与审阅时一致；中央候选72定向PASS2.011s、整合树72 PASS2.031s。复用Worker两条隔离HTTP及旧单源证据，未重复重原生链；17项新增测试已登记，JSON/唯一ID检查通过。用户草稿hash一致恢复，stash e8e8f864ff76833a7f82ae02f3dad1a9649f8b55保留。
+
+部署前实测旧runtime声称ready/PID241352，但进程不存在、8765无监听且health连接失败；不能把该记录当服务可用。实际新部署与Q4/多包正式源读回仍待后续记录，未写真实反馈或close。
+
 Status: Candidate self-checks; integration and real-source activation pending
 Authority: [Plan](../implementation/plans/2026-09-16-acceptance-and-read-source-contracts.md)
 
