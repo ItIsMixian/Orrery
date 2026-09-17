@@ -1,5 +1,21 @@
 # 实施安排草案：任务模型、Graph与低打扰协调
 
+<a id="package-C"></a>
+## Package C：全局工作图与共享读取（2026-09-16补录导航）
+
+Package ID: C
+Purpose: 将既定计划、真实共享来源、交付与历史投影到统一可读工作图，保留来源、版本和未知边界。
+
+本节只归一化原C完整结果供正式绑定，不新增交付、不缩减原范围、不把本文K0–K6全算进C。机器required scopes完整取下列三项，具体条件仍回指原文及原包后续Plan；此处不是接受、技术通过或close记录。
+
+| 稳定范围 | 原范围与条件 | 验收责任 |
+|---|---|---|
+| scope-c-shared-planning-read | 本文统一观测台/完整全局登记、真实来源adapter与K1/K2读取部分：同源身份/版本、计划覆盖、严格拒绝与兼容，不写真实批准 | technical；中央按对应版本验证读取与来源边界 |
+| scope-c-graph-experience | 本文视觉返工、执行/历史/模块视图、条件/AND/部分阻塞、详情/用途/文档阅读、聚焦返回与首入/重入：技术交互保全和原第7节可读性体验 | both；中央技术审阅，维护者体验；36a5088的明确旧反馈仅覆盖其当时交付，不能覆盖后继改动 |
+| scope-c-operation-history-projection | 本文历史已核实保留及原C后续正式读源、状态/验收/收尾投影与服务响应修复：记录与作者观察分开、失效不伪当前、消费者门保持、实际来源到Graph读回 | technical；中央核真实链，不能从fixture或颜色推断启用 |
+
+K3反馈writer、E/Q4写入能力、Q3投递、K5团队协商、K6整体端到端及实际工作树删除仍属各自原包，不并入C。原测试/浏览器限制按所执行具体修订保持。本次补录依据版本与历史产品交付SHA分别绑定，原历史条款全部保留。
+
 Status: Full preview-aligned workgraph authorized; previous UI not accepted
 
 <a id="current-reading-route"></a>

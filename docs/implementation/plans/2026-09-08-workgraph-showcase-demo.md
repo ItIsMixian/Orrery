@@ -1,5 +1,22 @@
 # DOC-DEMO · 工作图动态演示
 
+<a id="package-DOC-DEMO"></a>
+## Package DOC-DEMO：离线展示及静态发布（2026-09-16补录导航）
+
+Package ID: DOC-DEMO
+Purpose: 提供可分享的离线工作图故事与探索，并按已授权边界发布双语README门面和静态演示。
+
+本节仅把下文原结果归一化为完整required scopes，不新增产品或把质量检查另拆为待用户接受任务，不声明已全部验收。
+
+| 稳定范围 | 原结果及其质量条件 | 验收责任 |
+|---|---|---|
+| scope-doc-demo-story-and-bilingual-showcase | 动态故事/连续过渡/返工情节、播放暂停重播章节速度键盘低动效及窄屏；9/12中英README展示素材、离线HTML/ZIP；离线依赖、隐私白名单及打包为本结果质量门 | both；中央技术检查，维护者体验；5944d64明确接受只按已核预览coverage登记 |
+| scope-doc-demo-offline-exploration | 原工作图/ER说明、同源历史快照、模块聚合/下钻/一跳/搜索聚焦返回、来源时间及非实时边界 | both；中央核数据/来源，维护者体验；旧历史探索是否被9/12接受覆盖尚未明确，不外推 |
+| scope-doc-demo-static-pages | 后续明确授权的独立gh-pages四静态文件托管，部署状态及中英HTTP检查，不发布后台/凭据/产品Release | technical；中央按已批准托管结果核对，不把部署授权冒充新增体验接受 |
+| scope-doc-demo-online-entry-links | 后续三个Markdown在线入口、保留离线ZIP，独立候选白名单和同SHA双平台检查后推广 | technical；中央核版本/链接/发布门，不把入口提交SHA混作预览版本 |
+
+正式补录的实际执行者可另行明确，但原临时Worker来源和当时无稳定runtime绑定的事实保留。5944d64、f366597和Pages e0b7210分别是不同交付依据；全部原范围满足前不得关闭整包。
+
 Status: Bilingual showcase preview accepted and published 2026-09-12; formal close and consumer coverage not established
 
 Date: 2026-09-08

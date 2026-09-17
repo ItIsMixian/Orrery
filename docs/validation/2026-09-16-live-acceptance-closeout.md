@@ -14,3 +14,8 @@ Authority: [Plan](../implementation/plans/2026-09-16-live-acceptance-closeout.md
 初始事实：用户权限下subscription-inspect返回enabled/revision3/Q4原绑定/include_future=true；沙箱无ACL访问时同命令误报not-configured，不能据该结果重建配置。真实HTTP Graph generation109/ready，但operation_reader_status=checking，尚未恢复完整正式消费。C/DOC-DEMO具体历史绑定和反馈授权输入正在原owner核对，尚无本轮新feedback/close/工作树移除。
 
 须逐批记录exact source/authority/code、操作意图和cursor前后、真实接受覆盖、未覆盖项、query读回、服务消费及consumer/history保全。不能把partial接受视为整包close；任何删除须另核精确目标门。
+# 2026-09-16 原包机器范围归一化准备
+
+中央在C原task-model Plan和DOC-DEMO原演示Plan增加唯一包锚点、Package ID、Purpose及完整scope映射，原文保留。独立只读审阅确认未漏原结果、未把质量检查另拆用户产品、未扩大36a5088/5944d64旧接受范围；此为grant准备，不是正式验收/close。当前仍缺真实绑定及精确每scope证据。
+
+原默认Q4订阅已用公共inspect只读核：enabled、revision3、sha256 96b96d7c50e7a5aaa81ab75d3d4b8f7685f6cd789294081c036f58bef17f3351、selection仅binding:ea3820e8b9ea31b592107d87fc0e318f、include_future=true；未更新或重建。真实启用仍待continuation公共材料检查/CAS入口及Graph联调，旧来源保全以此读回基线复核。
