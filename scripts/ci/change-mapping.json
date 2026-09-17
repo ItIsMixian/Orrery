@@ -340,6 +340,198 @@
   ],
   "tests": [
     {
+      "test_id": "test_read_authority_continuation.ContinuationPublicTests.test_anchor_author_and_target_drift_rejected_before_write",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Public read-authority inspection and fenced activation; isolated storage tests preserve authorization/CAS boundaries and legacy close rejection."
+    },
+    {
+      "test_id": "test_read_authority_continuation.ContinuationPublicTests.test_cli_inspect_and_apply_route_to_public_api",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Public read-authority inspection and fenced activation; isolated storage tests preserve authorization/CAS boundaries and legacy close rejection."
+    },
+    {
+      "test_id": "test_read_authority_continuation.ContinuationPublicTests.test_exact_cas_author_and_selection_rejections",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Public read-authority inspection and fenced activation; isolated storage tests preserve authorization/CAS boundaries and legacy close rejection."
+    },
+    {
+      "test_id": "test_read_authority_continuation.ContinuationPublicTests.test_failed_backup_does_not_replace_anchor",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Public read-authority inspection and fenced activation; isolated storage tests preserve authorization/CAS boundaries and legacy close rejection."
+    },
+    {
+      "test_id": "test_read_authority_continuation.ContinuationPublicTests.test_failure_after_replacement_is_indeterminate_and_readback_is_readonly",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Public read-authority inspection and fenced activation; isolated storage tests preserve authorization/CAS boundaries and legacy close rejection."
+    },
+    {
+      "test_id": "test_read_authority_continuation.ContinuationPublicTests.test_inspect_before_approval_has_no_writes_or_signing",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Public read-authority inspection and fenced activation; isolated storage tests preserve authorization/CAS boundaries and legacy close rejection."
+    },
+    {
+      "test_id": "test_read_authority_continuation.ContinuationPublicTests.test_inspect_missing_source_revocation_and_illegal_addition",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Public read-authority inspection and fenced activation; isolated storage tests preserve authorization/CAS boundaries and legacy close rejection."
+    },
+    {
+      "test_id": "test_read_authority_continuation.ContinuationPublicTests.test_missing_receipt_and_approval_rejected",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Public read-authority inspection and fenced activation; isolated storage tests preserve authorization/CAS boundaries and legacy close rejection."
+    },
+    {
+      "test_id": "test_read_authority_continuation.ContinuationPublicTests.test_public_apply_preview_backup_and_readonly_replay",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Public read-authority inspection and fenced activation; isolated storage tests preserve authorization/CAS boundaries and legacy close rejection."
+    },
+    {
+      "test_id": "test_read_authority_continuation.ContinuationPublicTests.test_real_host_inspection_opens_only_existing_issuer",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Public read-authority inspection and fenced activation; isolated storage tests preserve authorization/CAS boundaries and legacy close rejection."
+    },
+    {
+      "test_id": "test_read_authority_continuation.ContinuationPublicTests.test_source_subscription_and_revocation_changes_rejected",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Public read-authority inspection and fenced activation; isolated storage tests preserve authorization/CAS boundaries and legacy close rejection."
+    },
+    {
+      "test_id": "test_task_operations.TaskOperationTests.test_legacy_unconfigured_close_remains_rejected_without_losing_history",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": [
+        "checkpoint",
+        "candidate",
+        "promotion"
+      ],
+      "cost_class": "low",
+      "budget_seconds": 5,
+      "dependencies": [
+        "collaboration-maintenance"
+      ],
+      "reason": "Public read-authority inspection and fenced activation; isolated storage tests preserve authorization/CAS boundaries and legacy close rejection."
+    },
+    {
       "test_id": "test_task_operation_projection.CollectionGraphTests.test_active_selection_and_one_shot_priority",
       "owner_surface": "Team/LAN",
       "owner_shard": "team-ui-server",

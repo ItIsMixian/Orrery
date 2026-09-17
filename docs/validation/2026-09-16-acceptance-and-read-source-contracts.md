@@ -1,5 +1,9 @@
 # 验收责任与多包读源接线验证
 
+## 2026-09-16 公共启用补漏中央整合
+
+b03188bdaaadfa5b8b88c8a1d0baf90a59e5cb50已本地FF整合。两个产品文件最终SHA256与独立预审相同（continuation 6d9559ef…、CLI 1307a095…），独立预审无阻断；中央在正常隔离目录权限下复跑最终110项PASS38.529s。复用Worker公共inspect→独立作者批准→receipt→apply/幂等→双源读回的真实隔离链PASS72.935s/343子进程，未重复原生重链。12项新增回归已补CI登记，旧共享FixtureRun默认legacy保留。尚未操作真实Q4/生产anchor或补登验收，不把本节当真实启用完成。用户草稿恢复hash一致，stash b18ca15630d4b028e24f30e945d075c6f738e04f保留。
+
 ## 2026-09-16 中央整合检查
 
 真实启用检查另发现公共链未完整：prepare仅发布receipt，测试用私有_preserved和直接write_anchor模拟外部步骤，不能证明公共材料预演/anchor CAS。已在原Design/Plan明确补齐原续接结果，尚待实施，先前81定向PASS不覆盖该缺口。Graph已在6a90正常准入开始接线，不因该独立补漏重复其接口核查。
