@@ -1,5 +1,9 @@
 # 四入口Skill本地实现与安装
 
+## 2026-09-17 中央/Solo技术验收责任接续
+
+按ADR0062在原SKILL-WORKFLOWS包补orrery-orchestrate/SKILL.md、orrery-review/SKILL.md及本原Validation；必要test_workflow_skills.py仅相关兼容，不改安装器/新建入口。明确实际中央权限而非名称、Solo同会话可验但非独立、普通Worker自测不自动通过、代录须冻结中央证据、人工体验及整合/发布/删除不连带授权。先等责任契约字段冻结，源审阅及行为检查后备份窄安装；四场景覆盖中央、Solo、无中央权Worker和人工范围。不存在真实程序支持时Skill不得假称已登记/已关闭。
+
 ## 2026-09-16 决策分流与可感知性窄修订
 
 维护者已同意实施此修订，不新增ADR/Skill/任务：本次两入口源修改仅skills/project-orrery/SKILL.md、skills/orrery-orchestrate/SKILL.md与本原Validation docs/validation/2026-09-15-four-workflow-skills.md，复用原Skill隔离树。其它三入口/权限/安装器不改。

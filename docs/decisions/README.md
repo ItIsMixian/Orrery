@@ -18,6 +18,8 @@ For new drafts, ensure the current authoring guidance is available in context: r
 
 ## Project Orrery decisions
 
+- [ADR-0062: 中央授权会话负责技术验收，Solo如实自验](0062-central-and-solo-technical-acceptance.md) — Accepted 2026-09-17；明确旧Q4技术范围迁移及后续责任，保留体验/发布/删除边界；待实现与真实验收。
+
 - [ADR-0061: 按既定验收责任正式收尾](0061-explicit-acceptance-responsibility-and-closeout.md) — Accepted 2026-09-16；技术/用户/混合按原范围分别核，旧数据不自动降级，尚未实现。
 - [ADR-0060: 同项目多包独立读源](0060-explicit-multi-package-read-sources.md) — Accepted 2026-09-16；保留Q4原权限/历史，独立授权显式组合，不赋写权，尚未实现。
 

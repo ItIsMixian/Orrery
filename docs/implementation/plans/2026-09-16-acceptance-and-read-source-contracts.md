@@ -9,6 +9,10 @@ Validation: [Pending](../../validation/2026-09-16-acceptance-and-read-source-con
 
 ### 精确产品写入归属（资源提交后生效）
 
+2026-09-17 ADR0062接续：原K3/Q4/C包不另建任务。先固定中央/Solo权限来源、旧binding目标、技术输入与显式任务审阅要求迁移的完整字段及正负例；不得只补Scope比较。原6178准备及后续实施在原Core五路径local_operation_adapter.py、operation_context.py、operation_source_evidence.py、task_operations.py、acceptance_responsibility.py与CLI operations.py；允许必要同包read_subscription.py/operation_consumer_sources.py兼容修正，原Graph呈现仍归原owner。验证覆盖tests/test_local_operation_adapter.py、test_operation_source_evidence.py、test_task_operations.py、test_acceptance_responsibility.py、test_acceptance_read_source_local.py及本Validation；一次核完整写集，不再逐测试文件拆授权。原生review.py、collaboration.py、旧事件/feedback schema及writer不改，不放宽源码/合并/发布门。
+
+中央独占现有task-operation-authorization-v2.json/task-operation-source-v2.json及必要task-operation-v2.json资源、test_acceptance_read_resource_schemas.py与CI映射；精确shape另经蓝图冻结提交后Worker才消费。本段先授权准备，不允许资源未冻结时开始产品写入。必须验证当前Scope80对旧64目标的真实历史路径、中央与Solo正例、普通Worker自验拒绝、明确人工范围不跳过、新增技术输入不改旧requirements、旧拒绝/撤销/CAS/重放拒绝；复核按今天记，不倒写。真实写入仍需独立作者批次，原Q4订阅和历史先保全。
+
 原6178独占Core前缀packages/project-orrery-core/src/project_orrery_core/下read_subscription.py、local_operation_adapter.py、operation_context.py、operation_source_evidence.py、task_operations.py、operation_consumer_sources.py，以及新增acceptance_responsibility.py、read_source_collection.py、read_authority_continuation.py；CLI仅packages/project-orrery-cli/src/project_orrery_cli/operations.py。验证独占tests/test_acceptance_responsibility.py、tests/test_read_source_collection.py、tests/test_read_authority_continuation.py、tests/test_acceptance_read_source_local.py及本同名Validation。不得改collaboration.py/schema.py/旧feedback或原生review writer。
 
 原Graph独占Observatory前缀packages/project-orrery-observatory/src/project_orrery_observatory/下task_operation_projection.py、workstream_graph_cache.py、workstream_experience.py；如实际启动需要显式collection_id参数，则root/template scripts/docsite/serve_orrery.py二路径包含在本完整交付内，不增新端点。测试为tests/test_task_operation_projection.py、tests/test_graph_operation_http.py、tests/test_unified_observatory.py、tests/test_workstream_relation_graph_observatory.py；证据独占docs/validation/2026-09-16-graph-multi-source-closeout.md。

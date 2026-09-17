@@ -2,6 +2,8 @@
 
 Status: Approved index of concrete planned work; not runtime or completion authority
 
+2026-09-17已接受ADR0062：原K3/Q4/C的验收与读源Plan新增中央/Solo责任及旧Q4显式迁移；原SKILL-WORKFLOWS对应责任说明接续。复用原包/范围引用/依赖，不新增图节点；当前字段冻结准备，未实施或真实验收，不把授权当完成。
+
 SKILL-WORKFLOWS原包接续：four-workflow-skills Plan的2026-09-16决策分流窄修订已获维护者确认，仅两入口及原Validation；不增加节点。Q3当前依据回归ADR0040，0059保留为重复立项历史，不改变已有Q3授权或0060/0061实施范围。
 
 2026-09-16原K3/Q4/C接续：[验收责任与多包只读来源](2026-09-16-acceptance-and-read-source-contracts.md)，ADR0060/0061已接受，当前精确契约准备，原6178与原Graph分工。原包/依赖不变，不增加节点；L2草案不受本次授权覆盖。

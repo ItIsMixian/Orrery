@@ -17,6 +17,8 @@ Updated: 2026-09-15 — 四入口已接受；本地实现／安装事实与限�
 
 ## 2. 必须沿用的原设计
 
+2026-09-17责任修订：[ADR0062](../decisions/0062-central-and-solo-technical-acceptance.md)明确技术验收由实际具有中央授权的会话负责，Solo由承担中央职责的当前会话自验并标明非独立。下文“Agent不能充当human Reviewer”仍适用于明确的人类治理/原生审阅门，不再用于把所有任务技术验收强制交用户。Worker自测、代录、中央决策分别留源；Skill或标题不授中央权。用户体验、实际整合/发布/删除仍独立授权。
+
 - [ADR-0033](../decisions/0033-dual-plane-event-driven-orrery-coordination.md)及[双面协调 Design](dual-plane-event-driven-orrery-coordination.md)：产品／决策与执行协调是两个逻辑面；Worker 承担实施，Validator／Integrator 是有界验证／整合阶段，不自动成为额外常驻中央会话。
 - [ADR-0008](../decisions/0008-local-first-team-coordination-and-cross-machine-metadata.md)及[协作协议](multi-worktree-collaboration-protocol.md)：Member、Reviewer、Integrator、Admin 是成员身份／可叠加权限，与操作 Skill 不同。Agent 不因加载 Skill 获得治理 capability，也不能计作要求的人类 Reviewer。
 - [ADR-0044](../decisions/0044-outcome-scoped-dispatch-and-material-amendments.md)：完整结果授权；范围内排错、验证、普通恢复不反复创立新任务或请求方向批准。明确白名单与真实安全门仍有效。

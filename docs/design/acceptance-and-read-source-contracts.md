@@ -6,6 +6,14 @@ Decisions: [0060](../decisions/0060-explicit-multi-package-read-sources.md)、[0
 
 ## 1. 责任与证据
 
+### 2026-09-17 中央/Solo责任及旧Q4显式迁移（ADR0062）
+
+本节修订下文“原requires_review一概独立生效”的任务收尾限制，仅限具有显式迁移授权的精确旧目标；未配置迁移的旧记录和原生源码审阅/整合门保持。程序必须先区分中央技术决策与执行者代录：由可信独立作者源指定项目内具体中央会话/验收者及适用范围，代录只能消费冻结的精确决策证据，不能因member相同或标题含中央就获得验收权。Solo明确绑定当前授权会话，记录self-review，不填human或independent。
+
+历史目标须使用当前真实Scope/身份准入，另以签名归档和完成bind receipt核精确旧binding、delivery/version及原requirements。原binding和required scopes/input refs/requires_review不改写；新增技术输入独立列白名单和摘要，不能因加证据改变旧requirements。明确迁移记录关联原要求、ADR0062批准来源、替代的技术验收条件及实际复核时间；只对该目标的task close使用新条件，不生成虚假的native technical-review事件。
+
+用户体验范围仍需真实反馈。新责任/旧目标/迁移批准任一缺失、身份不匹配、归档损坏、未完成bind、仍适用于当前覆盖且未按既有规则明确解除或替代的原否决、条件未满足均拒绝；当前授权可撤销，旧凭据不复活。不得全局删除native-review检查或把新建binding当旧补登。Graph须能区分中央技术验收、Solo自验与用户接受，颜色规则不扩展。资源字段/公共inspect与正常写入口先经有界蓝图冻结，再由中央bootstrap；不另建权限服务或通用角色系统。
+
 独立作者grant的acceptance_policy精确绑定Plan/anchor/完整required scopes。每scope恰有一条responsibility=technical/user/both；technical配置含assessor_refs、condition_ids和evidence_modes（author-verified-input/native-review），user责任的technical为null。质量检查是该结果的conditions，不另拆需用户再验收的产品。policy摘要计算规范化内容但排除自身sha256，全部原scope恰覆盖，不允许多余或缺失。
 
 delivery validation、technical acceptance和user feedback三轴独立。技术assessment绑定binding_ref、delivery_ref、version、scope_ref、policy_sha256及condition_id；保留assessment_id、assessor_ref、passed/failed/revoked、evidence_refs(ref+sha256)和精确supersedes。author-verified-input必须吻合独立作者冻结的input_source_refs及内容/摘要，native-review必须核真实review mapping，不由请求内自述passed授予权力。反馈继续ADR0051原格式，不将技术结果写入human accepted。
