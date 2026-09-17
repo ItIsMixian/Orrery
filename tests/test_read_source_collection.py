@@ -146,6 +146,127 @@ class CollectionRulesTests(unittest.TestCase):
             self.assertTrue(self.reader.check_current()['fresh'])
         self.assertEqual(self.read_count,before)
 
+    def _proof_seams(self):
+        from project_orrery_core import operation_consumer_sources as consumers
+        prepare=self.enterContext(patch.object(consumers,'prepare_binding_plans',side_effect=lambda root,read_context:read_context))
+        self.enterContext(patch.object(consumers,'query_binding_plans',side_effect=lambda value,context:dict(
+            status='ready',bindings={'binding:'+context:{'status':'matched'}},authority_sha='a'*40,
+            source_fingerprint=digest(context),prepared_operation_cursor={'revision':7,'event_sha256':'a'*64},
+            evidence_kind='bound-plan-content-consistency',cursor={'revision':7,'event_sha256':'a'*64})))
+        check=self.enterContext(patch.object(consumers,'check_binding_plans_current',return_value=True))
+        return prepare,check
+
+    def test_partial_source_still_checks_each_healthy_plan_and_preserves_provenance(self):
+        _,check=self._proof_seams()
+        bundle=self.reader.refresh()
+        check.reset_mock()
+        self.bad.add('two')
+        check.side_effect=lambda prepared:prepared!='one'
+        current=self.reader.check_current()
+        self.assertEqual([c.args[0] for c in check.call_args_list],['one','three'])
+        self.assertEqual([r['current'] for r in current['sources']],[False,False,True])
+        proofs=self.reader.query_plan_proofs(snapshot_token=bundle['snapshot']['snapshot_token'])
+        self.assertEqual(proofs['status'],'partial')
+        self.assertEqual([r['status'] for r in proofs['sources']],['unavailable','unavailable','ready'])
+        healthy=proofs['sources'][2]
+        self.assertEqual(healthy['authority_sha'],'a'*40)
+        self.assertEqual(healthy['source_fingerprint'],digest('three'))
+        self.assertEqual(healthy['prepared_operation_cursor']['revision'],7)
+        self.assertEqual(healthy['evidence_kind'],'bound-plan-content-consistency')
+        self.assertEqual(healthy['proof']['source_fingerprint'],healthy['source_fingerprint'])
+        self.assertIsNone(proofs['sources'][0]['proof'])
+
+    def test_revoked_member_keeps_both_other_public_proofs(self):
+        self._proof_seams(); self.reader.refresh(); self.bad.add('two')
+        proofs=self.reader.query_plan_proofs()
+        self.assertEqual(proofs['status'],'partial')
+        self.assertEqual([r['slot_id'] for r in proofs['sources']],['one','two','three'])
+        self.assertEqual([r['status'] for r in proofs['sources']],['ready','unavailable','ready'])
+
+    def test_plan_check_exception_does_not_leave_current_true(self):
+        _,check=self._proof_seams(); self.reader.refresh()
+        check.side_effect=lambda prepared: (_ for _ in ()).throw(NeedsRevalidation('changed')) if prepared=='one' else True
+        self.assertEqual([r['current'] for r in self.reader.check_current()['sources']],[False,True,True])
+
+    def test_final_ledger_race_revokes_all_rows_even_with_failed_member(self):
+        self._proof_seams(); self.reader.refresh(); self.bad.add('two')
+        with patch.object(sources,'_ledger_stamp',side_effect=['same-ledger-stamp','changed']) as stamp:
+            result=self.reader.check_current()
+        self.assertEqual(stamp.call_count,2)
+        self.assertFalse(result['collection_current'])
+        self.assertTrue(all(not r['current'] for r in result['sources']))
+
+    def test_final_configuration_race_clears_every_public_proof(self):
+        self._proof_seams(); self.reader.refresh()
+        changed={**self.config,'revision':2}
+        with patch.object(sources,'_read',return_value=changed):
+            result=self.reader.query_plan_proofs()
+        self.assertEqual(result['status'],'unavailable')
+        self.assertEqual(len(result['sources']),3)
+        self.assertTrue(all(not r['bindings'] and r['proof'] is None for r in result['sources']))
+
+    def test_final_read_exception_revokes_previously_checked_rows(self):
+        self._proof_seams(); self.reader.refresh()
+        with patch.object(sources,'_read',side_effect=NeedsRevalidation('config changed')):
+            result=self.reader.check_current()
+        self.assertTrue(all(not r['current'] for r in result['sources']))
+
+    def test_publication_race_revokes_all_rows_and_proofs(self):
+        _,check=self._proof_seams(); self.reader.refresh()
+        def republish(prepared):
+            self.reader._published=tuple(list(self.reader._published))
+            return True
+        check.side_effect=republish
+        result=self.reader.check_current()
+        self.assertEqual(result['status'],'stale')
+        self.assertTrue(all(not r['current'] for r in result['sources']))
+        proof=self.reader.query_plan_proofs()
+        self.assertEqual(len(proof['sources']),3)
+        self.assertTrue(all(not r['bindings'] for r in proof['sources']))
+
+    def test_slow_failed_proof_yields_to_other_sources_across_refreshes(self):
+        prepare,_=self._proof_seams()
+        calls=[]
+        def slow_failure(root,read_context):
+            calls.append(read_context)
+            if read_context=='one':
+                self.clock+=60
+                raise NeedsRevalidation('budget consuming source failure')
+            return read_context
+        prepare.side_effect=slow_failure
+        first=self.reader.refresh()
+        self.assertTrue(first['budget_exhausted'])
+        self.assertEqual(calls,['one'])
+        second=self.reader.refresh()
+        self.assertEqual(calls,['one','two','three'])
+        self.assertEqual(second['snapshot']['status'],'partial')
+        proof=self.reader.query_plan_proofs()
+        self.assertEqual([r['status'] for r in proof['sources']],['unavailable','ready','ready'])
+        self.reader.refresh()
+        self.assertEqual(calls,['one','two','three'])
+        self.assertEqual(len(self.reader._proof_retry_at),1)
+        self.clock += 60
+        self.reader.refresh()
+        self.assertEqual(calls,['one','two','three','one'])
+
+    def test_currentness_budget_expiry_revokes_all_rows(self):
+        _,check=self._proof_seams()
+        self.reader.refresh()
+        def slow_check(prepared):
+            if prepared=='three': self.clock+=8
+            return True
+        check.side_effect=slow_check
+        current=self.reader.check_current()
+        self.assertFalse(current['collection_current'])
+        self.assertTrue(all(not row['current'] for row in current['sources']))
+
+    def test_wrong_token_retains_members_but_no_proofs(self):
+        self._proof_seams(); self.reader.refresh()
+        proof=self.reader.query_plan_proofs(snapshot_token='obsolete')
+        self.assertEqual(proof['snapshot_token'],'obsolete')
+        self.assertEqual(len(proof['sources']),3)
+        self.assertTrue(all(not r['bindings'] and r['proof'] is None for r in proof['sources']))
+
     def test_no_cross_request_ready_cache(self):
         self.reader.query()
         self.assertTrue(self.reader.check_current()['fresh'])

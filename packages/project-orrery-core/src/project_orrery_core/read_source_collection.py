@@ -222,6 +222,7 @@ class ReadSourceCollectionReader:
         self.root, self.collection_id = Path(project_root), collection_id
         self._readers, self._completed, self._prepared = {}, {}, {}
         self._proof_rows = {}
+        self._proof_retry_at = {}
         self._next = 0
         self._proof_next = 0
         self._refresh_lock = threading.Lock()
@@ -255,6 +256,7 @@ class ReadSourceCollectionReader:
                 self._completed.clear()
                 self._prepared.clear()
                 self._proof_rows.clear()
+                self._proof_retry_at.clear()
                 self._next = 0
                 self._proof_next = 0
                 self._configuration = config_hash
@@ -325,6 +327,7 @@ class ReadSourceCollectionReader:
             keys = {digest([r['slot_id'], r['subscription'], r['cursor']]) for r in ordered if r['fresh']}
             self._prepared = {key: value for key, value in self._prepared.items() if key in keys}
             self._proof_rows = {key: value for key, value in self._proof_rows.items() if key in keys}
+            self._proof_retry_at = {key: value for key, value in self._proof_retry_at.items() if key in keys}
             snapshot = self._compose(config, ordered)
             token = digest(snapshot)
             snapshot['snapshot_token'] = token
@@ -345,7 +348,9 @@ class ReadSourceCollectionReader:
                 return self._failure('output-budget-exceeded')
             # Validate the candidate before publishing it. HTTP never sees a
             # temporary ready snapshot awaiting its final source checks.
-            candidate = (bundle, config_hash, stamp, tuple(self._prepared.values()), self._consumer_prepared)
+            prepared_by_slot = {r['slot_id']: self._prepared.get(digest([r['slot_id'], r['subscription'], r['cursor']]))
+                                for r in ordered}
+            candidate = (bundle, config_hash, stamp, prepared_by_slot, self._consumer_prepared)
             currentness = self._check_candidate(candidate, min(deadline, time.monotonic() + 8))
             if not currentness['fresh']:
                 current_slots = {r['slot_id'] for r in currentness['sources'] if r['current']}
@@ -365,7 +370,7 @@ class ReadSourceCollectionReader:
             for row in bundle['snapshot']['sources']:
                 proof = next((p for p in bundle['plan_proofs']['sources'] if p['slot_id'] == row['slot_id']), None)
                 if proof and not row['fresh']:
-                    proof.update(status='unavailable', bindings={}, reasons=['source-currentness-unverified'])
+                    self._clear_proof(proof, 'source-currentness-unverified')
                 row['proof'] = copy.deepcopy(proof) if row['fresh'] else None
             if bundle['plan_proofs']['sources']:
                 bundle['plan_proofs']['status'] = ('ready' if all(p['status']=='ready' for p in bundle['plan_proofs']['sources']) else 'partial')
@@ -374,7 +379,7 @@ class ReadSourceCollectionReader:
             bundle['budget_exhausted'] = time.monotonic() >= deadline
             if len(canonical(bundle)) > MAX_OUTPUT_BYTES:
                 return self._failure('output-budget-exceeded')
-            self._published = (copy.deepcopy(bundle), config_hash, stamp, tuple(self._prepared.values()), self._consumer_prepared)
+            self._published = (copy.deepcopy(bundle), config_hash, stamp, prepared_by_slot, self._consumer_prepared)
             return bundle
         except (OSError, ValueError, KeyError, TypeError):
             return self._failure('collection-unavailable')
@@ -443,52 +448,80 @@ class ReadSourceCollectionReader:
         if published is None:
             return dict(snapshot_token=None, status='unavailable', fresh=False, collection_current=False, sources=[], reasons=['no-snapshot'])
         if snapshot_token is not None and snapshot_token != published[0]['snapshot']['snapshot_token']:
-            return dict(snapshot_token=snapshot_token, status='stale', fresh=False, collection_current=False,
-                        sources=[], reasons=['snapshot-token-changed'])
+            return self._invalidate_currentness(dict(snapshot_token=snapshot_token, sources=[
+                dict(slot_id=r['slot_id']) for r in published[0]['snapshot']['sources']]), 'snapshot-token-changed')
         result = self._check_candidate(published, time.monotonic() + budget_ms / 1000)
         if self._published is not published:
-            result.update(status='checking', fresh=False, reasons=['publication-changed'])
+            self._invalidate_currentness(result, 'publication-changed')
         return result
 
+    @staticmethod
+    def _invalidate_currentness(result, reason):
+        """A global fence failure revokes every row, not only the aggregate."""
+        result.update(status='stale', fresh=False, collection_current=False, reasons=[reason])
+        for row in result['sources']:
+            row.update(current=False, status='stale', reasons=[reason])
+        return result
+
+    @staticmethod
+    def _clear_proof(row, reason):
+        row.update(status='unavailable', bindings={}, reasons=[reason], proof=None,
+                   authority_sha=None, source_fingerprint=None, prepared_operation_cursor=None, evidence_kind=None)
+        return row
+
     def _check_candidate(self, published, deadline):
-        bundle, config_hash, stamp, prepared_plans, prepared_consumer = published
+        bundle, config_hash, stamp, prepared_by_slot, prepared_consumer = published
         token = bundle['snapshot']['snapshot_token']
-        rows, config_current = [], False
+        rows = [dict(slot_id=r['slot_id'], current=False, status='checking', reasons=['source-currentness-unverified'])
+                for r in bundle['snapshot']['sources']]
+        result = dict(snapshot_token=token, status='checking', fresh=False, collection_current=False,
+                      sources=rows, reasons=['currentness-needs-revalidation'])
         try:
+            from .operation_consumer_sources import check_binding_plans_current, check_consumer_domain_current
             host, config = self._load()
             config_current = digest(config) == config_hash
             ledger_current = _ledger_stamp(host) == stamp
-            for member in config['members']:
-                slot = member['slot_id']
+            members = {m['slot_id']:m for m in config['members']}
+            proofs = {p['slot_id']:p for p in bundle['plan_proofs']['sources']}
+            for row, observed in zip(rows, bundle['snapshot']['sources']):
+                slot = row['slot_id']
                 current = False
-                observed = next((r for r in bundle['snapshot']['sources'] if r['slot_id'] == slot), None)
                 if (time.monotonic() < deadline and config_current and ledger_current
-                        and observed is not None and observed['fresh']):
+                        and slot in members and observed['fresh']):
                     try:
-                        _member(host, member)
+                        _member(host, members[slot])
                         reader = self._readers.get(slot)
                         current = reader is not None and reader.check_current() and time.monotonic() < deadline
+                        # Check each healthy source's own proof even when another
+                        # member is revoked or unavailable. Never share one good flag.
+                        if current and slot in proofs:
+                            prepared = prepared_by_slot.get(slot)
+                            current = (proofs[slot]['status'] == 'ready' and prepared is not None
+                                       and check_binding_plans_current(prepared) and time.monotonic() < deadline)
                     except (OSError, ValueError, KeyError, TypeError):
-                        pass
-                rows.append(dict(slot_id=slot, current=current, status='ready' if current else 'checking',
-                                 reasons=[] if current else ['source-currentness-unverified']))
+                        current = False
+                row.update(current=current, status='ready' if current else 'checking',
+                           reasons=[] if current else ['source-or-plan-currentness-unverified'])
+            consumer_current = True
+            if prepared_consumer is not None:
+                consumer_current = time.monotonic() < deadline and check_consumer_domain_current(prepared_consumer)
+            # Evaluate global fences independently of failed members/consumer;
+            # a short-circuited aggregate must never skip these final checks.
+            if time.monotonic() >= deadline:
+                return self._invalidate_currentness(result, 'currentness-budget-exhausted')
+            final_config_current = digest(_read(host, self.collection_id)) == config_hash
+            final_ledger_current = _ledger_stamp(host) == stamp
+            if not (config_current and ledger_current and final_config_current and final_ledger_current):
+                return self._invalidate_currentness(result, 'collection-or-ledger-changed')
+            if time.monotonic() >= deadline:
+                return self._invalidate_currentness(result, 'currentness-budget-exhausted')
             good = config_current and ledger_current and bool(rows) and all(x['current'] for x in rows)
-            if good:
-                from .operation_consumer_sources import check_binding_plans_current
-                for prepared in prepared_plans:
-                    if time.monotonic() >= deadline or not check_binding_plans_current(prepared):
-                        good = False
-                        break
-                if good and prepared_consumer is not None:
-                    from .operation_consumer_sources import check_consumer_domain_current
-                    good = time.monotonic() < deadline and check_consumer_domain_current(prepared_consumer)
-            good = (good and time.monotonic() < deadline and digest(_read(host, self.collection_id)) == config_hash
-                    and _ledger_stamp(host) == stamp and time.monotonic() < deadline)
-            return dict(snapshot_token=token, status='ready' if good else 'checking', fresh=good,
-                        collection_current=config_current, sources=rows, reasons=[] if good else ['currentness-needs-revalidation'])
+            good = good and consumer_current
+            result.update(status='ready' if good else 'checking', fresh=good, collection_current=True,
+                          reasons=[] if good else ['currentness-needs-revalidation'])
+            return result
         except (OSError, ValueError, KeyError, TypeError):
-            return dict(snapshot_token=token, status='unavailable', fresh=False, collection_current=False,
-                        sources=rows, reasons=['collection-currentness-unavailable'])
+            return self._invalidate_currentness(result, 'collection-currentness-unavailable')
 
     def _plan_proofs(self, bundle, deadline, *, prepare):
         from . import operation_consumer_sources as consumers
@@ -496,16 +529,18 @@ class ReadSourceCollectionReader:
         sources = bundle['snapshot']['sources']
         count = len(sources)
         order = [(self._proof_next + offset) % count for offset in range(count)]
-        next_unfinished = None
+        last_attempted = None
         for index in order:
             source = sources[index]
             row = {k: copy.deepcopy(source[k]) for k in ('slot_id', 'ledger_id', 'cursor')}
             row.update(subscription_revision=source['subscription']['revision'], subscription_sha256=source['subscription']['sha256'])
             row.update(status='unavailable', reasons=['proof-unavailable'], bindings={})
-            if source['fresh'] and time.monotonic() < deadline:
+            key = digest([source['slot_id'], source['subscription'], source['cursor']])
+            if source['fresh'] and self._proof_retry_at.get(key, 0) <= time.monotonic() < deadline:
+                last_attempted = index
+                failed = False
                 try:
                     context = self._readers[source['slot_id']]._read_context()
-                    key = digest([source['slot_id'], source['subscription'], source['cursor']])
                     if key in self._prepared and not consumers.check_binding_plans_current(self._prepared[key]):
                         self._prepared.pop(key)
                         self._proof_rows.pop(key, None)
@@ -521,14 +556,25 @@ class ReadSourceCollectionReader:
                         allowed = set(source['selection']['binding_refs'])
                         row.update(status=proof['status'], reasons=[] if proof['status'] == 'ready' else ['plan-proof-unverified'],
                                    bindings={k: v for k, v in proof.get('bindings', {}).items() if k in allowed})
+                        # Keep actual Core provenance, not a Graph-made proof wrapper.
+                        row.update({k:copy.deepcopy(proof.get(k)) for k in
+                                    ('authority_sha','source_fingerprint','prepared_operation_cursor','evidence_kind')})
+                        row['proof'] = {**copy.deepcopy(proof), 'bindings':copy.deepcopy(row['bindings'])}
+                        failed = row['status'] != 'ready'
                         if row['status'] == 'ready':
                             self._proof_rows[key] = copy.deepcopy(row)
+                            self._proof_retry_at.pop(key, None)
                 except (OSError, ValueError, KeyError, TypeError):
-                    pass
-            if row['status'] != 'ready' and next_unfinished is None:
-                next_unfinished = index
+                    failed = True
+                if failed and time.monotonic() >= deadline:
+                    # A budget-consuming failure yields one bounded refresh window
+                    # to other members. This caches no positive currentness result.
+                    self._proof_retry_at[key] = time.monotonic() + 60
             rows[source['slot_id']] = row
-        self._proof_next = next_unfinished if next_unfinished is not None else (self._proof_next + 1) % max(1,count)
+        # After a failed attempt consumes the deadline, start AFTER that source.
+        # The failed member stays visible but cannot monopolize every refresh.
+        if last_attempted is not None:
+            self._proof_next = (last_attempted + 1) % count
         ordered = [rows[source['slot_id']] for source in sources]
         return dict(snapshot_token=bundle['snapshot']['snapshot_token'],
                     status='ready' if ordered and all(x['status'] == 'ready' for x in ordered) else 'partial', sources=ordered)
@@ -538,10 +584,25 @@ class ReadSourceCollectionReader:
 
     def query_plan_proofs(self, *, snapshot_token=None, budget_ms=8000):
         published = self._published
-        if not published or not self.check_current(snapshot_token=snapshot_token,budget_ms=budget_ms)['fresh'] or self._published is not published:
-            return dict(snapshot_token=snapshot_token or (published[0]['snapshot']['snapshot_token'] if published else None),
-                        status='unavailable', sources=[])
-        return copy.deepcopy(published[0]['plan_proofs'])
+        if not published:
+            return dict(snapshot_token=snapshot_token,status='unavailable',sources=[])
+        current = self.check_current(snapshot_token=snapshot_token,budget_ms=budget_ms)
+        if self._published is not published:
+            self._invalidate_currentness(current, 'publication-changed')
+        qualified = {r['slot_id'] for r in current['sources'] if r['current']}
+        prior = {r['slot_id']:r for r in published[0]['plan_proofs']['sources']}
+        rows = []
+        for source in published[0]['snapshot']['sources']:
+            slot = source['slot_id']
+            row = copy.deepcopy(prior.get(slot, dict(slot_id=slot,
+                subscription_revision=source['subscription']['revision'], subscription_sha256=source['subscription']['sha256'],
+                ledger_id=source['ledger_id'],cursor=source['cursor'],status='unavailable',bindings={},reasons=['proof-unavailable'])))
+            if slot not in qualified or not current['collection_current'] or row['status'] != 'ready':
+                self._clear_proof(row, 'source-or-plan-currentness-unverified')
+            rows.append(row)
+        ready = sum(r['status']=='ready' for r in rows)
+        return dict(snapshot_token=snapshot_token or published[0]['snapshot']['snapshot_token'],
+                    status='ready' if ready==len(rows) and rows else 'partial' if ready else 'unavailable',sources=rows)
 
     def _consumer_proof(self, bundle, domain_path, deadline):
         from . import operation_consumer_sources as consumers

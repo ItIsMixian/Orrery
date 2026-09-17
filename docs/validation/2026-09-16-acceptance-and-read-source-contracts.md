@@ -41,3 +41,17 @@ ADR0060/0061已由维护者确认。下列阶段记录分别说明资源准备�
 - Graph组合投影/HTTP/完整Plan与consumer-domain联调、真实reader先部署和真实Q4 rev3保全/其它包正式补登，由中央与Graph原owner继续；本候选的无域状态保持Unknown，不宣称整轮真实接线完成。
 - 旧测试中“无acceptance policy仍可新增completed-close”的正例需按ADR0061迁移为显式policy或历史replay验证；旧strict schema和历史事件仍保留。不为让旧正例继续通过而恢复隐式验收，也未越权修改Plan白名单外旧测试文件。
 - 合作式budget不能硬中断挂起的OS读取；本实现不为超时另生线程/进程。不是内存调查结果，也不将这些功能检查推断为进程对象/内存问题的根因。
+
+## 2026-09-16 独立审阅后三项返工
+
+原候选`65c8278a92de2f4a027d0e37ba06ca495aa27d9b`保留，不冒称已整合。本次仅修改read_source_collection.py、对应测试及本Validation；其余产品/资源不变。自身公开准入确认已通过，findings=[]、local_work_allowed=true、review_ready_blocked=false；session version `54c8cb2a51c8aff7deaa0fcd00fd2bd67943b1afa4c58bd510a64d23855ae397`，原对象备份`2e07e21430ff0bd45b0044fe425c694a61770c865c4d7b2bb5cacd8b710760ba`。没有重新维护其它peer。
+
+- 每源独立核数据与对应Plan当前性；一源失效不跳过其它源Plan核验。最终配置、账本、publication身份、请求token和总预算失效均撤销所有逐源current，不只撤销aggregate；异常不能留下此前的true。
+- 公共Plan查询保留所有成员与健康源证明，失败源单独降级、总体partial。保留Core原始proof及authority_sha/source_fingerprint/prepared_operation_cursor/evidence_kind，绑定仍按授权选择过滤；失效证明清空，不由Graph合成来源。
+- 证明调度从最后尝试源之后续接。真正失败且耗尽预算的源有60秒有界失败退避，使其它源能发布partial；这不是正面当前性TTL，HTTP每次仍复核。退避按slot/订阅/cursor分键、配置变化清空并随当前键裁剪。成功prepare仅因预算未能query的情况不退避，下轮复用prepared继续查询；失败源保留且退避到期会再尝试。
+
+新增10项受控时钟/无进程回归覆盖逐源Plan失效与异常、撤销后健康证明保留及来源字段、最终配置/账本/读取异常/publication竞态、错token、总预算失效、慢失败让位与到期重试。已有成功prepare跨轮公平性测试继续通过。迭代曾出现25/26通过：成功prepare越过deadline被错误视为失败退避；现仅真实异常或非ready结果触发失败退避，修复后26/26通过0.328s，随后加入总预算回归。
+
+最终命令：`C:/Users/1/anaconda3/python.exe -B -X utf8 -m unittest tests.test_acceptance_responsibility.ResponsibilityTests tests.test_read_source_collection tests.test_read_authority_continuation tests.test_read_subscription.SubscriptionRulesTests tests.test_read_subscription.PublicationRulesTests tests.test_read_subscription.SubscriptionSourceRulesTests tests.test_read_subscription.SubscriptionUpdateRulesTests tests.test_read_subscription.SubscriptionUpdatePublicationTests tests.test_read_subscription.SignedSubscriptionHistoryTests tests.test_acceptance_read_resource_schemas`：**80 PASS，0.537s**；`git diff --check`通过。本轮不运行PolicyUpgradeJournalTests或两条原生重链，不重跑全suite；旧原生证据仅复用，不能称本次新版本原生重验。
+
+结果准备完成；正式交付记录仍待合法绑定/作者批次（recording pending），后续由中央独立复审、维护State/DEVLOG与测试路由。没有真实服务部署、grant/订阅/操作账本写入、用户验收/close、push或release。
