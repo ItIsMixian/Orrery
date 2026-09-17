@@ -99,6 +99,8 @@ def _acceptance_display(node, work):
         if formal.get('closure') == 'reopened':
             return {'state': 'unknown', 'label': '已重开；先前验收不代表本轮工作已验收'}
         state = formal.get('acceptance', 'unknown')
+        if formal.get('responsibility_display') and formal.get('basis') != 'unchanged-package-delivery-only':
+            return copy.deepcopy(formal['responsibility_display'])
         if state != 'unknown' or formal.get('basis') == 'unchanged-package-delivery-only':
             return {'state': state, 'label': formal.get('axes', {}).get('acceptance', '验收待核对')}
     progress = (work or {}).get('progress') or {}
@@ -461,7 +463,11 @@ def build_experience_model(projection: Mapping[str, Any]) -> dict[str, Any]:
             "work_lines": work_lines, "session_associations": copy.deepcopy(projection.get("session_associations", {})),
             "task_operations": {k: copy.deepcopy(operation_snapshot.get(k)) for k in
                                 ("status", "currentness_scope", "source_write_authority", "relation_scope",
-                                 "cursor", "pending_operations", "reason", "consumer_domain")},
+                                 "cursor", "pending_operations", "reason", "consumer_domain", "collection",
+                                 "consistency", "kind", "snapshot_token")}
+            | {"sources": [{k: copy.deepcopy(row.get(k)) for k in
+                            ('slot_id', 'status', 'fresh', 'reasons', 'subscription', 'selection', 'ledger_id', 'cursor')}
+                           for row in operation_snapshot.get('sources', [])]},
             "historical_incident_ids": sorted(historical_incident),
             "groups": copy.deepcopy(conditions.get("groups", [])), "missing_conditions": missing,
             "planning": copy.deepcopy(context.get("planning", {})), "coverage": copy.deepcopy(context.get("coverage", {})),
@@ -835,8 +841,10 @@ const operationStatus=model.task_operations||{},operationStatusText={
  'not-configured':'正式操作记录未配置；当前仍显示已有作者与任务来源。',
  unavailable:'正式操作记录暂不可读；未创建授权或替换现有来源。',
  stale:'正式操作记录已过期；保留上次可读快照，不作为当前批准。',
+ partial:'部分正式来源可用；失效来源单独待核对，不据此判断没有消费者。',
  ready:'正式操作记录 · 历史只读；当前消费者范围仍待核对。'};
 q('[data-wx-operation-status]').textContent=(operationStatus.status==='ready'&&operationStatus.consumer_domain?.completeness==='complete'?'正式操作记录 · 历史只读；当前已登记消费者域已核对，收起资格另按完整收尾判断。':operationStatusText[operationStatus.status]||operationStatusText.unavailable)+(operationStatus.pending_operations?.length?' '+operationStatus.pending_operations.length+' 项操作尚未完成，不计入交付或收尾。':'');
+if(operationStatus.sources?.length)q('[data-wx-operation-status]').textContent+=' 来源：'+operationStatus.sources.map(s=>s.slot_id+' '+(s.fresh?'可用':'待核对')).join('；');
 function operationDetails(parent,item){
  const entries=item.operation_records||[];if(!entries.length)return;
  const host=el('details');host.dataset.wxDisclosure='technical-operations:'+item.id;host.append(el('summary',null,'技术详情 · 交付证据与历史'));parent.append(host);
@@ -845,12 +853,16 @@ function operationDetails(parent,item){
  const visibility=item.operation_visibility;if(visibility)host.append(el('p','wx-source-caption',visibility.can_collapse?'已完整收尾，当前已登记域没有仍需的消费者；查看期间暂留，退出查看后可收起，身份与关系保留在任务演化。':visibility.consumer_status==='present'?'当前仍有消费者需要此交付，保留锚点。':'尚无完整收起依据，继续保留。'));
  const authored=item.authored_display;if(authored){const previous=el('details');previous.dataset.wxDisclosure='authored-progress:'+item.id;previous.append(el('summary',null,'作者兼容观察（独立保留）'),el('p',null,authored.status||'未提供'));if(authored.axes)previous.append(el('p',null,Object.values(authored.axes).join(' · ')));if(authored.current_note)previous.append(el('p',null,authored.current_note));host.append(previous);}
  if(item.runtime_status)host.append(el('p','wx-source-caption','运行观察（独立来源）：'+item.runtime_status));
- const names={bind:'绑定',delivery:'交付','technical-review':'技术审阅',feedback:'反馈',rework:'返工',close:'收尾',reopen:'重开','acceptance-carry-forward':'验收沿用'};
+ const names={bind:'绑定',delivery:'交付','technical-review':'技术审阅','technical-acceptance':'技术验收','acceptance-policy':'验收责任绑定',feedback:'反馈',rework:'返工',close:'收尾',reopen:'重开','acceptance-carry-forward':'验收沿用'};
  for(const entry of entries){const r=entry.record,section=el('section','wx-package-detail');
   section.append(el('p',null,entry.status==='stale'?'上次可读记录 · 已过期':r.closed?'已有包级收尾记录':'包级记录未收尾'),el('p','wx-source-caption','注册版本 '+r.registry_revision+' · Plan '+r.authority_sha.slice(0,12)+' · 完整回执至 '+(entry.cursor?.revision??'?')));
   if(entry.conflicts.length)section.append(el('p',null,'当前绑定或作者来源存在差异，卡片标为待核对；双方版本见依据。'));
   if(r.delivery)section.append(el('p',null,'交付：'+r.delivery.delivery_ref+' · '+(r.delivery.head_oid||r.delivery.artifact_sha256)+' · '+(r.delivery.completeness==='complete'?'完整范围':'部分范围')));
   const decisions=[...new Set((r.acceptance||[]).map(a=>a.decision))];if(decisions.length)section.append(el('p',null,'覆盖范围反馈：'+decisions.map(d=>({accepted:'接受',rejected:'拒绝','changes-requested':'要求修改',conflicted:'存在冲突',unverified:'未核实'}[d]||d)).join(' / ')));
+  if(entry.read_source)section.append(el('p','wx-source-caption','读取来源：'+entry.read_source.slot_id+' · 记录游标 '+(entry.read_source.record_cursor?.revision??entry.read_source.cursor?.revision??'待核对')+(entry.read_source.history_only?' · 仅保留上次历史，不代表当前有效':'')));
+  const verdict={passed:'通过',pending:'尚未齐备',failed:'未通过',revoked:'已撤销',conflict:'冲突','not-required':'按责任不要求',unconfigured:'未配置',accepted:'已接受',unverified:'未核实','changes-requested':'要求返工',rejected:'拒绝'};
+  for(const a of r.acceptance_state||[]){const box=el('details');box.append(el('summary',null,(a.coverage?.scope_ref||'范围待核对')+' · '+({technical:'技术验收',user:'用户体验',both:'技术与用户均需'}[a.responsibility]||'责任未配置')));box.append(el('p',null,'技术验收：'+(verdict[a.technical?.status]||'待核对')),el('p',null,'用户体验：'+(a.responsibility==='technical'&&a.user?.status==='unverified'?'按既定责任不要求；无用户接受记录':verdict[a.user?.status]||'待核对')),el('p','wx-source-caption','交付版本：'+(a.coverage?.version||'待核对')+' · 责任版本：'+(a.policy?.revision??'未配置')));if(a.technical?.assessment_refs?.length)box.append(el('p','wx-source-caption','技术证据：'+a.technical.assessment_refs.join('、')));if(a.user?.feedback_refs?.length)box.append(el('p','wx-source-caption','用户反馈：'+a.user.feedback_refs.join('、')));section.append(box);}
+  if(r.closure_current)section.append(el('p',null,(entry.status==='ready'&&entry.binding_role==='current'?'当前收尾效力：':'历史快照收尾结论（非当前效力）：')+({valid:'有效',invalidated:'已失效，历史保留',unknown:'待核对',none:'未收尾'}[r.closure_current.status]||'待核对')));
   const timeline=el('details');timeline.dataset.wxDisclosure='operations:'+r.binding_ref;timeline.append(el('summary',null,'交付、反馈与收尾历史 · '+entry.events.length+' 条'));
   for(const event of entry.events)timeline.append(el('p',null,'v'+event.revision+' · '+(names[event.kind]||event.kind)+' · '+(event.recorded_at||'')));
   section.append(timeline);sourceDetails(section,'operation-source:'+r.binding_ref,entry);host.append(section);

@@ -703,7 +703,7 @@ class WorkstreamGraphDelivery:
                 return
             target = self._plan_proof_target()
         # In particular, never hold the Graph lock over a slow historical Git read.
-        self._operation_reader.refresh_subscription()
+        self._operation_reader.refresh_subscription(target)
         self._operation_reader.prepare_plan_proofs(target)
         self._operation_reader.prepare_consumer_proof(target)
 
@@ -713,6 +713,8 @@ class WorkstreamGraphDelivery:
         operations = self._operation_reader.snapshot(target, response=True)
         with self._lock:
             if target != self._plan_proof_target():
+                from .task_operation_projection import invalidate_collection_projection
+                invalidate_collection_projection(operations, 'graph-generation-mismatch')
                 # A concurrently published generation cannot inherit the old proof.
                 # Keep an explicit unknown, not absence: otherwise the old
                 # exact-SHA compatibility path could accept the stale source.

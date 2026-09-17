@@ -19,6 +19,287 @@ from project_orrery_core.operation_source_evidence import record_source
 from project_orrery_observatory.task_operation_projection import TaskOperationReader, attach_operation_records
 
 
+class CollectionGraphTests(unittest.TestCase):
+    """Public bundle seams; these are projection tests, not issued permissions."""
+
+    def inputs(self):
+        from tests.test_graph_operation_http import CurrentBindingSelectionTests
+        nodes, works, view = CurrentBindingSelectionTests().equivalent_inputs((2,))
+        view.update(cursor={'revision': 7, 'event_sha256': 'a' * 64}, fresh=True)
+        view['packages'][0]['delivery'].update(completeness='complete', remaining_scope=[])
+        proof = view.pop('bound_plan_proofs')
+        ref = view['packages'][0]['binding_ref']
+        subscription = {'revision': 3, 'sha256': 'b' * 64}
+        source = {'slot_id': 'legacy-default', 'subscription': subscription, 'selection': {'binding_refs': [ref]},
+                  'ledger_id': 'opaque-ledger', 'cursor': view['cursor'], 'status': 'ready', 'fresh': True,
+                  'reasons': [], 'snapshot': view}
+        token = 'same-publication'
+        current = {'snapshot_token': token, 'collection_current': True, 'fresh': True, 'status': 'ready',
+                   'sources': [{'slot_id': 'legacy-default', 'current': True, 'status': 'ready', 'reasons': []}]}
+        bundle = {'snapshot': {'kind': 'operation-read-collection', 'snapshot_token': token,
+                  'collection': {'id': 'active', 'revision': 1, 'sha256': 'c' * 64}, 'sources': [source],
+                  'consistency': {'status': 'common-prefix', 'ledger_id': source['ledger_id'], 'common_cursor': view['cursor']},
+                  'snapshot': view}, 'currentness': current, 'consumer_proof': None,
+                  'plan_proofs': {'snapshot_token': token, 'status': 'ready', 'sources': [{
+                      'slot_id': source['slot_id'], 'subscription_revision': 3, 'subscription_sha256': 'b' * 64,
+                      'ledger_id': source['ledger_id'], 'cursor': view['cursor'], 'status': 'ready',
+                      'bindings': proof['bindings'], 'proof': proof}]}, 'budget_exhausted': False}
+        return nodes, works, bundle, current
+
+    def project(self, bundle, current):
+        from project_orrery_observatory.task_operation_projection import collection_projection
+        return collection_projection(bundle, current, (1, 'graph', 'a' * 40))
+
+    def test_partial_preserves_qualified_source_and_never_invents_global_cursor(self):
+        nodes, works, bundle, current = self.inputs()
+        bad = {'slot_id': 'other', 'subscription': {'revision': 1, 'sha256': 'd' * 64},
+               'selection': {'binding_refs': ['other-binding']}, 'ledger_id': None, 'cursor': None,
+               'status': 'revoked', 'fresh': False, 'reasons': ['revoked'], 'snapshot': None}
+        bundle['snapshot']['sources'].append(bad)
+        current['fresh'] = False
+        current['sources'].append({'slot_id': 'other', 'current': False})
+        original = copy.deepcopy(bundle)
+        view = self.project(bundle, current)
+        attach_operation_records(nodes, works, view)
+        self.assertEqual(view['status'], 'partial')
+        self.assertIsNone(view['cursor'])
+        self.assertEqual(len(view['sources']), 2)
+        self.assertTrue(nodes[works[0]['id']]['operation_progress']['eligible'])
+        self.assertFalse(nodes[works[0]['id']]['operation_visibility']['can_collapse'])
+        self.assertEqual(nodes[works[0]['id']]['operation_records'][0]['read_source']['cursor']['revision'], 7)
+        self.assertEqual(bundle, original)
+
+    def test_token_source_proof_and_global_fence_mismatch_are_not_eligible(self):
+        for change in ('token', 'subscription', 'cursor', 'ledger', 'global', 'plan'):
+            nodes, works, bundle, current = self.inputs()
+            proof = bundle['plan_proofs']['sources'][0]
+            if change == 'token': current['snapshot_token'] = 'old'
+            elif change == 'subscription': proof['subscription_revision'] = 2
+            elif change == 'cursor': proof['cursor'] = {'revision': 6}
+            elif change == 'ledger': proof['ledger_id'] = 'another'
+            elif change == 'global': current['collection_current'] = False
+            else: current['sources'][0]['current'] = False
+            view = self.project(bundle, current)
+            attach_operation_records(nodes, works, view)
+            self.assertFalse(nodes[works[0]['id']]['operation_progress']['eligible'], change)
+            self.assertEqual(view['consumer_domain']['completeness'], 'unknown')
+
+    def test_duplicate_binding_is_conflict_not_last_source_wins(self):
+        nodes, works, bundle, current = self.inputs()
+        view = self.project(bundle, current)
+        duplicate = copy.deepcopy(view['sources'][0]); duplicate['slot_id'] = 'duplicate'
+        view['sources'].append(duplicate)
+        attach_operation_records(nodes, works, view)
+        node = nodes[works[0]['id']]
+        self.assertFalse(node['operation_progress']['eligible'])
+        self.assertEqual(len(node['operation_records']), 2)
+        self.assertTrue(all('conflicting-collection-selection' in e['conflicts'] for e in node['operation_records']))
+
+    def test_common_prefix_does_not_imply_complete_consumer_domain(self):
+        _, _, bundle, current = self.inputs()
+        view = self.project(bundle, current)
+        self.assertEqual(view['cursor']['revision'], 7)
+        self.assertEqual(view['consumer_domain']['completeness'], 'unknown')
+        bundle['consumer_proof'] = {'snapshot_token': 'wrong', 'completeness': 'complete', 'cursor': view['cursor']}
+        self.assertEqual(self.project(bundle, current)['consumer_domain']['completeness'], 'unknown')
+
+    def test_independent_package_cursors_are_not_sorted_into_a_global_cursor(self):
+        from project_orrery_core.task_operations import binding_reference
+        nodes, works, bundle, current = self.inputs()
+        other = copy.deepcopy(bundle['snapshot']['sources'][0])
+        other.update(slot_id='second', ledger_id='other-ledger', cursor={'revision': 19, 'event_sha256': 'd' * 64})
+        view = other['snapshot']
+        view['cursor'] = other['cursor']
+        record = view['packages'][0]
+        record['package_id'] = 'other-package'
+        binding = next(e['payload'] for e in view['events'] if e['kind'] == 'bind')
+        binding['package_id'] = record['package_id']
+        record['binding_ref'] = binding_reference(record['workstream_id'], binding)
+        other['selection']['binding_refs'] = [record['binding_ref']]
+        bundle['snapshot']['sources'].append(other)
+        bundle['snapshot'].update(snapshot=None, consistency={'status': 'independent', 'common_cursor': None})
+        proof = copy.deepcopy(bundle['plan_proofs']['sources'][0])
+        proof.update(slot_id='second', ledger_id=other['ledger_id'], cursor=other['cursor'])
+        bundle['plan_proofs']['sources'].append(proof)
+        current['sources'].append({'slot_id': 'second', 'current': True})
+        projected = self.project(bundle, current)
+        attach_operation_records(nodes, works, projected)
+        self.assertIsNone(projected['cursor'])
+        self.assertEqual([r['cursor']['revision'] for r in projected['sources']], [7, 19])
+        self.assertIn('planned:' + record['plan_id'] + ':other-package', nodes)
+        self.assertTrue(nodes[works[0]['id']]['operation_progress']['eligible'])
+        self.assertTrue(all(not n['operation_visibility']['can_collapse'] for n in nodes.values()))
+
+    def test_http_uses_one_public_check_and_shared_budget_above_50ms(self):
+        from unittest.mock import Mock
+        _, _, bundle, current = self.inputs()
+        reader = TaskOperationReader(ROOT, ROOT)
+        reader._collection = Mock()
+        reader._collection_bundle, reader._collection_target = bundle, (1, 'graph', 'a' * 40)
+        def check(**kwargs):
+            self.assertGreater(kwargs['budget_ms'], 50)
+            self.assertLessEqual(kwargs['budget_ms'], 8000)
+            time.sleep(0.08)
+            return copy.deepcopy(current)
+        reader._collection.check_current.side_effect = check
+        with patch('subprocess.Popen', side_effect=AssertionError('HTTP launched Git')):
+            value = reader.response_snapshot(reader._collection_target)
+            self.assertEqual(value['status'], 'ready')
+            current['collection_current'] = False
+            self.assertEqual(reader.response_snapshot(reader._collection_target)['status'], 'unavailable')
+        self.assertEqual(reader._collection.check_current.call_count, 2)
+        reader._collection.query_plan_proofs.assert_not_called()
+        reader._collection.refresh.assert_not_called()
+
+    def test_http_does_not_wait_for_background_refresh_or_old_generation(self):
+        from unittest.mock import Mock
+        _, _, bundle, current = self.inputs()
+        reader = TaskOperationReader(ROOT, ROOT)
+        reader._collection = Mock()
+        reader._collection_bundle, reader._collection_target = bundle, (1, 'graph', 'a' * 40)
+        reader._collection.check_current.return_value = current
+        reader._read_gate.acquire()
+        try:
+            self.assertEqual(reader.response_snapshot(reader._collection_target)['status'], 'ready')
+            value = reader.response_snapshot((2, 'new', 'b' * 40))
+            self.assertEqual(value['status'], 'checking')
+            self.assertFalse(value['sources'][0]['fresh'])
+        finally:
+            reader._read_gate.release()
+
+    def test_active_selection_and_one_shot_priority(self):
+        from unittest.mock import Mock
+        _, _, bundle, _ = self.inputs()
+        fake = Mock(); fake.refresh.return_value = bundle
+        module = 'project_orrery_core.read_source_collection.'
+        with patch(module + 'selected_read_collection_id', return_value='active') as selected, patch(module + 'ReadSourceCollectionReader', return_value=fake):
+            reader = TaskOperationReader(ROOT, ROOT)
+            reader.refresh_subscription((1, 'graph', 'a' * 40))
+            fake.refresh.assert_called_once_with(budget_ms=60000, prepare_plans=True, consumer_domain_path=None)
+            selected.reset_mock()
+            one_shot = TaskOperationReader(ROOT, ROOT, 'opaque-one-shot')
+            one_shot.refresh_subscription()
+            selected.assert_not_called()
+
+    def test_refresh_is_single_flight_across_graph_generations(self):
+        from unittest.mock import Mock
+        _, _, bundle, current = self.inputs()
+        fake = Mock(); entered, release = threading.Event(), threading.Event()
+        def refresh(**kwargs):
+            entered.set()
+            self.assertTrue(release.wait(3))
+            return bundle
+        fake.refresh.side_effect = refresh
+        fake.check_current.return_value = current
+        reader = TaskOperationReader(ROOT, ROOT)
+        reader._collection = fake
+        target = (1, 'graph', 'a' * 40)
+        with patch('project_orrery_core.read_source_collection.selected_read_collection_id', return_value='active'):
+            worker = threading.Thread(target=reader.refresh_subscription, args=(target,))
+            worker.start()
+            try:
+                self.assertTrue(entered.wait(1))
+                reader.refresh_subscription((2, 'next', 'b' * 40))
+                self.assertEqual(fake.refresh.call_count, 1)
+                self.assertEqual(reader.response_snapshot(target)['status'], 'checking')
+            finally:
+                release.set(); worker.join(3)
+            self.assertFalse(worker.is_alive())
+            self.assertEqual(reader.response_snapshot((2, 'next', 'b' * 40))['status'], 'checking')
+            reader.refresh_subscription((2, 'next', 'b' * 40))
+            self.assertEqual(fake.refresh.call_count, 2)
+
+    def test_disabled_source_retains_only_same_subscription_history(self):
+        from unittest.mock import Mock
+        nodes, works, bundle, current = self.inputs()
+        fake = Mock(); fake.refresh.return_value = bundle
+        fake.check_current.side_effect = lambda **kwargs: copy.deepcopy(current)
+        reader = TaskOperationReader(ROOT, ROOT)
+        target = (1, 'graph', 'a' * 40)
+        with patch('project_orrery_core.read_source_collection.selected_read_collection_id', return_value='active'), \
+                patch('project_orrery_core.read_source_collection.ReadSourceCollectionReader', return_value=fake):
+            reader.refresh_subscription(target)
+            disabled = copy.deepcopy(bundle)
+            source = disabled['snapshot']['sources'][0]
+            source.update(status='disabled', fresh=False, snapshot=None)
+            current['sources'][0]['current'] = False
+            fake.refresh.return_value = disabled
+            # Different generation triggers a real refresh, not a timing edit.
+            target = (2, 'next', 'a' * 40)
+            reader.refresh_subscription(target)
+            view = reader.response_snapshot(target)
+            self.assertTrue(view['sources'][0]['history_only'])
+            attach_operation_records(nodes, works, view)
+            card = nodes[works[0]['id']]
+            self.assertTrue(card['operation_records'])
+            self.assertFalse(card['operation_progress']['eligible'])
+            self.assertFalse(card['operation_visibility']['can_collapse'])
+            self.assertIsNone(disabled['snapshot']['sources'][0]['snapshot'])
+            source['subscription'] = {**source['subscription'], 'revision': 4}
+            target = (3, 'replacement', 'a' * 40)
+            reader.refresh_subscription(target)
+            self.assertIsNone(reader.response_snapshot(target)['sources'][0]['snapshot'])
+
+
+class ResponsibilityProjectionTests(unittest.TestCase):
+    def record(self, responsibility='technical'):
+        coverage = {'workstream_id': 'task-one', 'delivery_ref': 'delivery:one', 'version': 'a' * 40,
+                    'artifact_sha256': None, 'scope_ref': 'scope-one'}
+        return {'delivery': {'completeness': 'complete', 'coverage': [coverage], 'remaining_scope': []},
+                'acceptance': [{'coverage': coverage, 'decision': 'unverified'}], 'closed': True,
+                'acceptance_state': [{'coverage': coverage, 'responsibility': responsibility,
+                    'policy': {'policy_id': 'one', 'revision': 1, 'sha256': 'p', 'authority_sha': 'a' * 40},
+                    'technical': {'status': 'passed', 'assessment_refs': ['technical-one']},
+                    'user': {'status': 'unverified', 'feedback_refs': []}, 'status': 'satisfied', 'reasons': []}],
+                'close_eligibility': {'eligible': True}, 'closure_current': {'status': 'valid'}}
+
+    def progress(self, record):
+        from project_orrery_observatory.task_operation_projection import _recorded_progress
+        return _recorded_progress(record, [])
+
+    def test_technical_acceptance_is_not_fabricated_user_feedback(self):
+        record = self.record()
+        before = copy.deepcopy(record)
+        value = self.progress(record)
+        self.assertEqual(value['acceptance'], 'accepted')
+        self.assertEqual(value['responsibility_display']['rows'][0]['user']['status'], 'unverified')
+        self.assertEqual(value['closure'], 'closed')
+        self.assertEqual(record, before)
+
+    def test_missing_user_mixed_scope_old_version_and_revoke_do_not_turn_green(self):
+        for case in ('user', 'both', 'old-version', 'missing-policy', 'revoked', 'conflict', 'partial'):
+            record = self.record(case if case in ('user', 'both') else 'technical')
+            row = record['acceptance_state'][0]
+            if case in ('user', 'both'): row['status'] = 'pending'
+            elif case == 'old-version': row['coverage'] = {**row['coverage'], 'version': 'b' * 40}
+            elif case == 'missing-policy': row.update(policy=None, status='legacy-unconfigured')
+            elif case == 'revoked': row['technical']['status'] = 'revoked'
+            elif case == 'conflict': row['user']['status'] = 'conflict'
+            else: record['delivery'].update(completeness='partial', remaining_scope=['another'])
+            self.assertNotEqual(self.progress(record)['acceptance'], 'accepted', case)
+
+    def test_invalidated_close_stays_historical_not_current_closed(self):
+        record = self.record()
+        record['closure_current']['status'] = 'invalidated'
+        value = self.progress(record)
+        self.assertEqual(value['closure'], 'unverified')
+        self.assertTrue(record['closed'])
+
+    def test_mixed_responsibility_requires_each_exact_scope(self):
+        record = self.record()
+        user = copy.deepcopy(record['acceptance_state'][0])
+        user['coverage']['scope_ref'] = 'scope-two'
+        user.update(responsibility='both', status='pending')
+        record['delivery']['coverage'].append(copy.deepcopy(user['coverage']))
+        record['acceptance_state'].append(user)
+        self.assertEqual(self.progress(record)['acceptance'], 'partial')
+        user.update(status='satisfied')
+        user['user'] = {'status': 'accepted', 'feedback_refs': ['actual-user-feedback']}
+        self.assertEqual(self.progress(record)['acceptance'], 'accepted')
+        user['coverage']['version'] = 'b' * 40
+        self.assertEqual(self.progress(record)['acceptance'], 'unknown')
+
+
 class ResponseSnapshotTests(unittest.TestCase):
     """Bounded pure concurrency faults, never genuine Local issuance."""
 
@@ -411,7 +692,7 @@ class PackageColorDisplayTests(unittest.TestCase):
 
 
 class PipelineRun:
-    def __init__(self, *, card_sources=False, consumer_domain=False, proof_inputs=False):
+    def __init__(self, *, card_sources=False, consumer_domain=False, proof_inputs=False, technical_responsibility=False):
         self.project = LocalProject()
         if card_sources:
             p = self.project
@@ -477,6 +758,37 @@ class PipelineRun:
             p.author_documents()
             p.author_update()
             p.admit()
+        if technical_responsibility:
+            p = self.project
+            paths = ['docs/technical-' + scope + '.json' for scope in p.grant['required_scope_refs']]
+            p.grant['input_source_refs'].extend(paths)
+            policy = dict(policy_id='graph-technical', revision=1,
+                **{k: p.grant[k] for k in ('plan_id', 'package_id', 'plan_sha', 'plan_path', 'anchor')},
+                requirements_sha256=oc.digest(dict(required_scopes=p.grant['required_scope_refs'],
+                    requires_review=False, input_refs=p.grant['input_source_refs'])),
+                scopes=[dict(scope_ref=scope, responsibility='technical', technical=dict(
+                    assessor_refs=['agent-one'], condition_ids=['quality'], evidence_modes=['author-verified-input']))
+                    for scope in p.grant['required_scope_refs']])
+            policy['sha256'] = oc.digest(policy)
+            p.grant['acceptance_policy'] = policy
+            p.grant['permitted_operation_kinds'] += ['technical-acceptance', 'acceptance-policy']
+            p.policy['schema_version'] = 2
+            binding = {k: p.grant[k] for k in ('plan_id', 'package_id', 'registry_revision', 'plan_path',
+                                               'anchor', 'scope_ref', 'scope_revision')}
+            binding.update(authority_sha=p.grant['plan_sha'], purpose='Build the bounded feature', evidence_refs=[p.plan_path])
+            self.technical_inputs = []
+            for path, scope in zip(paths, p.grant['required_scope_refs']):
+                assertion = dict(delivery_ref='delivery:one', version=p.version, scope_ref=scope,
+                    condition_id='quality', decision='passed', evidence_mode='author-verified-input', supersedes=[])
+                frozen = dict(assessment_id='graph-quality', assessor_ref='agent-one',
+                    binding_ref=op.binding_reference('task-one', binding), acceptance_policy_sha256=policy['sha256'],
+                    assertion=assertion)
+                p.write(path, json.dumps(frozen))
+                self.technical_inputs.append((path, frozen))
+            p.write(p.policy_path, '<!-- orrery:operation-authorizations:v2 -->\n```json\n' + json.dumps(p.policy) + '\n```\n')
+            p.commit('Isolated author responsibility and frozen technical evidence')
+            p.git('update-ref', p.author_ref, p.git('rev-parse', 'HEAD').strip())
+            p.admit()
         self.prepared = self.project.prepare()
         self.context = self.prepared['context']
         self.host = oc.require_context(self.context)['host']
@@ -510,6 +822,20 @@ class PipelineRun:
         return {'delivery_ref': 'delivery:one', 'head_oid': p.version, 'artifact_sha256': None,
                 'coverage': p.coverage, 'remaining_scope': [], 'validation_refs': ['validation:one'],
                 'review_refs': [], 'completeness': 'complete'}
+
+    def technical_close(self):
+        policy = self.project.grant['acceptance_policy']
+        payload = {k: v for k, v in self.technical_inputs[0][1].items() if k != 'assertion'}
+        payload['assertions'] = [{**frozen['assertion'], 'evidence_refs': [dict(ref=path, sha256=oc.digest(frozen))]}
+                                 for path, frozen in self.technical_inputs]
+        receipt = self.source('technical-acceptance', 'assessment:graph', payload)
+        self.call('technical-acceptance', dict(assessment_id='graph-quality', source_ref='assessment:graph',
+            source_sha256=receipt['source_sha256'], policy_sha256=policy['sha256'], coverage=self.project.coverage))
+        record = op.query_operations(self.context)['packages'][0]
+        if not record['close_eligibility']['eligible']:
+            raise AssertionError(record['close_eligibility'])
+        self.call('close', dict(reason='completed', coverage=self.project.coverage, evidence_refs=['assessment:graph'],
+            acceptance_policy_sha256=policy['sha256'], acceptance_evidence_digest=record['close_eligibility']['evidence_digest']))
 
     def snapshot(self):
         # Advance only the reader's polling budget, not any source fact or readiness.
@@ -996,31 +1322,34 @@ class TaskOperationProjectionTests(unittest.TestCase):
         r.call('delivery', r.delivery())
         snapshot = r.snapshot()
         missing = r.card(snapshot=snapshot)
-        self.assertEqual(missing['status'], '记录：已交付 · 验收未核实', missing['operation_records'])
-        self.assertEqual(missing['visual'], 'ready')
+        self.assertEqual(missing['operation_progress']['status'], '记录：已交付 · 验收责任未配置或范围待核对', missing['operation_records'])
+        self.assertEqual(missing['visual'], 'delivered')
         self.assertFalse(missing['current'])
         compatible = r.card(snapshot=snapshot, observation='compatible')
         self.assertEqual(compatible['status'], missing['status'])
         self.assertEqual(compatible['axes']['integration'], '尚未整合')
-        self.assertEqual(compatible['authored_display']['status'], '已交付 · 待验收')
+        self.assertEqual(compatible['authored_display']['status'], '已交付 · 验收安排待核对')
         conflicting = r.card(snapshot=snapshot, observation='conflicting')
-        self.assertEqual(conflicting['status'], '记录：待核对')
+        # A current signed delivery supersedes an older authored not-started
+        # observation; its conflicting provenance must remain independently visible.
+        self.assertTrue(conflicting['operation_progress']['eligible'])
+        self.assertEqual(conflicting['delivery_display']['label'], '已交付')
         self.assertEqual(conflicting['authored_display']['status'], '尚未开始')
         self.assertEqual(conflicting['operation_progress']['delivery'], 'delivered')
         self.assertIn('author-delivery-observation-differs', conflicting['operation_records'][0]['conflicts'])
         wrong = r.card(snapshot=snapshot, registry='docs/wrong-registry.md')
-        self.assertEqual((wrong['status'], wrong['visual']), ('记录：待核对', 'unknown'))
+        self.assertEqual((wrong['delivery_display']['label'], wrong['visual']), ('交付待核对', 'unknown'))
         self.assertFalse(wrong['operation_progress']['eligible'])
-        self.assertIn('current-package-binding-version-mismatch', wrong['operation_records'][0]['conflicts'])
+        self.assertEqual(wrong['operation_records'][0]['binding_role'], 'historical')
         first = r.accept(r.project.coverage[:1])
         r.accept(r.project.coverage[1:], number=2, previous=first['event_sha256'], decision='changes-requested')
         negative = r.snapshot()
         card = r.card(snapshot=negative)
-        self.assertEqual((card['status'], card['visual']), ('记录：已交付 · 待返工', 'rejected'))
+        self.assertEqual((card['acceptance_display']['label'], card['visual']), ('要求返工', 'rejected'))
         self.assertEqual(card['operation_progress']['acceptance'], 'rework-requested')
         self.assertEqual(card['operation_progress']['accepted_scope_count'], 1)
         conflict = r.card(snapshot=negative, observation='accepted')
-        self.assertEqual(conflict['status'], '记录：待核对')
+        self.assertFalse(conflict['operation_progress']['eligible'])
         self.assertEqual(conflict['authored_display']['status'], '已验收')
         self.assertIn('author-acceptance-observation-differs', conflict['operation_records'][0]['conflicts'])
 

@@ -62,6 +62,12 @@ class TaskOperationReader:
         self._consumer_attempt = None
         self._consumer_token = None
         self._consumer_retry_at = 0.0
+        self._collection = None
+        self._collection_bundle = None
+        self._collection_target = None
+        self._collection_next_read = 0.0
+        self._collection_refresh_gate = threading.Lock()
+        self._collection_history = {}
 
     @staticmethod
     def _empty(status):
@@ -101,6 +107,8 @@ class TaskOperationReader:
         Prepared capabilities and the subscription stay opaque Core objects;
         they are never copied into a browser result or treated as cached grants.
         """
+        if method == 'snapshot' and self._collection is not None:
+            return self._collection_snapshot(proof_target, response_epoch, response_job)
         with self._read_slot(response_job) as acquired:
             if not acquired:
                 return self._checking('operation-source-busy')
@@ -178,7 +186,8 @@ class TaskOperationReader:
             job = self._response_job
             if job is None:
                 job = {'done': threading.Event(), 'started': threading.Event(), 'epoch': epoch,
-                       'result': None, 'deadline': time.monotonic() + self.RESPONSE_WAIT_SECONDS}
+                       'result': None, 'deadline': time.monotonic() + (
+                           8.0 if self._collection is not None else self.RESPONSE_WAIT_SECONDS)}
                 self._response_job = job
                 def validate():
                     try:
@@ -250,8 +259,103 @@ class TaskOperationReader:
             result["fingerprint"] = _fingerprint(result)
             return result
 
-    def refresh_subscription(self):
+    def refresh_subscription(self, proof_target=None):
+        if self._context_ref is None:
+            from project_orrery_core.read_source_collection import (
+                ReadSourceCollectionReader, selected_read_collection_id)
+            selected = selected_read_collection_id(self.root)
+            with self._lock:
+                if self._closed:
+                    return
+                # Once explicitly selected, disappearance is a failure, not an
+                # implicit return to a narrower legacy source.
+                if selected is not None and self._collection is None:
+                    self._collection = ReadSourceCollectionReader(self.root, selected)
+                    self._read_revision += 1
+                    self._response_epoch = object()
+                collection = self._collection
+                if collection is not None:
+                    if (proof_target == self._collection_target
+                            and time.monotonic() < self._collection_next_read):
+                        return
+                    self._collection_next_read = float('inf')
+            if collection is not None:
+                if not self._collection_refresh_gate.acquire(blocking=False):
+                    return
+                try:
+                    try:
+                        bundle = collection.refresh(budget_ms=60000, prepare_plans=True,
+                                                    consumer_domain_path=self._consumer_domain_path)
+                    except (OSError, ValueError, KeyError, TypeError):
+                        bundle = None
+                    with self._lock:
+                        if self._closed or collection is not self._collection:
+                            return
+                        self._collection_bundle = bundle
+                        # Retain bounded, explicitly stale history for the SAME
+                        # selected subscription; never move it into Core's token
+                        # or reuse its Plan/consumer qualification.
+                        history = {}
+                        history_bytes = 0
+                        for source in (bundle or {}).get('snapshot', {}).get('sources', []):
+                            key = _fingerprint([source['slot_id'], source.get('subscription')])
+                            prior = source.get('snapshot') or self._collection_history.get(key)
+                            if prior is not None:
+                                size = len(json.dumps(prior, ensure_ascii=False).encode('utf-8'))
+                                if history_bytes + size <= 2 * 1024 * 1024:
+                                    history[key] = prior
+                                    history_bytes += size
+                        self._collection_history = history
+                        self._collection_target = proof_target
+                        self._collection_next_read = time.monotonic() + 5.0
+                        self._read_revision += 1
+                        self._proof_notice_revision += 1
+                        self._publication_hint = _fingerprint(bundle)
+                finally:
+                    self._collection_refresh_gate.release()
+                return
         return self._run_read('subscription')
+
+    def _collection_snapshot(self, target, epoch, job):
+        # No background/member read gate here. Core's public currentness method
+        # checks the immutable publication without waiting on a slow refresh.
+        with self._lock:
+            reader, bundle, published_target = self._collection, self._collection_bundle, self._collection_target
+            revision = self._read_revision
+            history = self._collection_history
+            if self._closed or (epoch is not None and epoch is not self._response_epoch):
+                return self._checking('operation-read-superseded')
+        if not bundle:
+            return self._checking('collection-not-published')
+        deadline = job['deadline'] if job is not None else time.monotonic() + 8.0
+        budget = min(8000, int((deadline - time.monotonic()) * 1000))
+        if budget <= 0:
+            return self._checking('operation-validation-delayed')
+        if job is not None:
+            job['started'].set()
+        token = bundle['snapshot']['snapshot_token']
+        current = reader.check_current(snapshot_token=token, budget_ms=budget)
+        result = collection_projection(bundle, current, target if target == published_target else None)
+        for source in result['sources']:
+            if source['snapshot'] is None:
+                prior = history.get(_fingerprint([source['slot_id'], source.get('subscription')]))
+                if prior is not None:
+                    source['snapshot'] = {**copy.deepcopy(prior), 'status': 'stale', 'fresh': False,
+                        'bound_plan_proofs': {'status': 'unknown', 'bindings': {}},
+                        'consumer_domain': self._unknown_consumers('historical-source-only')}
+                    source['history_only'] = True
+        if target != published_target:
+            invalidate_collection_projection(result, 'graph-generation-mismatch')
+        with self._lock:
+            if (self._closed or reader is not self._collection or revision != self._read_revision
+                    or (epoch is not None and epoch is not self._response_epoch)):
+                return self._checking('operation-read-superseded')
+            if time.monotonic() >= deadline:
+                return self._checking('operation-validation-delayed')
+            if job is not None:
+                job['revision'] = revision
+        result['fingerprint'] = _fingerprint(result)
+        return result
 
     def _refresh_subscription_unpublished(self):
         """Existing Graph worker only; HTTP snapshots never renew a lease."""
@@ -314,6 +418,8 @@ class TaskOperationReader:
 
     def prepare_consumer_proof(self, target):
         """Existing Graph background only; neither discover nor issue a capability."""
+        if self._collection is not None:
+            return  # One background refresh owns the whole same-token bundle.
         if self._context_ref is None or self._consumer_domain_path is None or target is None:
             return
         from project_orrery_core.local_operation_adapter import resume_local_context
@@ -358,7 +464,7 @@ class TaskOperationReader:
         completed binding requires Git; failed preparation uses a bounded retry.
         No reader lock is held during Git or capability/source revalidation.
         """
-        if target is None:
+        if self._collection is not None or target is None:
             return
         from project_orrery_core.local_operation_adapter import resume_local_context
         from project_orrery_core.operation_consumer_sources import prepare_binding_plans, query_binding_plans
@@ -463,6 +569,110 @@ class TaskOperationReader:
             self._view["reason"] = "read-context-or-source-unavailable"
 
 
+def invalidate_collection_projection(value, reason):
+    """Invalidate a response, never mutate Core's published bundle."""
+    value.update(status='checking', fresh=False, cursor=None)
+    value['consumer_domain'] = TaskOperationReader._unknown_consumers(reason)
+    for source in value.get('sources', []):
+        source.update(status='stale', fresh=False, reasons=[reason])
+        view = source.get('snapshot')
+        if view is not None:
+            view.update(status='stale', fresh=False)
+            view['bound_plan_proofs'] = {'status': 'unknown', 'bindings': {}, 'reason': reason}
+
+
+def collection_projection(bundle, currentness, target):
+    """Join only same-token public evidence; no union capability is manufactured."""
+    raw = bundle['snapshot']
+    token = raw.get('snapshot_token')
+    proof_set = bundle.get('plan_proofs') or {}
+    valid = bool(token and currentness.get('snapshot_token') == token
+                 and currentness.get('collection_current') is True
+                 and proof_set.get('snapshot_token') == token)
+    checks = {row['slot_id']: row for row in currentness.get('sources', [])}
+    proofs = {row['slot_id']: row for row in proof_set.get('sources', [])}
+    result = {**TaskOperationReader._empty('unavailable'), 'kind': 'operation-read-collection',
+              'collection': copy.deepcopy(raw.get('collection')), 'snapshot_token': token,
+              'consistency': copy.deepcopy(raw.get('consistency')), 'sources': [],
+              'consumer_domain': TaskOperationReader._unknown_consumers('collection-prefix-unverified'),
+              'reason': 'collection-sources-unavailable', 'fresh': False}
+    for row in raw.get('sources', []):
+        source = {k: copy.deepcopy(row.get(k)) for k in
+                  ('slot_id', 'subscription', 'selection', 'ledger_id', 'cursor', 'status', 'fresh', 'reasons')}
+        proof = proofs.get(row['slot_id']) or {}
+        paired = (proof.get('status') == 'ready' and proof.get('subscription_revision') == row['subscription']['revision']
+                  and proof.get('subscription_sha256') == row['subscription']['sha256']
+                  and proof.get('ledger_id') == row.get('ledger_id') and proof.get('cursor') == row.get('cursor'))
+        ready = (valid and paired and checks.get(row['slot_id'], {}).get('current') is True
+                 and row.get('status') == 'ready' and row.get('fresh') is True and row.get('snapshot') is not None)
+        source.update(status='ready' if ready else row['status'] if row['status'] != 'ready' else 'stale', fresh=bool(ready))
+        if not ready:
+            source['reasons'] = list(dict.fromkeys([*(source.get('reasons') or []), 'source-or-proof-unverified']))
+        view = copy.deepcopy(row.get('snapshot'))
+        if view is not None:
+            view.update(status=source['status'], fresh=bool(ready))
+            evidence = copy.deepcopy(proof.get('proof') or {'status': 'unknown', 'bindings': {}})
+            if not ready:
+                evidence = {'status': 'unknown', 'bindings': {}, 'reason': 'source-or-proof-unverified'}
+            evidence['graph_authority_sha'] = target[2] if target is not None else None
+            view['bound_plan_proofs'] = evidence
+            view['consumer_domain'] = TaskOperationReader._unknown_consumers('independent-source-only')
+        source['snapshot'] = view
+        result['sources'].append(source)
+    ready = sum(row['fresh'] for row in result['sources'])
+    result.update(status='ready' if ready and ready == len(result['sources']) else 'partial' if ready else 'unavailable',
+                  fresh=bool(ready and ready == len(result['sources'])),
+                  reason=None if ready == len(result['sources']) and ready else 'collection-partial-or-unavailable')
+    consistency = raw.get('consistency') or {}
+    common = raw.get('snapshot')
+    consumer = bundle.get('consumer_proof')
+    if (result['fresh'] and currentness.get('fresh') is True and consistency.get('status') == 'common-prefix'
+            and common is not None and common.get('cursor') == consistency.get('common_cursor')):
+        result['cursor'] = copy.deepcopy(consistency['common_cursor'])
+        result['pending_operations'] = copy.deepcopy(common.get('pending_operations', []))
+        if (consumer and consumer.get('snapshot_token') == token and consumer.get('cursor') == result['cursor']):
+            result['consumer_domain'] = copy.deepcopy(consumer)
+    result['fingerprint'] = _fingerprint(result)
+    return result
+
+
+def _attach_collection_records(nodes, work_items, snapshot):
+    # Duplicate package/binding selections cannot be resolved by source order.
+    owners = {}
+    for source in snapshot.get('sources', []):
+        for ref in (source.get('selection') or {}).get('binding_refs', []):
+            owners.setdefault(('binding', ref), []).append(source['slot_id'])
+        for record in (source.get('snapshot') or {}).get('packages', []):
+            owners.setdefault(('package', record['plan_id'], record['package_id']), []).append(source['slot_id'])
+    conflicts = {slot for slots in owners.values() if len(set(slots)) > 1 for slot in slots}
+    for source in snapshot.get('sources', []):
+        view = copy.deepcopy(source.get('snapshot'))
+        if view is None:
+            continue
+        if source['slot_id'] in conflicts:
+            view.update(status='stale', fresh=False)
+        before = {key: len(node.get('operation_records', [])) for key, node in nodes.items()}
+        attach_operation_records(nodes, work_items, view)
+        for key, node in nodes.items():
+            for entry in node.get('operation_records', [])[before.get(key, 0):]:
+                entry['read_source'] = {k: copy.deepcopy(source.get(k)) for k in
+                                        ('slot_id', 'subscription', 'ledger_id', 'cursor', 'status', 'reasons', 'history_only')}
+                entry['read_source']['record_cursor'] = copy.deepcopy(view.get('cursor'))
+                if source['slot_id'] in conflicts:
+                    entry['conflicts'].append('conflicting-collection-selection')
+    # Independent calls above cannot authorize a global fold. Only the actual
+    # Core common-prefix consumer proof is evaluated here, after all sources.
+    domain_snapshot = snapshot if not conflicts else {**snapshot,
+        'consumer_domain': TaskOperationReader._unknown_consumers('conflicting-collection-selection')}
+    for work in work_items:
+        node = nodes.get(work['id'])
+        if node is not None:
+            visibility = _consumer_visibility(work, node, domain_snapshot)
+            node['operation_visibility'] = copy.deepcopy(visibility)
+            work['operation_visibility'] = copy.deepcopy(visibility)
+            node['operation_anchor'] = visibility['consumer_status']
+
+
 def _plan_version_matches(source, record, snapshot):
     if 'bound_plan_proofs' not in snapshot and source.get('sha') == record['authority_sha']:
         return True  # Legacy exact-source projection without a live proof target.
@@ -511,8 +721,15 @@ def _recorded_progress(record, history):
     elif accepted:
         acceptance_state, acceptance_label = "partial", "部分验收"
     reopened = bool(history and history[-1]["kind"] == "reopened" and not record.get("closed"))
+    responsibility = _responsibility_display(record, complete)
+    if responsibility is not None:
+        acceptance_state, acceptance_label = responsibility['state'], responsibility['label']
+        full_acceptance = acceptance_state == 'accepted'
     closure = "closed" if record.get("closed") else "reopened" if reopened else "open"
-    closure_label = {"closed": "已收尾", "reopened": "已重开", "open": "未收尾"}[closure]
+    if record.get('closed') and 'closure_current' in record and record['closure_current'].get('status') != 'valid':
+        closure = 'unverified'
+    closure_label = {"closed": "已收尾", "reopened": "已重开", "open": "未收尾",
+                     'unverified': '历史收尾保留 · 当前效力待核对'}[closure]
     status = delivery_label + " · " + acceptance_label
     visual = "accepted" if full_acceptance else "ready" if complete else "recorded" if delivery else "unknown"
     if acceptance_state in ("rejected", "rework-requested", "conflicted"):
@@ -521,11 +738,49 @@ def _recorded_progress(record, history):
         status = closure_label
         if reopened:
             visual = "review"
-    return {"basis": "completed-operation-receipts", "delivery": delivery_state,
+    result = {"basis": "completed-operation-receipts", "delivery": delivery_state,
             "acceptance": acceptance_state, "closure": closure,
             "accepted_scope_count": accepted, "delivery_scope_count": len(coverage),
             "axes": {"delivery": delivery_label, "acceptance": acceptance_label, "closure": closure_label},
             "status": "记录：" + status, "visual": visual}
+    if responsibility is not None:
+        result['responsibility_display'] = responsibility
+        result['close_eligibility'] = copy.deepcopy(record.get('close_eligibility'))
+        result['closure_current'] = copy.deepcopy(record.get('closure_current'))
+    return result
+
+
+def _responsibility_display(record, complete):
+    """Describe Core's per-coverage decisions, never evaluate author permission."""
+    if 'acceptance_state' not in record:
+        return None  # Historical v1 fixture/API compatibility, not a new grant.
+    rows = copy.deepcopy(record['acceptance_state'])
+    coverage = (record.get('delivery') or {}).get('coverage', [])
+    keys = [_fingerprint(row.get('coverage')) for row in rows]
+    exact = bool(coverage and len(keys) == len(set(keys))
+                 and set(keys) == {_fingerprint(item) for item in coverage})
+    configured = exact and all(row.get('policy') and row.get('responsibility') in ('technical', 'user', 'both') for row in rows)
+    statuses = {row.get('status') for row in rows}
+    technical = {row.get('technical', {}).get('status') for row in rows}
+    users = {row.get('user', {}).get('status') for row in rows}
+    if 'conflict' in statuses or 'conflict' in technical or 'conflict' in users:
+        state, label = 'conflicted', '验收证据存在冲突'
+    elif 'rejected' in users or 'failed' in technical:
+        state, label = 'rejected', '指定验收未通过'
+    elif 'changes-requested' in users:
+        state, label = 'rework-requested', '要求返工'
+    elif 'revoked' in statuses or 'revoked' in technical:
+        state, label = 'unknown', '验收证据已撤销'
+    elif configured and complete and statuses == {'satisfied'}:
+        state, label = 'accepted', '按既定责任已验收'
+    elif not configured or 'legacy-unconfigured' in statuses:
+        state, label = 'unknown', '验收责任未配置或范围待核对'
+    elif 'satisfied' in statuses:
+        state, label = 'partial', '部分范围满足验收责任'
+    else:
+        state, label = 'unknown', '指定验收条件尚未齐备'
+    return {'state': state, 'label': label, 'rows': rows,
+            'basis': 'core-version-bound-acceptance-responsibility'}
 
 
 def _explicit_scope_labels(markdown, *, include_ambiguous=False):
@@ -660,6 +915,8 @@ def _consumer_visibility(work, node, snapshot):
     if len(entries) != 1 or not node.get('operation_progress', {}).get('eligible'):
         return result
     record, binding = entries[0]['record'], entries[0].get('binding') or {}
+    if 'closure_current' in record and record['closure_current'].get('status') != 'valid':
+        return result
     proof = (domain.get('binding_plan_versions') or {}).get(record['binding_ref']) or {}
     plan_version = versions.get(binding.get('plan_path')) or {}
     closure = rows[0].get('current_closure') or {}
@@ -780,6 +1037,8 @@ def _binding_role(work, record, binding, snapshot):
 
 def attach_operation_records(nodes, work_items, snapshot):
     """Associate exact package bindings, keeping historical and authored axes apart."""
+    if snapshot.get('kind') == 'operation-read-collection':
+        return _attach_collection_records(nodes, work_items, snapshot)
     from project_orrery_core.task_operations import binding_reference
 
     index = {(w["plan_id"], w["package_id"]): w for w in work_items}
@@ -890,7 +1149,7 @@ def attach_operation_records(nodes, work_items, snapshot):
         if role == 'equivalent-delivery' and key in selected and selected[key] is record:
             eligible = progress['eligible']
             # Keep original acceptance/close above, solely in the historical entry.
-            progress = _recorded_progress({**record, 'acceptance': [], 'closed': False}, [])
+            progress = _recorded_progress({**record, 'acceptance': [], 'acceptance_state': [], 'closed': False}, [])
             progress.update(eligible=eligible, basis='unchanged-package-delivery-only', closure='unknown',
                             source_registry_revision=record['registry_revision'],
                             current_registry_revision=work['source']['revision'])
