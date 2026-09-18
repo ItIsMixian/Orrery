@@ -365,7 +365,7 @@ class OperationPrepareFastPathTests(unittest.TestCase):
         self.sync.assert_not_called()
         self.prepare.assert_called_once()
 
-    def test_actual_prepare_rechecks_executor_after_fast_path_observation(self):
+    def test_actual_prepare_does_not_reuse_fast_path_authority(self):
         from project_orrery_core import local_operation_adapter as local
         changed = copy.deepcopy(self.status)
         changed['session']['state'] = 'stale'
@@ -377,7 +377,10 @@ class OperationPrepareFastPathTests(unittest.TestCase):
             result = self.run_prepare()
         self.assertEqual(self.observe.call_count, 2)
         self.assertEqual(result['status'], 'needs-revalidation')
-        self.assertIn('current Workstream session required', result['reason'])
+        # Operation-specific admission now resolves authority first, since a
+        # stale source observation may still permit an exact historical record.
+        # Missing authority still refuses; fast-path observation is not a grant.
+        self.assertIn('explicit authority anchor unavailable', result['reason'])
         self.assertEqual(result['native_sync']['status'], 'not-needed')
         self.assertFalse(result['prepare_completed'])
         self.sync.assert_not_called()

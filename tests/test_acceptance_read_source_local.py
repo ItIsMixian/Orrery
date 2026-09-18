@@ -14,13 +14,16 @@ from project_orrery_core.operation_source_evidence import record_source
 
 
 class NativeAcceptanceReadSourceTests(unittest.TestCase):
+    def test_existing_delivery_records_survive_unrelated_commits_and_restart(self):
+        self._historical_scope_migration('solo', recording_decoupling=True)
+
     def test_historical_scope_migration_central_proof_and_preservation(self):
         self._historical_scope_migration('central')
 
     def test_historical_scope_migration_solo_self_review(self):
         self._historical_scope_migration('solo')
 
-    def _historical_scope_migration(self, mode):
+    def _historical_scope_migration(self, mode, *, recording_decoupling=False):
         """Real old bind/delivery, advanced Scope, author decision and Core proof."""
         import datetime as dt
         from pathlib import Path
@@ -120,7 +123,26 @@ class NativeAcceptanceReadSourceTests(unittest.TestCase):
                 p.git('update-ref',p.author_ref,author_commit)
                 p.admit(scope_revision=2)
                 with self.assertRaises(oc.OperationError): op.query_operations(issued['context'])
-                prepared=p.prepare(); p.context=prepared['context']
+                if recording_decoupling:
+                    # A real new commit makes the source session stale. Neither
+                    # that nor an unrelated linked tree is recording authority.
+                    p.write('docs/unrelated-handoff.md', '# Unrelated central work\n')
+                    p.commit('Unrelated work after delivery and approval')
+                    peer = p.fixture.root / 'unrelated-peer'
+                    p.git('worktree','add','-b','codex/unrelated-peer',str(peer),'HEAD')
+                    (peer/'unrelated-draft.md').write_text('uncommitted unrelated draft',encoding='utf-8')
+                    with patch.object(c,'inspect_worktree_overlap',side_effect=AssertionError('record prepare scanned peers')):
+                        prepared=p.prepare()
+                    self.assertEqual(prepared['currentness_scope'],'existing-delivery-recording-v1')
+                    self.assertEqual(prepared['source_write_authority'],'not-granted')
+                    p.write('docs/unrelated-handoff.md', '# More unrelated central work\n')
+                    p.commit('Ordinary commit must not expire the recording context')
+                    with patch('subprocess.Popen',side_effect=AssertionError('ordinary resume must be Git0')):
+                        p.context=local.resume_local_context(p.root,prepared['descriptor']['context_id'])
+                        op.query_operations(p.context)
+                    print('decoupling: repeated product approvals=0; unrelated changes accepted',flush=True)
+                else:
+                    prepared=p.prepare(); p.context=prepared['context']
                 self.assertEqual(oc.require_context(p.context)['record']['scope_revision'],2)
                 self.assertEqual(oc.require_context(p.context)['host'].catalog['packages'][0]['binding'],p.binding)
                 from contextlib import contextmanager
@@ -173,6 +195,17 @@ class NativeAcceptanceReadSourceTests(unittest.TestCase):
                     dict(actor_ref='agent-one',host_ref='host-one',session_ref='recorder-session'))
                 self.assertEqual(row['task_review_requirement']['status'],'explicitly-replaced')
                 p.call('close',dict(reason='completed',coverage=p.coverage,evidence_refs=['central:old'],acceptance_policy_sha256=policy['sha256'],acceptance_evidence_digest=row['close_eligibility']['evidence_digest']))
+                if recording_decoupling:
+                    import os, sys
+                    core = str(Path(local.__file__).resolve().parents[1])
+                    script = ('import json,sys; from project_orrery_core.local_operation_adapter import resume_local_context; '
+                              'from project_orrery_core.task_operations import query_operations; '
+                              'v=query_operations(resume_local_context(sys.argv[1],sys.argv[2])); '
+                              'print(json.dumps({"closed":v["packages"][0]["closed"],'
+                              '"closure":v["packages"][0]["closure_current"]["status"]}))')
+                    process = subprocess.run([sys.executable,'-B','-c',script,str(p.root),prepared['descriptor']['context_id']],
+                        capture_output=True,text=True,check=True,timeout=30,env={**os.environ,'PYTHONPATH':core})
+                    self.assertEqual(json.loads(process.stdout),{'closed':True,'closure':'valid'})
                 reader=sub.SubscriptionReader(p.root)
                 view=reader.query()
                 self.assertEqual(view['status'],'ready',view)

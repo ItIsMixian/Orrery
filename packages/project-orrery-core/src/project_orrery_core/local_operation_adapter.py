@@ -437,6 +437,7 @@ _MAX_PARTICIPATION_ENTRIES = 512
 # HEAD/session/branch/integration/candidate-freeze per primary or linked member.
 _MAX_COORDINATION_REFS = 2 + _MAX_PARTICIPATION_ENTRIES + 5 * (_MAX_LINKED + 1)
 _RECORDING_PROFILE = "metadata-recording-v1"
+_EXISTING_DELIVERY_PROFILE = "existing-delivery-recording-v1"
 
 
 def _members(common):
@@ -678,6 +679,38 @@ def _fixed_inputs(root, common, session, grant):
     return [{"ref": ref, "sha256": _input_hash(root, common, ref)} for ref in sorted(files | directories)]
 
 
+def _recording_identity(session):
+    """Task identity/declared authority, not a claim that source is writable.
+
+    HEAD, dirty fingerprints and captured runtime observations are deliberately
+    absent. Scope or executor replacement is not an ordinary observation update.
+    """
+    keys = ("worktree_id", "workstream_id", "member_id", "host_id", "active_host_id",
+            "platform_session", "project_mode", "scope_revision", "branch",
+            "expected_writes", "governing_docs", "visibility", "observability")
+    return {key: session.get(key) for key in keys}
+
+
+def _existing_delivery_inputs(root, common, session, grant, policy):
+    gitdir = next(directory for member, directory in _members(common) if member == root)
+    prefix = (gitdir.relative_to(common).as_posix() + "/") if gitdir != common else ""
+    refs = {"project/.project-orrery.json", "project/AGENTS.md", "git/config",
+            "recording-session/" + prefix + "orrery/worktree.json",
+            "project/" + _relative(policy["decision_ref"])}
+    for source in [*grant["input_source_refs"],
+                   *[item["ref"] for item in grant.get("technical_input_sources", [])]]:
+        _input_path(root, common, source)
+        refs.add("git/" + source[len("git-private/"):] if source.startswith("git-private/")
+                 else "project/" + _relative(source))
+    acceptance = grant.get("acceptance_policy", {})
+    for item in (acceptance.get("technical_authority"), acceptance.get("task_review_migration")):
+        if item:
+            refs.add("project/" + _relative(item["approval_ref"]))
+    if len(refs) > 256:
+        raise NeedsRevalidation("needs-revalidation: related source set bound")
+    return [{"ref": ref, "sha256": _input_hash(root, common, ref)} for ref in sorted(refs)]
+
+
 def _coordination_inputs(root, common):
     """Prepare-only bounded native-reader preflight and selected live records.
 
@@ -732,6 +765,11 @@ def _coordination_inputs(root, common):
 
 def _input_hash(root, common, ref):
     namespace, relative = ref.split("/", 1)
+    if namespace == "recording-session":
+        _relative(relative)
+        if not re.fullmatch(r"(?:worktrees/[^/]+/)?orrery/worktree\.json", relative):
+            raise NeedsRevalidation("needs-revalidation: invalid recording identity locator")
+        return digest(_recording_identity(_read_native_session(common / relative)))
     if ref == "membership/worktrees":
         return digest({"registry_present": os.path.lexists(common / "worktrees"), "members": [
             [directory.relative_to(common).as_posix(), _file_identity(member), _file_identity(directory),
@@ -827,7 +865,7 @@ class _LocalHost:
         snapshot = read_json(path)
         if digest(snapshot) != snapshot_ref["sha256"] or snapshot != state["snapshot"]:
             raise NeedsRevalidation("needs-revalidation: signed input snapshot changed")
-        if snapshot.get("currentness_profile") != _RECORDING_PROFILE:
+        if snapshot.get("currentness_profile") not in {_RECORDING_PROFILE, _EXISTING_DELIVERY_PROFILE}:
             legacy_limit = 1 if self.root == self.common.parent else 2
             if record["mode"] == "write" or len(_members(self.common)) > legacy_limit:
                 raise NeedsRevalidation("needs-revalidation: legacy currentness profile requires prepare")
@@ -843,8 +881,11 @@ class _LocalHost:
                 _, source = _anchor(self.common)
                 if source != record["author_source"] or not highwater or highwater["author_source"] != source:
                     raise NeedsRevalidation("needs-revalidation: authority anchor, version or high-water changed")
-        if record["mode"] == "write" and any(_input_hash(self.root, self.common, row["ref"]) != row["sha256"] for row in snapshot["inventory"]):
-            raise NeedsRevalidation("needs-revalidation: related scope, session or source changed")
+        if record["mode"] == "write":
+            for row in snapshot["inventory"]:
+                if _input_hash(self.root, self.common, row["ref"]) != row["sha256"]:
+                    raise NeedsRevalidation("needs-revalidation: related scope, session or source changed: "
+                                            + row["ref"] + "; recheck this input before preparing again")
         if record["mode"] == "write" and any(dt.datetime.now(dt.timezone.utc) >= timestamp(entry["package"]["validation_fresh_until"])
                                               for entry in snapshot["reviews"]):
             raise NeedsRevalidation("needs-revalidation: native review evidence expired")
@@ -1168,27 +1209,11 @@ def _recording_peers_admitted(overlap, expected_peers, identity):
         return False
 
 
-def prepare_local_context(project_root, *, policy_path, grant_id, actor_ref, host_ref, mode="write", history_ref=None, author_sha=None):
-    """Explicit admission. Unsupported Git layouts never fall back to fixtures."""
-    if mode not in {"read", "write"}:
-        raise OperationError("invalid context mode")
-    root, common = _layout(project_root)
-    if mode == "read" and history_ref is not None:
-        host = _LocalHost(root)
-        original, catalog = host.archive.load(history_ref)
-        if original["schema_version"] != 3:
-            raise NeedsRevalidation("needs-revalidation: legacy issuance cannot be upgraded")
-        if (original["actor_ref"], original["host_ref"]) != (actor_ref, host_ref):
-            raise OperationError("historical reader identity mismatch")
-        material = _signed_material(original, "context_sha256")
-        material["mode"] = "read"
-        snapshot = {"root_identity": _file_identity(root), "store_identity": _file_identity(host.store),
-                    "currentness_profile": _RECORDING_PROFILE, "inventory": []}
-        return _issue_context(root, common, material, catalog, snapshot)
+def _source_recording_admission(root, common, status):
+    """Unchanged full admission for new bindings/deliveries (ADR-0053)."""
     from . import collaboration as c
     from .worktree_participation import inspect_participation_identity
     before_coordination = _coordination_inputs(root, common)
-    status = c.inspect_worktree_status(root)
     session = status["session"]["record"]
     if status["session"]["state"] != "current" or not session:
         raise NeedsRevalidation("needs-revalidation: current Workstream session required")
@@ -1220,6 +1245,31 @@ def prepare_local_context(project_root, *, policy_path, grant_id, actor_ref, hos
             or session["runtime_condition"] != "active" or session["lifecycle_phase"] not in {"implementing", "validating", "review-ready"}
             or any(f.get("kind") == "unknown" and f.get("disposition") in {"open", "acknowledged"} for f in session.get("findings", []))):
         raise NeedsRevalidation("needs-revalidation: participation or Scope not admitted")
+    return scope, overlap, before_coordination
+
+
+def prepare_local_context(project_root, *, policy_path, grant_id, actor_ref, host_ref, mode="write", history_ref=None, author_sha=None):
+    """Explicit operation-specific admission; never grants source execution."""
+    if mode not in {"read", "write"}:
+        raise OperationError("invalid context mode")
+    root, common = _layout(project_root)
+    if mode == "read" and history_ref is not None:
+        host = _LocalHost(root)
+        original, catalog = host.archive.load(history_ref)
+        if original["schema_version"] != 3:
+            raise NeedsRevalidation("needs-revalidation: legacy issuance cannot be upgraded")
+        if (original["actor_ref"], original["host_ref"]) != (actor_ref, host_ref):
+            raise OperationError("historical reader identity mismatch")
+        material = _signed_material(original, "context_sha256")
+        material["mode"] = "read"
+        snapshot = {"root_identity": _file_identity(root), "store_identity": _file_identity(host.store),
+                    "currentness_profile": _RECORDING_PROFILE, "inventory": []}
+        return _issue_context(root, common, material, catalog, snapshot)
+    from . import collaboration as c
+    status = c.inspect_worktree_status(root)
+    session = status["session"]["record"]
+    if not session or any(session.get(key) != status["identity"].get(key) for key in ("worktree_id", "branch")):
+        raise NeedsRevalidation("needs-revalidation: existing exact Workstream identity required")
     head = status["identity"]["head"]
     anchor, source = _anchor(common, allow_revoked=True)
     if author_sha is not None and author_sha != source["author_sha"]:
@@ -1304,6 +1354,16 @@ def prepare_local_context(project_root, *, policy_path, grant_id, actor_ref, hos
                 raise OperationError('historical policy cannot remove user responsibility')
     elif grant.get('acceptance_policy', {}).get('task_review_migration'):
         raise OperationError('task review migration requires explicit historical target')
+    # Select only after independent author and actual historical material have
+    # been verified. No caller switch or unverified grant selects this profile.
+    if historical:
+        recording_identity = _recording_identity(session)
+        scope = {"scope_fingerprint": digest(recording_identity), "captured_at": session["captured_at"]}
+        overlap, before_coordination = {"scopes": []}, []
+        profile = _EXISTING_DELIVERY_PROFILE
+    else:
+        scope, overlap, before_coordination = _source_recording_admission(root, common, status)
+        profile = _RECORDING_PROFILE
     authority = grant.get('acceptance_policy', {}).get('technical_authority')
     if authority:
         if not grant.get('platform_session_ref') or 'technical_input_sources' not in grant:
@@ -1318,8 +1378,11 @@ def prepare_local_context(project_root, *, policy_path, grant_id, actor_ref, hos
         for ref in inputs:
             if digest(read_json(_input_path(root, common, ref['ref']))) != ref['sha256']:
                 raise OperationError('technical input differs from author frozen hash')
-    before_inputs = _fixed_inputs(root, common, session, grant)
-    if _read_native_session(Path(status["session"]["path"])) != session:
+    collect_inputs = (lambda: _existing_delivery_inputs(root, common, session, grant, policy)) if historical else (
+        lambda: _fixed_inputs(root, common, session, grant))
+    before_inputs = collect_inputs()
+    actual_session = _read_native_session(Path(status["session"]["path"]))
+    if (_recording_identity(actual_session) != recording_identity if historical else actual_session != session):
         raise NeedsRevalidation("needs-revalidation: prepared session raced")
     _committed(root, policy["decision_sha"], policy["decision_ref"])
     plan = (_git(root, 'cat-file', 'blob', grant['plan_sha'] + ':' + _relative(grant['plan_path'])).decode('utf-8').replace('\r\n', '\n')
@@ -1361,15 +1424,15 @@ def prepare_local_context(project_root, *, policy_path, grant_id, actor_ref, hos
                 raise OperationError("input candidate version invalid")
             _git(root, "cat-file", "-e", version + "^{commit}")
             validation_heads.append(version)
-    after_inputs = _fixed_inputs(root, common, session, grant)
+    after_inputs = collect_inputs()
     if before_inputs != after_inputs:
         raise NeedsRevalidation("needs-revalidation: related source set raced during prepare")
-    if before_coordination != _coordination_inputs(root, common):
+    if not historical and before_coordination != _coordination_inputs(root, common):
         raise NeedsRevalidation("needs-revalidation: membership or claims raced during prepare")
     inventory = _merge_input_inventory(after_inputs, before_coordination, review_inputs)
     snapshot = {"root_identity": _file_identity(root), "store_identity": _file_identity(store), "head": head,
-                "currentness_profile": _RECORDING_PROFILE,
-                "prepare_observation": {"currentness": "prepare-time-only", "captured_at": scope["captured_at"],
+                "currentness_profile": profile,
+                "prepare_observation": {"currentness": "recording-only" if historical else "prepare-time-only", "captured_at": scope["captured_at"],
                     "scope_fingerprint": scope["scope_fingerprint"], "peer_scope_fingerprints": [
                         item["scope_fingerprint"] for item in overlap["scopes"] if item["worktree_id"] != scope["worktree_id"]]},
                 "inventory": inventory, "policy": policy, "grant": grant,
@@ -1425,7 +1488,7 @@ def _issue_context(root, common, material, catalog, snapshot):
         _revoke_issuance(common, identity)
         raise
     return {"status": "ready", "context": context, "descriptor": copy.deepcopy(record),
-            "currentness_scope": _RECORDING_PROFILE if record["mode"] == "write" else "historical-not-revalidated",
+            "currentness_scope": snapshot.get("currentness_profile", _RECORDING_PROFILE) if record["mode"] == "write" else "historical-not-revalidated",
             "source_write_authority": "not-granted",
             "execution_capability": False, "local_write_capability": record["mode"] == "write",
             "git_calls": None, "git_cost_scope": "explicit-prepare-unmetered", "model_calls": 0}

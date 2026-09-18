@@ -161,13 +161,13 @@ class RecordingPeerAdmissionTests(unittest.TestCase):
         self.issue = self.enterContext(mock.patch.object(local, '_issue_context', side_effect=AssertionError('no issuance')))
 
     def prepare(self):
-        return prepare_local_context(self.root, policy_path='docs/policy.md', grant_id='grant',
-                                     actor_ref='owner', host_ref='host')
+        return self.local._source_recording_admission(self.root, self.common, self.status)
 
     def admitted(self):
-        with self.assertRaises(self.ReachedAuthorCheck):
-            self.prepare()
-        self.author.assert_called_once()
+        scope, overlap, _ = self.prepare()
+        self.assertEqual(scope, self.scope)
+        self.assertEqual(overlap, self.overlap)
+        self.author.assert_not_called()
         self.issue.assert_not_called()
 
     def refused(self, reason='fresh native overlap'):
@@ -274,9 +274,14 @@ class RecordingPeerAdmissionTests(unittest.TestCase):
     def test_executor_runtime_and_lifecycle_still_required(self):
         self.session['runtime_condition'] = 'paused'
         self.refused('participation or Scope')
+
         self.session['runtime_condition'] = 'active'
         self.session['lifecycle_phase'] = 'closed'
         self.refused('participation or Scope')
+
+    def test_new_delivery_stale_session_still_refused(self):
+        self.status['session']['state'] = 'stale'
+        self.refused('current Workstream session required')
 
     def test_primary_unknown_still_blocks_before_peer_observation(self):
         self.participation.return_value = {'status': 'unknown'}
@@ -1388,7 +1393,8 @@ class DirectoryBoundTests(unittest.TestCase):
             common = root / ".git"
             parent = common / "orrery/worktree-participation-v1"
             parent.mkdir(parents=True)
-            self.assert_stops(parent, 257, lambda: local._coordination_inputs(root, common))
+            self.assert_stops(parent, local._MAX_PARTICIPATION_ENTRIES + 1,
+                              lambda: local._coordination_inputs(root, common))
 
     def test_context_archive_stops_at_512th_entry(self):
         from project_orrery_core import local_operation_adapter as local
