@@ -610,6 +610,12 @@ WORKSTREAM_EXPERIENCE_CSS += r'''
 '''
 
 WORKSTREAM_EXPERIENCE_MODEL_JS = r'''
+function experienceCardStatus(n){
+ if(n.overview)return n.status;
+ // The card has one primary status; full independent axes remain in details.
+ if(n.visual==='paused'&&n.runtime_display?.reliable)return n.runtime_display.label;
+ return {running:'进行中',partial:'部分受阻',waiting:'受阻',review:'待验收','review-wait':'待审阅',accepted:'已验收',ready:'已交付',delivered:'已交付',recorded:'部分交付','partial-delivery':'部分交付',planned:'尚未开始',rejected:'待返工',paused:'未在执行',history:'历史记录',unknown:'待核对'}[n.visual]||'待核对';
+}
 function experienceInputStatus(e){return {ready:'✓ 已就绪','recorded-available':'✓ 已有可用记录',waiting:'Ⅱ 等待交付',rejected:'× 体验未通过',unknown:'? 输入待核对',mixed:'◐ 各项状态不同'}[e.readiness]||'? 输入待核对'}
 function experienceEdgeLabel(e){if(e.kind==='module')return e.members.length+' 条跨模块记录';if(e.historical_view)return [...new Set((e.members||[e]).map(m=>m.label))].join(' / ')+'\n来源版本中的输入关系';return (e.members||[e]).map(m=>m.label+'\n'+(['condition','planned-condition','depends_on'].includes(m.kind)?experienceInputStatus(m):(m.status||'来源记录'))).join('\n')}
 function connected(ids,edges,seeds){const allowed=new Set(ids),seen=new Set(seeds.filter(id=>allowed.has(id))),queue=[...seen];while(queue.length){const id=queue.shift();for(const e of edges){const other=e.from===id?e.to:e.to===id?e.from:null;if(other&&allowed.has(other)&&!seen.has(other)){seen.add(other);queue.push(other)}}}return seen}
@@ -968,7 +974,7 @@ async function render(){const serial=++revision;page.dataset.wgLayoutReady='fals
   }
   const n=spec.cards.find(c=>c.id===box.id),g=se('g',{class:'wx-node '+n.visual+(currentView.outside.includes(n.id)?' outside':''),role:'button',tabindex:0,'data-wg-node-id':n.id,'data-wx-layout-node':box.id,'aria-label':n.code+' '+n.title+' '+n.status});
   const symbol={running:'●',partial:'◐',review:'◇',ready:'✓',accepted:'✓',waiting:'Ⅱ',planned:'○',rejected:'×',history:'◷'}[n.visual]||'◌';
-  g.append(se('rect',{x:box.x,y:box.y,width:box.width,height:box.height}),se('text',{x:box.x+15,y:box.y+20,class:'wx-code'},moduleLabel(n.overview?n.id:n.module)+' / '+symbol+' '+n.status),se('title',{},n.title+' · '+n.code+' · '+n.status));
+  g.append(se('rect',{x:box.x,y:box.y,width:box.width,height:box.height}),se('text',{x:box.x+15,y:box.y+20,class:'wx-code'},moduleLabel(n.overview?n.id:n.module)+' / '+symbol+' '+experienceCardStatus(n)),se('title',{},n.title+' · '+n.code+' · '+n.status));
   n.lines.forEach((text,i)=>g.append(se('text',{x:box.x+15,y:box.y+46+i*24},text)));
   let chipX=box.x+15;const chipY=box.y+31+n.lines.length*24;for(const module of (n.additional||[]).filter(id=>id!==n.module)){const label=moduleLabel(module),width=[...label].reduce((sum,c)=>sum+(c.charCodeAt(0)>255?11:7),12);if(chipX+width>box.x+box.width-18){g.append(se('text',{x:box.x+box.width-24,y:chipY+14,class:'wx-meta'},'…'));break}const chip=se('g',{class:'wx-module-chip'+(module!==n.module?' secondary':'')});chip.append(se('rect',{x:chipX,y:chipY,width,height:20,rx:3}),se('text',{x:chipX+6,y:chipY+14},label),se('title',{},(model.modules.find(m=>m.id===module)?.title||'模块尚未标注')+(module===n.module?'（主模块）':'（涉及模块）')));g.append(chip);chipX+=width+6}
   const dividerY=chipY+29;g.append(se('line',{x1:box.x+15,x2:box.x+box.width-15,y1:dividerY,y2:dividerY,stroke:'#35474c'}));n.notes.forEach((text,i)=>g.append(se('text',{x:box.x+15,y:dividerY+20+i*18,class:'wx-note'},text)));

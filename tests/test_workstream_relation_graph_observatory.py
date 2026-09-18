@@ -31,6 +31,29 @@ from project_orrery_core.workstream_relations import build_relation_graph, build
 
 
 class PackageColorLegendTests(unittest.TestCase):
+    def test_card_header_has_one_status_without_changing_detail_facts(self):
+        from project_orrery_observatory import workstream_experience as experience
+        source = experience.WORKSTREAM_EXPERIENCE_JS
+        function = 'function experienceCardStatus(n){' + source.split('function experienceCardStatus(n){', 1)[1].split('\nfunction experienceInputStatus', 1)[0]
+        script = function + r'''
+const assert=require('node:assert/strict');
+for(const [visual,label] of Object.entries({running:'进行中',waiting:'受阻',review:'待验收',accepted:'已验收',delivered:'已交付',recorded:'部分交付',unknown:'待核对','review-wait':'待审阅'})){
+ const node=Object.freeze({visual,status:'已交付 · 运行待核对 · 验收安排待核对'});
+ assert.equal(experienceCardStatus(node),label);
+ assert.equal(node.status,'已交付 · 运行待核对 · 验收安排待核对');
+ assert(!experienceCardStatus(node).includes(' · '));
+}
+assert.equal(experienceCardStatus({visual:'unknown',status:'已验收'}),'待核对');
+assert.equal(experienceCardStatus({visual:'paused',runtime_display:{reliable:true,label:'当前离线'}}),'当前离线');
+assert.equal(experienceCardStatus({overview:true,status:'3 个图中条目'}),'3 个图中条目');
+'''
+        result = subprocess.run(['node', '-'], input=script, text=True, capture_output=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        header = next(line for line in source.splitlines() if "class:'wx-code'},moduleLabel" in line)
+        self.assertIn("' '+experienceCardStatus(n)", header)
+        self.assertNotIn("' '+n.status", header)
+        self.assertIn("host.append(el('p',null,item.status))", source)
+
     def test_migration_details_keep_decision_and_recorder_provenance(self):
         from project_orrery_observatory import workstream_experience as experience
         source = experience.WORKSTREAM_EXPERIENCE_JS
