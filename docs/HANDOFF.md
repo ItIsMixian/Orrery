@@ -1,6 +1,6 @@
 # 跨会话交接
 
-当前执行入口：SMALL-CHANGE / recording-decoupling 已本地整合2ab4357，中央Solo技术自审通过，详见2026-09-18-existing-delivery-recording Validation。92定向回归/一条真实临时链179.481秒/最终44整合检查已通过，不重跑大矩阵。下一步仅可见8765读取/执行图保全确认与结果记录；初查未监听。用户草稿hash不变，stash dba2274c…保留；Q4 cursor10和八项历史关闭不动。无委派/公开发布；本包作者技术结果不冒充生产operation close。此前段落是历史。
+当前结果：SMALL-CHANGE / recording-decoupling 已本地整合2ab4357，中央Solo技术验收与实际8765 generation162执行图保全均通过，详见2026-09-18-existing-delivery-recording Validation。不要重跑92回归/179.481秒真实临时链或重写Q4/八项关闭。隔离执行Scope3已释放7路径、participation retired，树/历史保留。用户草稿hash不变，stash dba2274c…保留。无委派/公开发布；本包作者技术结果不是生产operation close，新交付/源码完整门仍在。此前段落是历史。
 
 本批人工关闭已完成：真实8765 generation161/8 manual closed，实际视图函数从真实HTTP数据核C0/EXCL/DOC-DEMO默认收起，K0/B/C/E/K3作为未闭下游锚点保留；历史8项全在、聚焦可找回。不再追旧记录或重做本批；以后正常任务走正常close。用户要求只当前会话处理仍有效，Q4账本cursor10/两用户草稿/工作树历史不动。后续缺口仍是Q3主动通知、Q5等，不能称全项目已结束。
 

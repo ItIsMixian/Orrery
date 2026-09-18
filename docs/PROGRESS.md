@@ -1,6 +1,6 @@
 # 当前进度
 
-SMALL-CHANGE 原包[已有交付记录解耦](implementation/plans/2026-09-16-small-change-fast-lane.md#recording-decoupling)已本地整合2ab4357并由中央Solo技术自审通过。92定向回归、一条真实临时提交/恢复/验收/关闭链及最终44项整合检查通过；8765初查未监听，真实执行图保全另核。不把临时close冒充生产close，不动Q4 cursor10/八项历史关闭/用户草稿；无Agent委派或公开发布。
+SMALL-CHANGE 原包[已有交付记录解耦](implementation/plans/2026-09-16-small-change-fast-lane.md#recording-decoupling)已本地整合2ab4357并由中央Solo技术自审通过。92定向回归、一条真实临时提交/恢复/验收/关闭链及44整合检查通过。可见8765 generation162实际消费新版说明/accepted，reader ready/Q4 cursor10不变，旧八项关闭与3隐藏/5锚点、历史/聚焦保全均已核。隔离执行占用已释放，未删除工作树；本次作者技术验收不冒充生产operation close，无Agent委派或公开发布。
 
 本批八项人工关闭已实际完成并由8765消费：默认执行收起C0/EXCL/DOC-DEMO，K0/B/C/E/K3仍被未关闭下游使用而保留关闭锚点，全部历史/聚焦可找回。此为一次性历史人工关闭，不伪造task-operation回执；未来仍正常关闭。Q3主动通知/Q5完整闭环等不由此宣告完成。
 
