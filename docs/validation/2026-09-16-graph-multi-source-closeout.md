@@ -1,5 +1,9 @@
 # Graph多来源与责任收尾消费验证
 
+## 2026-09-18 中央审阅与整合默认单源发布隔离
+
+候选e239181已独立审阅无阻断（独立32限定PASS/1.788s），中央候选53PASS/1.846s，owner提交后Scope66/session current/part87/findings空且clean后快进整合；整合53PASS/1.832s。保留每请求Core当前性、source/epoch/revision/cursor拒绝，无超时预算上调/TTL替代。新增4测试已映射；复用原候选真实Q4并发只读证据，不重跑原生重链。用户草稿hash一致恢复，stash14dfa2498b7f031c28a8b3087b065cf39310d48a保留。实际可见8765服务部署与页面核验在本段之后另记，不把本地合入作实际生效。
+
 ## 2026-09-18 真实已关闭Q4显示饥饿：Pending修复
 
 原Q4最终账本cursor10/close有效、三技术范围通过，8765仍连续checking/operation-source-busy。原owner只读3次GET约1.46/1.18/1.22s；后两次UTC15:02:47.553/15:03:29.417均generation150/provider_runs2/refreshed_at14:48:23.047，证明不是等待底图生成。进程CPU约42s增长38.46s，未取栈或逐阶段耗时，不能断言具体Core函数或永久死锁。已定位默认单源后台长持读门和重复验证路径，按原Plan限定修复；未改源码、生产记录或订阅，不将诊断当修复完成。

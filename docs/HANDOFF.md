@@ -1,5 +1,7 @@
 # 跨会话交接
 
+当前接续：Graph单源发布隔离e239181已合入并中央53PASS，新增4测试登记。下一步仅用正常stop接口更新可见8765命令行服务，核真实cursor10/proof/Q4 acceptance/closure；旧Q4记录禁止重放。两用户草稿保留，stash14dfa249…保留。不新增协作机制，先收本功能。
+
 当前后继：Q4账本已完成且禁止重放，Graph连续busy已由原owner实际3次HTTP与代码定位为默认单源发布/长读竞争。原Plan新增限定Observatory读取接线及并发测试，待原Graph实施；若需Core先报精确耗时/路径，不改信任语义。协作流程改造仍后置，不让用户再次授权同一功能修复。
 
 最新：真实Q4已完成，不再prepare/重写！author3c619282/Scope86，policy8/technical9/close10，cursor10/hash889d16ab6eb6d9eed073f6603099b8ee7aeba36c3089d45a28a5ca2579109856、pending空、3technical passed、closure_current valid。原6178最终结果在其ignored live-acceptance-20260918/q4-central-result.json，旧14账本与订阅rev3保全。中央两份用户草稿已从stash6137d37b…按hash恢复。当前只剩本批Graph实际消费仍busy/checking（可见8765窗口，generation150）；原Graph已派只读精确诊断，不重验授权/重放记录。用户明确先现有功能收尾再改协作流程，禁止趁机展开后者。其它包仍独立处理，不冒全图完成。
