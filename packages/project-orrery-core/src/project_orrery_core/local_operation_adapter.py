@@ -303,7 +303,10 @@ class _ContextArchive:
         if record["context_id"] != context_id:
             raise OperationError("context locator identity mismatch")
         catalog = read_json(path.with_suffix(".catalog.json"))
-        validate_catalog(catalog)
+        try:
+            validate_catalog(catalog)
+        except (KeyError, TypeError, AttributeError) as exc:
+            raise NeedsRevalidation('needs-revalidation: signed catalog shape changed') from exc
         privacy(catalog)
         if record["registry_sha256"] != digest(catalog):
             raise OperationError("signed registry snapshot changed")
@@ -843,6 +846,8 @@ class _LocalHost:
         if record["mode"] == "write" and any(dt.datetime.now(dt.timezone.utc) >= timestamp(entry["package"]["validation_fresh_until"])
                                               for entry in snapshot["reviews"]):
             raise NeedsRevalidation("needs-revalidation: native review evidence expired")
+        if record["mode"] == "write":
+            _validate_historical_currentness(self, snapshot)
         return state
 
 
@@ -870,6 +875,99 @@ def _snapshot_for_record(host, record):
     if digest(value) != refs[0]['sha256']:
         raise OperationError('historical input snapshot changed')
     return value
+
+
+def _validate_historical_currentness(host, snapshot):
+    target = snapshot['grant'].get('historical_binding_target')
+    if not target:
+        return
+    dependencies = snapshot.get('historical_dependencies')
+    if dependencies is None:
+        # Existing signed snapshots must not silently gain a cached exemption.
+        _validate_historical_dependencies(host, target)
+    elif not dependencies or any(_input_hash(host.root, host.common, x['ref']) != x['sha256'] for x in dependencies):
+        raise NeedsRevalidation('historical source material changed or revoked')
+
+
+def _validate_historical_dependencies(host, target):
+    """Git0 currentness of frozen evidence, never admission of an old context.
+
+    Do not validate old expiry, session or the whole old inventory: advancing
+    those is the purpose of migration. Only the explicitly frozen material,
+    its signed origins and their revocations remain live dependencies.
+    No replay/context registration here (validation also runs during replay).
+    """
+    if not target:
+        return []
+    from . import task_operations as op
+    watched = {}
+    def watch(path):
+        ref = 'git/' + path.relative_to(host.common).as_posix()
+        watched.setdefault(ref, _input_hash(host.root, host.common, ref))
+
+    def load_origin(ref):
+        path = host.archive._path(ref)
+        watch(path)
+        watch(path.with_suffix('.catalog.json'))
+        return host.archive.load(ref)
+
+    original, catalog = load_origin(target['source_context_ref'])
+    if digest(original) != target['source_sha256'] or digest(catalog) != target['catalog_sha256']:
+        raise NeedsRevalidation('historical signed source changed')
+
+    def origin_snapshot(record):
+        for row in record['source_fingerprints']:
+            watch(host.common / _relative(row['ref'][4:]))
+        watch(host.issuer.directory / ('revoked-' + digest(record['context_id'])))
+        snapshot = _snapshot_for_record(host, record)
+        if (snapshot['root_identity'] != _file_identity(host.root) or
+                snapshot['store_identity'] != _file_identity(host.store) or
+                os.path.lexists(host.issuer.directory / ('revoked-' + digest(record['context_id'])))):
+            raise NeedsRevalidation('historical source identity changed or authorization revoked')
+        return snapshot
+
+    snapshot = origin_snapshot(original)
+    inventory = {x['ref']: x['sha256'] for x in snapshot['inventory']}
+    for row in target['original_inputs']:
+        ref = row['ref']
+        key = 'git/' + ref[len('git-private/'):] if ref.startswith('git-private/') else 'project/' + _relative(ref)
+        if inventory.get(key) != row['sha256'] or _input_hash(host.root, host.common, key) != row['sha256']:
+            raise NeedsRevalidation('original historical input missing or changed')
+        watched[key] = row['sha256']
+
+    selected = [('bind', dict(operation_id=target['bind_operation_id'], revision=target['bind_revision'],
+        event_sha256=target['bind_event_sha256'], receipt_sha256=target['bind_receipt_sha256'])),
+        *[('delivery', row) for row in target['deliveries']]]
+    for kind, row in selected:
+        path = host.store / 'events' / f"{row['revision']:010d}.json"
+        watch(path)
+        event = read_json(path)
+        op.validate_operation(event)
+        if (event['kind'] != kind or event['operation_id'] != row['operation_id'] or
+                event['revision'] != row['revision'] or event['event_sha256'] != row['event_sha256']):
+            raise NeedsRevalidation('historical event material changed')
+        path = host.store / 'receipts' / (event['event_sha256'] + '.json')
+        watch(path)
+        receipt = read_json(path)
+        if (set(receipt) != {'operation_sha256', 'result', 'receipt_sha256'} or
+                receipt['operation_sha256'] != event['event_sha256'] or
+                receipt['receipt_sha256'] != row['receipt_sha256'] or
+                digest({k: v for k, v in receipt.items() if k != 'receipt_sha256'}) != row['receipt_sha256']):
+            raise NeedsRevalidation('historical completed receipt changed')
+        if kind == 'bind':
+            if (event['context_ref'] != original['context_id'] or
+                    op.binding_reference(event['workstream_id'], event['payload']) != target['binding_ref']):
+                raise NeedsRevalidation('historical binding source changed')
+        else:
+            origin, _ = load_origin(event['context_ref'])
+            if (event['binding_ref'] != target['binding_ref'] or event['payload']['delivery_ref'] != row['delivery_ref'] or
+                    any(origin[k] != original[k] for k in ('project_ref', 'worktree_ref', 'actor_ref', 'host_ref', 'issuer_key_id'))):
+                raise NeedsRevalidation('historical delivery source changed')
+            origin_snapshot(origin)
+    dependencies = [{'ref': ref, 'sha256': value} for ref, value in sorted(watched.items())]
+    if any(_input_hash(host.root, host.common, x['ref']) != x['sha256'] for x in dependencies):
+        raise NeedsRevalidation('historical material raced during verification')
+    return dependencies
 
 
 @contextmanager
@@ -940,6 +1038,7 @@ def _historical_target(host, binding_ref, delivery_refs, expected_cursor):
             requirements_sha256=digest(base_requirements(bound['requirements'])), original_inputs=original_inputs, deliveries=rows)
         if op.query_operations(context)['cursor'] != expected_cursor:
             raise NeedsRevalidation('historical material raced')
+        _validate_historical_dependencies(host, target)
         return target, bound, record, coverage
 
 
@@ -1166,6 +1265,7 @@ def prepare_local_context(project_root, *, policy_path, grant_id, actor_ref, hos
         raise OperationError("grant platform session mismatch")
     historical = grant.get('historical_binding_target')
     historical_package = None
+    historical_dependencies = None
     if historical:
         from . import task_operations as op
         historical_host = _LocalHost(root)
@@ -1179,6 +1279,7 @@ def prepare_local_context(project_root, *, policy_path, grant_id, actor_ref, hos
                 set(grant['permitted_operation_kinds']) & {'bind', 'delivery'} or
                 'technical_input_sources' not in grant):
             raise OperationError('historical target identity/material or operation grant mismatch')
+        historical_dependencies = _validate_historical_dependencies(historical_host, target)
         historical_package = copy.deepcopy(bound['requirements'])
         binding = historical_package['binding']
         if (any(grant[k] != binding[k] for k in ('plan_id', 'package_id', 'plan_path', 'anchor', 'registry_revision', 'scope_ref')) or
@@ -1272,6 +1373,9 @@ def prepare_local_context(project_root, *, policy_path, grant_id, actor_ref, hos
                 "inventory": inventory, "policy": policy, "grant": grant,
                 "review_policy": review_policy, "reviews": reviews, "validation_heads": validation_heads,
                 "author_blobs": [{"path": policy_path, "sha256": hashlib.sha256(policy_raw.encode()).hexdigest()}, review_blob]}
+    if historical_dependencies is not None:
+        snapshot['historical_dependencies'] = historical_dependencies
+        _validate_historical_currentness(_LocalHost(root), snapshot)
     material = {"schema_version": 3, "contract_type": "task-operation-context", "context_revision": 1,
         "project_ref": policy["project_ref"], "worktree_ref": session["worktree_id"], "actor_ref": actor_ref, "host_ref": host_ref,
         "policy_ref": policy_path, "policy_sha256": digest(policy), "scope_ref": grant["scope_ref"],

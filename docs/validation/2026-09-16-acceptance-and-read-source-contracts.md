@@ -1,5 +1,25 @@
 # 验收责任与多包读源接线验证
 
+## 2026-09-18 P1：历史来源在 prepare 后撤销／漂移（6178 返工）
+
+中央独立审阅候选 `62a58d595e4732292af6c5a1447be09cb8e90c69` 指出：旧目标只在 prepare 检查；随后撤销旧 bind/delivery context，新 context 未改变时写前与当前技术投影未拒绝。此为原 ADR0062/Plan 范围缺陷，不新增接口、schema 或产品规则。原候选保留，不 FF/整合其他成果。中央精确确认 integration `1c33c86` 的本轮纯 L2；实际 CAS 后 Scope83、participation73、findings=[]、local_work_allowed=true，未改 peer。
+
+修复在 local_operation_adapter/task_operations 两文件：prepare 完整核验旧签名 context/catalog、原输入快照、原输入内容、精确 bind/delivery 事件与完成 receipt、各自撤销标记；核验前后检查依赖指纹稳定，将依赖清单放入已有签名内部输入快照。写前检查与当前技术投影复用同一 Git0 指纹核验；旧快照没有清单时回退完整核验，不默许有效。订阅的既有技术当前性 stamp 和 Core applicability 消费同一失效集合，不另改公共接口。旧 expiry/Scope/session 不恢复执行权，也不以旧整个 inventory 的必然过期否决合法迁移。历史 close 保留，当前效力单独失效。
+
+定向测试折叠在既有 `NativeAcceptanceReadSourceTests.test_historical_scope_migration_central_proof_and_preservation`：旧 bind 和 delivery 使用不同签名 context。分别撤销，以及各自 snapshot/context/catalog/event/receipt 漂移，加原 input 漂移，共13类；prepare 后检查真实 require_context、writer 授权 seam、source 签发拒绝；close 后检查当前性 helper、invalid_sources、close eligibility、applicability 和订阅 request-side stamp。catalog 损坏先由既有 high-water 拒绝整个读源，错误转换为 NeedsRevalidation，不要求此时还能返回有效投影。撤销/snapshot/catalog 六类另做完整 query（invalidated 或 unavailable，不冒称 fresh 有效），其余检查 request-side 不沿用缓存。故障只注入一次性夹具文件并恢复，不操作生产。校验段禁止 Popen；恢复后旧 write context 仍不可用，旧历史/订阅字节保全。
+
+本轮实际证据：
+
+- ResponsibilityTests、CentralDecisionInputTests、NativeSessionReadCompatibilityTests、RecordingPeerAdmissionTests：44 PASS / 0.366s。
+- 六组订阅纯规则/签名历史测试及 DeliveryEquivalenceProofTests：37 PASS / 0.218s；与上一组不重叠。
+- 最终代码复跑以上两组：81 PASS / 0.548s。
+- 第一版完整重验实现：原生中央链11类故障 PASS / 426.671s，667子进程；耗时偏高，因此改为签名依赖指纹方案并补 catalog 两反例。该结果不替代最终版复核。
+- 中间指纹版13类全重放：667子进程 / 444.109s，4个subTest ERROR，均为损坏 catalog 经 high-water 调用 validate_catalog 泄出 KeyError；非旧撤销获准。已在签名归档读取边界转换为 NeedsRevalidation，并明确读源整体不可用与验收当前效力失效的不同断言；未放宽拒绝条件。
+- 最终指纹版原生链：`C:/Users/1/anaconda3/python.exe -B -X utf8 -m unittest tests.test_acceptance_read_source_local.NativeAcceptanceReadSourceTests.test_historical_scope_migration_central_proof_and_preservation -v`，PASS / 356.905s，667子进程；13类写前/当前性反例与六类完整订阅读回全部通过。最终3个Python文件AST及`git diff --check`通过。
+- 未重跑 Solo 原生链或全仓 suite，未改 native review/collaboration/schema/Graph/全局入口，无生产授权、订阅、账本写入或公开 push。独立复审及整合仍 Pending。
+
+测试中的1000子进程/240秒是每次启动子进程时检查的合作式上限，不是整个 Python 测试的硬超时；第一版在最后一次子进程之后仍进行了读回矩阵，因此总时间超过240秒。不把该护栏称为硬墙钟限制，也不把两次耗时当严格性能 benchmark。
+
 ## 2026-09-17 ADR0062 历史目标与中央/Solo接线（6178 Candidate）
 
 Authority/code baseline：`e2dc7c4b8b04813cefc432fd111cf98ed728ef9f`；资源由中央在`b3e3aec`冻结，原生review/collaboration/schema及生产记录均未修改。原6178公开CAS只追加`tests/test_operation_source_evidence.py`；刷新后Scope82/session `3a7dbb07f3941c4ee2e9d05efe7af3d2665d4ae3880df043d39d6efbd41b515c`、participation71 current、findings=[]、local_work_allowed=true。该准入不是持续授权或其它peer维护。

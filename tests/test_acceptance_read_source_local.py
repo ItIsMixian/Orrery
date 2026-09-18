@@ -52,6 +52,9 @@ class NativeAcceptanceReadSourceTests(unittest.TestCase):
                 host = oc.require_context(p.context)['host']
                 p.binding = copy.deepcopy(host.catalog['packages'][0]['binding'])
                 p.call('bind', p.binding)
+                # Distinct signed bind/delivery origins: revoking either must
+                # invalidate the later migration, not just the newest context.
+                delivered = p.prepare(); p.context = delivered['context']
                 record_source(p.context, source_type='validation', source_ref='validation:old', payload={**p.validation, 'evidence_ref':'docs/validation-input.json'})
                 p.call('delivery', dict(delivery_ref='delivery:one', head_oid=p.version, artifact_sha256=None, coverage=p.coverage,
                     remaining_scope=[], validation_refs=['validation:old'], review_refs=[], completeness='complete'))
@@ -120,6 +123,44 @@ class NativeAcceptanceReadSourceTests(unittest.TestCase):
                 prepared=p.prepare(); p.context=prepared['context']
                 self.assertEqual(oc.require_context(p.context)['record']['scope_revision'],2)
                 self.assertEqual(oc.require_context(p.context)['host'].catalog['packages'][0]['binding'],p.binding)
+                from contextlib import contextmanager
+                @contextmanager
+                def changed(path, value):
+                    previous = path.read_bytes() if path.exists() else None
+                    try:
+                        path.write_bytes(value)
+                        yield
+                    finally:
+                        if previous is None:
+                            path.unlink()
+                        else:
+                            path.write_bytes(previous)
+                faults = []
+                for name, old in [('bind', issued), ('delivery', delivered)]:
+                    descriptor = old['descriptor']
+                    faults.append((name + '-revoked', host.issuer.directory / ('revoked-' + oc.digest(descriptor['context_id'])), b''))
+                    snapshot_path = host.common / descriptor['source_fingerprints'][0]['ref'][4:]
+                    faults.append((name + '-snapshot-drift', snapshot_path, b'{}'))
+                    faults.append((name + '-signed-context-drift', host.archive._path(descriptor['context_id']), b'{}'))
+                    faults.append((name + '-catalog-drift', host.archive._path(descriptor['context_id']).with_suffix('.catalog.json'), b'{}'))
+                faults.append(('original-input-drift', p.root / old_requirements['input_refs'][0], b'{}'))
+                for name, revision, event_hash in [('bind', target['bind_revision'], target['bind_event_sha256']),
+                                                  ('delivery', target['deliveries'][0]['revision'], target['deliveries'][0]['event_sha256'])]:
+                    faults.append((name + '-event-drift', host.store / 'events' / f'{revision:010d}.json', b'{}'))
+                    faults.append((name + '-receipt-drift', host.store / 'receipts' / (event_hash + '.json'), b'{}'))
+                if mode == 'central':
+                    for name, path, value in faults:
+                        with self.subTest(stage='prepared-write', fault=name), changed(path, value), patch('subprocess.Popen',side_effect=AssertionError('historical validation must be Git0')):
+                            with self.assertRaises(oc.OperationError):
+                                oc.require_context(p.context)
+                            with self.assertRaises(oc.OperationError):
+                                op._authorize_write(p.context, {'kind':'acceptance-policy'}, {})
+                            with self.assertRaises(oc.OperationError):
+                                record_source(p.context,source_type='technical-acceptance',source_ref='rejected:'+name,payload=payload)
+                    # Restoring fixture bytes restores evidence, not old scope
+                    # authority. The old write context still cannot be used.
+                    oc.require_context(p.context)
+                    with self.assertRaises(oc.OperationError): oc.require_context(issued['context'])
                 p.call('acceptance-policy',dict(previous_policy_sha256=None,policy_sha256=policy['sha256'],requirements_sha256=target['requirements_sha256'],reason_ref=p.policy_path))
                 bad=copy.deepcopy(payload); bad['decision_provenance']['decision_session_ref']='worker-self'
                 with self.assertRaises(oc.OperationError): record_source(p.context,source_type='technical-acceptance',source_ref='bad',payload=bad)
@@ -157,6 +198,41 @@ class NativeAcceptanceReadSourceTests(unittest.TestCase):
                 for name,raw in event_bytes.items(): self.assertEqual((host.store/'events'/name).read_bytes(),raw)
                 _,archive=host.archive.load(issued['descriptor']['context_id'])
                 self.assertEqual(archive['packages'][0],old_requirements)
+                if mode == 'central':
+                    bound = op._states(p.read, op._load(p.read))[p.binding_ref]
+                    prepared_snapshot = oc.require_context(p.context)['snapshot']
+                    for name, path, value in faults:
+                        observed = None
+                        with self.subTest(stage='closed-read', fault=name), changed(path, value), patch('subprocess.Popen',side_effect=AssertionError('historical projection must be Git0')):
+                            with self.assertRaises(oc.OperationError):
+                                local._validate_historical_currentness(host, prepared_snapshot)
+                            if name.endswith('catalog-drift'):
+                                # high-water rejects malformed signed catalogs
+                                # before an opaque read context can be admitted.
+                                with self.assertRaises(oc.OperationError):
+                                    op._invalid_technical_sources(p.read, bound)
+                            else:
+                                invalid_sources = op._invalid_technical_sources(p.read, bound)
+                                self.assertIn('central:old', invalid_sources)
+                                self.assertFalse(ar.close_eligibility(bound, invalid_sources=invalid_sources)['eligible'])
+                                self.assertNotEqual(ar.applicability_decision(bound, invalid_sources=invalid_sources)['status'], 'matched')
+                            self.assertFalse(reader.check_current())
+                            if name.endswith(('revoked', 'snapshot-drift', 'catalog-drift')):
+                                observed = reader.query()
+                                if name.endswith('catalog-drift'):
+                                    self.assertEqual(observed['status'], 'unavailable')
+                                    self.assertFalse(observed['fresh'])
+                                elif observed['status'] == 'ready':
+                                    self.assertEqual(observed['snapshot']['packages'][0]['closure_current']['status'],'invalidated')
+                        # Replay representative faults; all thirteen check the
+                        # request-side stamp without redundant full replays.
+                        if observed is not None:
+                            if observed['status'] != 'ready':
+                                reader = sub.SubscriptionReader(p.root)  # no wait/retry loop
+                            self.assertEqual(reader.query()['snapshot']['packages'][0]['closure_current']['status'],'valid')
+                            p.read = reader._context
+                        else:
+                            self.assertTrue(reader.check_current())
                 p.write('docs/technical-facts.json',json.dumps({'tampered':True}))
                 invalid=reader.query()['snapshot']['packages'][0]
                 self.assertTrue(invalid['closed'])

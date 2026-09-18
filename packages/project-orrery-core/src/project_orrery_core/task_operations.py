@@ -699,6 +699,8 @@ def _invalid_technical_sources(context, state):
             snapshot = read_json(host.common / _relative(fingerprint['ref'][4:]))
             if digest(snapshot) != fingerprint['sha256']:
                 raise OperationError('assessment source snapshot changed')
+            from .local_operation_adapter import _validate_historical_currentness
+            _validate_historical_currentness(host, snapshot)
             if snapshot['grant'].get('acceptance_policy', {}).get('technical_authority'):
                 from .local_operation_adapter import _anchor
                 anchor, author = _anchor(host.common)
