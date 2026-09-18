@@ -1,5 +1,7 @@
 # 跨会话交接
 
+最新：6177cb0已整合容量修复62bad9c，中央候选/整合36PASS，两个测试已登记。原Worker实际Scope85/part77在候选提交后current；新集成推进后需要一次实际准入，再据返回Scope更新本批作者309c4ab（只改运行Scope/revision，冻结技术决定/原绑定/原policy摘要保持），续原固定幂等批次。真实cursor7未变。不要等待Worker自动回报：其发送曾被宿主审查拒绝，中央须主动取紧凑状态。stash1978d568…和用户草稿保持。
+
 当前实际批次：309c4ab本地独立作者/Scope84已发布，真实Q4 prepare在participation目录280>256拒绝，无新context/账本写入。保持cursor7/订阅rev3，原Plan已精确追加adapter512枚举兼容（最终inventory512不变）；原6178实现、审阅合入后仅更新实际Scope作者条件再续固定幂等批次。新版服务PID332768/8765已启动health及Graph ready/fresh读cursor7；无新consumer配置。不要重复问用户验收或删除历史。
 
 最新接续：后端90a7dbe已独立复审关闭P1、合入3e6f629，中央整合110限定PASS；无需再派同一返工/重跑原六分钟链。Graph4ecde882与Skill a3c4a4e已在集成源，Skill本机已安装。接下来原Graph仅做隔离实际Core→Graph串联读验，不维护peer/扩大Scope；中央准备精确生产作者批次，原Q4 rev3/cursor7仍未动。stash6d77f0f80ae9663ba4f97dd405f64ee27e1a0685保留，用户草稿hash一致。以下旧P1待返工段已被本段替代。

@@ -1,5 +1,9 @@
 # 验收责任与多包读源接线验证
 
+## 2026-09-18 中央整合容量修复
+
+62bad9c已由中央限定审阅（仅512枚举常量/说明及对应完整session夹具/边界测试），候选36PASS/8.624s后合入6177cb0，整合36PASS/8.611s。验证记录追加冲突保留双方原文；用户理念草稿hash84C2C302…原样恢复，stash1978d5685aa2b93cf2d3ee7464d1c5a01c3dbf76保留。两个新增/改名测试已登记，未重跑原生重链。当前仍未真实补登：作者309c4ab的Scope84不能直接套用新准入；中央核新实际Scope后仅更新批次授权，再用原幂等key续接，旧cursor7保全。
+
 ## 真实Q4补登入口容量：Pending
 
 独立本地作者309c4ab已冻结Q4三scope政策与中央决定，原Scope84准入通过。实际prepare在participation枚举280>256处拒绝；未签新context或写policy/source/technical/close，cursor仍7、pending空、订阅rev3/hash96b96d7c…保持。原Plan新增有界512枚举适配修正，最终inventory512/字节与安全门不变；不得从本段声称实际补登成功。
