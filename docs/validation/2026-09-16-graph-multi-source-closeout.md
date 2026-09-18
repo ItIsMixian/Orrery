@@ -1,5 +1,11 @@
 # Graph多来源与责任收尾消费验证
 
+## 2026-09-17 中央审阅与合入902e9d1
+
+中央审阅候选4ecde882的公共证明/范围/游标关联、唯一选择、消费者同对象与native veto、决策及代录来源展示，未发现该限定变更阻断；普通delivery等价不携带验收仍保留。连同两Skill候选a3c4a4e合入902e9d1。中央命令`python -B -X utf8 -m unittest tests.test_task_operation_projection.MigrationProjectionTests tests.test_task_operation_projection.CollectionGraphTests tests.test_task_operation_projection.ResponsibilityProjectionTests tests.test_task_operation_projection.DeliveryEquivalenceProofTests tests.test_workstream_relation_graph_observatory.PackageColorLegendTests`：候选39PASS/0.322s，整合39PASS/0.316s。
+
+未把整模块测试标通过：先前过宽选择包含原生测试，已中止；另一次57项有4失败/3错误，涉及旧页面token断言、test_workstream_delivery_conditions导入及Node15秒超时。相关旧页面模块不在此候选diff内，但未在旧基线重跑，不能断言所有失败均为既有问题。当前仅限定39项通过；真实Core迁移串联尚待后端P1返工复审，不部署或生产写入。
+
 ## 2026-09-17 ADR0062 Graph 公共证明接线候选
 
 Authority/code base：`e2dc7c4b8b04813cefc432fd111cf98ed728ef9f`，原恢复树和原工作身份。中央协调稳定窗口后，一次正常续核获得 `findings=[]`，公共 exact-CAS L2 确认返回 `local_work_allowed=true`，准入版本 `a59f67229402ffd683a9e8bf0c16212b8488ee5aca317ee8862b601f0c77164b`。此前 Unknown 均未绕过，未改他人参与记录。本次仅改两处 Observatory 产品文件、原两测试文件及本 Validation；不改 Core、schema、缓存接口、颜色、启动器或真实来源。

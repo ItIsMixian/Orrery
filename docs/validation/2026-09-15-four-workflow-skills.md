@@ -1,5 +1,9 @@
 # 四入口Skill验收
 
+## 2026-09-17 中央整合与本机安装完成
+
+候选a3c4a4e两段规则已审阅并合入902e9d1；复用原四场景独立文本评估。中央精确检查安装前文件SHA256（orchestrate 2A4E60912DCB1E61BF84A580D6519C014919329E1AE87CA4B352CD109ACE0F69；review 3000551D5ADCE960A08373BAAFC0E731827B304CDB404378E803D43A559F4D58），备份到.project-orrery-backup/central-solo-install-a3c4a4e，然后仅apply_patch两段。两安装文件quick_validate均PASS，归一化换行后与已审源全文一致。未改其它Skill/配置；旧运行会话不据安装完成自动视为已重载。技术验收程序、真实记录和Graph部署不由此安装证明。
+
 ## 2026-09-17 中央/Solo技术验收责任：源候选
 
 Status: Source candidate prepared; central review/integration and installed-copy update pending

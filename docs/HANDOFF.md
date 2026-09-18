@@ -1,5 +1,9 @@
 # 跨会话交接
 
+同轮更新：Skill本机窄安装已完成，备份central-solo-install-a3c4a4e，两格式PASS且与审阅源一致；无需重装。Graph新增12测试已映射；后端历史撤销P1仍待原owner结果。上述安装替代下段“尚未安装”，部署/真实账本仍未执行。
+
+2026-09-17最新：902e9d1已整合审阅后的Graph4ecde882与Skill a3c4a4e；中央39限定检查PASS，未安装/部署/生产补登。后端62a58d5因历史bind/delivery来源prepare后撤销未重验的P1，已交原6178按原范围返工；原审阅者可复用。不要停在等待中央，也不要把此后端候选合入。Skill已part6 current，Graph已part85 current；旧07a8真实只读封存检查通过，不再维护它。用户理念草稿原hash保全恢复，stash e1c4eb6b7ceba7fe72bf1f179ef4981234244e52保留，L2草案仍未采用。
+
 ADR0062资源已完成结构bootstrap（auth-v2/source-v2），18静态PASS与独立审阅通过；字段完整冻结于Design含scope_applicability_target/独立supersedes。下一步原6178实现历史目标+中央/Solo决策+精确任务review迁移+Core applicability/consumer；原Graph只消费证明/显示，不造等价。新授权/记录在读者和代码完成前禁启用。L2草案仍非本次范围，用户理念草稿保留。
 
 2026-09-17最新决定：维护者已明确同意旧Q4技术范围迁移，并确认今后中央授权会话技术验收、Solo自己验收。ADR0062/Design/原Plan已准备，解除此前“是否允许改变这批旧技术验收条件”的决定等待。接下来原6178先给完整字段/公共入口蓝图，中央独占资源bootstrap后才产品实施；原生review/collaboration不改，不假人审、不放开发布删除，不采用仍Proposed的L2持续批准。先前阻塞段保留为历史。
