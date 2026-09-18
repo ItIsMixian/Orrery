@@ -300,6 +300,261 @@ class ResponsibilityProjectionTests(unittest.TestCase):
         self.assertEqual(self.progress(record)['acceptance'], 'unknown')
 
 
+class MigrationProjectionTests(unittest.TestCase):
+    """Frozen public Core output fixtures, not authorization/receipt evidence."""
+
+    def setUp(self):
+        self.enterContext(patch('subprocess.Popen', side_effect=AssertionError('projection launched a child')))
+        self.enterContext(patch('subprocess.run', side_effect=AssertionError('projection launched Git')))
+
+    def inputs(self, *, mode='central'):
+        from tests.test_graph_operation_http import CurrentBindingSelectionTests
+        nodes, works, snapshot = CurrentBindingSelectionTests().equivalent_inputs()
+        record = snapshot['packages'][0]
+        record.update(ResponsibilityProjectionTests().record())
+        coverage = record['delivery']['coverage']
+        authority = dict(authority_id='central-review', mode=mode, assessor_ref='reviewer',
+                         decision_host_ref='review-host', decision_session_ref='review-session',
+                         approval_ref='docs/approval.md', approval_sha='a' * 40)
+        decision = dict(assessment_id='technical-one', decision_provenance={
+            'authority_id': authority['authority_id'], 'mode': mode, 'decision_host_ref': 'review-host',
+            'decision_session_ref': 'review-session', 'decided_at': '2026-09-17T20:00:00Z',
+            'decision_source': {'ref': 'evidence:decision', 'sha256': 'e' * 64}},
+            recorder={'actor_ref': 'recording-worker', 'host_ref': 'worker-host', 'session_ref': 'worker-session'},
+            trust_class='independent-author-attested')
+        row = record['acceptance_state'][0]
+        row['policy']['sha256'] = 'd' * 64
+        row['technical'].update(technical_authority=authority, decisions=[decision])
+        record['task_review_requirement'] = dict(original_requires_review=True, migration_id='migration-one',
+            historical_target_sha256='f' * 64, policy_sha256='d' * 64, coverage=copy.deepcopy(coverage),
+            approval_ref='docs/approval.md', approval_sha='a' * 40, status='explicitly-replaced', reasons=[])
+        snapshot.update(fresh=True, cursor={'revision': 7, 'event_sha256': '1' * 64}, pending_operations=[])
+        proofs = snapshot['bound_plan_proofs']
+        proofs.update(cursor=copy.deepcopy(snapshot['cursor']), prepared_operation_cursor=copy.deepcopy(snapshot['cursor']),
+                      source_fingerprint='2' * 64)
+        proof = proofs['bindings'][record['binding_ref']]
+        proof.update(bound_blob='c' * 40, current_blob='c' * 40)
+        proof['delivery_equivalence'] = {'status': 'unknown', 'reason': 'related-input-content-changed'}
+        work = works[0]
+        work['source']['declaration'].update(sha256='3' * 64, blob='4' * 40)
+        from project_orrery_observatory.task_operation_projection import _fingerprint
+        evidence = dict(path='docs/upstream.md', bound_blob='5' * 40, current_blob='6' * 40)
+        proof['migration_applicability'] = dict(status='matched', reasons=[], migration_id='migration-one',
+            historical_target_sha256='f' * 64, applicability_target_sha256='7' * 64, policy_sha256='d' * 64,
+            coverage=copy.deepcopy(coverage), assessment_id='technical-one', decision_source_ref='evidence:decision',
+            decision_source_sha256='e' * 64, cursor=copy.deepcopy(snapshot['cursor']),
+            current_registry=dict(plan_id='plan-one', revision=2, path='docs/registry.md', blob='4' * 40,
+                                  sha256='3' * 64, canonical_sha256='8' * 64),
+            plan=dict(path='docs/plan.md', anchor='package-a', bound_blob='c' * 40, current_blob='c' * 40),
+            package_sha256=_fingerprint(work['source']['package']), input_requirements_sha256='9' * 64,
+            producer_mappings_sha256='0' * 64, input_evidence=[evidence], reviewed_changes=[copy.deepcopy(evidence)],
+            acceptance_carried=False, execution_capability=False, consumer_status='unknown')
+        return nodes, works, snapshot
+
+    def project(self, inputs):
+        nodes, works, snapshot = copy.deepcopy(inputs)
+        original = copy.deepcopy(snapshot)
+        attach_operation_records(nodes, works, snapshot)
+        self.assertEqual(snapshot, original)
+        node = nodes[works[0]['id']]
+        self.assertEqual(node['current'], False)
+        self.assertEqual(node['runtime_status'], 'unchanged')
+        return node
+
+    def migration(self, value):
+        snapshot = value[2]
+        return snapshot['bound_plan_proofs']['bindings'][snapshot['packages'][0]['binding_ref']]['migration_applicability']
+
+    def consumer(self, value):
+        record = value[2]['packages'][0]
+        value[2]['consumer_domain'] = dict(completeness='complete', currentness_scope='current-consumer-domain',
+            cursor=copy.deepcopy(value[2]['cursor']), authority_sha='a' * 40, registry_revision=2,
+            source_fingerprint='a' * 64, source_versions={'docs/registry.md': {'blob': '4' * 40},
+                'docs/plan.md': {'blob': 'c' * 40}},
+            binding_plan_versions={record['binding_ref']: dict(anchor_valid=True, blob='c' * 40,
+                authority_sha=record['authority_sha'], anchor='package-a', plan_path='docs/plan.md',
+                migration_applicability=copy.deepcopy(self.migration(value)))},
+            packages=[dict(plan_id='plan-one', package_id='package-a', consumer_status='none',
+                           current_closure={'status': 'closed'})])
+
+    def test_exact_migration_preserves_original_identity_and_separate_decisions(self):
+        for mode in ('central', 'solo'):
+            value = self.inputs(mode=mode)
+            record = copy.deepcopy(value[2]['packages'][0])
+            node = self.project(value)
+            entry = node['operation_records'][0]
+            self.assertEqual(entry['record'], record)
+            self.assertEqual(entry['record']['registry_revision'], 1)
+            self.assertEqual(entry['binding']['scope_revision'], 999)
+            self.assertEqual(entry['binding_role'], 'migration-applicable')
+            self.assertTrue(entry['display_eligible'])
+            progress = node['operation_progress']
+            self.assertEqual(progress['basis'], 'core-explicit-migration-applicability')
+            self.assertEqual(progress['acceptance'], 'accepted')
+            row = progress['responsibility_display']['rows'][0]
+            self.assertEqual(row['user']['status'], 'unverified')
+            self.assertEqual(row['technical']['technical_authority']['mode'], mode)
+            self.assertEqual(row['technical']['decisions'][0]['recorder']['actor_ref'], 'recording-worker')
+            self.assertFalse(node['operation_visibility']['can_collapse'])
+
+    def test_each_public_proof_identity_and_fence_is_required(self):
+        paths = [('status',), ('reasons',), ('migration_id',), ('historical_target_sha256',),
+                 ('applicability_target_sha256',), ('policy_sha256',), ('coverage',), ('assessment_id',),
+                 ('decision_source_ref',), ('decision_source_sha256',), ('cursor',), ('acceptance_carried',),
+                 ('execution_capability',), ('consumer_status',), ('current_registry', 'plan_id'),
+                 ('current_registry', 'revision'), ('current_registry', 'path'), ('current_registry', 'blob'),
+                 ('current_registry', 'sha256'), ('current_registry', 'canonical_sha256'),
+                 ('plan', 'path'), ('plan', 'anchor'), ('plan', 'bound_blob'), ('plan', 'current_blob'),
+                 ('package_sha256',), ('input_requirements_sha256',), ('producer_mappings_sha256',),
+                 ('input_evidence',), ('reviewed_changes',)]
+        for path in paths:
+            value = self.inputs(); obj = self.migration(value)
+            for key in path[:-1]: obj = obj[key]
+            obj.pop(path[-1])
+            with self.subTest(path=path):
+                node = self.project(value)
+                self.assertFalse(node['operation_progress']['eligible'])
+                self.assertFalse(node['operation_visibility']['can_collapse'])
+        for gap in ('stale', 'fresh', 'pending', 'proof-cursor', 'prepared', 'source-fingerprint', 'policy', 'scope', 'review', 'authority'):
+            value = self.inputs(); snapshot = value[2]; record = snapshot['packages'][0]
+            if gap == 'stale': snapshot['status'] = 'stale'
+            elif gap == 'fresh': snapshot['fresh'] = False
+            elif gap == 'pending': snapshot['pending_operations'] = ['incomplete-write']
+            elif gap == 'proof-cursor': snapshot['bound_plan_proofs']['cursor'] = {'revision': 8}
+            elif gap == 'prepared': snapshot['bound_plan_proofs']['prepared_operation_cursor'] = {'revision': 8}
+            elif gap == 'source-fingerprint': snapshot['bound_plan_proofs'].pop('source_fingerprint')
+            elif gap == 'policy': record['acceptance_state'][0]['policy']['sha256'] = 'a' * 64
+            elif gap == 'scope': record['acceptance_state'][0]['coverage']['scope_ref'] = 'another-scope'
+            elif gap == 'review': record['task_review_requirement']['status'] = 'missing'
+            else: snapshot['bound_plan_proofs']['graph_authority_sha'] = 'd' * 40
+            with self.subTest(gap=gap): self.assertFalse(self.project(value)['operation_progress']['eligible'])
+
+    def test_revocation_conflict_and_exact_reviewed_changes_fail_closed(self):
+        for gap in ('unknown', 'revoked', 'conflict', 'duplicate', 'missing-change', 'wrong-pair'):
+            value = self.inputs(); proof = self.migration(value)
+            if gap in ('unknown', 'revoked', 'conflict'): proof['status'] = gap
+            elif gap == 'duplicate': proof['input_evidence'] *= 2
+            elif gap == 'missing-change': proof['reviewed_changes'] = []
+            else: proof['reviewed_changes'][0]['current_blob'] = 'a' * 40
+            with self.subTest(gap=gap): self.assertFalse(self.project(value)['operation_progress']['eligible'])
+
+    def test_applicability_does_not_satisfy_technical_or_user_conditions(self):
+        for gap in ('technical-pending', 'user-missing', 'user-rejected', 'revoked', 'conflict'):
+            value = self.inputs(); row = value[2]['packages'][0]['acceptance_state'][0]
+            row['status'] = 'pending'
+            if gap == 'technical-pending': row['technical']['status'] = 'pending'
+            elif gap == 'user-missing': row['responsibility'] = 'both'
+            elif gap == 'user-rejected': row['user']['status'] = 'rejected'
+            else: row['technical']['status'] = gap
+            value[2]['packages'][0]['closure_current']['status'] = 'invalidated'
+            self.consumer(value)
+            node = self.project(value)
+            self.assertNotEqual(node['operation_progress']['acceptance'], 'accepted', gap)
+            self.assertFalse(node['operation_visibility']['can_collapse'], gap)
+
+    def test_consumer_needs_identical_migration_and_complete_current_domain(self):
+        value = self.inputs(); self.consumer(value)
+        self.assertTrue(self.project(value)['operation_visibility']['can_collapse'])
+        for gap in ('migration', 'target', 'policy', 'cursor', 'domain', 'pending', 'consumer', 'registry', 'plan', 'closure'):
+            case = copy.deepcopy(value); domain = case[2]['consumer_domain']
+            proof = next(iter(domain['binding_plan_versions'].values()))
+            if gap == 'migration': proof.pop('migration_applicability')
+            elif gap == 'target': proof['migration_applicability']['applicability_target_sha256'] = 'a' * 64
+            elif gap == 'policy': proof['migration_applicability']['policy_sha256'] = 'a' * 64
+            elif gap == 'cursor': domain['cursor'] = {'revision': 8}
+            elif gap == 'domain': domain['completeness'] = 'unknown'
+            elif gap == 'pending': case[2]['pending_operations'] = ['incomplete']
+            elif gap == 'consumer': domain['packages'][0]['consumer_status'] = 'present'
+            elif gap == 'registry': domain['source_versions']['docs/registry.md']['blob'] = 'b' * 40
+            elif gap == 'plan': proof['blob'] = 'b' * 40
+            else: domain['packages'][0]['current_closure']['status'] = 'unknown'
+            with self.subTest(gap=gap): self.assertFalse(self.project(case)['operation_visibility']['can_collapse'])
+
+    def test_ordinary_equivalence_does_not_carry_migration_acceptance(self):
+        from tests.test_graph_operation_http import CurrentBindingSelectionTests
+        value = self.inputs()
+        proof = value[2]['bound_plan_proofs']['bindings'][value[2]['packages'][0]['binding_ref']]
+        old = CurrentBindingSelectionTests().equivalent_inputs()
+        equivalent = next(iter(old[2]['bound_plan_proofs']['bindings'].values()))['delivery_equivalence']
+        equivalent['registry_sha256'] = '3' * 64
+        proof['delivery_equivalence'] = equivalent
+        proof['migration_applicability']['status'] = 'revoked'
+        node = self.project(value)
+        self.assertEqual(node['operation_records'][0]['binding_role'], 'equivalent-delivery')
+        self.assertEqual(node['operation_progress']['acceptance'], 'unknown')
+        self.assertEqual(node['operation_progress']['closure'], 'unknown')
+        self.assertFalse(node['operation_visibility']['can_collapse'])
+
+    def test_ambiguous_bindings_never_choose_latest_migration(self):
+        value = self.inputs()
+        value[2]['packages'].append(copy.deepcopy(value[2]['packages'][0]))
+        node = self.project(value)
+        self.assertFalse(node['operation_progress']['eligible'])
+        self.assertTrue(all(not entry['display_eligible'] for entry in node['operation_records']))
+
+    def test_collection_pairing_and_partial_keep_scope_proof_local(self):
+        nodes, works, snapshot = self.inputs()
+        _, _, bundle, current = CollectionGraphTests().inputs()
+        source = bundle['snapshot']['sources'][0]
+        proof = snapshot.pop('bound_plan_proofs')
+        source.update(snapshot=snapshot, cursor=snapshot['cursor'], selection={'binding_refs': [snapshot['packages'][0]['binding_ref']]})
+        bundle['plan_proofs']['sources'][0].update(proof=proof, bindings=proof['bindings'], cursor=snapshot['cursor'])
+        bundle['snapshot'].update(snapshot=snapshot)
+        for mismatch in (False, True):
+            check = copy.deepcopy(current)
+            if mismatch: check['snapshot_token'] = 'wrong'
+            view = CollectionGraphTests().project(bundle, check)
+            node = self.project((nodes, works, view))
+            self.assertEqual(node['operation_progress']['eligible'], not mismatch)
+            self.assertFalse(node['operation_visibility']['can_collapse'])
+
+    def test_current_binding_wins_over_migration_in_either_order(self):
+        from tests.test_graph_operation_http import CurrentBindingSelectionTests
+        value = self.inputs()
+        _, _, current = CurrentBindingSelectionTests().equivalent_inputs((2,))
+        value[2]['bound_plan_proofs']['bindings'].update(current['bound_plan_proofs']['bindings'])
+        for key in ('packages', 'events', 'history'): value[2][key].extend(current[key])
+        for reverse in (False, True):
+            case = copy.deepcopy(value)
+            if reverse:
+                for key in ('packages', 'events', 'history'): case[2][key].reverse()
+            node = self.project(case)
+            self.assertTrue(node['operation_progress']['eligible'])
+            self.assertEqual(node['operation_progress']['delivery'], 'partial')
+            self.assertNotEqual(node['operation_progress']['basis'], 'core-explicit-migration-applicability')
+
+    def test_migration_does_not_bypass_uncovered_native_consumer_veto(self):
+        from project_orrery_observatory.task_operation_projection import retain_uncovered_native_consumers
+        value = self.inputs(); self.consumer(value)
+        nodes, works, snapshot = value
+        attach_operation_records(nodes, works, snapshot)
+        self.assertTrue(nodes[works[0]['id']]['operation_visibility']['can_collapse'])
+        retain_uncovered_native_consumers(nodes, works, snapshot, {'edges': [{
+            'relation_id': 'still-needed', 'relation_type': 'depends_on', 'lifecycle': 'active',
+            'source_workstream_id': 'unsubscribed-consumer', 'target_workstream_id': 'task-one'}]})
+        visibility = nodes[works[0]['id']]['operation_visibility']
+        self.assertFalse(visibility['can_collapse'])
+        self.assertEqual(visibility['reason'], 'native-consumer-outside-verified-inputs')
+
+    def test_partial_collection_keeps_healthy_migration_without_global_fold(self):
+        nodes, works, snapshot = self.inputs()
+        _, _, bundle, current = CollectionGraphTests().inputs()
+        proof = snapshot.pop('bound_plan_proofs')
+        bundle['snapshot']['sources'][0].update(snapshot=snapshot, cursor=snapshot['cursor'],
+            selection={'binding_refs': [snapshot['packages'][0]['binding_ref']]})
+        bundle['plan_proofs']['sources'][0].update(proof=proof, bindings=proof['bindings'], cursor=snapshot['cursor'])
+        bundle['snapshot']['sources'].append(dict(slot_id='other', status='revoked', fresh=False, reasons=['revoked'],
+            subscription={'revision': 1, 'sha256': 'a' * 64}, selection={'binding_refs': ['other']},
+            ledger_id=None, cursor=None, snapshot=None))
+        current['sources'].append(dict(slot_id='other', current=False)); current['fresh'] = False
+        view = CollectionGraphTests().project(bundle, current)
+        node = self.project((nodes, works, view))
+        self.assertTrue(node['operation_progress']['eligible'])
+        self.assertEqual(node['operation_records'][0]['binding_role'], 'migration-applicable')
+        self.assertIsNone(view['cursor'])
+        self.assertFalse(node['operation_visibility']['can_collapse'])
+
+
 class ResponseSnapshotTests(unittest.TestCase):
     """Bounded pure concurrency faults, never genuine Local issuance."""
 

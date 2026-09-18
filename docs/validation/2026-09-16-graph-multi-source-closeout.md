@@ -1,5 +1,20 @@
 # Graph多来源与责任收尾消费验证
 
+## 2026-09-17 ADR0062 Graph 公共证明接线候选
+
+Authority/code base：`e2dc7c4b8b04813cefc432fd111cf98ed728ef9f`，原恢复树和原工作身份。中央协调稳定窗口后，一次正常续核获得 `findings=[]`，公共 exact-CAS L2 确认返回 `local_work_allowed=true`，准入版本 `a59f67229402ffd683a9e8bf0c16212b8488ee5aca317ee8862b601f0c77164b`。此前 Unknown 均未绕过，未改他人参与记录。本次仅改两处 Observatory 产品文件、原两测试文件及本 Validation；不改 Core、schema、缓存接口、颜色、启动器或真实来源。
+
+- 新增独立 `migration-applicable` 角色。读取 Core 冻结公共 `migration_applicability`，核同当前 read cursor、准备前缀、source fingerprint、当前 registry/path/blob/字节摘要、Plan anchor/blob、包定义摘要、完整 coverage/policy/历史目标与显式任务审阅替代关联；输入证据项完整、无重复，reviewed changes 恰为发生变化的 blob 对。Core 仍负责独立作者/签名/撤销及输入内容真实性，不由 Graph 造适用证明。
+- 保留原 registry、Scope、binding、delivery 和历史事件；当前唯一绑定优先，歧义不按最后记录取胜。迁移适用只允许展示 Core 实际逐范围结果，不等于技术 passed、用户 accepted 或 closure valid。普通 delivery equivalence 继续剥离验收与收尾。
+- 收起仍需完整同游标 consumer domain、原 Plan/source 栅栏、实际有效 closure，并要求 consumer binding 中的迁移对象与该条 Graph 记录所消费对象完全一致。原生未覆盖消费者 veto 保持。
+- 原详情分列中央技术验收 / Solo 自验、授权来源、实际决策时间/会话/主机、记录执行者/会话/主机、决策文件及摘要；明确 independent-author-attested 不代表人工签字或独立审阅。无当前资格时仍标历史，不用历史 close 冒当前效力。用户反馈轴不改。
+
+验证为严格公共输出夹具，字段同时只读对照后端候选 `62a58d5` 实际输出；**不是独立作者签名权限或真实迁移成功的证明**。新增 `MigrationProjectionTests` 11 项及详情来源检查 1 项；复用原 72 项纯定向组，共 **84 个不同用例 PASS**。组合调用最初误把 `ResponseReliabilityTests` 指向 HTTP 文件，73 项通过、1 项加载错误；随后在正确的 `tests.test_unified_observatory` 下运行余下 11 项 PASS（0.061 秒），不是产品断言失败，不重复累计。原前八组加迁移组的 73 项用时 2.093 秒。Node `--check` 对实际页面脚本通过；`git diff --check` 通过。
+
+新增反例覆盖每个必要公共证明字段缺失、状态/来源/游标失配、审批与政策/范围失配、撤销/冲突/精确 blob 对、部分集合与失效 token、缺人工范围结果、技术条件未齐、原消费者 veto、歧义和当前版本优先。纯投影夹具禁止 subprocess；未运行重复原生链、未开真实服务、未触碰真实订阅/验收/close。
+
+尚待中央合入后端候选后安排真实 Core 串联与部署读回。当前为候选实现与定向自检，未取得本轮正式 delivery 写入凭据，记录待补；不声称真实 Q4 迁移完成、用户已验收或页面已更新。
+
 ## 2026-09-16 中央审阅与整合
 
 候选c4764f07085bbb4cd0f6f30ee1d75242f23919cc已本地合入36f7fd92cfd599ce78f777d59ffacf068c58cf7e。独立审阅三个产品文件及10项受控检查无阻断，最终提交clean且三文件SHA256与审阅时一致；中央候选72定向PASS2.011s、整合树72 PASS2.031s。复用Worker两条隔离HTTP及旧单源证据，未重复重原生链；17项新增测试已登记，JSON/唯一ID检查通过。用户草稿hash一致恢复，stash e8e8f864ff76833a7f82ae02f3dad1a9649f8b55保留。

@@ -920,6 +920,17 @@ def _consumer_visibility(work, node, snapshot):
     proof = (domain.get('binding_plan_versions') or {}).get(record['binding_ref']) or {}
     plan_version = versions.get(binding.get('plan_path')) or {}
     closure = rows[0].get('current_closure') or {}
+    if entries[0].get('binding_role') == 'migration-applicable':
+        migration = entries[0].get('migration_applicability')
+        # The domain has independently checked all related bindings. A matched
+        # Plan proof alone must never substitute for that same-cursor decision.
+        if (not entries[0].get('display_eligible') or not migration
+                or proof.get('migration_applicability') != migration
+                or migration.get('cursor') != domain.get('cursor')
+                or record.get('closure_current', {}).get('status') != 'valid'):
+            return result
+    elif entries[0].get('binding_role') != 'current':
+        return result
     # Core's same-cursor closure result is shared with consumer evaluation;
     # Graph must not independently reinterpret acceptance or stop reasons.
     if (rows[0]['consumer_status'] == 'none' and closure.get('status') == 'closed'
@@ -1009,11 +1020,92 @@ def _equivalent_delivery(work, record, snapshot):
         and package.get('scope_ref') == work.get('scope_ref'))
 
 
+def _migration_applicability(work, record, snapshot):
+    """Join Core's independent scope proof to this exact read and Graph source.
+
+    This is not a delivery-equivalence override or an acceptance evaluator. Core
+    owns archived receipts, author permission, input blobs and decision validity;
+    Graph requires the complete public proof and the same version/coverage here.
+    No Git, source discovery or caller-supplied permission is performed.
+    """
+    proofs = snapshot.get('bound_plan_proofs') or {}
+    binding = (proofs.get('bindings') or {}).get(record['binding_ref']) or {}
+    proof = binding.get('migration_applicability') or {}
+    requirement = record.get('task_review_requirement') or {}
+    source = work.get('source') or {}
+    declaration = source.get('declaration') or {}
+    package = source.get('package') or {}
+    registry = proof.get('current_registry') or {}
+    plan = proof.get('plan') or {}
+    coverage = (record.get('delivery') or {}).get('coverage') or []
+    cursor = snapshot.get('cursor')
+    prepared = proofs.get('prepared_operation_cursor') or {}
+    def digest(value):
+        return isinstance(value, str) and re.fullmatch('[0-9a-f]{64}', value) is not None
+    def blob(value):
+        return isinstance(value, str) and re.fullmatch('[0-9a-f]{40}|[0-9a-f]{64}', value) is not None
+    if not (snapshot.get('status') == 'ready' and snapshot.get('fresh') is True
+            and not snapshot.get('pending_operations') and _plan_version_matches(work.get('plan_source') or {}, record, snapshot)
+            and proof.get('status') == 'matched' and proof.get('reasons') == []
+            and proof.get('acceptance_carried') is False and proof.get('execution_capability') is False
+            and proof.get('consumer_status') == 'unknown'
+            and cursor and proof.get('cursor') == cursor and proofs.get('cursor') == cursor
+            and digest(proofs.get('source_fingerprint'))
+            and type(prepared.get('revision')) is int and type(cursor.get('revision')) is int
+            and 0 < prepared['revision'] <= cursor['revision']
+            and digest(prepared.get('event_sha256')) and digest(cursor.get('event_sha256'))
+            and (prepared['revision'] != cursor['revision'] or prepared == cursor)
+            and requirement.get('status') == 'explicitly-replaced' and requirement.get('reasons') == []
+            and requirement.get('original_requires_review') is True
+            and requirement.get('approval_ref') and blob(requirement.get('approval_sha'))
+            and proof.get('migration_id') and proof['migration_id'] == requirement.get('migration_id')
+            and digest(proof.get('historical_target_sha256'))
+            and proof['historical_target_sha256'] == requirement.get('historical_target_sha256')
+            and digest(proof.get('applicability_target_sha256')) and digest(proof.get('policy_sha256'))
+            and proof['policy_sha256'] == requirement.get('policy_sha256')
+            and coverage and proof.get('coverage') == coverage and requirement.get('coverage') == coverage
+            and proof.get('assessment_id') and proof.get('decision_source_ref') and digest(proof.get('decision_source_sha256'))
+            and registry.get('plan_id') == work.get('plan_id') == record.get('plan_id')
+            and registry.get('revision') == source.get('revision')
+            and registry.get('path') == declaration.get('path') and declaration.get('path')
+            and registry.get('sha256') == declaration.get('sha256') and digest(registry.get('sha256'))
+            and registry.get('blob') == declaration.get('blob') and blob(registry.get('blob'))
+            and digest(registry.get('canonical_sha256'))
+            and declaration.get('sha') == proofs.get('authority_sha') == proofs.get('graph_authority_sha', proofs.get('authority_sha'))
+            and plan.get('path') == binding.get('plan_path') and plan.get('anchor') == binding.get('anchor')
+            and blob(plan.get('bound_blob')) and plan['bound_blob'] == plan.get('current_blob')
+            and plan['bound_blob'] == binding.get('bound_blob') and plan['current_blob'] == binding.get('current_blob')
+            and package and proof.get('package_sha256') == _fingerprint(package)
+            and package.get('package_id') == record.get('package_id')
+            and package.get('task_ids') == work.get('task_ids') and package.get('depends_on') == work.get('depends_on')
+            and package.get('scope_ref') == work.get('scope_ref')
+            and digest(proof.get('input_requirements_sha256')) and digest(proof.get('producer_mappings_sha256'))):
+        return None
+    evidence, changes = proof.get('input_evidence'), proof.get('reviewed_changes')
+    if not isinstance(evidence, list) or not isinstance(changes, list) or max(len(evidence), len(changes)) > 64:
+        return None
+    if any(not isinstance(row, dict) or set(row) != {'path', 'bound_blob', 'current_blob'}
+           or not isinstance(row['path'], str) or not row['path']
+           or not blob(row['bound_blob']) or not blob(row['current_blob']) for row in evidence + changes):
+        return None
+    if (len({row['path'] for row in evidence}) != len(evidence)
+            or len({row['path'] for row in changes}) != len(changes)
+            or sorted(changes, key=lambda row: row['path']) != sorted(
+                [row for row in evidence if row['bound_blob'] != row['current_blob']], key=lambda row: row['path'])):
+        return None
+    rows = record.get('acceptance_state') or []
+    if (len(rows) != len(coverage) or {_fingerprint(row.get('coverage')) for row in rows} != {_fingerprint(row) for row in coverage}
+            or any((row.get('policy') or {}).get('sha256') != proof['policy_sha256'] for row in rows)):
+        return None
+    return proof
+
+
 def _binding_role(work, record, binding, snapshot):
     """Classify verified receipt bindings, never rank them by time or Scope.
 
-    A lower registry revision retains its historical identity. Only a live Core
-    equivalence proof adds delivery-display eligibility, never current authority.
+    A lower registry revision retains its historical identity. Delivery equivalence
+    permits delivery display only; independent explicit migration permits reading
+    actual acceptance/closure for exactly the verified coverage, never new authority.
     A current revision still needs the current content check; unknown/future
     records cannot be silently discarded as history.
     """
@@ -1029,6 +1121,8 @@ def _binding_role(work, record, binding, snapshot):
             or record.get('workstream_id') not in work.get('task_ids', [])):
         return 'unverified'
     if bound_revision < revision:
+        if _migration_applicability(work, record, snapshot) is not None:
+            return 'migration-applicable'
         return 'equivalent-delivery' if _equivalent_delivery(work, record, snapshot) else 'historical'
     if bound_revision == revision and _plan_version_matches(source, record, snapshot):
         return 'current'
@@ -1061,8 +1155,11 @@ def attach_operation_records(nodes, work_items, snapshot):
         if len(current) == 1 and all(role != 'unverified' for _, role in group):
             selected[key] = current[0]
         elif not current and all(role != 'unverified' for _, role in group):
+            migrated = [record for record, role in group if role == 'migration-applicable']
             equivalent = [record for record, role in group if role == 'equivalent-delivery']
-            if len(equivalent) == 1:
+            if len(migrated) == 1:
+                selected[key] = migrated[0]
+            elif not migrated and len(equivalent) == 1:
                 selected[key] = equivalent[0]
     for record, binding, role in associations:
         key = (record["plan_id"], record["package_id"])
@@ -1118,7 +1215,7 @@ def attach_operation_records(nodes, work_items, snapshot):
                 conflicts.append("author-acceptance-observation-differs")
         # A verified current delivery supersedes the authored delivery observation,
         # not its evidence, nor any acceptance, trust or binding rejection gate.
-        current_ready = (selected.get(key) is record and role in ('current', 'equivalent-delivery')
+        current_ready = (selected.get(key) is record and role in ('current', 'migration-applicable', 'equivalent-delivery')
                          and snapshot.get('status') == 'ready' and snapshot.get('fresh') is not False)
         if role == 'equivalent-delivery' and progress['acceptance'] in ('rejected', 'rework-requested', 'conflicted'):
             conflicts.append('historical-delivery-has-negative-feedback')
@@ -1126,6 +1223,8 @@ def attach_operation_records(nodes, work_items, snapshot):
                               if not (current_ready and reason == 'author-delivery-observation-differs')]
         entry = {"record": copy.deepcopy(record), "binding": copy.deepcopy(binding),
                  "binding_role": role,
+                 "display_eligible": bool(current_ready and not blocking_conflicts and not work.get('operation_only')),
+                 "migration_applicability": copy.deepcopy(((snapshot.get('bound_plan_proofs') or {}).get('bindings', {}).get(record['binding_ref']) or {}).get('migration_applicability')),
                  "progress": copy.deepcopy(progress),
                  "binding_status": "available" if binding is not None else "unavailable",
                  "events": copy.deepcopy(events), "history": copy.deepcopy(history), "conflicts": conflicts,
@@ -1146,6 +1245,11 @@ def attach_operation_records(nodes, work_items, snapshot):
             work["authored_display"] = {k: copy.deepcopy(work.get(k)) for k in
                                        ("status", "visual", "current_note", "axes")}
         progress["eligible"] = current_ready and not blocking_conflicts and not work.get("operation_only")
+        if role == 'migration-applicable' and selected.get(key) is record:
+            progress.update(basis='core-explicit-migration-applicability',
+                            source_registry_revision=record['registry_revision'], current_registry_revision=work['source']['revision'],
+                            migration_applicability=copy.deepcopy(entry['migration_applicability']))
+            progress['axes']['binding'] = '原登记 v' + str(record['registry_revision']) + ' · 精确范围迁移适用'
         if role == 'equivalent-delivery' and key in selected and selected[key] is record:
             eligible = progress['eligible']
             # Keep original acceptance/close above, solely in the historical entry.
