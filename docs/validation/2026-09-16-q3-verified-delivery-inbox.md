@@ -1,5 +1,9 @@
 # Q3核实交付待处理查询验证
 
+## 2026-09-18 真实本机查询降级：Pending
+
+按维护者本轮明确要求，由当前会话自行调用既有公共只读来源和唯一角色箱入口；仅原Q4已存在交付，未完成前不声明真实排队可用，更不称主动安静通知已实现。
+
 Status: Candidate implementation validated locally; central review/integration pending
 
 Authority: [Approved Plan](../implementation/plans/2026-09-16-q3-verified-delivery-inbox.md)

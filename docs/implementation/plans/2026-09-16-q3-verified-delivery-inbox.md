@@ -8,6 +8,12 @@ Validation: [Pending](../../validation/2026-09-16-q3-verified-delivery-inbox.md)
 
 ## 授权结果
 
+### 2026-09-18 当前会话自行完成真实查询降级验证
+
+维护者明确要求E/Q3/Q5一并修复，仍不派发其他Agent。允许当前会话使用现有公共read prepare为原6178/本机local-owner、local-host取得只读来源能力，核真实已完成的Q4 delivery operation-6ed6b85bc0a708567bae7ba492a64b0a，随后通过queue_verified_delivery预演并仅对此交付apply入既定execution-coordination本机角色箱，再inspect核唯一项。使用既有独立签名历史来源，不复用其他会话写凭据、不重放Q4、不修改订阅/acceptance/close/peer，不调用sender、模型、网络或主动聊天通知。已有相同项则读回幂等结果，不创建新意图。遇indeterminate仅检查，不自动重试。
+
+本次只验证已批准的查询降级能实际使用，不把它叫作已实现宿主主动安静通知；后者无可靠宿主能力仍明确受限。原来源版本/三scope/partial信息保留，结果不产生用户已读或验收事实。
+
 2026-09-16维护者同意纠正0059重复立项，当前决定依据回归0040；本Plan以下已明确批准的来源核验、唯一写入、查询降级及安全限制原样有效。历史exact引用保留，不要求已交Worker重做或重复申请相同授权。
 
 维护者已批准查询降级并要求继续。本次交付一个受控CLI入口：将真实、同项目、版本准确且附有passed验证来源的指定交付核实后，保存为固定目标的本机待处理记录，重启仍可查询、重复调用不重复排队。不是聊天消息转发，不调用sender/系统通知/模型，不自动sent/viewed/accept/close，不伪装整包或Workstream完成。
