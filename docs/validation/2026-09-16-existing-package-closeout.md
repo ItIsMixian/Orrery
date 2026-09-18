@@ -1,5 +1,9 @@
 # 原工作包冻结范围收口
 
+## 2026-09-18 E旧partial标记纠正
+
+原矩阵所留“可信常态触发”缺口已经由后续ADR0058限定为明确授权的接续交付操作，不包括普通查询/Hook/任意Git捕获。对应4e0f85d候选已实施、审阅、整合并由中央技术验收（见e-authorized-operation-sync及central-technical-acceptance），原规划/增量复核已有本文既存证据。故E已批准产品范围不应再因范围外的全宿主自动化或L2持续批准保持partial。维护者2026-09-18已明确接受当前E成果；本次纠正作者delivery为delivered、保留个人接受及原历史，不伪造正式close或宣称所有宿主自动触发可用。
+
 Status: C/D original implementation scopes delivered; E automatic-trigger gap retained; Q3/Q5/K6 gaps classified
 Authority: [独立收口安排](../implementation/plans/2026-09-16-existing-package-closeout.md)（由共享债务Plan移出，内容保留）
 Audit baseline: f84d88130e1adf36382590e7521ed668016f1d8f

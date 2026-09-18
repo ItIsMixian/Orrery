@@ -44,6 +44,8 @@ for(const [visual,label] of Object.entries({running:'进行中',waiting:'受阻'
  assert(!experienceCardStatus(node).includes(' · '));
 }
 assert.equal(experienceCardStatus({visual:'unknown',status:'已验收'}),'待核对');
+assert.equal(experienceCardStatus({visual:'unknown',delivery_display:{label:'部分交付'}}),'部分交付');
+assert.equal(experienceCardStatus({visual:'unknown',delivery_display:{label:'尚未开始'}}),'尚未开始');
 assert.equal(experienceCardStatus({visual:'paused',runtime_display:{reliable:true,label:'当前离线'}}),'当前离线');
 assert.equal(experienceCardStatus({overview:true,status:'3 个图中条目'}),'3 个图中条目');
 '''

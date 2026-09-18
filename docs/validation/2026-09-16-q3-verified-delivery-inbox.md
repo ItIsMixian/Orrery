@@ -1,5 +1,11 @@
 # Q3核实交付待处理查询验证
 
+## 2026-09-18 真实查询降级已执行
+
+由当前会话直接使用已有公共read prepare取得原6178同项目/member/host只读来源，未借用旧写凭据。精确核Q4既存delivery operation-6ed6b85bc0a708567bae7ba492a64b0a，queue_verified_delivery预演preview/14.933s，apply返回queued、completed_steps为event/queue/readback、queue_revision1。最终load_coordination_deliveries读回唯一item，action仅queued；总33.913s。item_key verified-delivery:cedfa6a876337fd6b9334fd5365f8d79f6c12330862c5f8c242aa52a7a4bb6f7。
+
+notification_sent=false、acceptance_written=false，目标固定execution-coordination，无网络/模型/聊天投递。当前只是“结果可在本机角色箱查到”，不是主动宿主安静通知。Q4原交付与cursor10未重写、旧订阅不改；没有写用户已读/接受。新上下文仅只读且不在输出暴露locator。
+
 ## 2026-09-18 真实本机查询降级：Pending
 
 按维护者本轮明确要求，由当前会话自行调用既有公共只读来源和唯一角色箱入口；仅原Q4已存在交付，未完成前不声明真实排队可用，更不称主动安静通知已实现。

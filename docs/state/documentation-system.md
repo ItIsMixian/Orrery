@@ -1,5 +1,7 @@
 # 文档系统 State
 
+Q3现已取得真实本机查询降级证据：固定execution-coordination唯一queued项，未发送通知/写用户接受；主动安静通知仍受限。E作者交付状态依据既有已完成批准范围纠正，非新源码功能或正式close。Q5真实反馈闭环与八项机器关闭未完成。
+
 维护者本次明确接受截图红框八项当前已交成果，作者接受观察已准确追加：EXCL/DOC-DEMO/K0/C0/B/C/E/K3，绑定3030732/registry12。本次反馈不倒写历史、不制造正式close；E partial仍保留，其他包不因本反馈扩大接受范围。
 
 四项原范围已有中央技术验收作者记录：Q2、D、SMALL-CHANGE首段、SKILL-WORKFLOWS；版本和证据见central-technical-acceptance最新表，原观察保留。作者观察不等同正式close或消费者域完整，不授回收权。

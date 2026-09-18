@@ -809,6 +809,59 @@ Status: Author-recorded observations; not runtime or approval authority
       ],
       "purpose": "用可单文件分享的动态工作图和模块探索，向朋友或项目访客解释Orrery的工作方式。"
     }
+    ,
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 12,
+      "package_id": "E",
+      "observation_revision": 7,
+      "delivery_state": "delivered",
+      "integration_state": "partial",
+      "acceptance_state": "accepted",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+        "docs/validation/2026-09-08-multi-worktree-operation-adapter.md",
+        "docs/PROGRESS.md",
+        "docs/implementation/plans/2026-09-08-debt-closeout.md",
+        "docs/implementation/plans/2026-09-15-peer-conflict-observation.md",
+        "docs/validation/2026-09-15-peer-conflict-observation.md",
+        "docs/validation/2026-09-16-existing-package-closeout.md",
+        "docs/validation/2026-09-16-acceptance-responsibility-reconciliation.md",
+        "docs/validation/2026-09-16-e-authorized-operation-sync.md",
+        "docs/validation/2026-09-16-central-technical-acceptance.md"
+      ],
+      "candidate_oid": "3030732d0f8b24d3ae0107850c1c33df0d800df3",
+      "integration_oid": "4e0f85d3af05e99053d38ed81f22615746cfd6e5",
+      "recorded_at": "2026-09-18T16:56:05.807Z",
+      "current_note": "已批准的统一规划/增量复核及授权接续入口已交齐，中央技术验收与本次个人验收均有记录；不含全宿主Hook自动捕获或持续L2批准。作者观察，正式close另记。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": [],
+      "purpose": "让规划和执行复用同一套项目事实，只核对相关变化，减少重复扫描和重复安排。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 12,
+      "package_id": "Q3",
+      "observation_revision": 4,
+      "delivery_state": "partial",
+      "integration_state": "integrated",
+      "acceptance_state": "not-requested",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-06-quiet-coordination-and-current-context.md",
+        "docs/PROGRESS.md",
+        "docs/validation/2026-09-16-q3-verified-delivery-inbox.md"
+      ],
+      "candidate_oid": "f90786f65ba2df1ecde8665724f4c84933ee225c",
+      "integration_oid": "32ca286528c599451ba428aeb5217c891a3b991b",
+      "recorded_at": "2026-09-18T16:56:05.807Z",
+      "current_note": "真实交付已进入本机execution-coordination角色箱并读回唯一queued项，查询降级可用；主动宿主安静通知仍受限，不冒称已发送/已查看。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": [],
+      "purpose": "把交付和待决事项送到指定宿主入口，尽量不打断讨论；能力不足时明确降级。"
+    }
   ]
 }
 ```

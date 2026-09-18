@@ -614,6 +614,7 @@ function experienceCardStatus(n){
  if(n.overview)return n.status;
  // The card has one primary status; full independent axes remain in details.
  if(n.visual==='paused'&&n.runtime_display?.reliable)return n.runtime_display.label;
+ if(n.visual==='unknown'&&['尚未开始','部分交付'].includes(n.delivery_display?.label))return n.delivery_display.label;
  return {running:'进行中',partial:'部分受阻',waiting:'受阻',review:'待验收','review-wait':'待审阅',accepted:'已验收',ready:'已交付',delivered:'已交付',recorded:'部分交付','partial-delivery':'部分交付',planned:'尚未开始',rejected:'待返工',paused:'未在执行',history:'历史记录',unknown:'待核对'}[n.visual]||'待核对';
 }
 function experienceInputStatus(e){return {ready:'✓ 已就绪','recorded-available':'✓ 已有可用记录',waiting:'Ⅱ 等待交付',rejected:'× 体验未通过',unknown:'? 输入待核对',mixed:'◐ 各项状态不同'}[e.readiness]||'? 输入待核对'}
