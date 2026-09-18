@@ -610,9 +610,15 @@ class CoordinationReferenceBudgetTests(unittest.TestCase):
                 path.write_text("a" * 40 + "\n", encoding="ascii")
             (directory / "HEAD").write_text("ref: " + branch + "\n", encoding="ascii")
             (directory / "orrery").mkdir(exist_ok=True)
-            (directory / "orrery/worktree.json").write_text(json.dumps({
-                "branch": branch, "integration_ref": integration, "head": "a" * 40}), encoding="utf-8")
             identity = "local-" + hashlib.sha256(c._normalized_path(directory).encode()).hexdigest()[:24]
+            session = dict(schema_version=1, contract_type='workstream-session', project_mode='personal',
+                workstream_id=f'task-{index}', worktree_id=identity, member_id='owner', host_id='host', active_host_id='host',
+                branch=branch, head='a' * 40, integration_ref=integration, integration_oid='a' * 40,
+                merge_base='a' * 40, lifecycle_phase='implementing', runtime_condition='active', scope_revision=1,
+                primary_subsystem_id='core', affected_subsystem_ids=[], expected_writes=[], governing_docs=[],
+                validation_surfaces=[], visibility='worktree-local', observability='local', captured_at='2026-09-18T00:00:00Z')
+            c.validate_collaboration_contract(session)
+            (directory / "orrery/worktree.json").write_text(json.dumps(session), encoding="utf-8")
             chain = self.common / "orrery/worktree-participation-v1" / identity
             chain.mkdir(parents=True)
             if index == 0:
@@ -640,8 +646,8 @@ class CoordinationReferenceBudgetTests(unittest.TestCase):
         members = self.fixture_members(33, 256)
         rows = self.collect(members)
         self.assertEqual(self.local._MAX_LINKED, 32)
-        self.assertEqual(self.local._MAX_PARTICIPATION_ENTRIES, 256)
-        self.assertEqual(self.local._MAX_COORDINATION_REFS, 423)
+        self.assertEqual(self.local._MAX_PARTICIPATION_ENTRIES, 512)
+        self.assertEqual(self.local._MAX_COORDINATION_REFS, 2 + 512 + 5 * 33)
         self.assertEqual(len(rows), 423)
         # Same unchanged JSON publisher/reader preserves the full collector
         # result; no 256-row slice, new schema, issuer or signed-context fixture.
@@ -651,8 +657,45 @@ class CoordinationReferenceBudgetTests(unittest.TestCase):
         oc.publish(path, snapshot)
         self.assertEqual(oc.read_json(path), snapshot)
 
-    def test_real_collector_still_refuses_257_enumerated_entries(self):
-        members = self.fixture_members(33, 257)
+    def test_observed_280_layout_old_rejection_and_full_current_collection(self):
+        # Reproduce the observed entry counts, not production identities or
+        # credentials: 24 chain directories and all 256 history children.
+        members = self.fixture_members(24, 280)
+        with mock.patch.object(self.local, "_MAX_PARTICIPATION_ENTRIES", 256):
+            with self.assertRaisesRegex(oc.NeedsRevalidation, "directory entry bound"):
+                self.collect(members)
+        rows = self.collect(members)
+        self.assertEqual(len(rows), 2 + 280 + 5 * 24)
+        self.assertEqual(len({row['ref'] for row in rows}), 402)
+        history = [row for row in rows if '/worktree-participation-v1/' in row['ref'] and row['ref'].endswith('.json')]
+        self.assertEqual(len(history), 256)  # No latest-only selection or truncation.
+        with mock.patch.object(self.local, "_members", return_value=members):
+            self.assertEqual(rows, [{'ref': row['ref'], 'sha256': self.local._input_hash(
+                self.root, self.common, row['ref'])} for row in rows])
+        extra = [{'ref': f'project/tests/fixed-{i}.py', 'sha256': 'b' * 64} for i in range(111)]
+        merged = self.local._merge_input_inventory(rows, extra[:-1])
+        self.assertEqual(len(merged), 512)
+        self.assertTrue(all(row in merged for row in [*rows, *extra[:-1]]))
+        with self.assertRaisesRegex(oc.NeedsRevalidation, 'related source set bound'):
+            self.local._merge_input_inventory(rows, extra)
+        with self.assertRaisesRegex(oc.NeedsRevalidation, 'conflicting source fingerprint'):
+            self.local._merge_input_inventory(rows, [{**rows[0], 'sha256': 'f' * 64}])
+
+    def test_real_collector_512_513_enumeration_boundary(self):
+        members = self.fixture_members(33, 512)
+        rows = self.collect(members)
+        self.assertEqual(self.local._MAX_LINKED, 32)
+        self.assertEqual(len(rows), 679)
+        self.assertEqual(len({row['ref'] for row in rows}), 679)
+        self.assertEqual(len([row for row in rows if '/worktree-participation-v1/' in row['ref']
+                             and row['ref'].endswith('.json')]), 479)
+        with self.assertRaisesRegex(oc.NeedsRevalidation, 'related source set bound'):
+            self.local._merge_input_inventory(rows)
+        # One extra child, not another member: the enumeration itself rejects
+        # 513 even though the derived-reference allowance is larger.
+        parent = self.common / 'orrery/worktree-participation-v1'
+        chain = next(parent.iterdir())
+        (chain / 'extra.json').write_text('{}', encoding='ascii')
         with self.assertRaisesRegex(oc.NeedsRevalidation, "directory entry bound"):
             self.collect(members)
 

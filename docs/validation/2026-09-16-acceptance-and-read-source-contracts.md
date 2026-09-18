@@ -10,6 +10,20 @@
 
 中央在原候选复跑81纯限定PASS/0.505s；合入3e6f629后与Graph迁移/集合/责任/图例组合为110个不同限定用例PASS/1.570s。新增11项测试已登记，原生用例单独promotion/heavy/600秒预算，不把合作式子进程护栏当全测试硬超时。用户理念草稿指定路径保全恢复且hash不变，stash6d77f0f80ae9663ba4f97dd405f64ee27e1a0685保留；未公开push、真实grant/验收/close或服务启动。
 
+## 2026-09-18 参与历史枚举容量兼容修复（6178 Candidate）
+
+Exact authority：`4ae218e22f898745f09f089f9d58a1a39a45226e` 的原 Plan 容量段；从原候选 `90a7dbe50fa9bcec51d92c14e9ca20a5a2951ae8` 接续，未 FF。中央本轮 pure L2 完整 CAS 后 Scope85/session `916ba60b499761e3adf279eeff3ec1107571fe163493b87e9fff743cb124ae26`、participation76、findings=[]、local_work_allowed=true；仅自身登记，原 expected 不扩。
+
+实际 Q4 上次 prepare 在 `_coordination_inputs` 签发前因24链目录+256子条目=280超过旧256预算而拒绝，未生成新 context/source/操作。此次只把参与目录总枚举预算改为512，derived refs沿原公式变为 `2+512+5*33=679`；32 linked、最终union512、签名JSON128KiB/native session1MiB、路径/重解析点、当前性、冲突与权限门未改。不删参与历史、不截断、不仅取最新事件；既有快照仍按冻结 inventory 校验。最大成员数与最大枚举数组合仍可能超过union/字节上限，不能据此声称必可签发。
+
+纯验证先在旧产品代码以24链/256子条目夹具复现精确 `controlled directory entry bound`。最终在 `CoordinationReferenceBudgetTests.test_observed_280_layout_old_rejection_and_full_current_collection` 使用完整 native session 格式、真实目录/文件/hash与受控成员映射，保留旧256预算拒绝→新预算完整402 refs/256历史子文件→加固定输入恰512保留/513拒绝/同ref不同hash拒绝。它复现实际规模，不冒充真实项目身份、各链分布或正式prepare成功。
+
+`test_real_collector_512_513_enumeration_boundary` 验证33成员/512总条目产生完整679 refs，最终union拒绝；再加一个子条目到513，枚举自身拒绝。原259/423派生样例、512 union和128KiB边界、native格式/1MiB/重解析点、Unknown/冲突门回归保留。collector夹具禁止Popen/socket/create_connection，未签发issuer/context，不跑Git或原生重链。
+
+命令：`C:/Users/1/anaconda3/python.exe -B -X utf8 -m unittest tests.test_local_operation_adapter.CoordinationReferenceBudgetTests tests.test_local_operation_adapter.InventoryCapacityTests tests.test_local_operation_adapter.NativeSessionReadCompatibilityTests tests.test_local_operation_adapter.RecordingPeerAdmissionTests -v`：最终36 PASS / 10.378s；两Python文件AST与`git diff --check`通过。首轮36项有5 ERROR，原因是旧collector夹具只含branch/integration/head三字段，不符合现有native session读取契约；仅将夹具补为完整有效session，未放宽产品validator。该失败与最终结果分别保留。
+
+测试路由交接中央：新增 `CoordinationReferenceBudgetTests.test_observed_280_layout_old_rejection_and_full_current_collection`；旧 `test_real_collector_still_refuses_257_enumerated_entries` 改为 `test_real_collector_512_513_enumeration_boundary`。本Worker不修改CI/schema/全局入口。原作者309c4ab及固定幂等真实批次保持暂停，未重试prepare或写policy/source/technical/close；候选须独立审阅/整合，中央再按实际Scope更新作者授权。
+
 ## 2026-09-18 P1：历史来源在 prepare 后撤销／漂移（6178 返工）
 
 中央独立审阅候选 `62a58d595e4732292af6c5a1447be09cb8e90c69` 指出：旧目标只在 prepare 检查；随后撤销旧 bind/delivery context，新 context 未改变时写前与当前技术投影未拒绝。此为原 ADR0062/Plan 范围缺陷，不新增接口、schema 或产品规则。原候选保留，不 FF/整合其他成果。中央精确确认 integration `1c33c86` 的本轮纯 L2；实际 CAS 后 Scope83、participation73、findings=[]、local_work_allowed=true，未改 peer。

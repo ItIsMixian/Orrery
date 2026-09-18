@@ -432,7 +432,7 @@ def _committed(root, revision, ref):
 
 
 _MAX_LINKED = 32
-_MAX_PARTICIPATION_ENTRIES = 256
+_MAX_PARTICIPATION_ENTRIES = 512
 # Two fixed sentinels, at most one reference per enumerated entry, and
 # HEAD/session/branch/integration/candidate-freeze per primary or linked member.
 _MAX_COORDINATION_REFS = 2 + _MAX_PARTICIPATION_ENTRIES + 5 * (_MAX_LINKED + 1)
@@ -681,9 +681,11 @@ def _fixed_inputs(root, common, session, grant):
 def _coordination_inputs(root, common):
     """Prepare-only bounded native-reader preflight and selected live records.
 
-    Support canonical worktree-id participation chains, with at most 256 total
-    directory/file entries. Derived refs have their own 423 bound, including
+    Support canonical worktree-id participation chains, with at most 512 total
+    directory/file entries. Derived refs have their own 679 bound, including
     member locators; they do not consume or enlarge that enumeration budget.
+    The final merged inventory still has its independent 512-entry limit;
+    the largest enumeration/member combination need not be issuable.
     The root membership sentinel detects new locators;
     only live member chains enter the ordinary input inventory. No peer source
     content is read or treated as continuously conflict-free (ADR-0053).
