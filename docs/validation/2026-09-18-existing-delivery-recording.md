@@ -33,3 +33,9 @@ Scope: SMALL-CHANGE / recording-decoupling，ADR-0064。
 按维护者要求从项目根启动可见8765 Console，无隐藏服务。真实HTTP generation162、reader ready、Q4 cursor10/hash889d16ab…保持；SMALL-CHANGE投影实际含本次2ab4357完整版本及新增交付说明，visual=accepted。执行视图函数消费实际HTTP数据核8项人工closed，默认隐藏C0/EXCL/DOC-DEMO，保留K0/B/C/E/K3为未闭下游锚点，历史8项全在且聚焦找回。没有UI自动化或改配色。
 
 本次隔离执行工作树经公开release释放全部7项声明，Scope3、participation retired/claims released，未删除工作树/分支/历史。此为执行资源退出，不冒充原生integrated close或生产task-operation close；本次技术交付/验收是作者记录，真实操作闭环证据来自临时项目。后续正常新交付仍需原完整准入，本变更不承诺整个协作生命周期已全部解耦。
+
+## 用户要求补正式关闭后的实际停点
+
+9bdaefa仅提交正式记录收尾范围，未签发新grant/写事件。用户截图对应generation163：新增说明已消费，但标签仍“小修改快速通道”、task_ids仍W8.4，不是独立修复节点。执行归属不完整，不能声称本次独立任务已登记。
+
+为复用稳定身份，原6178干净FF9bdaefa；公开原生观察遇本会话新隔离树Unknown，未确认或绕过。平台会话rebind被现有Codex adapter明确拒绝，未更换身份或借旧凭据。双方只更新自身观察；操作作者仍3c619282/anchor2，旧Q4账本/订阅不动。独立节点与原包追加显示已向用户询问，后续先解决真实归属，不运行未核实的准备脚本或把作者accepted当正式close。
