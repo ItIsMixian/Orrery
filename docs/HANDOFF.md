@@ -1,5 +1,7 @@
 # 跨会话交接
 
+最新接续：后端90a7dbe已独立复审关闭P1、合入3e6f629，中央整合110限定PASS；无需再派同一返工/重跑原六分钟链。Graph4ecde882与Skill a3c4a4e已在集成源，Skill本机已安装。接下来原Graph仅做隔离实际Core→Graph串联读验，不维护peer/扩大Scope；中央准备精确生产作者批次，原Q4 rev3/cursor7仍未动。stash6d77f0f80ae9663ba4f97dd405f64ee27e1a0685保留，用户草稿hash一致。以下旧P1待返工段已被本段替代。
+
 同轮更新：Skill本机窄安装已完成，备份central-solo-install-a3c4a4e，两格式PASS且与审阅源一致；无需重装。Graph新增12测试已映射；后端历史撤销P1仍待原owner结果。上述安装替代下段“尚未安装”，部署/真实账本仍未执行。
 
 2026-09-17最新：902e9d1已整合审阅后的Graph4ecde882与Skill a3c4a4e；中央39限定检查PASS，未安装/部署/生产补登。后端62a58d5因历史bind/delivery来源prepare后撤销未重验的P1，已交原6178按原范围返工；原审阅者可复用。不要停在等待中央，也不要把此后端候选合入。Skill已part6 current，Graph已part85 current；旧07a8真实只读封存检查通过，不再维护它。用户理念草稿原hash保全恢复，stash e1c4eb6b7ceba7fe72bf1f179ef4981234244e52保留，L2草案仍未采用。
