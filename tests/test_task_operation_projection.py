@@ -665,7 +665,8 @@ class ResponseSnapshotTests(unittest.TestCase):
                 self.assertTrue(entered.wait(3))
                 self.assertTrue(reader._lock.acquire(timeout=0.1))
                 reader._lock.release()
-                self.assertEqual(reader.response_snapshot()['status'], 'checking')
+                self.assertEqual(reader.response_snapshot()['status'], 'ready')
+                reader._subscription.check_current.assert_called_once()
                 job = reader._response_job
             finally:
                 release.set()
@@ -756,7 +757,10 @@ class ResponseReachabilityTests(ResponseSnapshotTests):
             time.sleep(0.06)  # Completed job cannot bridge to the next request.
 
     def test_queue_timeout_is_bounded_and_next_sparse_request_recovers(self):
+        from types import SimpleNamespace
         reader = self.reader()
+        # One-shot reads still serialize their potentially full ledger read.
+        reader._context_ref, reader._subscription = 'one-shot', None
         reader.RESPONSE_WAIT_SECONDS, reader.RESPONSE_QUEUE_SECONDS = 0.5, 0.08
         reader._read_gate.acquire()
         try:
@@ -764,12 +768,14 @@ class ResponseReachabilityTests(ResponseSnapshotTests):
             result = reader.response_snapshot()
             self.assertEqual(result['reason'], 'operation-source-busy')
             self.assertLess(time.monotonic() - start, 0.4)
-            reader._subscription.check_current.assert_not_called()
         finally:
             reader._read_gate.release()
         time.sleep(0.06)
-        self.assertEqual(reader.response_snapshot()['status'], 'ready')
-        self.assertFalse(reader._response_pending)
+        with patch('project_orrery_core.operation_context.require_context', return_value={
+                'record': {'mode': 'read'}, 'host': SimpleNamespace(root=ROOT, common=ROOT)}), \
+                patch.object(reader, '_proof_context'):
+            self.assertEqual(reader.response_snapshot()['status'], 'ready')
+            self.assertFalse(reader._response_pending)
 
     def test_background_queue_then_slow_validation_can_finish_same_request(self):
         reader = self.reader()
@@ -815,6 +821,102 @@ class ResponseReachabilityTests(ResponseSnapshotTests):
             refresh.side_effect = query
             reader.refresh_subscription()
         self.assertGreater(reader._next_read - time.monotonic(), 4.5)
+
+
+class SubscriptionPublicationTests(unittest.TestCase):
+    """A long reduction cannot starve independently validated publication reads."""
+
+    def test_refresh_uses_isolated_subscription_and_requests_do_not_cancel_it(self):
+        from types import SimpleNamespace
+        entered, release = threading.Event(), threading.Event()
+        checked = []
+        reader = TaskOperationReader(ROOT, ROOT)
+        reader._response_target = None
+        reader._view = {**reader._empty('ready'), 'fresh': True, 'cursor': {'revision': 1}}
+        reader._last = reader._view
+        class Subscription:
+            version = 1
+            _lock = threading.Lock()
+            def query(self):
+                self.version = 2
+                entered.set()
+                if not release.wait(3):
+                    raise AssertionError('refresh did not release')
+                return {'status': 'ready', 'fresh': True, 'snapshot': {
+                    **reader._empty('ready'), 'fresh': True, 'cursor': {'revision': 2}}}
+            def check_current(self):
+                checked.append(self.version)
+                return True
+            def _read_context(self):
+                return object()
+        published = reader._subscription = Subscription()
+        errors = []
+        def refresh():
+            try:
+                reader.refresh_subscription()
+            except BaseException as exc:
+                errors.append(exc)
+        with patch('subprocess.Popen', side_effect=AssertionError('unexpected process')), \
+                patch('project_orrery_core.read_source_collection.selected_read_collection_id', return_value=None), \
+                patch('project_orrery_core.operation_context.require_context', return_value={
+                    'host': SimpleNamespace(root=ROOT, common=ROOT)}):
+            worker = threading.Thread(target=refresh)
+            worker.start()
+            try:
+                self.assertTrue(entered.wait(3))
+                self.assertIs(reader._subscription, published)
+                self.assertEqual(published.version, 1)
+                for _ in range(3):
+                    result = reader.response_snapshot()
+                    self.assertEqual(result['status'], 'ready')
+                    self.assertEqual(result['cursor'], {'revision': 1})
+                self.assertEqual(reader._read_revision, 0)
+            finally:
+                release.set()
+                worker.join(3)
+            self.assertFalse(worker.is_alive())
+            self.assertEqual(errors, [])
+            self.assertIsNot(reader._subscription, published)
+            self.assertEqual(reader.response_snapshot()['cursor'], {'revision': 2})
+            revision = reader._read_revision
+            reader.refresh_subscription()  # cadence no-op must not supersede HTTP
+            self.assertEqual(reader._read_revision, revision)
+            self.assertEqual(checked, [1, 1, 1, 2])
+
+    def test_unchanged_prepared_target_skips_background_snapshot_not_http_check(self):
+        from project_orrery_observatory.task_operation_projection import _fingerprint
+        reader = ResponseSnapshotTests.reader(self)
+        target = (1, 'graph', 'a' * 40)
+        reader._proof_attempt = (target, _fingerprint([]))
+        reader._proof_retry_at = float('inf')
+        with patch.object(reader, 'snapshot', side_effect=AssertionError('duplicate background validation')):
+            reader.prepare_plan_proofs(target)
+            reader.prepare_plan_proofs(target)
+        reader._subscription.check_current.assert_not_called()
+        self.assertEqual(reader.response_snapshot(target)['status'], 'ready')
+        reader._subscription.check_current.assert_called_once()
+
+    def test_new_publication_during_request_validation_rejects_old_cursor(self):
+        reader = ResponseSnapshotTests.reader(self)
+        reader._response_target = None
+        entered, release = threading.Event(), threading.Event()
+        reader._subscription.check_current.side_effect = lambda: (entered.set(), release.wait(3), True)[-1]
+        result = []
+        worker = threading.Thread(target=lambda: result.append(reader.response_snapshot()))
+        worker.start()
+        try:
+            self.assertTrue(entered.wait(3))
+            with reader._lock:
+                reader._subscription = ResponseSnapshotTests.reader(self)._subscription
+                reader._view = {**reader._view, 'cursor': {'revision': 10}}
+                reader._read_revision += 1
+        finally:
+            release.set()
+            worker.join(3)
+        self.assertFalse(worker.is_alive())
+        self.assertEqual(result[0]['status'], 'checking')
+        self.assertEqual(result[0]['reason'], 'operation-read-superseded')
+        self.assertEqual(reader.response_snapshot()['cursor'], {'revision': 10})
 
 
 class PackageColorDisplayTests(unittest.TestCase):

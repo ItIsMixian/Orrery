@@ -73,4 +73,17 @@ tests.test_graph_operation_http.SubscriptionHTTPTests.test_active_collection_bac
 
 ## 尚未证明/交付边界
 
+### 2026-09-18 默认单源长读与HTTP发布隔离（限定候选）
+
+Authority: `af26b571399dc02d640a2788936287b1f449151b`，原Plan的“真实Q4已关闭后的默认单源发布饥饿修复”；原恢复树、原身份，首次产品写入前自身Scope66准入允许、findings空，participation86。未改Core、缓存协议、协作流程、颜色或真实账本/订阅。
+
+- 旧实现纯复现：持后台读门时请求约64ms即返回`operation-source-busy`，Core当前性检查调用0次（用例缩短排队预算，不作为生产耗时）。
+- 实际Q4只读分段：原`SubscriptionReader.query`26.042秒，2次`query_operations`合24.572秒、2次技术源currentness合0.976秒；随后单次`check_current`0.577秒、true。两阶段均原cursor10/hash`889d16ab6eb6d9eed073f6603099b8ee7aeba36c3089d45a28a5ca2579109856`；只对进程内调用计时，没有写Q4或刷新其native。
+- 修复：后台在隔离的订阅读取器上查询/续租，连同快照原子发布；HTTP对配对的已发布订阅每次运行Core当前性校验，不等长读门。成功只读不改发布revision，不反复取消后台结果；失败仍可降级。来源/epoch/revision/图target变化和超时结果仍拒绝。无新增线程/无增加3秒预算，无旧ready/TTL替代验证。未变化的已准备默认单源proof跳过watcher重复snapshot，后台每次新读取仍查询Core证明，一次性locator路径保持原行为。
+- 候选代码实际只读Q4：初读26.888秒、准备真实Core proof54.741秒，首响应0.520秒ready；后台长读取同时进行时两次响应0.873/0.875秒ready，cursor10及proof ready不变，后台最终正常结束（从第二次请求起49.107秒）。这是候选进程消费真实来源，不是运行中8765已部署或用户视觉验收。
+- 纯规则与并发组：`SubscriptionPublicationTests`、`ResponseSnapshotTests`、`ResponseReachabilityTests`、`CollectionGraphTests`共32 PASS；原`CachedPlanProofRulesTests`、`SubscriptionProjectionRulesTests`、`CurrentBindingSelectionTests`共20 PASS。覆盖发布订阅隔离、轮询不取消后台、换源/换cursor/关闭/图代际/撤销/停用/过期/迟到结果拒绝、默认和集合兼容。
+- 实际HTTP传输+纯Core输入：`SubscriptionBusyHTTPTests`1 PASS，长读门持有时返回当前cursor，下一请求撤销立即stale；0子进程，仅独占临时回环listener，已关闭，无浏览器。首次夹具因UnifiedState初始化尝试Git被安全门拒绝；隔离非本测对象的私有路径发现后通过，未放宽安全门。
+
+本段共53个限定检查通过，不重跑全仓或原生大链；真实8765部署/HTTP/页面模型最终读回由中央在审阅整合后进行，不以候选只读结果替代。自身候选观察与交付登记结果在交付回执中另列，不伪造正式验收/close。
+
 本候选不等于原 Q4/C/DOC-DEMO 的真实作者批次已启用，也不等于旧服务已消费新版本。真实多独立来源授权由后端证据覆盖；本候选的多包/partial/不同游标组合使用公共 bundle 纯投影，真实 HTTP 正例为单成员显式集合。真实多包部署、用户页面效果与正式 delivery 记录由中央按对应授权完成；不得由此文件声称用户验收或正式收尾。

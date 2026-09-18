@@ -611,6 +611,62 @@ class CachedPlanProofNativeTests(unittest.TestCase):
                 'unchanged_plan_eligible': True, 'changed_plan_eligible': False}), flush=True)
 
 
+class SubscriptionBusyHTTPTests(unittest.TestCase):
+    """Actual HTTP transport with pure currentness inputs, not native issuance."""
+
+    def test_busy_background_gate_does_not_hide_current_publication_over_http(self):
+        from unittest.mock import Mock
+        from project_orrery_observatory import workstream_graph_cache as cache
+        with isolated_io() as audit, ExitStack() as stack:
+            stack.enter_context(patch.object(service, 'legacy_serve', SimpleNamespace(
+                inject_qa=lambda page: page, _stop_managed_broker=lambda: None)))
+            stack.enter_context(patch.object(service, 'TeamUIState', TeamUIState))
+            stack.enter_context(patch.object(cache, '_ensure_private_root', return_value=ROOT / 'unused-cache'))
+            stack.enter_context(patch.object(service, '_git_common_private_path', return_value=None))
+            state = service.UnifiedState(identity=SimpleNamespace(cleanup=lambda: None),
+                logger=logging.getLogger('orrery-busy-http'), page='<title>Isolated transport</title>')
+            delivery = WorkstreamGraphDelivery(ROOT)
+            stack.callback(delivery.close)
+            state.graph_delivery = delivery
+            delivery._state, delivery._projection = 'ready', {}
+            reader = delivery._operation_reader
+            reader._subscription = Mock()
+            reader._subscription.check_current.return_value = True
+            reader._view = {**reader._empty('ready'), 'fresh': True, 'cursor': {'revision': 10}}
+            reader._read_gate.acquire()
+            stack.callback(reader._read_gate.release)
+            server = service.UnifiedServer(('127.0.0.1', 0), state)
+            port = server.server_address[1]
+            audit['ports'].add(port)
+            listener = threading.Thread(target=server.serve_forever, kwargs={'poll_interval': .05})
+            listener.start()
+            def close_server():
+                server.shutdown()
+                listener.join(3)
+                server.server_close()
+                self.assertFalse(listener.is_alive())
+            stack.callback(close_server)
+            def get():
+                connection = http.client.HTTPConnection('127.0.0.1', port, timeout=3)
+                try:
+                    connection.request('GET', '/api/v1/workstreams/graph')
+                    response = connection.getresponse()
+                    self.assertEqual(response.status, 200)
+                    return json.loads(response.read())['projection']['task_operations']
+                finally:
+                    connection.close()
+            value = get()
+            self.assertEqual(value['status'], 'ready')
+            self.assertEqual(value['cursor'], {'revision': 10})
+            reader._subscription.check_current.return_value = False
+            value = get()
+            self.assertEqual(value['status'], 'stale')
+            self.assertFalse(value['fresh'])
+            self.assertEqual(reader._subscription.check_current.call_count, 2)
+            self.assertEqual(audit['children'], 0)
+            self.assertEqual(audit['request_children'], 0)
+
+
 class SubscriptionHTTPTests(unittest.TestCase):
     def test_existing_background_subscription_increment_expiry_disable(self):
         self.subscription_chain(collection=False)

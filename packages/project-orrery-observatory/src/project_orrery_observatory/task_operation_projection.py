@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import copy
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import hashlib
 import json
 import re
@@ -109,7 +109,11 @@ class TaskOperationReader:
         """
         if method == 'snapshot' and self._collection is not None:
             return self._collection_snapshot(proof_target, response_epoch, response_job)
-        with self._read_slot(response_job) as acquired:
+        subscription_snapshot = method == 'snapshot' and self._subscription is not None
+        # A published subscription is immutable here: only an isolated refresh
+        # candidate may query/renew it. Requests still run Core check_current,
+        # but never queue behind the much longer background ledger reduction.
+        with (nullcontext(True) if subscription_snapshot else self._read_slot(response_job)) as acquired:
             if not acquired:
                 return self._checking('operation-source-busy')
             with self._lock:
@@ -120,6 +124,13 @@ class TaskOperationReader:
                 candidate = copy.copy(self)
                 candidate._lock = threading.Lock()
                 previous_next_read = candidate._next_read
+                if method != 'snapshot' and candidate._subscription is not None:
+                    if time.monotonic() < candidate._next_read:
+                        return None
+                    candidate._subscription = copy.copy(candidate._subscription)
+                    candidate._subscription._lock = threading.Lock()
+            if subscription_snapshot and response_job is not None:
+                response_job['started'].set()
             if method == 'snapshot':
                 result = candidate._snapshot_unpublished(proof_target)
                 # One-shot locators retain their read budget, but an HTTP reply
@@ -150,11 +161,16 @@ class TaskOperationReader:
                 if (response_job is not None and time.monotonic() >= response_job['deadline']
                         and result['status'] == 'ready'):
                     return self._checking('operation-validation-delayed')
-                for field in ('_view', '_last', '_cursor', '_events', '_next_read',
-                              '_proof_view', '_proof_retry_at', '_consumer_view', '_consumer_retry_at'):
-                    setattr(self, field, getattr(candidate, field))
-                self._read_revision += 1
-                self._publication_hint = publication_hint
+                # Successful request checks do not change the publication or
+                # cancel an in-flight refresh. A failed check may mark it stale.
+                if not subscription_snapshot or candidate._view != self._view:
+                    for field in ('_view', '_last', '_cursor', '_events', '_next_read',
+                                  '_proof_view', '_proof_retry_at', '_consumer_view', '_consumer_retry_at'):
+                        setattr(self, field, getattr(candidate, field))
+                    if method != 'snapshot':
+                        self._subscription = candidate._subscription
+                    self._read_revision += 1
+                    self._publication_hint = publication_hint
                 if response_job is not None:
                     response_job['revision'] = self._read_revision
             return result
@@ -469,6 +485,15 @@ class TaskOperationReader:
         from project_orrery_core.local_operation_adapter import resume_local_context
         from project_orrery_core.operation_consumer_sources import prepare_binding_plans, query_binding_plans
 
+        # An unchanged prepared target needs no background snapshot/currentness
+        # pass every watcher tick. HTTP still checks every request; refresh still
+        # queries the Core proof with each newly published subscription result.
+        with self._lock:
+            attempt = (target, _fingerprint([e for e in self._events if e['kind'] == 'bind']))
+            if (self._subscription is not None and self._view['status'] == 'ready'
+                    and attempt == self._proof_attempt
+                    and time.monotonic() < self._proof_retry_at):
+                return
         # Reuse the reader's existing five-second budget, including cold cache hits.
         self.snapshot(target)
         with self._lock:
