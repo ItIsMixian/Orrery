@@ -1,5 +1,9 @@
 # 验收责任与多包读源接线验证
 
+## 真实Q4补登入口容量：Pending
+
+独立本地作者309c4ab已冻结Q4三scope政策与中央决定，原Scope84准入通过。实际prepare在participation枚举280>256处拒绝；未签新context或写policy/source/technical/close，cursor仍7、pending空、订阅rev3/hash96b96d7c…保持。原Plan新增有界512枚举适配修正，最终inventory512/字节与安全门不变；不得从本段声称实际补登成功。
+
 ## 中央复审与整合90a7dbe
 
 独立复审确认原P1关闭：签名快照覆盖旧bind/delivery的context/catalog/snapshot/撤销/事件/receipt与原输入；写前与技术当前性共用Git0检查，缺依赖清单时完整重验。独立纯seam验证旧bind撤销、delivery撤销、catalog漂移分别拒绝写前并使技术来源失效，未重跑重链。复用Worker最终13类原生证据，不声称生产迁移完成。

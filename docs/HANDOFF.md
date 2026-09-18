@@ -1,5 +1,7 @@
 # 跨会话交接
 
+当前实际批次：309c4ab本地独立作者/Scope84已发布，真实Q4 prepare在participation目录280>256拒绝，无新context/账本写入。保持cursor7/订阅rev3，原Plan已精确追加adapter512枚举兼容（最终inventory512不变）；原6178实现、审阅合入后仅更新实际Scope作者条件再续固定幂等批次。新版服务PID332768/8765已启动health及Graph ready/fresh读cursor7；无新consumer配置。不要重复问用户验收或删除历史。
+
 最新接续：后端90a7dbe已独立复审关闭P1、合入3e6f629，中央整合110限定PASS；无需再派同一返工/重跑原六分钟链。Graph4ecde882与Skill a3c4a4e已在集成源，Skill本机已安装。接下来原Graph仅做隔离实际Core→Graph串联读验，不维护peer/扩大Scope；中央准备精确生产作者批次，原Q4 rev3/cursor7仍未动。stash6d77f0f80ae9663ba4f97dd405f64ee27e1a0685保留，用户草稿hash一致。以下旧P1待返工段已被本段替代。
 
 同轮更新：Skill本机窄安装已完成，备份central-solo-install-a3c4a4e，两格式PASS且与审阅源一致；无需重装。Graph新增12测试已映射；后端历史撤销P1仍待原owner结果。上述安装替代下段“尚未安装”，部署/真实账本仍未执行。
