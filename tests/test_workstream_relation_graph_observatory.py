@@ -111,6 +111,12 @@ assert.equal(experienceCardStatus({overview:true,status:'3 个图中条目'}),'3
                           'sha': '7de1b2d077919a5fbbe6adb09e3754ee53de587f'}
         document = _parse_progress((base / '2026-09-08-package-progress-observations.md').read_text(encoding='utf-8'))
         document['source'] = dict(plan['source'], path='docs/implementation/plans/2026-09-08-package-progress-observations.md')
+        # Real project acceptance progresses; keep two explicit pending fixtures
+        # instead of requiring production records to remain unaccepted forever.
+        pending_packages = list(dict.fromkeys(row['package_id'] for row in document['observations']))[:2]
+        for row in document['observations']:
+            if row['package_id'] in pending_packages:
+                row.update(delivery_state='delivered', acceptance_state='pending')
         progress = _bind_progress([document], [plan])
         projection = {'nodes': [], 'edges': [], 'planning_context': {
             'planning': {'plans': [plan], 'package_progress': progress}}}
