@@ -129,6 +129,7 @@
         "packages/project-orrery-core/src/project_orrery_core/operation_consumer_sources.py",
         "tests/test_operation_prepare_sync.py",
         "tests/test_local_operation_adapter.py",
+        "tests/test_existing_delivery_recording.py",
         "tests/test_task_operation_projection.py",
         "packages/project-orrery-core/src/project_orrery_core/maintenance*.py",
         "packages/project-orrery-core/src/project_orrery_core/workspace_*.py",
@@ -339,6 +340,12 @@
     }
   ],
   "tests": [
+    {"test_id":"test_existing_delivery_recording.ExistingDeliveryDependencyTests.test_ordinary_head_dirty_and_observation_updates_do_not_change_identity","owner_surface":"W1-W2","owner_shard":"w1-w2-a","allowed_stages":["fast","checkpoint","candidate","promotion"],"cost_class":"low","budget_seconds":2,"dependencies":["collaboration-maintenance"],"reason":"ADR0064 existing-delivery dependencies; unrelated drift vs exact authority/evidence."},
+    {"test_id":"test_existing_delivery_recording.ExistingDeliveryDependencyTests.test_identity_scope_and_declared_authority_changes_are_not_ignored","owner_surface":"W1-W2","owner_shard":"w1-w2-a","allowed_stages":["fast","checkpoint","candidate","promotion"],"cost_class":"low","budget_seconds":2,"dependencies":["collaboration-maintenance"],"reason":"ADR0064 existing-delivery dependencies; unrelated drift vs exact authority/evidence."},
+    {"test_id":"test_existing_delivery_recording.ExistingDeliveryDependencyTests.test_inventory_uses_explicit_sources_not_peer_or_workspace_observations","owner_surface":"W1-W2","owner_shard":"w1-w2-a","allowed_stages":["fast","checkpoint","candidate","promotion"],"cost_class":"low","budget_seconds":2,"dependencies":["collaboration-maintenance"],"reason":"ADR0064 existing-delivery dependencies; unrelated drift vs exact authority/evidence."},
+    {"test_id":"test_existing_delivery_recording.ExistingDeliveryDependencyTests.test_recording_session_path_cannot_escape_or_name_arbitrary_file","owner_surface":"W1-W2","owner_shard":"w1-w2-a","allowed_stages":["fast","checkpoint","candidate","promotion"],"cost_class":"low","budget_seconds":2,"dependencies":["collaboration-maintenance"],"reason":"ADR0064 existing-delivery dependencies; unrelated drift vs exact authority/evidence."},
+    {"test_id":"test_local_operation_adapter.RecordingPeerAdmissionTests.test_new_delivery_stale_session_still_refused","owner_surface":"W1-W2","owner_shard":"w1-w2-a","allowed_stages":["fast","checkpoint","candidate","promotion"],"cost_class":"low","budget_seconds":2,"dependencies":["collaboration-maintenance"],"reason":"ADR0064 existing-delivery dependencies; unrelated drift vs exact authority/evidence."},
+    {"test_id":"test_acceptance_read_source_local.NativeAcceptanceReadSourceTests.test_existing_delivery_records_survive_unrelated_commits_and_restart","owner_surface":"W1-W2","owner_shard":"w1-w2-a","allowed_stages":["promotion"],"cost_class":"heavy","budget_seconds":600,"dependencies":["collaboration-maintenance"],"reason":"ADR0064 existing-delivery dependencies; unrelated drift vs exact authority/evidence."},
     {"test_id":"test_legacy_manual_closeout.LegacyManualCloseoutTests.test_strict_marker_shape_duplicates_and_explicit_reason","owner_surface":"Team/LAN","owner_shard":"team-ui-server","allowed_stages":["checkpoint","candidate","promotion"],"cost_class":"low","budget_seconds":15,"dependencies":["observatory-graph"],"reason":"Explicit bounded legacy manual closure, scope binding and conservative dependency convergence without operation authority."},
     {"test_id":"test_legacy_manual_closeout.LegacyManualCloseoutTests.test_acceptance_alone_does_not_create_closure","owner_surface":"Team/LAN","owner_shard":"team-ui-server","allowed_stages":["checkpoint","candidate","promotion"],"cost_class":"low","budget_seconds":15,"dependencies":["observatory-graph"],"reason":"Explicit bounded legacy manual closure, scope binding and conservative dependency convergence without operation authority."},
     {"test_id":"test_legacy_manual_closeout.LegacyManualCloseoutTests.test_closed_plan_without_task_identity_can_collapse","owner_surface":"Team/LAN","owner_shard":"team-ui-server","allowed_stages":["checkpoint","candidate","promotion"],"cost_class":"low","budget_seconds":15,"dependencies":["observatory-graph"],"reason":"Explicit bounded legacy manual closure, scope binding and conservative dependency convergence without operation authority."},
@@ -3527,7 +3534,7 @@
       "reason": "Current-state synchronization omission with one full prepare; 28 pure checks independently pass, conservative per-test budget."
     },
     {
-      "test_id": "test_operation_prepare_sync.OperationPrepareFastPathTests.test_actual_prepare_rechecks_executor_after_fast_path_observation",
+      "test_id": "test_operation_prepare_sync.OperationPrepareFastPathTests.test_actual_prepare_does_not_reuse_fast_path_authority",
       "owner_surface": "W1-W2",
       "owner_shard": "w1-w2-a",
       "allowed_stages": [

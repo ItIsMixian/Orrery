@@ -1,6 +1,6 @@
 # 已有交付记录解耦验证
 
-Status: Candidate technically checked by central/Solo; integration and live readback pending
+Status: Locally integrated and central/Solo technically accepted; live graph preservation check pending
 Date: 2026-09-18
 Scope: SMALL-CHANGE / recording-decoupling，ADR-0064。
 
@@ -21,3 +21,9 @@ Scope: SMALL-CHANGE / recording-decoupling，ADR-0064。
 - 十三类历史撤销/篡改旧测试实现未删，本次未重跑其完整native矩阵；不把复用证据写成重新通过。新链明确覆盖相关证据变动拒绝。
 
 当前结论是本会话技术自审，不称独立审阅或用户体验验收。最终整合、测试登记、实际8765执行视图保全及本任务正式记录状态另据实补充，不把临时项目close冒充生产close。
+
+## 本地整合
+
+候选927b62a经受支持freeze入口固定并本地FF；整合复跑暴露测试夹具依赖真实root作者锚，2ab4357仅隔离该夹具，产品字节未改。最终44项整合检查PASS/0.289秒；12项执行视图/历史/聚焦收敛测试PASS/0.113秒（初次GBK编码失败，以Python UTF-8模式通过，无产品改动）。六项新测试及一个改名测试已登记。未push/公开发布。
+
+两份用户草稿从stash dba2274c2670db19fc7d660e14a89cc041ae73df原样恢复，hash分别84C2C302…/47C916AD…一致，备份保留。真实8765初查未监听。Q4账本/订阅未改，本包记录作者技术结果，不伪造生产operation close。

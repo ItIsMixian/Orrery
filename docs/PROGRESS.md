@@ -1,6 +1,6 @@
 # 当前进度
 
-当前推进 SMALL-CHANGE 原包的[已有交付记录解耦](implementation/plans/2026-09-16-small-change-fast-lane.md#recording-decoupling)。七项解释已获用户确认，ADR0064明确仅已有交付记录准入差异；本会话独立实施，不派 Agent。权威文档及作者进度已登记，产品实现/真实链验收 Pending。Q4 cursor10、八项历史关闭和两份用户草稿保持。
+SMALL-CHANGE 原包[已有交付记录解耦](implementation/plans/2026-09-16-small-change-fast-lane.md#recording-decoupling)已本地整合2ab4357并由中央Solo技术自审通过。92定向回归、一条真实临时提交/恢复/验收/关闭链及最终44项整合检查通过；8765初查未监听，真实执行图保全另核。不把临时close冒充生产close，不动Q4 cursor10/八项历史关闭/用户草稿；无Agent委派或公开发布。
 
 本批八项人工关闭已实际完成并由8765消费：默认执行收起C0/EXCL/DOC-DEMO，K0/B/C/E/K3仍被未关闭下游使用而保留关闭锚点，全部历史/聚焦可找回。此为一次性历史人工关闭，不伪造task-operation回执；未来仍正常关闭。Q3主动通知/Q5完整闭环等不由此宣告完成。
 

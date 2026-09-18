@@ -1,6 +1,6 @@
 # 跨会话交接
 
-当前执行入口：SMALL-CHANGE / recording-decoupling（2026-09-16-small-change-fast-lane Plan 的2026-09-18修订）。用户七点已确认且授权开工，不再次询问同一批准；仅当前会话自己做。ADR0064公开说明与0053完整prepare的差异，原新交付/源码安全门不改。先提交作者范围/登记/Pending，再正常源码准入；禁止用候选自放行、派Agent或动Q4旧账本/八项历史关闭/两份用户草稿。此前段落是历史，不覆盖此入口。
+当前执行入口：SMALL-CHANGE / recording-decoupling 已本地整合2ab4357，中央Solo技术自审通过，详见2026-09-18-existing-delivery-recording Validation。92定向回归/一条真实临时链179.481秒/最终44整合检查已通过，不重跑大矩阵。下一步仅可见8765读取/执行图保全确认与结果记录；初查未监听。用户草稿hash不变，stash dba2274c…保留；Q4 cursor10和八项历史关闭不动。无委派/公开发布；本包作者技术结果不冒充生产operation close。此前段落是历史。
 
 本批人工关闭已完成：真实8765 generation161/8 manual closed，实际视图函数从真实HTTP数据核C0/EXCL/DOC-DEMO默认收起，K0/B/C/E/K3作为未闭下游锚点保留；历史8项全在、聚焦可找回。不再追旧记录或重做本批；以后正常任务走正常close。用户要求只当前会话处理仍有效，Q4账本cursor10/两用户草稿/工作树历史不动。后续缺口仍是Q3主动通知、Q5等，不能称全项目已结束。
 
