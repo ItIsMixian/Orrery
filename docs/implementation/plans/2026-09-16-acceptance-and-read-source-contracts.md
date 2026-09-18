@@ -25,6 +25,10 @@ Validation: [Pending](../../validation/2026-09-16-acceptance-and-read-source-con
 
 ## 完整结果
 
+### 2026-09-18 已确认预览的单一顶部状态纠偏
+
+维护者明确拒绝卡片顶部拼接运行/交付/验收多个状态，并要求本会话自行完成，不再委派。中央直接修正集成后的展示偏差：仅workstream_experience.py的顶部展示及test_workstream_relation_graph_observatory.py相关检查；保留既有颜色和内部事实，卡片顶部从现有显示状态取一个短标签，完整多轴信息留详情，不改变验收/运行推断、不新建ADR/工作包。不运行浏览器自动化（沿用户限制），以纯JS行为检查及真实HTTP页面代码核对，不能声称已做浏览器视觉验收。
+
 ### 2026-09-18 真实Q4已关闭后的默认单源发布饥饿修复
 
 Q4已真实policy8/technical9/close10，原订阅读回有效；8765底图ready而连续HTTP因operation-source-busy退回空记录。原Graph只读核实后台refresh长持_read_gate、HTTP排队1秒/总3秒；后台/proof入口重复经过完整query和currentness。PID高CPU仅证明忙运算，尚无具体Core阶段耗时结论，不称死锁。此为当前记录到页面结果的缺口，不是新增协作流程/验收机制。
