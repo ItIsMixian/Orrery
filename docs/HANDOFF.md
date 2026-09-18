@@ -1,5 +1,7 @@
 # 跨会话交接
 
+最新：真实Q4已完成，不再prepare/重写！author3c619282/Scope86，policy8/technical9/close10，cursor10/hash889d16ab6eb6d9eed073f6603099b8ee7aeba36c3089d45a28a5ca2579109856、pending空、3technical passed、closure_current valid。原6178最终结果在其ignored live-acceptance-20260918/q4-central-result.json，旧14账本与订阅rev3保全。中央两份用户草稿已从stash6137d37b…按hash恢复。当前只剩本批Graph实际消费仍busy/checking（可见8765窗口，generation150）；原Graph已派只读精确诊断，不重验授权/重放记录。用户明确先现有功能收尾再改协作流程，禁止趁机展开后者。其它包仍独立处理，不冒全图完成。
+
 最新：6177cb0已整合容量修复62bad9c，中央候选/整合36PASS，两个测试已登记。原Worker实际Scope85/part77在候选提交后current；新集成推进后需要一次实际准入，再据返回Scope更新本批作者309c4ab（只改运行Scope/revision，冻结技术决定/原绑定/原policy摘要保持），续原固定幂等批次。真实cursor7未变。不要等待Worker自动回报：其发送曾被宿主审查拒绝，中央须主动取紧凑状态。stash1978d568…和用户草稿保持。
 
 当前实际批次：309c4ab本地独立作者/Scope84已发布，真实Q4 prepare在participation目录280>256拒绝，无新context/账本写入。保持cursor7/订阅rev3，原Plan已精确追加adapter512枚举兼容（最终inventory512不变）；原6178实现、审阅合入后仅更新实际Scope作者条件再续固定幂等批次。新版服务PID332768/8765已启动health及Graph ready/fresh读cursor7；无新consumer配置。不要重复问用户验收或删除历史。
