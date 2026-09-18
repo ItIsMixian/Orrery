@@ -102,4 +102,8 @@ prepare复用已有collaboration.inspect_worktree_overlap、Scope及participatio
 
 ## 完整交付
 
+### 2026-09-18 读回保全补漏
+
+独立作者追加其他任务授权不能单凭全局author_source不同抹掉已完成的技术验收。读回时允许消费同项目、当前精确作者来源与签名高水位相符的已验证prepare快照作为当前policy证明；原grant必须唯一、active且摘要/版本完全不变。没有可信当前证明或有冲突仍Unknown/invalidated，原context撤销和证据失效仍检查。写上下文的精确author_source校验完全保留，不用这份只读证明续旧写权。
+
 在临时本地项目跨独立CLI进程走真实adapter，安全失败与恢复、包close/reopen及历史查询可用，普通路径Git0。Graph随后只读context消费正式query/cursor，不拉旧provider作“刷新”。本机启用、实际用户反馈和Graph运行体验仍独立记录；不能把fixture通过直接写成真实项目已启用。
