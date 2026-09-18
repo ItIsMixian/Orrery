@@ -29,6 +29,65 @@ DEFAULT_PLANNING_INPUTS = (
 )
 PROGRESS_MARKER = "<!-- orrery:package-progress:v1 -->"
 INPUTS_MARKER = "<!-- orrery:package-inputs:v1 -->"
+MANUAL_CLOSE_MARKER = "<!-- orrery:legacy-manual-closeout:v1 -->"
+
+
+def _parse_manual_closeout(raw):
+    if MANUAL_CLOSE_MARKER not in raw:
+        return None
+    if raw.count(MANUAL_CLOSE_MARKER) != 1:
+        raise ValueError('manual-closeout-duplicate-marker')
+    if len(raw.encode('utf-8')) > MAX_DOCUMENT_BYTES:
+        raise ValueError('manual-closeout-document-limit')
+    match = re.match(r'\s*```json\s*\n(.*?)\n```', raw.split(MANUAL_CLOSE_MARKER, 1)[1], re.S)
+    if not match:
+        raise ValueError('manual-closeout-invalid-fence')
+    from .operation_context import shape
+    value = json.loads(match.group(1), object_pairs_hook=_object)
+    schema = json.loads((Path(__file__).parent / 'schema/legacy-manual-closeout-v1.json').read_text(encoding='utf-8'))
+    shape(value, schema)
+    normalize_plan_path(value['authority_ref'])
+    if datetime.fromisoformat(value['closed_at'].replace('Z', '+00:00')).tzinfo is None:
+        raise ValueError('manual-closeout-time-needs-zone')
+    keys = [(r['plan_id'], r['package_id']) for r in value['records']]
+    if len(keys) != len(set(keys)):
+        raise ValueError('manual-closeout-duplicate-package')
+    return value
+
+
+def _manual_digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()
+
+
+def _bind_manual_closeouts(documents, plans, progress, purposes):
+    packages = {(p['plan_id'], r['package_id']): (r, p['source']) for p in plans for r in p['packages']}
+    observations = {(r['plan_id'], r['package_id']): r for r in progress}
+    scopes = {(r['plan_id'], r['package_id']): r for r in purposes}
+    grouped = {}
+    for document in documents:
+        for row in document['records']:
+            grouped.setdefault((row['plan_id'], row['package_id']), []).append((document, row))
+    result = []
+    for key, rows in grouped.items():
+        document, row = rows[0]
+        package, source = packages.get(key, ({}, {}))
+        observed = observations.get(key, {})
+        record = observed.get('observation') or {}
+        reasons = []
+        if len(rows) != 1:
+            reasons.append('manual-closeout-conflicting-records')
+        if (not package or document['source'].get('sha') != source.get('sha')
+                or _manual_digest(package) != row['package_sha256']
+                or scopes.get(key, {}).get('sha256') != row['scope_sha256']):
+            reasons.append('manual-closeout-scope-changed-or-unavailable')
+        if (observed.get('status') != 'recorded' or record.get('candidate_oid') != row['accepted_version']
+                or record.get('acceptance_state') != 'accepted' or record.get('delivery_state') != 'delivered'):
+            reasons.append('manual-closeout-acceptance-or-delivery-not-current')
+        result.append({**row, 'status': 'closed' if not reasons else 'unknown', 'reasons': reasons,
+            'batch_id': document['batch_id'], 'authority_ref': document['authority_ref'],
+            'closed_at': document['closed_at'], 'source': document['source'],
+            'basis': 'explicit-user-legacy-manual-closeout', 'execution_capability': False})
+    return result
 
 
 def _plan_blocks(raw: str) -> dict[str, dict[str, Any]]:
@@ -498,6 +557,8 @@ def read_planning_inputs(project_root: Path, *, inputs: Sequence[str] | None = N
     progress_diagnostics: list[dict[str, str]] = []
     input_documents: list[dict[str, Any]] = []
     input_diagnostics: list[dict[str, str]] = []
+    manual_documents = []
+    manual_diagnostics = []
     try:
         paths = planning_input_paths(inputs)
         if paths:
@@ -506,9 +567,15 @@ def read_planning_inputs(project_root: Path, *, inputs: Sequence[str] | None = N
                                   [(sha, path) for path in paths])
         for path in paths:
             source, raw = reader.document(sha, path)
-            if (MARKER in raw or PROGRESS_MARKER in raw or INPUTS_MARKER in raw) and source["bytes"] > MAX_DOCUMENT_BYTES:
+            if (MARKER in raw or PROGRESS_MARKER in raw or INPUTS_MARKER in raw or MANUAL_CLOSE_MARKER in raw) and source["bytes"] > MAX_DOCUMENT_BYTES:
                 raise ValueError("planning-document-limit")
             sources.append(source)
+            try:
+                manual = _parse_manual_closeout(raw)
+                if manual is not None:
+                    manual_documents.append({**manual, 'source': source})
+            except (ValueError, OSError, TypeError, UnicodeError, RecursionError) as error:
+                manual_diagnostics.append({'path': path, 'reason': str(error)})
             try:
                 package_input = _parse_package_inputs(raw)
                 if package_input is not None:
@@ -529,7 +596,7 @@ def read_planning_inputs(project_root: Path, *, inputs: Sequence[str] | None = N
                 condition_diagnostics.append({"path": path, "reason": str(error)})
             annotation = _parse_annotation(raw)
             if annotation is None:
-                if PROGRESS_MARKER not in raw and INPUTS_MARKER not in raw and not any(item["source"]["path"] == path for item in conditions):
+                if PROGRESS_MARKER not in raw and INPUTS_MARKER not in raw and MANUAL_CLOSE_MARKER not in raw and not any(item["source"]["path"] == path for item in conditions):
                     diagnostics.append("planning-marker-absent")
             else:
                 plans.append({**annotation, "source": source,
@@ -555,6 +622,26 @@ def read_planning_inputs(project_root: Path, *, inputs: Sequence[str] | None = N
     input_diagnostics.extend(binding_diagnostics)
     loaded_paths.update(item["source"]["path"] for item in package_inputs)
     progress_degraded = bool(progress_diagnostics or any(item["diagnostics"] for item in progress))
+    purposes = _plan_purposes(Path(project_root), plans)
+    manual_scopes = []
+    manual_reader = PlanDocumentReader(Path(project_root))
+    for document in manual_documents:
+        try:
+            manual_reader.document(document['source']['sha'], document['authority_ref'])
+        except (ValueError, OSError):
+            manual_diagnostics.append({'path': document['source']['path'], 'reason': 'manual-closeout-authority-source-unavailable'})
+    selected = {(r['plan_id'], r['package_id']) for d in manual_documents for r in d['records']}
+    for plan in plans:
+        for package in plan['packages']:
+            if (plan['plan_id'], package['package_id']) not in selected:
+                continue
+            try:
+                doc = manual_reader.document(plan['source']['sha'], package['scope_ref'])
+                manual_scopes.append({'plan_id': plan['plan_id'], 'package_id': package['package_id'], 'sha256': doc['sha256']})
+            except (ValueError, OSError):
+                pass  # Binding below remains unknown, never closed.
+    manual_closures = _bind_manual_closeouts(manual_documents, plans, progress, manual_scopes) if not manual_diagnostics else []
+    loaded_paths.update(item['source']['path'] for item in manual_documents)
     read_paths = {source["path"] for source in sources}
     source_coverage = [{"path": path, "status": "loaded" if path in loaded_paths else
                        "rejected-or-unread" if degraded or any(d["path"] == path for d in progress_diagnostics + input_diagnostics) else
@@ -565,7 +652,8 @@ def read_planning_inputs(project_root: Path, *, inputs: Sequence[str] | None = N
             "delivery_conditions": conditions, "delivery_condition_diagnostics": condition_diagnostics,
             "package_progress": progress, "package_progress_diagnostics": progress_diagnostics,
             "package_inputs": package_inputs, "package_input_diagnostics": input_diagnostics,
-            "plan_purposes": _plan_purposes(Path(project_root), plans),
+            "plan_purposes": purposes,
+            "manual_closures": manual_closures, "manual_closeout_diagnostics": manual_diagnostics,
             "configured_input_count": len(paths), "diagnostics": diagnostics,
             "source_coverage": source_coverage, "discovery_scope": "explicit-config-only",
             "all_effective_plans_discovered": False,

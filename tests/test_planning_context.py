@@ -79,11 +79,14 @@ class PlanningContextReaderTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
 
-    def read(self, documents):
+    def read(self, documents, inputs=None):
         blobs = {str(i + 1) * 40: raw for i, raw in enumerate(documents.values())}
         paths = dict(zip(documents, blobs))
 
         def git(root, *args):
+            if args[:2] == ('ls-tree', '-z'):
+                path = args[-1]
+                return ('100644 blob ' + paths[path] + '\t' + path + '\0') if path in paths else ''
             if args == ("cat-file", "-t", "a" * 40):
                 return "commit"
             if args[:2] == ("rev-parse", "--verify"):
@@ -95,9 +98,28 @@ class PlanningContextReaderTests(unittest.TestCase):
             return blobs[args[2]]
 
         with patch.object(reader, "_git", side_effect=git):
-            result = reader.read_planning_inputs(self.root, inputs=list(documents), authority_sha="a" * 40)
+            result = reader.read_planning_inputs(self.root, inputs=list(documents) if inputs is None else inputs, authority_sha="a" * 40)
         self.assertEqual(list(self.root.iterdir()), [])
         return result
+
+    def test_explicit_manual_close_reads_only_committed_bound_scope_and_authority(self):
+        import hashlib
+        registry = plan()
+        raw = self.text(registry)
+        batch = dict(schema_version=1, contract_type='legacy-manual-closeout', batch_id='legacy',
+            authority_ref='docs/decision.md', closed_at='2026-09-18T12:00:00Z', reason='explicit-user-legacy-closeout',
+            records=[dict(plan_id='one', package_id='A', accepted_version='b' * 40,
+                package_sha256=reader._manual_digest(registry['packages'][0]), scope_sha256=hashlib.sha256(raw.encode()).hexdigest())])
+        progress = self.progress_text(self.progress(acceptance_state='accepted'))
+        progress += '\n' + reader.MANUAL_CLOSE_MARKER + '\n```json\n' + json.dumps(batch) + '\n```'
+        documents = {'docs/plan.md': raw, 'docs/progress.md': progress, 'docs/decision.md': '# Explicit legacy permission'}
+        result = self.read(documents, inputs=['docs/plan.md', 'docs/progress.md'])
+        self.assertEqual(result['manual_closures'][0]['status'], 'closed')
+        self.assertFalse(result['execution_capability'])
+        del documents['docs/decision.md']
+        result = self.read(documents, inputs=['docs/plan.md', 'docs/progress.md'])
+        self.assertEqual(result['manual_closures'], [])
+        self.assertTrue(result['manual_closeout_diagnostics'])
 
     @staticmethod
     def text(value):

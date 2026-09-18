@@ -1,5 +1,79 @@
 # 工作包当前进度观察
 
+## 本批历史人工关闭
+
+仅落实维护者2026-09-18本次明确关闭决定；不补造旧机器回执。来源、范围变动后不自动沿用，未来任务仍走正常关闭规则。
+
+<!-- orrery:legacy-manual-closeout:v1 -->
+```json
+{
+  "schema_version": 1,
+  "contract_type": "legacy-manual-closeout",
+  "batch_id": "legacy-user-closeout-20260918",
+  "authority_ref": "docs/decisions/0063-bounded-legacy-manual-closeout.md",
+  "closed_at": "2026-09-18T18:09:06.011118+00:00",
+  "reason": "explicit-user-legacy-closeout",
+  "records": [
+    {
+      "plan_id": "global-execution-registry",
+      "package_id": "K0",
+      "accepted_version": "3030732d0f8b24d3ae0107850c1c33df0d800df3",
+      "package_sha256": "53745f782ea5896c3f8ecfaf005d1cb947db3f04b4ca069f3dcaa9057d2a395f",
+      "scope_sha256": "855fad7373ac264044e6290a6398ea1fa518de45eaa02ca23cb4d850f3925f7d"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "package_id": "C0",
+      "accepted_version": "3030732d0f8b24d3ae0107850c1c33df0d800df3",
+      "package_sha256": "0f9e524b547539113e5517cc7b281dc2ade36623e8b1880e3d32b840fa3ca924",
+      "scope_sha256": "855fad7373ac264044e6290a6398ea1fa518de45eaa02ca23cb4d850f3925f7d"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "package_id": "B",
+      "accepted_version": "3030732d0f8b24d3ae0107850c1c33df0d800df3",
+      "package_sha256": "a89423f07a6b21fe8853714c044e6ffd045eadd5fb3e8376aadcf9bf85486b2e",
+      "scope_sha256": "0f5430ef2758634d39c3a793288b62bc5a4454ef54a62cda1bcd9a7121245eb7"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "package_id": "C",
+      "accepted_version": "3030732d0f8b24d3ae0107850c1c33df0d800df3",
+      "package_sha256": "77acdaa052e434b95f3ccb71942b907208bb63dc518bb12943a0daf8d1a8f74a",
+      "scope_sha256": "855fad7373ac264044e6290a6398ea1fa518de45eaa02ca23cb4d850f3925f7d"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "package_id": "E",
+      "accepted_version": "3030732d0f8b24d3ae0107850c1c33df0d800df3",
+      "package_sha256": "193c82da778d915fe2cce8aca6233450f031fce57639f5c496e19df0eae3a0da",
+      "scope_sha256": "208fcb99385f7a74fd2a4b2e955a4e323cf3393a2977f6707e9633f4616e04b5"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "package_id": "K3",
+      "accepted_version": "3030732d0f8b24d3ae0107850c1c33df0d800df3",
+      "package_sha256": "d0f1db8bb4d6daec0eca1d4e09ccc99d5b0485f62fe309e76bf2d00a61a88f41",
+      "scope_sha256": "68762eba538528106ad474ebd1737ef4e474247f021b9ef340dc3237fd63248e"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "package_id": "EXCL",
+      "accepted_version": "3030732d0f8b24d3ae0107850c1c33df0d800df3",
+      "package_sha256": "b0cad3861dfb784e29a816edeb1f620c3bd3280942c8e0d8c9c09f2a05d32df1",
+      "scope_sha256": "9a1ca306301a9cefee104d53c6ddd358faee8c359d9696806b596ec31d69b3a3"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "package_id": "DOC-DEMO",
+      "accepted_version": "3030732d0f8b24d3ae0107850c1c33df0d800df3",
+      "package_sha256": "3c75337efa314956052835c6dcb008e55f8048e0984c50c8b5148fa1a4c6332a",
+      "scope_sha256": "0360b3998f5bbe53497e9953a2b1c8ece7c08728dd3d1bc2a15e767164463ccb"
+    }
+  ]
+}
+```
+
 Status: Author-recorded observations; not runtime or approval authority
 
 当前registry revision12的作者观察；沿用未变包的既有观察，不冒充重新验证。旧6原值保全于[历史快照](../../snapshots/2026-09-10-package-progress-registry6-history.md)，旧5仍由历史链接保留。不得将旧版本混入当前输入或将作者观察当正式事件。

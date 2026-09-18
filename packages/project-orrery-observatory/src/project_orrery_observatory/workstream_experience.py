@@ -187,6 +187,73 @@ def apply_runtime_display(nodes, work_items):
             work.update({k: copy.deepcopy(node.get(k)) for k in ('status', 'visual', 'runtime_display', 'delivery_display', 'acceptance_display')})
 
 
+def apply_legacy_manual_closeouts(nodes, work_items, planning, projection):
+    """Explicit legacy records, not acceptance-to-close inference or write authority."""
+    works = {(w['plan_id'], w['package_id']): w for w in work_items}
+    closed = set()
+    for key, work in works.items():
+        progress = work.get('operation_progress') or {}
+        if (progress.get('eligible') and progress.get('closure') == 'closed'
+                and progress.get('closure_current', {}).get('status') == 'valid'):
+            closed.add(key)
+    manual = {}
+    for entry in planning.get('manual_closures', []):
+        key = (entry['plan_id'], entry['package_id'])
+        work = works.get(key)
+        if not work:
+            continue
+        value = copy.deepcopy(entry)
+        if work.get('operation_records'):
+            value.update(status='unknown', reasons=['formal-record-takes-precedence'])
+        work['manual_closure'] = copy.deepcopy(value)
+        nodes[work['id']]['manual_closure'] = copy.deepcopy(value)
+        if value['status'] == 'closed':
+            closed.add(key)
+            manual[key] = work
+    for key, work in manual.items():
+        plan_id, package_id = key
+        plans = [p for p in planning.get('plans', []) if p['plan_id'] == plan_id]
+        inputs = [d for d in planning.get('package_inputs', []) if d['plan_id'] == plan_id]
+        reason, consumers = None, set()
+        if (projection.get('status') != 'ready' or planning.get('status') != 'ready' or planning.get('manual_closeout_diagnostics')
+                or planning.get('package_input_diagnostics') or len(plans) != 1 or len(inputs) != 1):
+            reason = 'manual-closeout-dependency-source-unverified'
+        else:
+            plan, document = plans[0], inputs[0]
+            if (document.get('registry_revision') != plan['revision']
+                    or document.get('source', {}).get('sha') != plan.get('source', {}).get('sha')):
+                reason = 'manual-closeout-dependency-version-mismatch'
+            for package in plan['packages']:
+                if any(d['package_id'] == package_id for d in package['depends_on']):
+                    consumers.add((plan_id, package['package_id']))
+            for group in document['groups']:
+                if any(i['producer_package_id'] == package_id for i in group['inputs']):
+                    consumers.add((plan_id, group['consumer_package_id']))
+        if consumers - closed:
+            reason = reason or 'manual-closeout-open-consumers'
+        # Native references outside or ambiguous within the complete package
+        # mapping veto removal. They never prove absence or close another item.
+        for edge in projection.get('edges', []):
+            if (edge.get('relation_type') != 'depends_on' or edge.get('lifecycle') != 'active'
+                    or edge.get('target_workstream_id') not in work.get('task_ids', [])):
+                continue
+            targets = [k for k, other in works.items()
+                       if edge.get('source_workstream_id') in other.get('task_ids', [])]
+            if len(targets) != 1 or targets[0] not in closed:
+                reason = reason or 'manual-closeout-uncovered-native-consumer'
+        node = nodes[work['id']]
+        runtime = node.get('runtime_display') or {}
+        if runtime.get('reliable') and runtime.get('visual') in {'running', 'waiting'}:
+            reason = reason or 'manual-closeout-active-execution'
+        visibility = {'can_collapse': reason is None,
+            'consumer_status': 'none' if reason is None else 'present' if reason == 'manual-closeout-open-consumers' else 'unknown',
+            'reason': reason or 'manual-closeout-no-open-consumers',
+            'basis': 'explicit-user-legacy-manual-closeout', 'history_preserved': True,
+            'execution_capability': False, 'consumers': [list(k) for k in sorted(consumers)]}
+        node['operation_visibility'] = copy.deepcopy(visibility)
+        work['operation_visibility'] = copy.deepcopy(visibility)
+
+
 def build_experience_model(projection: Mapping[str, Any]) -> dict[str, Any]:
     """Preserve exact source objects while deriving display-only classifications."""
     context = projection.get("planning_context") or {}
@@ -418,6 +485,7 @@ def build_experience_model(projection: Mapping[str, Any]) -> dict[str, Any]:
     attach_operation_records(nodes, work_items, operation_snapshot)
     retain_uncovered_native_consumers(nodes, work_items, operation_snapshot, projection)
     apply_runtime_display(nodes, work_items)
+    apply_legacy_manual_closeouts(nodes, work_items, context.get('planning', {}), projection)
     modules = [{"id": key, "code": MODULES.get(key, ("UNMAPPED", "未知模块"))[0],
                 "title": MODULES.get(key, ("UNMAPPED", "未映射模块"))[1],
                 "count": sum(n["module"] == key and not n["auxiliary"] for n in nodes.values())}
@@ -612,6 +680,7 @@ WORKSTREAM_EXPERIENCE_CSS += r'''
 WORKSTREAM_EXPERIENCE_MODEL_JS = r'''
 function experienceCardStatus(n){
  if(n.overview)return n.status;
+ if(n.manual_closure?.status==='closed'&&!['running','waiting','partial'].includes(n.visual))return '已关闭';
  // The card has one primary status; full independent axes remain in details.
  if(n.visual==='paused'&&n.runtime_display?.reliable)return n.runtime_display.label;
  if(n.visual==='unknown'&&['尚未开始','部分交付'].includes(n.delivery_display?.label))return n.delivery_display.label;
@@ -915,6 +984,7 @@ function sessionDetails(host,item){
 }
 function scopeSummary(host,title,rows,empty){host.append(el('h3',null,title));if(!rows.length){host.append(el('p','wx-source-caption',empty));return}const names=rows.filter(r=>r.label),unknown=rows.length-names.length;for(const row of names.slice(0,3))host.append(el('p',null,row.label));if(unknown)host.append(el('p','wx-source-caption',unknown+' 项范围尚无明确名称，精确引用见技术详情。'));if(names.length>3){const more=el('details');more.append(el('summary',null,'其余 '+(names.length-3)+' 项'));for(const row of names.slice(3))more.append(el('p',null,row.label));host.append(more)}}
 function workDetails(host,item){
+ if(item.manual_closure){const c=item.manual_closure;host.append(el('p',null,c.status==='closed'?'本批历史项已人工关闭':'人工关闭记录已保留，当前范围待核对'),el('p','wx-source-caption','人工关闭依据：'+c.authority_ref+' · '+c.closed_at));}
  host.append(el('p',null,item.status));if(item.runtime_display?.reason)host.append(el('p','wx-source-caption',item.runtime_display.reason));
  if(item.acceptance_display){host.append(el('p',null,'验收：'+item.acceptance_display.label));if(item.acceptance_display.reason)host.append(el('p','wx-source-caption',item.acceptance_display.reason));if(item.acceptance_display.basis==='author-recorded')host.append(el('p','wx-source-caption','作者观察，非正式验收操作'+(item.acceptance_display.candidate_oid?' · 版本 '+item.acceptance_display.candidate_oid.slice(0,12):'')));}
  const summary=item.delivery_summary,progress=item.operation_progress;
