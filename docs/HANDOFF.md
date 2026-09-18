@@ -1,5 +1,7 @@
 # 跨会话交接
 
+最新已实现结果：Q4 cursor10账本→8765实际HTTP→页面模型已通，Graph source5f11175/generation154，reader/proof ready，migration matched，Q4显示按既定责任已验收、closure closed/valid、eligibletrue。禁止重放Q4。consumer domain仍unknown，故不折叠/不删除；其它包并未验收。详细读回见live-acceptance-closeout Validation最新段。用户要求先收当前功能后改协作流程，并只用可见8765 Console。两份用户草稿原样，stash均保留。
+
 当前接续：Graph单源发布隔离e239181已合入并中央53PASS，新增4测试登记。下一步仅用正常stop接口更新可见8765命令行服务，核真实cursor10/proof/Q4 acceptance/closure；旧Q4记录禁止重放。两用户草稿保留，stash14dfa249…保留。不新增协作机制，先收本功能。
 
 当前后继：Q4账本已完成且禁止重放，Graph连续busy已由原owner实际3次HTTP与代码定位为默认单源发布/长读竞争。原Plan新增限定Observatory读取接线及并发测试，待原Graph实施；若需Core先报精确耗时/路径，不改信任语义。协作流程改造仍后置，不让用户再次授权同一功能修复。

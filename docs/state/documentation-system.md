@@ -1,5 +1,7 @@
 # 文档系统 State
 
+Q4真实闭环现已核实：原交付三技术范围经正式验收/关闭，cursor10，8765真实页面模型已accepted/closed/eligible、当前范围迁移证明matched。当前consumer unknown保留节点，其他包和全图完成不由Q4推断；不自动回收工作树。
+
 单源读取发布隔离修复e239181已审阅合入，53项整合检查通过，保持每请求撤销/当前性否决；真实部署读回待核。Q4账本cursor10已技术验收/关闭，不受此显示修复重写。
 
 最新真实账本：Q4原三个技术范围已通过中央技术验收并completed-close，cursor10/closure_current valid，旧交付及订阅rev3保持。用户验收未伪造；此不赋源码/发布/删除权限。可见8765Graph仍operation-source-busy，页面实际反映尚待解决，不作全图可用声明。

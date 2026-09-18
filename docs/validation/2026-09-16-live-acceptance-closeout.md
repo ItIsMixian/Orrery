@@ -2,6 +2,14 @@
 
 Status: Pending
 
+## 2026-09-18 Q4真实Graph消费：已核实
+
+默认单源修复e239181已审阅整合，记录源5f11175876a1a00ddceb43696222dd569aa44aa8。通过same-origin正常stop更新原8765，用户要求可见命令行；随后实际监听PID261732（可见Console启动），health正常。冷启动先cached-stale/not-configured，随后reader ready/cursor10，约一轮proof准备后实际Graph GET约1450ms返回ready/fresh、cursor10原hash、bound_plan_proofs ready、binding matched、migration_applicability matched。
+
+中央从实际HTTP browser_delivery.panel_html的data-wx-source解析到唯一Q4：status“运行待核对 · 已交付 · 按既定责任已验收”，visual accepted，operation_progress eligible=true/acceptance accepted/closure closed，closure_current valid，三范围technical passed。原registry11身份保留，当前registry12经精确迁移适用；非浏览器自动化截图验证。底图generation154。
+
+消费者域仍unknown/can_collapse=false，因此保留Q4节点，不伪造无消费者或自动回收。其他包未由本批验收；全图收口仍Pending。原本机草稿、签名归档与订阅保留，没有新的重复写入。
+
 ## 2026-09-18 Q4正式技术验收与收尾：账本完成，页面待核
 
 独立作者3c6192825cf9479dcb7fceec248cac2d3579b97d、grant revision2、实际Scope86；原binding ea3820e8b9ea31b592107d87fc0e318f/registry11/Scope64与fe5f480交付保持。原执行者公共prepare后按固定幂等批次写acceptance-policy revision8、technical-acceptance revision9、completed-close revision10。最终cursor10/hash889d16ab6eb6d9eed073f6603099b8ee7aeba36c3089d45a28a5ca2579109856，pending空，三scope均technical passed/satisfied，closure_current valid/reasons空；不伪写human反馈（user仍unverified，责任为technical）。
