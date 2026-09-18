@@ -397,7 +397,7 @@ class LocalProject:
         git("update-ref", self.author_ref, revision, previous)
         return revision
 
-    def admit(self, *, native=False, workstream=None, writes=None, scope_revision=None):
+    def admit(self, *, native=False, workstream=None, writes=None, scope_revision=None, platform_session=None):
         workstream = workstream or ("native-task" if native else "task-one")
         status = c.inspect_worktree_status(self.root)
         if status["session"]["record"] is None:
@@ -414,6 +414,8 @@ class LocalProject:
         for key in c._SESSION_IDENTITY_FIELDS:
             session[key] = status["identity"][key]
         session["captured_at"] = c._utc_timestamp(None)
+        if platform_session is not None:
+            session['platform_session'] = copy.deepcopy(platform_session)
         if scope_revision is not None:
             if scope_revision <= old["scope_revision"]:
                 raise ValueError("fixture Scope revision must advance")

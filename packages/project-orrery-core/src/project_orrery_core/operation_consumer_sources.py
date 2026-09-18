@@ -176,7 +176,11 @@ def _binding_versions(root, events, documents):
 def _prepare_binding_versions(state, documents, read_context):
     records = _read_operations(state['root'], state['common'], state['domain']['project_ref'], read_context)
     events = [e for e in records['events'][:records['cursor']['revision']]
-              if e['kind'] == 'bind' and _mapped_binding(state, e)]
+              if e['kind'] == 'bind' and (_mapped_binding(state, e) or
+                  (e['payload']['plan_id'] == state['registry']['plan_id'] and
+                   e['payload']['package_id'] in state['packages'] and
+                   e['payload']['plan_path'] == state['packages'][e['payload']['package_id']]['scope_ref'] and
+                   e['workstream_id'] in state['packages'][e['payload']['package_id']]['task_ids']))]
     state['binding_versions'] = _binding_versions(state['root'], events, documents)
     state['prepared_operation_cursor'] = copy.deepcopy(records['cursor'])
     # Revalidate the supplied capability after all potentially slow Git reads.
@@ -283,7 +287,7 @@ def _delivery_equivalence(binding, workstream_id, old_registry, registry, old_in
             'consumer_status': 'unknown'}
 
 
-def _prepare_delivery_versions(state, events, records):
+def _prepare_delivery_versions(state, events, records, read_context=None):
     """Optional evidence using the service's existing explicit planning selection.
 
     Missing/ambiguous selections fail only this additional display permission.
@@ -291,6 +295,9 @@ def _prepare_delivery_versions(state, events, records):
     """
     proofs, documents = {}, {}
     state['delivery_versions'] = proofs
+    state['migration_versions'] = {}
+    operation_states = (task_operations._states(read_context, records['events'][:records['cursor']['revision']])
+        if read_context and any((p.get('task_review_requirement') or {}).get('migration_id') for p in records.get('packages', [])) else {})
     state['relations_fingerprint'] = digest(records.get('relations', []))
     try:
         paths = tuple(planning_input_paths())
@@ -348,6 +355,86 @@ def _prepare_delivery_versions(state, events, records):
             proofs[ref] = {**proof, 'registry_path': path, 'registry_sha256': content_hash}
         except (OSError, ValueError, KeyError, TypeError, RecursionError):
             proofs[ref] = {'status': 'unknown', 'reason': 'package-equivalence-not-proven'}
+        bound = operation_states.get(ref)
+        migration = ((bound or {}).get('acceptance_policy') or {}).get('task_review_migration')
+        target = (migration or {}).get('scope_applicability_target')
+        if not target:
+            continue
+        try:
+            old, old_path, _, old_inputs = registry_at(binding['authority_sha'], binding['plan_id'])
+            current, path, content_hash, inputs = registry_at(state['authority_sha'], binding['plan_id'])
+            if old_path != path:
+                raise NeedsRevalidation('migration registry source mapping changed')
+            old_plan = read(binding['authority_sha'], binding['plan_path'])[1]
+            current_plan = read(state['authority_sha'], binding['plan_path'])[1]
+            groups = [x for x in inputs['groups'] if x['consumer_package_id'] == binding['package_id']]
+            requirements = [{**g, 'inputs': [{k: v for k, v in x.items() if k != 'observation'} for x in g['inputs']]} for g in groups]
+            producers = {x['producer_package_id'] for g in groups for x in g['inputs']}
+            packages = {x['package_id']: x for x in current['packages']}
+            evidence = []
+            for evidence_path in sorted({_document_path(p) for g in groups for x in g['inputs'] for p in x['evidence_refs']}):
+                evidence.append(dict(path=evidence_path, bound_blob=read(binding['authority_sha'], evidence_path)[1],
+                    current_blob=read(state['authority_sha'], evidence_path)[1]))
+            changes = [x for x in evidence if x['bound_blob'] != x['current_blob']]
+            actual = dict(plan_id=binding['plan_id'], package_id=binding['package_id'], workstream_id=event['workstream_id'],
+                registry_path=path, registry_revision=current['revision'], registry_sha256=digest(current),
+                package_sha256=digest(packages[binding['package_id']]), input_requirements_sha256=digest(requirements),
+                producer_mappings_sha256=digest([packages[p] for p in sorted(producers)]),
+                plan=dict(path=binding['plan_path'], anchor=binding['anchor'], bound_blob=old_plan, current_blob=current_plan),
+                input_evidence=evidence, reviewed_changes=changes)
+            normalized = copy.deepcopy(target)
+            for key in ('input_evidence', 'reviewed_changes'):
+                if len({x['path'] for x in target[key]}) != len(target[key]):
+                    raise NeedsRevalidation('migration evidence duplicates')
+                normalized[key] = sorted(target[key], key=lambda x: x['path'])
+            if actual != normalized or old_plan != current_plan:
+                raise NeedsRevalidation('migration applicability source differs from approved target')
+            allowed_pairs = {x['path']: x for x in changes}
+            # Reuse every strict package/input/producer comparison. Only the
+            # already exactly matched, author-reviewed blob pairs are substituted
+            # in this separate proof; ordinary delivery equivalence is untouched.
+            _delivery_equivalence(binding, event['workstream_id'], old, current, old_inputs, inputs,
+                lambda p: allowed_pairs[p]['current_blob'] if p in allowed_pairs else read(binding['authority_sha'], p)[1],
+                lambda p: read(state['authority_sha'], p)[1])
+            state['migration_versions'][ref] = dict(status='matched', reasons=[], **actual,
+                applicability_target_sha256=digest(target),
+                current_registry=dict(plan_id=current['plan_id'], revision=current['revision'], path=path,
+                    blob=read(state['authority_sha'], path)[1], sha256=content_hash, canonical_sha256=digest(current)))
+        except (OSError, ValueError, KeyError, TypeError, RecursionError):
+            state['migration_versions'][ref] = dict(status='unknown', reasons=['migration-current-sources-not-proven'])
+
+
+def _migration_applicability(prepared_state, bound, context, cursor):
+    from .acceptance_responsibility import applicability_decision
+    policy = bound.get('acceptance_policy') or {}
+    migration = policy.get('task_review_migration') or {}
+    target = migration.get('scope_applicability_target')
+    result = dict(status='unknown', reasons=['migration-not-configured'], migration_id=migration.get('migration_id'),
+        historical_target_sha256=migration.get('historical_target_sha256'),
+        applicability_target_sha256=digest(target) if target else None, policy_sha256=policy.get('sha256'),
+        coverage=copy.deepcopy(migration.get('coverage', [])), assessment_id=None, decision_source_ref=None,
+        decision_source_sha256=None, cursor=copy.deepcopy(cursor), current_registry=None,
+        plan=copy.deepcopy(target.get('plan')) if target else None,
+        package_sha256=target.get('package_sha256') if target else None,
+        input_requirements_sha256=target.get('input_requirements_sha256') if target else None,
+        producer_mappings_sha256=target.get('producer_mappings_sha256') if target else None,
+        input_evidence=copy.deepcopy(target.get('input_evidence', [])) if target else [],
+        reviewed_changes=copy.deepcopy(target.get('reviewed_changes', [])) if target else [],
+        acceptance_carried=False, execution_capability=False, consumer_status='unknown')
+    if not target:
+        return result
+    decision = applicability_decision(bound, invalid_sources=task_operations._invalid_technical_sources(context, bound))
+    result.update(status=decision['status'], reasons=decision['reasons'])
+    if decision['status'] != 'matched':
+        return result
+    proof = prepared_state.get('migration_versions', {}).get(bound['binding_ref'], {})
+    if proof.get('status') != 'matched' or proof.get('applicability_target_sha256') != digest(target):
+        return {**result, 'status': 'unknown', 'reasons': ['migration-current-sources-not-proven']}
+    result.update({k: copy.deepcopy(proof[k]) for k in ('current_registry', 'plan', 'package_sha256',
+        'input_requirements_sha256', 'producer_mappings_sha256', 'input_evidence', 'reviewed_changes')})
+    source = decision['payload']['decision_provenance']['decision_source']
+    result.update(assessment_id=decision['assessment_id'], decision_source_ref=source['ref'], decision_source_sha256=source['sha256'])
+    return result
 
 
 def prepare_binding_plans(project_root, *, read_context):
@@ -378,10 +465,10 @@ def prepare_binding_plans(project_root, *, read_context):
         documents[path] = raw
         state['sources'][path] = {'sha256': working_hash, 'blob': blob, 'content_sha256': committed_hash}
     state['binding_versions'] = _binding_versions(root, events, documents)
-    _prepare_delivery_versions(state, events, records)
+    _prepare_delivery_versions(state, events, records, read_context)
     state['source_fingerprint'] = digest({k: state[k] for k in (
         'authority_sha', 'config_hash', 'sources', 'binding_versions', 'prepared_operation_cursor',
-        'delivery_versions', 'relations_fingerprint')})
+        'delivery_versions', 'migration_versions', 'relations_fingerprint')})
     _current(state)
     require_context(read_context)
     prepared = PreparedBindingPlans()
@@ -486,6 +573,8 @@ def query_binding_plans(prepared, read_context):
         except (OSError, ValueError, RecursionError):
             return {**result, 'reason': 'source-or-read-context-needs-revalidation'}
         bindings = {}
+        operation_states = (task_operations._states(read_context, completed)
+            if any((p.get('task_review_requirement') or {}).get('migration_id') for p in records.get('packages', [])) else {})
         for event in completed:
             if event['kind'] != 'bind':
                 continue
@@ -505,6 +594,12 @@ def query_binding_plans(prepared, read_context):
             bindings[ref]['delivery_equivalence'] = (copy.deepcopy(equivalent) if matched and
                 state.get('relations_fingerprint') == digest(records.get('relations', [])) else
                 {'status': 'unknown', 'reason': 'plan-or-related-receipt-evidence-changed'})
+            bound = operation_states.get(ref)
+            if bound:
+                migration_proof = _migration_applicability(state, bound, read_context, records['cursor'])
+                if not matched or records['pending_operations'] or state.get('relations_fingerprint') != digest(records.get('relations', [])):
+                    migration_proof.update(status='unknown', reasons=['plan-or-receipt-prefix-not-current'])
+                bindings[ref]['migration_applicability'] = migration_proof
         return {**result, 'status': 'ready', 'bindings': bindings, 'authority_sha': state['authority_sha'],
                 'source_fingerprint': state['source_fingerprint'],
                 'prepared_operation_cursor': copy.deepcopy(prefix), 'cursor': copy.deepcopy(records['cursor'])}
@@ -593,9 +688,12 @@ def prepare_consumer_domain(project_root, domain_path, *, read_context=None):
                  reasons=sorted(set(reasons)))
     if read_context is not None:
         _prepare_binding_versions(state, documents, read_context)
+        records = _read_operations(root, common, domain['project_ref'], read_context)
+        _prepare_delivery_versions(state, [e for e in records['events'][:records['cursor']['revision']] if e['kind'] == 'bind'], records, read_context)
     state['source_fingerprint'] = digest({'domain': domain, 'authority_sha': sha,
                                         'sources': state['sources'], 'config_hash': state['config_hash'],
                                         'binding_versions': state['binding_versions'],
+                                        'migration_versions': state.get('migration_versions', {}),
                                         'prepared_operation_cursor': state['prepared_operation_cursor']})
     _current(state)
     prepared = PreparedConsumerDomain()
@@ -713,7 +811,12 @@ def query_consumer_domain(prepared, read_context):
             row = rows[0]
             binding = bindings.get(row['binding_ref'], {})
             proof = state['binding_versions'].get(row['binding_ref'])
-            if (row['registry_revision'] != revision or row['workstream_id'] not in package['task_ids']
+            migration_proof = _migration_applicability(state, operation_states[row['binding_ref']], read_context, records['cursor'])
+            if reasons or state.get('relations_fingerprint') != digest(records.get('relations', [])):
+                migration_proof.update(status='unknown', reasons=['consumer-domain-or-prefix-incomplete'])
+            if proof is not None:
+                proof['migration_applicability'] = migration_proof
+            if ((row['registry_revision'] != revision and migration_proof['status'] != 'matched') or row['workstream_id'] not in package['task_ids']
                     or binding.get('plan_path') != package['scope_ref']
                     or not proof or not proof['anchor_valid'] or not proof['blob']
                     or proof['authority_sha'] != binding.get('authority_sha')

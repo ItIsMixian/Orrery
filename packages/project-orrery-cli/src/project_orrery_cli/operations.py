@@ -25,7 +25,7 @@ def main(argv=None):
                                          "acceptance-carry-forward", "close", "reopen", "query", 'acceptance-policy',
                                          'technical-acceptance', 'read-sources-configure', 'read-sources-inspect',
                                          'read-sources-query', 'authority-continuation-prepare',
-                                         'authority-continuation-inspect', 'authority-continuation-apply'])
+                                         'authority-continuation-inspect', 'authority-continuation-apply', 'historical-acceptance-inspect'])
     parser.add_argument("--context-ref")
     parser.add_argument('--slot-id')
     parser.add_argument('--collection-id', default='active')
@@ -75,6 +75,11 @@ def main(argv=None):
                 grant_id=args.grant_id, actor_ref=args.actor_ref, host_ref=args.host_ref, mode=args.mode,
                 history_ref=args.history_ref, context_ref=args.context_ref, author_sha=args.author_sha)
             result.pop("context", None)
+        elif args.action == 'historical-acceptance-inspect':
+            if not args.project or not args.request or args.context_ref or args.history_ref:
+                raise OperationError('historical inspection requires project and exact request, no context')
+            from project_orrery_core.local_operation_adapter import inspect_historical_acceptance_target
+            result = inspect_historical_acceptance_target(Path(args.project), **read_json(Path(args.request).absolute()))
         elif args.action.startswith('read-sources-') or args.action.startswith('authority-continuation-'):
             if not args.project or args.context_ref or args.history_ref:
                 raise OperationError('read source configuration requires explicit project, not execution context')

@@ -1,5 +1,49 @@
 # 验收责任与多包读源接线验证
 
+## 2026-09-18 P1：历史来源在 prepare 后撤销／漂移（6178 返工）
+
+中央独立审阅候选 `62a58d595e4732292af6c5a1447be09cb8e90c69` 指出：旧目标只在 prepare 检查；随后撤销旧 bind/delivery context，新 context 未改变时写前与当前技术投影未拒绝。此为原 ADR0062/Plan 范围缺陷，不新增接口、schema 或产品规则。原候选保留，不 FF/整合其他成果。中央精确确认 integration `1c33c86` 的本轮纯 L2；实际 CAS 后 Scope83、participation73、findings=[]、local_work_allowed=true，未改 peer。
+
+修复在 local_operation_adapter/task_operations 两文件：prepare 完整核验旧签名 context/catalog、原输入快照、原输入内容、精确 bind/delivery 事件与完成 receipt、各自撤销标记；核验前后检查依赖指纹稳定，将依赖清单放入已有签名内部输入快照。写前检查与当前技术投影复用同一 Git0 指纹核验；旧快照没有清单时回退完整核验，不默许有效。订阅的既有技术当前性 stamp 和 Core applicability 消费同一失效集合，不另改公共接口。旧 expiry/Scope/session 不恢复执行权，也不以旧整个 inventory 的必然过期否决合法迁移。历史 close 保留，当前效力单独失效。
+
+定向测试折叠在既有 `NativeAcceptanceReadSourceTests.test_historical_scope_migration_central_proof_and_preservation`：旧 bind 和 delivery 使用不同签名 context。分别撤销，以及各自 snapshot/context/catalog/event/receipt 漂移，加原 input 漂移，共13类；prepare 后检查真实 require_context、writer 授权 seam、source 签发拒绝；close 后检查当前性 helper、invalid_sources、close eligibility、applicability 和订阅 request-side stamp。catalog 损坏先由既有 high-water 拒绝整个读源，错误转换为 NeedsRevalidation，不要求此时还能返回有效投影。撤销/snapshot/catalog 六类另做完整 query（invalidated 或 unavailable，不冒称 fresh 有效），其余检查 request-side 不沿用缓存。故障只注入一次性夹具文件并恢复，不操作生产。校验段禁止 Popen；恢复后旧 write context 仍不可用，旧历史/订阅字节保全。
+
+本轮实际证据：
+
+- ResponsibilityTests、CentralDecisionInputTests、NativeSessionReadCompatibilityTests、RecordingPeerAdmissionTests：44 PASS / 0.366s。
+- 六组订阅纯规则/签名历史测试及 DeliveryEquivalenceProofTests：37 PASS / 0.218s；与上一组不重叠。
+- 最终代码复跑以上两组：81 PASS / 0.548s。
+- 第一版完整重验实现：原生中央链11类故障 PASS / 426.671s，667子进程；耗时偏高，因此改为签名依赖指纹方案并补 catalog 两反例。该结果不替代最终版复核。
+- 中间指纹版13类全重放：667子进程 / 444.109s，4个subTest ERROR，均为损坏 catalog 经 high-water 调用 validate_catalog 泄出 KeyError；非旧撤销获准。已在签名归档读取边界转换为 NeedsRevalidation，并明确读源整体不可用与验收当前效力失效的不同断言；未放宽拒绝条件。
+- 最终指纹版原生链：`C:/Users/1/anaconda3/python.exe -B -X utf8 -m unittest tests.test_acceptance_read_source_local.NativeAcceptanceReadSourceTests.test_historical_scope_migration_central_proof_and_preservation -v`，PASS / 356.905s，667子进程；13类写前/当前性反例与六类完整订阅读回全部通过。最终3个Python文件AST及`git diff --check`通过。
+- 未重跑 Solo 原生链或全仓 suite，未改 native review/collaboration/schema/Graph/全局入口，无生产授权、订阅、账本写入或公开 push。独立复审及整合仍 Pending。
+
+测试中的1000子进程/240秒是每次启动子进程时检查的合作式上限，不是整个 Python 测试的硬超时；第一版在最后一次子进程之后仍进行了读回矩阵，因此总时间超过240秒。不把该护栏称为硬墙钟限制，也不把两次耗时当严格性能 benchmark。
+
+## 2026-09-17 ADR0062 历史目标与中央/Solo接线（6178 Candidate）
+
+Authority/code baseline：`e2dc7c4b8b04813cefc432fd111cf98ed728ef9f`；资源由中央在`b3e3aec`冻结，原生review/collaboration/schema及生产记录均未修改。原6178公开CAS只追加`tests/test_operation_source_evidence.py`；刷新后Scope82/session `3a7dbb07f3941c4ee2e9d05efe7af3d2665d4ae3880df043d39d6efbd41b515c`、participation71 current、findings=[]、local_work_allowed=true。该准入不是持续授权或其它peer维护。
+
+实现：只读historical-acceptance-inspect从现有issuer/签名归档、完整账本与完成receipt提取精确旧目标，不创建issuer或发布context；内部临时只读能力不可用于writer。prepare保持当前Scope/身份，另核旧binding/requirements/输入指纹、精确交付与同项目/actor/host/worktree；新增技术输入不改变原input_refs。当前独立作者冻结决策，中央验收者与代录者分离，Solo必须同一已授权会话；旧凭据不复活。原requires_review保留，三处close门共同消费精确task migration，不生成native-review事件；用户/both责任、负面反馈/返工/撤销保留。历史Plan按已签精确commit读取并统一CRLF，不要求工作树回退。
+
+公共query：`acceptance_state[].technical.technical_authority`与`technical.decisions[]`（assessment_id、decision_provenance、recorder={actor_ref,host_ref,session_ref}、trust_class=independent-author-attested）；包级`task_review_requirement`含original_requires_review、migration_id、historical_target_sha256、policy_sha256、coverage、approval_ref/sha、status/reasons。中央模式不声称独立人审或Harness认证。
+
+Core在既有opaque Plan proof通道提供独立`migration_applicability`，保持delivery_equivalence原delivery-only拒绝；精确核当前registry canonical digest、包定义、输入要求、producer和全部实际blob对，适用决定有独立supersedes、不last-wins。consumer同对象挂`binding_plan_versions[ref].migration_applicability`，只有真实当前完整domain等全部门通过才解释旧registry；适用不等于技术passed/user accepted/可折叠。原close历史保留，技术文件变动或中央授权来源变化时当前效力保守失效；后者需重新核验，不承诺跨作者修订自动沿用。
+
+### 已执行检查（解释器 `C:/Users/1/anaconda3/python.exe -B -X utf8 -m unittest`）
+
+- `tests.test_acceptance_responsibility.ResponsibilityTests`、`tests.test_operation_source_evidence.CentralDecisionInputTests`、`tests.test_local_operation_adapter.NativeSessionReadCompatibilityTests`、`tests.test_local_operation_adapter.RecordingPeerAdmissionTests`及原SubscriptionRules/PublicationRules/SubscriptionSourceRules/SubscriptionUpdateRules/SubscriptionUpdatePublication/SignedSubscriptionHistory：71 PASS / 0.502s。
+- `tests.test_task_operations`、上述ResponsibilityTests/CentralDecisionInputTests：39 PASS / 34.478s；含旧操作历史/幂等回归。
+- `tests.test_task_operation_projection.DeliveryEquivalenceProofTests`及ConsumerDomainTests的current_closure_stop_and_feedback_rules、formal_plan_anchor_rejects_fenced_and_headingless_blocks：12 PASS / 0.031s；未改Graph测试。
+- `tests.test_acceptance_read_resource_schemas tests.test_read_source_collection`：46 PASS / 0.515s；只消费中央资源，未修改schema/CI。
+- 最终规则复核ResponsibilityTests/CentralDecisionInputTests/DeliveryEquivalenceProofTests：31 PASS / 0.074s；以上集合重叠，不相加冒充独立测试数。
+- 隔离原生`NativeAcceptanceReadSourceTests.test_historical_scope_migration_central_proof_and_preservation`最终 PASS / 164.237s，619个子进程，硬计数上限1000/合作式240秒。真实临时Git、旧bind+delivery、原required review、Scope1→2、作者分支单调推进、旧write失效、公共inspect→prepare→policy→中央代录→close→原订阅读回→Core当前适用证明；中央和代录会话不同。旧binding/requirements/订阅及旧事件逐字保全，错误cursor/决策会话拒绝，证据改变后closed历史仍在且closure_current失效。delivery equivalence仍unknown，迁移适用matched；独立消费者域缺当前coverage时仍unknown，不假称可折叠。query/consumer query以禁止Popen检查Git0。
+- 隔离原生`NativeAcceptanceReadSourceTests.test_historical_scope_migration_solo_self_review` PASS / 142.996s，575个子进程；显式同会话Solo旧目标完整技术收尾与Core证明通过。该次在最后添加公共inspect错误cursor/consumer域拒绝断言之前执行；新增断言由最终中央链覆盖，未重复跑Solo。
+- 原生调试中四次失败分别为独立clone夹具不支持公共attach、夹具作者提交非单调、历史Plan新增读取未归一化CRLF、测试误读SubscriptionReader包装层；均保留失败事实，修正对应夹具/读取代码后才记以上PASS，未放宽原产品门。
+- AST解析与`git diff --check`通过。没有运行全仓suite、用户服务、真实Q4授权/订阅/验收或close；不是生产启用或Graph真实联调通过。夹具的session/Scope设置沿既有LocalProject完整CAS构造，真实adapter/签名/receipt/读取不mock；不是生产账户或模型发言认证。
+
+后续：中央独立审阅与Graph按实际字段联调，真实独立作者批次及原Q4 rev3保全另行执行。生产当前输入/registry/blob仍须到时重核，不把本隔离结果当正式历史补登。
+
 ## 2026-09-17 ADR0062接续：Pending
 
 中央按9e73dea/7599cfb冻结字段bootstrap authorization-v2/source-v2两现有资源，未新增资源/事件种类、未改旧必填字段。18静态检查PASS0.120s，独立三路径审阅无阻断并复跑18 PASS0.122s；authorization hash b4fa06761e615ae491b916eb0fcb1607f881560b37f09726dab2e7843272cd96、source hash 79e586fc9f93822221a6d0dba436720dab93979a2867fd5eab00b044fb5ff651。新增8项已登记。角色、签名、完整覆盖、差异集合、替代与撤销仍由后继Core实现验证，不能由结构通过外推；新数据必须等代码/读者升级后启用。

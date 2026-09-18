@@ -7,10 +7,11 @@ HMAC alone is not a technical review, user acceptance, or an execution grant.
 from __future__ import annotations
 
 import os
+import copy
 import datetime as dt
 
 from .local_operation_adapter import _entries, _seal, _verify
-from .operation_context import OperationError, digest, privacy, publish, read_json, shape, require_context, issuance
+from .operation_context import OperationError, digest, privacy, publish, read_json, shape, require_context, issuance, timestamp
 from .feedback_coverage import _ancestors
 from .schema import _read_schema
 
@@ -125,6 +126,9 @@ def _coverage(context, coverage, *, recorded=True):
             raise OperationError("source coverage outside current exact grant")
     if recorded:
         states = _states(context)
+        target = state['snapshot']['grant'].get('historical_binding_target')
+        if target:
+            states = {k: v for k, v in states.items() if k == target['binding_ref']}
         for item in coverage:
             if not any(item in delivery["coverage"] for s in states.values() for delivery in s["deliveries"].values()):
                 raise OperationError("source coverage has no exact recorded delivery")
@@ -142,7 +146,7 @@ def _authorized_input(state, ref, expected):
 def record_source(context, *, source_type, source_ref, payload, user_feedback_ref=None):
     """Sign only semantically checked normalized sources under a current grant."""
     state = require_context(context)
-    if state["record"].get("adapter") != "local" or state["record"]["mode"] != "write":
+    if state.get('historical_inspection') or state["record"].get("adapter") != "local" or state["record"]["mode"] != "write":
         raise OperationError("source signing requires a current local write context")
     required = {"delivery": "delivery", "validation": "delivery", "technical-review": "technical-review",
                 "user-feedback": "feedback", "reopen-request": "reopen", "carry-forward": "acceptance-carry-forward",
@@ -158,6 +162,9 @@ def record_source(context, *, source_type, source_ref, payload, user_feedback_re
         bound = _states(context).get(payload.get('binding_ref'))
         if bound is None:
             raise OperationError('technical source needs recorded binding')
+        target = state['snapshot']['grant'].get('historical_binding_target')
+        if target and payload['binding_ref'] != target['binding_ref']:
+            raise OperationError('technical source targets another historical binding')
         policy = state['snapshot']['grant'].get('acceptance_policy')
         if not policy or bound.get('acceptance_policy') != policy:
             raise OperationError('technical source responsibility not currently authorized')
@@ -225,7 +232,47 @@ def record_source(context, *, source_type, source_ref, payload, user_feedback_re
 def validate_technical_inputs(state, payload):
     """Verify independently frozen assertions; a valid signature alone is insufficient."""
     from .local_operation_adapter import _input_path
+    grant = state['snapshot']['grant']
+    authority = (grant.get('acceptance_policy') or {}).get('technical_authority')
+    if authority:
+        provenance = payload.get('decision_provenance')
+        if (not provenance or payload['assessor_ref'] != authority['assessor_ref'] or
+                any(provenance[k] != authority[k] for k in
+                    ('authority_id', 'mode', 'decision_host_ref', 'decision_session_ref'))):
+            raise OperationError('untrusted technical decision identity')
+        if authority['mode'] == 'solo' and (
+                grant['member_id'] != authority['assessor_ref'] or
+                grant['host_id'] != authority['decision_host_ref'] or
+                not grant['platform_session_ref'] or
+                grant['platform_session_ref'] != authority['decision_session_ref']):
+            raise OperationError('Solo requires the exact authorized current session')
+        inputs = grant.get('technical_input_sources', [])
+        whitelist = {x['ref']: x['sha256'] for x in inputs}
+        if len(whitelist) != len(inputs):
+            raise OperationError('ambiguous technical input whitelist')
+        def verified(ref):
+            if whitelist.get(ref['ref']) != ref['sha256']:
+                raise OperationError('technical decision/evidence outside author whitelist')
+            value = read_json(_input_path(state['host'].root, state['host'].common, ref['ref']))
+            if digest(value) != ref['sha256']:
+                raise OperationError('frozen technical input changed')
+            return value
+        expected = copy.deepcopy(payload)
+        del expected['decision_provenance']['decision_source']
+        if verified(provenance['decision_source']) != expected:
+            raise OperationError('technical decision differs from independent author input')
+        decided = timestamp(provenance['decided_at'])
+        if decided > dt.datetime.now(dt.timezone.utc):
+            raise OperationError('technical decision time is in the future')
+        for row in [*payload['assertions'], *([payload['scope_applicability']] if payload.get('scope_applicability') else [])]:
+            for ref in row['evidence_refs']:
+                verified(ref)
+        # Native-mode conditions still pass through the unchanged native verifier.
+        if all(row['evidence_mode'] == 'author-verified-input' for row in payload['assertions']):
+            return
     for assertion in payload['assertions']:
+        if authority and assertion['evidence_mode'] == 'author-verified-input':
+            continue
         matched = False
         for evidence_ref in assertion['evidence_refs']:
             matched = False  # Every cited input must resolve, not only the first.
@@ -247,7 +294,6 @@ def validate_technical_inputs(state, payload):
                             and assertion['version'] == mapping['candidate_head']
                             and assertion['scope_ref'] in mapping['coverage']
                             and assertion['decision'] == 'passed'):
-                        from .operation_context import timestamp
                         if dt.datetime.now(dt.timezone.utc) >= timestamp(package['validation_fresh_until']):
                             raise OperationError('native technical review expired')
                         # Native decisions were verified at prepare. Recheck their
