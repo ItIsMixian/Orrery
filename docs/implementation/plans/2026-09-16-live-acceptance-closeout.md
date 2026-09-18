@@ -11,6 +11,8 @@ Validation: [Pending](../../validation/2026-09-16-live-acceptance-closeout.md)
 
 ## 第一批正式补登
 
+2026-09-18用户追加明确个人验收：截图红框EXCL/DOC-DEMO/K0/C0/B/C/E/K3的当前已交成果直接按本次反馈记录，不再追旧对话。当前源3030732/registry12，旧观察保留；E原partial/未交范围不假改delivered，非本次范围不推定通过。按既有作者观察入口准确注明个人反馈来源，不捏造正式操作事件或回收权限。
+
 ### 2026-09-18 复用既有技术证据的集中收口
 
 按维护者要求由本会话自行处理，不委派、不重跑既有审阅。Q2原入箱/去重/状态技术范围、D原受控接续范围、SMALL-CHANGE已批准调用编排首段、SKILL-WORKFLOWS四入口及已批准窄修订，依据已提交的独立审阅/中央验证/安装记录集中给出技术验收结论，并在package-progress-observations追加精确版本的author-recorded观察。保留旧观察；明确这不是task-operation close、用户体验接受、发布或回收授权，不能用作者观察触发自动删除/消费者none。其余包证据/范围不同仍单列，不能批量假接受。

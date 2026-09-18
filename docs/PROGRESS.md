@@ -1,5 +1,7 @@
 # 当前进度
 
+2026-09-18维护者本次明确个人验收截图红框八项：EXCL/DOC-DEMO/K0/C0/B/C/E/K3。已追加绑定当前3030732成果的author-recorded接受观察，不追查或倒填旧日期，旧观察保留。E原partial交付不伪改为完整，其他七项已交范围可显示已验收；不写虚假正式close/技术通过或回收权限。来源与范围详见acceptance-responsibility-reconciliation当日表。
+
 本会话直接收口四项已有技术证据：Q2原范围、D受控接续、SMALL-CHANGE首段、SKILL-WORKFLOWS，中央结论与author-recorded验收观察已补（正式机器关闭尚未由此产生）。顶部单一状态源码已修并部署载荷核到新函数，旧多轴顶行已移除；不新增颜色/事实、不委派。其余包及消费者域仍按实际缺口处理，不称全图完成。
 
 用户要求不再委派，中央直接恢复卡片单一顶部状态：显示与测试已修，5项定向通过；不新增颜色、不改变事实，待可见8765载荷核对。其它包沿existing-package-closeout与live-acceptance-closeout既有材料继续，不能以Q4完成代表整体完成，不重做全量审计。

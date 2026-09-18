@@ -600,6 +600,215 @@ Status: Author-recorded observations; not runtime or approval authority
       "affected_subsystem_ids": [],
       "purpose": "把任务产生的待处理事项可靠地记下来，避免重复投递，并保留每次投递的结果。"
     }
+    ,
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 12,
+      "package_id": "K0",
+      "observation_revision": 2,
+      "delivery_state": "delivered",
+      "integration_state": "not-applicable",
+      "acceptance_state": "accepted",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md",
+        "docs/validation/2026-09-07-task-model-graph-and-coordination.md",
+        "docs/PROGRESS.md",
+        "docs/validation/2026-09-16-acceptance-responsibility-reconciliation.md"
+      ],
+      "candidate_oid": "3030732d0f8b24d3ae0107850c1c33df0d800df3",
+      "integration_oid": null,
+      "recorded_at": "2026-09-18T16:00:42.108Z",
+      "current_note": "维护者2026-09-18本次个人验收通过，绑定当前已交成果；作者记录，非正式关闭事件。旧记录保留，不扩展至未来功能或工作树删除。",
+      "primary_subsystem_id": "documentation-system",
+      "affected_subsystem_ids": [
+        "authority-meta-model"
+      ],
+      "purpose": "核对现有代码、任务记录和契约，确定哪些成果可复用、后续需要补什么。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 12,
+      "package_id": "C0",
+      "observation_revision": 2,
+      "delivery_state": "delivered",
+      "integration_state": "not-applicable",
+      "acceptance_state": "accepted",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-07-task-model-graph-and-coordination.md",
+        "docs/validation/2026-09-07-task-model-graph-and-coordination.md",
+        "docs/PROGRESS.md",
+        "docs/validation/2026-09-16-acceptance-responsibility-reconciliation.md"
+      ],
+      "candidate_oid": "3030732d0f8b24d3ae0107850c1c33df0d800df3",
+      "integration_oid": null,
+      "recorded_at": "2026-09-18T16:00:42.108Z",
+      "current_note": "维护者2026-09-18本次个人验收通过，绑定当前已交成果；作者记录，非正式关闭事件。旧记录保留，不扩展至未来功能或工作树删除。",
+      "primary_subsystem_id": "documentation-system",
+      "affected_subsystem_ids": [
+        "authority-meta-model"
+      ],
+      "purpose": "把首段实施需要的接口、修改范围与交付要求定清楚，供后续工作引用。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 12,
+      "package_id": "B",
+      "observation_revision": 2,
+      "delivery_state": "delivered",
+      "integration_state": "partial",
+      "acceptance_state": "accepted",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/validation/2026-09-08-local-graph-preservation-integration.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+        "docs/validation/2026-09-08-multi-worktree-operation-adapter.md",
+        "docs/PROGRESS.md",
+        "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md",
+        "docs/validation/2026-09-16-acceptance-responsibility-reconciliation.md"
+      ],
+      "candidate_oid": "3030732d0f8b24d3ae0107850c1c33df0d800df3",
+      "integration_oid": "44ebdef116f5896deda282d5896dba644256ab01",
+      "recorded_at": "2026-09-18T16:00:42.108Z",
+      "current_note": "维护者2026-09-18本次个人验收通过，绑定当前已交成果；作者记录，非正式关闭事件。旧记录保留，不扩展至未来功能或工作树删除。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": [],
+      "purpose": "让任务身份和交付记录独立于工作树保存，支持可靠更新，并在中断或回收后保留历史。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 12,
+      "package_id": "C",
+      "observation_revision": 5,
+      "delivery_state": "delivered",
+      "integration_state": "integrated",
+      "acceptance_state": "accepted",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/validation/2026-09-07-task-model-graph-and-coordination.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+        "docs/validation/2026-09-08-graph-operation-reader.md",
+        "docs/validation/2026-09-07-w7-4-graph-planning-preview.md",
+        "docs/validation/2026-09-08-module-focus-and-shared-entry-motion.md",
+        "docs/PROGRESS.md",
+        "docs/implementation/plans/2026-09-08-graph-operation-reader.md",
+        "docs/validation/2026-09-16-existing-package-closeout.md",
+        "docs/validation/2026-09-09-q4-persistent-reading.md",
+        "docs/validation/2026-09-09-visible-session-and-automation-goal.md",
+        "docs/validation/2026-09-08-consumer-completeness.md",
+        "docs/validation/2026-09-16-acceptance-responsibility-reconciliation.md"
+      ],
+      "candidate_oid": "3030732d0f8b24d3ae0107850c1c33df0d800df3",
+      "integration_oid": "3030732d0f8b24d3ae0107850c1c33df0d800df3",
+      "recorded_at": "2026-09-18T16:00:42.108Z",
+      "current_note": "维护者2026-09-18本次个人验收通过，绑定当前已交成果；作者记录，非正式关闭事件。旧记录保留，不扩展至未来功能或工作树删除。",
+      "primary_subsystem_id": "documentation-system",
+      "affected_subsystem_ids": [],
+      "purpose": "把工作安排、当前进度和历史关系画在同一观测台里，帮助理解谁在推进、需要什么输入。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 12,
+      "package_id": "E",
+      "observation_revision": 6,
+      "delivery_state": "partial",
+      "integration_state": "partial",
+      "acceptance_state": "accepted",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-05-durable-task-retention-and-resumption.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+        "docs/validation/2026-09-08-multi-worktree-operation-adapter.md",
+        "docs/PROGRESS.md",
+        "docs/implementation/plans/2026-09-08-debt-closeout.md",
+        "docs/implementation/plans/2026-09-15-peer-conflict-observation.md",
+        "docs/validation/2026-09-15-peer-conflict-observation.md",
+        "docs/validation/2026-09-16-existing-package-closeout.md",
+        "docs/validation/2026-09-16-acceptance-responsibility-reconciliation.md"
+      ],
+      "candidate_oid": "3030732d0f8b24d3ae0107850c1c33df0d800df3",
+      "integration_oid": "4e0f85d3af05e99053d38ed81f22615746cfd6e5",
+      "recorded_at": "2026-09-18T16:00:42.108Z",
+      "current_note": "维护者2026-09-18本次个人验收通过，绑定当前已交成果；作者记录，非正式关闭事件。原未交范围仍保留，不将个人接受变成全部实现完成。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": [],
+      "purpose": "让规划和执行复用同一套项目事实，只核对相关变化，减少重复扫描和重复安排。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 12,
+      "package_id": "K3",
+      "observation_revision": 2,
+      "delivery_state": "delivered",
+      "integration_state": "integrated",
+      "acceptance_state": "accepted",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/validation/2026-09-08-k3-feedback-coverage.md",
+        "docs/validation/2026-09-08-operation-authority-source.md",
+        "docs/PROGRESS.md",
+        "docs/implementation/plans/2026-09-08-k3-feedback-coverage.md",
+        "docs/validation/2026-09-16-acceptance-responsibility-reconciliation.md"
+      ],
+      "candidate_oid": "3030732d0f8b24d3ae0107850c1c33df0d800df3",
+      "integration_oid": "3030732d0f8b24d3ae0107850c1c33df0d800df3",
+      "recorded_at": "2026-09-18T16:00:42.108Z",
+      "current_note": "维护者2026-09-18本次个人验收通过，绑定当前已交成果；作者记录，非正式关闭事件。旧记录保留，不扩展至未来功能或工作树删除。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": [],
+      "purpose": "把你的反馈关联到具体交付版本与范围，保留验收、驳回和返工过程，避免误改其他工作。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 12,
+      "package_id": "EXCL",
+      "observation_revision": 2,
+      "delivery_state": "delivered",
+      "integration_state": "integrated",
+      "acceptance_state": "accepted",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/validation/2026-09-08-exclusive-resource-gateway.md",
+        "docs/PROGRESS.md",
+        "docs/implementation/plans/2026-09-08-exclusive-resource-gateway.md",
+        "docs/validation/2026-09-16-acceptance-responsibility-reconciliation.md"
+      ],
+      "candidate_oid": "3030732d0f8b24d3ae0107850c1c33df0d800df3",
+      "integration_oid": "3030732d0f8b24d3ae0107850c1c33df0d800df3",
+      "recorded_at": "2026-09-18T16:00:42.108Z",
+      "current_note": "维护者2026-09-18本次个人验收通过，绑定当前已交成果；作者记录，非正式关闭事件。旧记录保留，不扩展至未来功能或工作树删除。",
+      "primary_subsystem_id": "release-and-toolchain",
+      "affected_subsystem_ids": [],
+      "purpose": "为需要独占修改的资源提供受控的本机授权与写入通路，避免多个执行者互相覆盖。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 12,
+      "package_id": "DOC-DEMO",
+      "observation_revision": 2,
+      "delivery_state": "delivered",
+      "integration_state": "not-applicable",
+      "acceptance_state": "accepted",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-08-workgraph-showcase-demo.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+        "docs/validation/2026-09-08-workgraph-showcase-demo.md",
+        "docs/PROGRESS.md",
+        "docs/validation/2026-09-16-acceptance-responsibility-reconciliation.md"
+      ],
+      "candidate_oid": "3030732d0f8b24d3ae0107850c1c33df0d800df3",
+      "integration_oid": null,
+      "recorded_at": "2026-09-18T16:00:42.108Z",
+      "current_note": "维护者2026-09-18本次个人验收通过，绑定当前已交成果；作者记录，非正式关闭事件。旧记录保留，不扩展至未来功能或工作树删除。",
+      "primary_subsystem_id": "release-and-toolchain",
+      "affected_subsystem_ids": [
+        "documentation-system",
+        "test-coverage"
+      ],
+      "purpose": "用可单文件分享的动态工作图和模块探索，向朋友或项目访客解释Orrery的工作方式。"
+    }
   ]
 }
 ```
