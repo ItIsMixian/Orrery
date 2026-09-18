@@ -2,6 +2,10 @@
 
 Status: Pending
 
+## 2026-09-18 八项历史人工关闭：Pending实现
+
+维护者明确批准本批人工关闭并停止追查缺失旧记录。依ADR0063记录独立人工关闭，不假称八项task-operation close已存在；计划项无需伪造执行身份。收敛保留下游/未知原生依赖，正常未来任务不自动走例外。
+
 ## 2026-09-18 当前会话自行集中核现有技术证据
 
 复用已提交独立审阅/中央验证/安装证据，当前中央会话给Q2原范围、D受控接续、SMALL-CHANGE首段、SKILL-WORKFLOWS四项技术验收结论，见central-technical-acceptance当日表。package-progress-observations保留原观察并追加更高修订、精确candidate和依据，source_class仍author-recorded；不是正式操作账本close或人工反馈。实际Core parser与_bind_progress核四项均recorded/accepted无冲突；未重跑这些包旧测试、不委派、不改Q4 cursor10或grant。

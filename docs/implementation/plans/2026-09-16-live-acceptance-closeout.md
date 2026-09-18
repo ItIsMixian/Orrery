@@ -25,6 +25,14 @@ Validation: [Pending](../../validation/2026-09-16-live-acceptance-closeout.md)
 
 ## 收尾与图消费
 
+### 2026-09-18 本批历史人工关闭（已明确批准）
+
+依ADR0063，当前会话直接实现独立legacy-manual-closeout-v1结构及planning_context有界解析/绑定，读取同一已提交package-progress文档的独立标记，不扩v1进度对象或伪造task-operation事件。批次只列已确认八项，绑定接受版本、package定义和原Plan内容摘要、明确关闭依据；严格字段/重复/版本/内容冲突拒绝。未来无显式批次不生效。
+
+源码范围：Core planning_context.py、新schema/legacy-manual-closeout-v1.json；Observatory workstream_experience.py；tests/test_legacy_manual_closeout.py及必要已有planning/ui测试；本Plan、对应Validation、作者批次和正常State/DEVLOG/CI映射。无代理、无新会话、无真实源grant/账本重写、无浏览器自动化或工作树删除。
+
+收敛使用完整未过滤的已提交registry与package_inputs，保留未闭下游/未覆盖活动native边/未知或冲突源；既有正式新记录优先，不能被历史manual覆盖。详情明确人工关闭，主卡仍一个短状态；执行收起可由历史/搜索/聚焦找回。纯定向验证解析/范围漂移/接受撤回/新版本/依赖与history/search保全，最后只读核实际服务。
+
 仅完整交付、全当前coverage已接受、所需技术review和证据满足时，通过原close(completed)入口收尾。局部接受先落账，不能用cancelled/superseded掩盖剩余范围。close/feedback不是删除工作区授权或consumer none证明。
 
 正式reader恢复后，核实际subscription选择覆盖目标绑定，再通过受支持方法接入新增本轮绑定；读取扩展只限本项目本批明确绑定，不接其它项目/凭据，不绕已有same-package门。若当前接口无法表达新增绑定选择，给出精确限制，先做必要的原包实现范围修订，不私改订阅存储。
