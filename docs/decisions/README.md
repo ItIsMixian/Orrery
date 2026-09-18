@@ -2,6 +2,8 @@
 
 ADRs record what was decided and why. Accepted ADRs are immutable history; later ADRs may amend or supersede them.
 
+- [ADR-0064: 已有交付记录准入与无关工作环境解耦](0064-existing-delivery-recording-admission.md) — Accepted；仅修订 ADR-0053 的已有交付后续记录 prepare 要求，新交付及源码准入保持。
+
 Required metadata:
 
 - `Status`: Proposed, Accepted, Deprecated, or Superseded by ADR-NNNN

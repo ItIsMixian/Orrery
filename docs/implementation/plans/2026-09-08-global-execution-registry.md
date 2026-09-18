@@ -2,6 +2,8 @@
 
 Status: Approved index of concrete planned work; not runtime or completion authority
 
+2026-09-18 SMALL-CHANGE 同包追加：[已有交付记录解耦](2026-09-16-small-change-fast-lane.md#recording-decoupling)，ADR-0064 已接受。当前中央自行实施，不委派旧 task_ids 对应 Worker；保留包身份与既有首段历史，追加尚未交付。不修改 Q4 原范围/账本或八项人工关闭批次。
+
 2026-09-17已接受ADR0062：原K3/Q4/C的验收与读源Plan新增中央/Solo责任及旧Q4显式迁移；原SKILL-WORKFLOWS对应责任说明接续。复用原包/范围引用/依赖，不新增图节点；当前字段冻结准备，未实施或真实验收，不把授权当完成。
 
 SKILL-WORKFLOWS原包接续：four-workflow-skills Plan的2026-09-16决策分流窄修订已获维护者确认，仅两入口及原Validation；不增加节点。Q3当前依据回归ADR0040，0059保留为重复立项历史，不改变已有Q3授权或0060/0061实施范围。

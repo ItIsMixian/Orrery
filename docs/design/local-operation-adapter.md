@@ -14,6 +14,14 @@ strict task-operation-authorization-v1注解由项目作者维护，policy标识
 
 ## prepare与跨进程
 
+### 2026-09-18 实施细化：已有交付后续记录
+
+依据 [ADR-0064](../decisions/0064-existing-delivery-recording-admission.md)，仅已核实 historical_binding_target 且 permitted kinds 不含 bind/delivery 的 grant 使用记录专用准备路径。先验证独立作者与已有账本目标，不能凭未验证 grant 或客户端开关跳过准入。
+
+保留目标身份/Scope授权匹配、原交付及来源撤销、显式 input_source_refs/technical_input_sources、选定 native review 输入和期限、签名/作者高水位/存储及 CAS。准备与写入均不依赖无关 peer 的参与链、HEAD、index 或无关项目目录成员。目标身份采用安全原生记录的稳定身份与授权 Scope 字段；普通 head/captured_at/运行观察更新不代表新授权。身份或授权 Scope 变化仍拒绝，不能冒称源码 current。
+
+新交付仍完整 prepare。新路径签名快照明确独立 profile，旧快照检查保持原样。错误说明具体对象和需重新准备/补证据的动作；正常恢复不再次询问相同产品授权。
+
 ### 2026-09-18 已确认：按操作及实际关联范围核查
 
 维护者明确同意：源码修改核相关文件/重叠写入者/接口；记录交付或验收核本任务授权、精确版本和证据、账本并发；整合核候选/目标分支及冲突；只读查询核读取权限与来源。中央修改无关交接文档或无关工作树状态陈旧，不应单独造成另一个任务记录失效；相关接口、授权撤销、绑定/证据或存储变化仍必须拒绝。
