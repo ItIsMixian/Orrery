@@ -2,6 +2,10 @@
 
 Status: Pending
 
+## 2026-09-18 当前会话自行集中核现有技术证据
+
+复用已提交独立审阅/中央验证/安装证据，当前中央会话给Q2原范围、D受控接续、SMALL-CHANGE首段、SKILL-WORKFLOWS四项技术验收结论，见central-technical-acceptance当日表。package-progress-observations保留原观察并追加更高修订、精确candidate和依据，source_class仍author-recorded；不是正式操作账本close或人工反馈。实际Core parser与_bind_progress核四项均recorded/accepted无冲突；未重跑这些包旧测试、不委派、不改Q4 cursor10或grant。
+
 ## 2026-09-18 Q4真实Graph消费：已核实
 
 默认单源修复e239181已审阅整合，记录源5f11175876a1a00ddceb43696222dd569aa44aa8。通过same-origin正常stop更新原8765，用户要求可见命令行；随后实际监听PID261732（可见Console启动），health正常。冷启动先cached-stale/not-configured，随后reader ready/cursor10，约一轮proof准备后实际Graph GET约1450ms返回ready/fresh、cursor10原hash、bound_plan_proofs ready、binding matched、migration_applicability matched。

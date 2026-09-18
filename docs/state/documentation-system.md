@@ -1,5 +1,7 @@
 # 文档系统 State
 
+四项原范围已有中央技术验收作者记录：Q2、D、SMALL-CHANGE首段、SKILL-WORKFLOWS；版本和证据见central-technical-acceptance最新表，原观察保留。作者观察不等同正式close或消费者域完整，不授回收权。
+
 卡片顶部已在源码恢复为一个短主状态；完整多轴仍留详情，不变更事实与配色。当前会话直接实施、5定向检查通过，实际服务更新另核。此前顶部串接全部状态是相对已确认预览的偏差，不是用户批准的新设计。
 
 Q4真实闭环现已核实：原交付三技术范围经正式验收/关闭，cursor10，8765真实页面模型已accepted/closed/eligible、当前范围迁移证明matched。当前consumer unknown保留节点，其他包和全图完成不由Q4推断；不自动回收工作树。

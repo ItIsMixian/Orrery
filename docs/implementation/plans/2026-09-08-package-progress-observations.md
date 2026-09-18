@@ -504,6 +504,102 @@ Status: Author-recorded observations; not runtime or approval authority
       "affected_subsystem_ids": [],
       "purpose": "按需读取与当前工作有关的变化，发现登记遗漏或过期时通过受支持入口补齐。"
     }
+    ,
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 12,
+      "package_id": "SMALL-CHANGE",
+      "observation_revision": 3,
+      "delivery_state": "delivered",
+      "integration_state": "integrated",
+      "acceptance_state": "accepted",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-16-small-change-fast-lane.md",
+        "docs/validation/2026-09-16-small-change-fast-lane.md",
+        "docs/validation/2026-09-16-central-technical-acceptance.md"
+      ],
+      "candidate_oid": "aaa59f2ca55bda7ddc74eecf677c5306c34a96d5",
+      "integration_oid": "aaa59f2ca55bda7ddc74eecf677c5306c34a96d5",
+      "recorded_at": "2026-09-18T15:50:39.765Z",
+      "current_note": "中央技术验收已批准的调用编排首段：有效状态0sync、1完整prepare；不是后续完整快速通道。作者观察，非正式close。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": [],
+      "purpose": "在已有授权的小修改流程里减少重复同步，保留安全核验与交付记录。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 12,
+      "package_id": "SKILL-WORKFLOWS",
+      "observation_revision": 3,
+      "delivery_state": "delivered",
+      "integration_state": "integrated",
+      "acceptance_state": "accepted",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/implementation/plans/2026-09-15-four-workflow-skills.md",
+        "docs/validation/2026-09-15-four-workflow-skills.md",
+        "docs/validation/2026-09-16-central-technical-acceptance.md"
+      ],
+      "candidate_oid": "a3c4a4e8039e235a5466bd3522b6c57f1d24cd78",
+      "integration_oid": "902e9d127dcd5cda2130f23a6e12930ccf9994db",
+      "recorded_at": "2026-09-18T15:50:39.768Z",
+      "current_note": "四入口及已批准窄修订已整合、安装并核验，中央技术验收通过；不外推宿主自动执行/通知。作者观察，非正式close。",
+      "primary_subsystem_id": "release-and-toolchain",
+      "affected_subsystem_ids": [
+        "documentation-system"
+      ],
+      "purpose": "四入口工作流本地实现、验证与保全安装。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 12,
+      "package_id": "D",
+      "observation_revision": 3,
+      "delivery_state": "delivered",
+      "integration_state": "integrated",
+      "acceptance_state": "accepted",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/validation/2026-09-08-workstream-preservation.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+        "docs/PROGRESS.md",
+        "docs/implementation/plans/2026-09-08-debt-closeout.md",
+        "docs/validation/2026-09-16-existing-package-closeout.md",
+        "docs/validation/2026-09-16-central-technical-acceptance.md"
+      ],
+      "candidate_oid": "d9b936dbf59d9f0313f89c7a7db8483bdee47012",
+      "integration_oid": "8b824437daf8e88e48aba3188e065fd21deb92a5",
+      "recorded_at": "2026-09-18T15:50:39.768Z",
+      "current_note": "中央已按既有完整证据技术验收原受控接续范围；真实宿主接入属于原排除项。此为作者验收观察，正式操作关闭/消费者域未由此补造。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": [],
+      "purpose": "在原工作树回收后，依据保留的身份和成果找到任务，并在合适的新环境中接着做。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 12,
+      "package_id": "Q2",
+      "observation_revision": 2,
+      "delivery_state": "delivered",
+      "integration_state": "integrated",
+      "acceptance_state": "accepted",
+      "source_class": "author-recorded",
+      "evidence_refs": [
+        "docs/validation/2026-09-08-q2-durable-delivery.md",
+        "docs/validation/2026-09-08-current-package-input-reconciliation.md",
+        "docs/PROGRESS.md",
+        "docs/implementation/plans/2026-09-08-q2-durable-delivery.md",
+        "docs/validation/2026-09-16-central-technical-acceptance.md"
+      ],
+      "candidate_oid": "25046bd4107ceb560fe20288f777e69997ae83d9",
+      "integration_oid": "57f6b607ceb215c4d2c51cd795b75ff241ac2e67",
+      "recorded_at": "2026-09-18T15:50:39.768Z",
+      "current_note": "中央已复用修正版审阅、隔离检查与CLI接线证据，技术验收入箱/去重/状态原范围；不代表安静通知或用户接受。作者观察，非正式close。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": [],
+      "purpose": "把任务产生的待处理事项可靠地记下来，避免重复投递，并保留每次投递的结果。"
+    }
   ]
 }
 ```

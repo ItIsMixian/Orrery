@@ -1,5 +1,18 @@
 # 中央技术验收结论
 
+## 2026-09-18 现有范围集中技术验收（本会话自行完成）
+
+仅复用已经存在的、对应下列精确交付的证据，不重做全量审计或独立测试。以下四项原范围技术验收通过，结论由当前有权中央会话作出；Graph可投影为明确标注的author-recorded观察，不冒充正式操作事件或用户接受。
+
+| 包 | 技术验收对应交付 | 复用依据与范围 | 明确不包含 |
+|---|---|---|---|
+| Q2 | 25046bd4107ceb560fe20288f777e69997ae83d9 | q2-durable-delivery Validation记录修正版逐项源码复审、本地整合、独立隔离11项检查及中央CLI接线验证；入箱、去重、投递状态原范围 | Q3真实安静通知、用户已读/接受 |
+| D | d9b936dbf59d9f0313f89c7a7db8483bdee47012 | existing-package-closeout既有矩阵及debt-closeout证据：同身份新环境恢复、查询/预演、幂等与失败保全，已整合8b824437 | 原范围明确排除的真实宿主创建/接入、实际回收 |
+| SMALL-CHANGE | aaa59f2ca55bda7ddc74eecf677c5306c34a96d5 | small-change-fast-lane Validation：独立审阅、中央28项、临时原生258子进程；已有效状态0sync/1完整prepare的首段结果 | 后续完整快速通道、L2持续批准或跨调用权限证明复用 |
+| SKILL-WORKFLOWS | a3c4a4e8039e235a5466bd3522b6c57f1d24cd78 | four-workflow-skills Validation：四入口原安装与测试、两窄修订源整合/本机安装、独立四场景及格式/源一致核验 | 所有宿主自动执行、后台通知、未来协作流程改造 |
+
+所有未完成的正式机器关闭/消费者域条件保持原样，不将本表扩写为closed事件。C当前顶部单状态显示纠偏独立处理；B/K0/C0/K3/EXCL/DOC-DEMO及Q3/Q5/K6不由这四项推定全包通过。
+
 Date: 2026-09-16
 Status: Scoped technical acceptance recorded; not human feedback or lifecycle closure
 

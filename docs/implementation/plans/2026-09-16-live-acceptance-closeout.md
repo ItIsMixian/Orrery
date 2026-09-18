@@ -11,6 +11,10 @@ Validation: [Pending](../../validation/2026-09-16-live-acceptance-closeout.md)
 
 ## 第一批正式补登
 
+### 2026-09-18 复用既有技术证据的集中收口
+
+按维护者要求由本会话自行处理，不委派、不重跑既有审阅。Q2原入箱/去重/状态技术范围、D原受控接续范围、SMALL-CHANGE已批准调用编排首段、SKILL-WORKFLOWS四入口及已批准窄修订，依据已提交的独立审阅/中央验证/安装记录集中给出技术验收结论，并在package-progress-observations追加精确版本的author-recorded观察。保留旧观察；明确这不是task-operation close、用户体验接受、发布或回收授权，不能用作者观察触发自动删除/消费者none。其余包证据/范围不同仍单列，不能批量假接受。
+
 优先核DOC-DEMO 5944d64中英文门面/动态故事预览，以及C 36a5088的9/8Graph展示与历史入口体验，原短反馈和排除范围见acceptance-responsibility-reconciliation及对应Validation。先查询已有完整前缀和exact binding/delivery/version/coverage，缺历史交付则只按真实证据补bind/delivery；不能重复创造历史或缩减原required_scopes来关闭。
 
 中央从实际源确定独立作者policy/grant，精确绑定原项目/member/host/workstream/platform、原Plan/包/版本、Scope、required scopes、技术验证输入、允许操作。原6178只能消费已提交作者授权，不自签；Q4 grant不转用。验收source按agent-transcribed/短反馈定位/原coverage登记，query读回匹配版本/范围/来源，幂等和冲突历史保留。没有passed技术依据时不能把人工体验接受改写成自动测试通过。
