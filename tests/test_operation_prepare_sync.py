@@ -373,6 +373,7 @@ class OperationPrepareFastPathTests(unittest.TestCase):
         self.prepare.side_effect = self.original_prepare
         with patch.object(local, '_layout', return_value=(self.root, self.root / '.git')), \
              patch.object(local, '_coordination_inputs', return_value=[]), \
+             patch.object(local, '_anchor', side_effect=oc.NeedsRevalidation('needs-revalidation: explicit authority anchor unavailable')), \
              patch.object(local, '_issue_context', side_effect=AssertionError('stale issuance')):
             result = self.run_prepare()
         self.assertEqual(self.observe.call_count, 2)
