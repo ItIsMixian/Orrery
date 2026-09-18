@@ -1,5 +1,7 @@
 # 跨会话交接
 
+当前后继：Q4账本已完成且禁止重放，Graph连续busy已由原owner实际3次HTTP与代码定位为默认单源发布/长读竞争。原Plan新增限定Observatory读取接线及并发测试，待原Graph实施；若需Core先报精确耗时/路径，不改信任语义。协作流程改造仍后置，不让用户再次授权同一功能修复。
+
 最新：真实Q4已完成，不再prepare/重写！author3c619282/Scope86，policy8/technical9/close10，cursor10/hash889d16ab6eb6d9eed073f6603099b8ee7aeba36c3089d45a28a5ca2579109856、pending空、3technical passed、closure_current valid。原6178最终结果在其ignored live-acceptance-20260918/q4-central-result.json，旧14账本与订阅rev3保全。中央两份用户草稿已从stash6137d37b…按hash恢复。当前只剩本批Graph实际消费仍busy/checking（可见8765窗口，generation150）；原Graph已派只读精确诊断，不重验授权/重放记录。用户明确先现有功能收尾再改协作流程，禁止趁机展开后者。其它包仍独立处理，不冒全图完成。
 
 最新：6177cb0已整合容量修复62bad9c，中央候选/整合36PASS，两个测试已登记。原Worker实际Scope85/part77在候选提交后current；新集成推进后需要一次实际准入，再据返回Scope更新本批作者309c4ab（只改运行Scope/revision，冻结技术决定/原绑定/原policy摘要保持），续原固定幂等批次。真实cursor7未变。不要等待Worker自动回报：其发送曾被宿主审查拒绝，中央须主动取紧凑状态。stash1978d568…和用户草稿保持。

@@ -25,6 +25,14 @@ Validation: [Pending](../../validation/2026-09-16-acceptance-and-read-source-con
 
 ## 完整结果
 
+### 2026-09-18 真实Q4已关闭后的默认单源发布饥饿修复
+
+Q4已真实policy8/technical9/close10，原订阅读回有效；8765底图ready而连续HTTP因operation-source-busy退回空记录。原Graph只读核实后台refresh长持_read_gate、HTTP排队1秒/总3秒；后台/proof入口重复经过完整query和currentness。PID高CPU仅证明忙运算，尚无具体Core阶段耗时结论，不称死锁。此为当前记录到页面结果的缺口，不是新增协作流程/验收机制。
+
+原Graph仅在task_operation_projection.py及必要workstream_graph_cache.py、tests/test_task_operation_projection.py、tests/test_graph_operation_http.py与原Graph Validation修默认单源发布接线。先用受控并发/时钟复现后台长读压住HTTP；长验证与发布结果获取解耦、隔离候选原子发布，同一目标的未变化proof避免重复完整准备。保留每请求Core当前性否决、source/epoch/cursor/target一致性、撤销/停用/短租约/未完成操作拒绝；不得以旧ready或TTL代替核实，不跳过检查，不靠延长超时凑通过，不新增无界线程/任务或主动通知。
+
+既有模块和输出契约不变。若只靠Observatory无法实现有界新鲜读，先返回具体Core调用耗时/重复点与必要精确路径，再由中央补原范围接线，不自行改变Core信任规则。验证按纯并发反例→少量真实只读已完成Q4→实际HTTP/页面模型顺序；不得重放真实验收、close或改变旧订阅。独立审阅/整合由中央负责，真实8765只用可见命令行窗口。
+
 ### 2026-09-17 实际补登前参与历史容量兼容修正
 
 真实Q4 prepare在任何context/source/操作事件写入前拒绝：24个参与链目录加256个子条目共280，超过adapter旧256枚举预算；cursor7、旧订阅rev3保持。本段属于原准确补登结果的适配兼容修复，不新增包/权限/ADR，不清理历史或绕过Unknown。原6178仅改local_operation_adapter.py、tests/test_local_operation_adapter.py及本Plan原Validation，沿既定路径准入。

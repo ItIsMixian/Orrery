@@ -1,5 +1,9 @@
 # Graph多来源与责任收尾消费验证
 
+## 2026-09-18 真实已关闭Q4显示饥饿：Pending修复
+
+原Q4最终账本cursor10/close有效、三技术范围通过，8765仍连续checking/operation-source-busy。原owner只读3次GET约1.46/1.18/1.22s；后两次UTC15:02:47.553/15:03:29.417均generation150/provider_runs2/refreshed_at14:48:23.047，证明不是等待底图生成。进程CPU约42s增长38.46s，未取栈或逐阶段耗时，不能断言具体Core函数或永久死锁。已定位默认单源后台长持读门和重复验证路径，按原Plan限定修复；未改源码、生产记录或订阅，不将诊断当修复完成。
+
 ## 2026-09-17 中央审阅与合入902e9d1
 
 中央审阅候选4ecde882的公共证明/范围/游标关联、唯一选择、消费者同对象与native veto、决策及代录来源展示，未发现该限定变更阻断；普通delivery等价不携带验收仍保留。连同两Skill候选a3c4a4e合入902e9d1。中央命令`python -B -X utf8 -m unittest tests.test_task_operation_projection.MigrationProjectionTests tests.test_task_operation_projection.CollectionGraphTests tests.test_task_operation_projection.ResponsibilityProjectionTests tests.test_task_operation_projection.DeliveryEquivalenceProofTests tests.test_workstream_relation_graph_observatory.PackageColorLegendTests`：候选39PASS/0.322s，整合39PASS/0.316s。
