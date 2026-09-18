@@ -1,5 +1,38 @@
 # 工作包当前进度观察
 
+## 协作流程优化的独立登记
+
+维护者已确认“记录流程修复”独立显示。以下独立计划使用现有多Plan输入机制，不改变旧全局registry12的JSON；实际范围与责任见独立Plan。原SMALL-CHANGE仅保留旧调用编排首段，不再用它遮蔽本次修复。
+
+<!-- orrery:plan-packages:v1 -->
+```json
+{
+  "schema_version": 1,
+  "plan_id": "collaboration-improvements",
+  "revision": 1,
+  "packages": [{
+    "package_id": "RECORDING-REPAIR",
+    "label": "记录流程修复",
+    "line": "协作流程优化",
+    "scope_ref": "docs/implementation/plans/2026-09-18-recording-flow-closeout.md",
+    "depends_on": [],
+    "task_ids": ["SMALL-CHANGE-recording-decoupling"]
+  }]
+}
+```
+
+<!-- orrery:package-inputs:v1 -->
+```json
+{
+  "schema_version": 1,
+  "contract_type": "workstream-package-inputs",
+  "plan_id": "collaboration-improvements",
+  "registry_revision": 1,
+  "source_class": "author-recorded",
+  "groups": []
+}
+```
+
 ## 本批历史人工关闭
 
 仅落实维护者2026-09-18本次明确关闭决定；不补造旧机器回执。来源、范围变动后不自动沿用，未来任务仍走正常关闭规则。
@@ -84,6 +117,42 @@ Status: Author-recorded observations; not runtime or approval authority
   "schema_version": 1,
   "contract_type": "workstream-package-progress",
   "observations": [
+    {
+      "plan_id": "collaboration-improvements",
+      "registry_revision": 1,
+      "package_id": "RECORDING-REPAIR",
+      "observation_revision": 1,
+      "delivery_state": "delivered",
+      "integration_state": "integrated",
+      "acceptance_state": "accepted",
+      "source_class": "author-recorded",
+      "evidence_refs": ["docs/implementation/plans/2026-09-18-recording-flow-closeout.md", "docs/validation/2026-09-18-existing-delivery-recording.md"],
+      "candidate_oid": "2ab4357cce43fc0c414ee3186db856b670718aa2",
+      "integration_oid": "2ab4357cce43fc0c414ee3186db856b670718aa2",
+      "recorded_at": "2026-09-18T23:22:00Z",
+      "current_note": "已有交付记录解耦已整合并由中央技术验收；当前补本任务自己的正式绑定、交付与关闭，不重复开发或代填关闭。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": [],
+      "purpose": "减少已有交付登记被无关工作环境阻断，并完成本次真实记录闭环。"
+    },
+    {
+      "plan_id": "global-execution-registry",
+      "registry_revision": 12,
+      "package_id": "SMALL-CHANGE",
+      "observation_revision": 6,
+      "delivery_state": "delivered",
+      "integration_state": "integrated",
+      "acceptance_state": "accepted",
+      "source_class": "author-recorded",
+      "evidence_refs": ["docs/validation/2026-09-16-small-change-fast-lane.md", "docs/validation/2026-09-16-central-technical-acceptance.md"],
+      "candidate_oid": "aaa59f2ca55bda7ddc74eecf677c5306c34a96d5",
+      "integration_oid": "aaa59f2ca55bda7ddc74eecf677c5306c34a96d5",
+      "recorded_at": "2026-09-18T23:22:00Z",
+      "current_note": "原调用编排首段验收保持：有效状态0sync、1完整prepare。本次记录流程修复现独立为RECORDING-REPAIR，旧历史保留。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": [],
+      "purpose": "在已有授权的小修改流程里减少重复同步，保留安全核验与交付记录。"
+    },
     {
       "plan_id": "global-execution-registry",
       "registry_revision": 12,
