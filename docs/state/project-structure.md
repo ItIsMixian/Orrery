@@ -10,6 +10,8 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
+- 重启接续：高水位已验签材料复用9108f08已本地整合，恢复后4项整合检查通过；逐次内容/集合/密钥核验与动态权限门保留，不使用mtime或TTL当权限。已有多源持久诊断第4轮33.073秒两来源/proof ready证据复用；实际Console最终汇总展示待核，正式关闭事件不重放。
+
 - 2026-09-18：RECORDING-REPAIR已独立登记，真实操作revision11–14完成绑定、交付、中央Solo技术验收和关闭。旧Q4因无关author_source推进误失效的读回缺口已补，5504ea4本地整合，58项定向/34项整合检查通过；真实只读Q4及RECORDING-REPAIR均closed/valid，旧写context仍拒绝。旧事件/默认订阅保全，新命名来源组合展示；实际Console最终读回待核。源码首次准入和其余协作优化未因此完成。
 
 - 2026-09-18：ADR0064已有交付记录解耦已本地整合927b62a，2ab4357仅补测试隔离。精确历史grant/账本目标通过后，不再依赖无关peer或普通HEAD变动；保留身份/Scope、独立作者撤销、相关证据和原生review条件。92项定向回归及一条真实临时Local验收/关闭/跨进程恢复通过，中央Solo技术自审；新交付和源码完整准入不变，无默认新授权或公开发布。

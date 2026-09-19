@@ -1,5 +1,9 @@
 # 开发日志
 
+## 重启后接续：高水位材料复用整合
+
+9108f08由当前中央自行固定并本地FF，复用暂停前16项与持久多源第4轮ready证据，恢复后4项整合检查PASS/0.221秒。四测试补登记；用户草稿hash原样恢复，81561e4f备份保留。未重放11–14记录，未派Agent/公开发布/删除工作树；最终可见8765汇总读回继续核对。
+
 ## 2026-09-18 独立记录任务正式关闭及旧验收保全
 
 27b9a05独立登记collaboration-improvements/RECORDING-REPAIR，不改变旧global registry JSON。当前中央原执行身份正常准入后，独立作者ff1cdc5a追加精确授权，公开白名单保全流程保留旧Q4 grant/默认订阅；正式bind/delivery/technical-acceptance/close写11–14，关闭有效，待处理为空。

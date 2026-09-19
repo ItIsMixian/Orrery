@@ -1,5 +1,17 @@
 # 跨会话交接
 
+## 当前接续：维护者已明确恢复
+
+高水位材料复用补丁9108f08已本地FF整合，恢复时只做4项整合检查（PASS/0.221秒），复用已有16项及第4轮33.073秒两来源/proof ready证据。用户两草稿原hash保持，备份81561e4f…保留。当前只剩启动可见8765并核实际汇总显示，不重跑实施链或追加操作事件；原四路径Scope8/0 findings，当前会话独立处理。
+
+RECORDING-REPAIR已独立登记于collaboration-improvements（27b9a05），真实bind/delivery/technical-acceptance/close为11/12/13/14，最终binding:8cc7c2dfc222f617dff2cc6e92168884、cursor14/hash33bcb77b…、closed/valid、pending空。严禁重放这四步或再造绑定。独立作者ff1cdc5a、锚3，旧Q4 grant/事件/默认订阅原字节保留；新增命名槽small-change实际承载RECORDING-REPAIR，与legacy-default组成active集合。
+
+5504ea4未变grant读回保全已本地整合，真实ROOT两个单独来源均closed/valid，原writer仍拒绝。图已出现独立“记录流程修复”节点，但多来源汇总因60秒背景预算不足仍checking/partial，不能宣称完整界面读回通过。Q4全局registry JSON/四个输入证据blob均实核未变。
+
+后继高水位已验签材料复用仍仅在D:/coding warehouse/project-orrery-recording-decoupling工作树（Scope7，四路径）未提交：local_operation_adapter.py、tests/test_existing_delivery_recording.py有改动，16定向PASS，同字节高水位0.013秒。暂停收取已完成结果时，持久诊断第4轮33.073秒得到两来源/proof均ready、currentness fresh、未耗尽预算；此前三轮冷准备失败保留，不重跑。另一只读证明诊断也已自然完成，当前Q4和RECORDING-REPAIR绑定matched。仍未整合/部署该材料复用补丁，不称实际Console最终通过。授权见29a6985的recording-authority-preservation Plan。两诊断进程已确认结束，已请求停止8765 Console；不继续测试/整合/写事件。
+
+两份用户草稿已从8d1ff916 stash恢复并hash与原值相同，备份保留。忽略目录.project-orrery-backup/small-change-closeout有control/最终query/各步回执及本机准备脚本；读结果，不重新运行record/expose。只当前会话处理，不委派。恢复后先读取此段，复用既有证据，仅处理汇总读取剩余问题；其他协作优化尚未完成。
+
 当前收尾：2ab4357功能/技术验收/真实Graph保全已通过，不重跑。用户要求补本任务正式关闭，又指出图中找不到本次任务：generation163确有新增说明，但仍藏在旧SMALL-CHANGE标签，task_ids仍W8.4旧身份。已询问独立节点或原包追加显示的选择，未擅改注册JSON（Q4迁移证明绑定全registry摘要）。9bdaefa只提交正式收尾范围，尚无新grant/anchor/操作事件/订阅。原6178已FF9bdaefa，尝试常规准入遇本会话新隔离树Unknown；双方仅做公开观察，未确认Unknown。Codex adapter明确不支持平台会话rebind，当前中央不能借旧会话身份写账。anchor仍rev2/author3c619282，Q4旧记录不动。忽略目录small-change-closeout/run.py是未运行的准备脚本，不代表已操作。保留用户草稿与所有树/备份，不委派。
 
 本批人工关闭已完成：真实8765 generation161/8 manual closed，实际视图函数从真实HTTP数据核C0/EXCL/DOC-DEMO默认收起，K0/B/C/E/K3作为未闭下游锚点保留；历史8项全在、聚焦可找回。不再追旧记录或重做本批；以后正常任务走正常close。用户要求只当前会话处理仍有效，Q4账本cursor10/两用户草稿/工作树历史不动。后续缺口仍是Q3主动通知、Q5等，不能称全项目已结束。
