@@ -702,9 +702,11 @@ def _invalid_technical_sources(context, state):
             from .local_operation_adapter import _validate_historical_currentness
             _validate_historical_currentness(host, snapshot)
             if snapshot['grant'].get('acceptance_policy', {}).get('technical_authority'):
-                from .local_operation_adapter import _anchor
+                from .local_operation_adapter import _anchor, current_author_preserves_grant
                 anchor, author = _anchor(host.common)
-                if anchor['status'] != 'active' or author != descriptor.get('author_source'):
+                if (anchor['status'] != 'active' or
+                        (author != descriptor.get('author_source') and not current_author_preserves_grant(
+                            host, author, descriptor, snapshot['policy']))):
                     raise NeedsRevalidation('central decision authorization source needs revalidation')
             validate_technical_inputs({'host': host, 'snapshot': snapshot, 'record': descriptor}, record['payload'])
         except (OSError, ValueError, KeyError, TypeError):

@@ -932,6 +932,108 @@ def _validate_historical_currentness(host, snapshot):
         raise NeedsRevalidation('historical source material changed or revoked')
 
 
+def current_author_preserves_grant(host, current_source, original, original_policy):
+    """Readback proof only; never renew an expired/stale write capability.
+
+    A signed prepare snapshot authenticates the whole independent author policy.
+    Only an unchanged grant under that exact *current* author may preserve a
+    historical technical decision. No Git, TTL exemption or caller grant JSON.
+    """
+    try:
+        anchor, observed = _anchor(host.common)
+        prior = original['author_source']
+        if (observed != current_source or any(prior[k] != observed[k] for k in
+                ('anchor_ref', 'anchor_id', 'author_ref')) or
+                anchor['authorization_path'] != original['policy_ref'] or
+                digest(original_policy) != original['policy_sha256']):
+            return False
+        if prior['anchor_sha256'] != observed['anchor_sha256']:
+            raw = _bounded_bytes(host.common / 'orrery/read-authority-anchor-backups-v1' /
+                                 (prior['anchor_sha256'] + '.json'))
+            if hashlib.sha256(raw).hexdigest() != prior['anchor_sha256']:
+                return False
+            old = json.loads(raw)
+            _schema_shape(old, _read_schema('task-operation-authority-anchor-v1.json'))
+            mutable = {'revision', 'review_policy_paths'}
+            if (anchor['revision'] <= old['revision'] or old['revision'] != prior['anchor_revision'] or
+                    {k:v for k,v in old.items() if k not in mutable} !=
+                    {k:v for k,v in anchor.items() if k not in mutable} or
+                    not set(old['review_policy_paths']) <= set(anchor['review_policy_paths'])):
+                return False
+        watermark = _highwater(host.common, host.issuer)
+        if not watermark or watermark['author_source'] != observed:
+            return False
+        paths = _entries(host.archive.directory, 511)
+        membership = digest(sorted(path.name for path in paths))
+        cache_key = (digest(observed), original['project_ref'])
+        cached = getattr(host, '_current_policy_proof', None)
+        reusable = (cached is not None and cached['key'] == cache_key and cached['membership'] == membership
+                    and all(_input_hash(host.root, host.common, row['ref']) == row['sha256']
+                            for row in cached['inputs']))
+        policies = {digest(cached['policy']): cached['policy']} if reusable else {}
+        watched = {}
+        def watch(path):
+            reference = 'git/' + path.relative_to(host.common).as_posix()
+            watched.setdefault(reference, _input_hash(host.root, host.common, reference))
+        for path in ([] if reusable else paths):
+            if not re.fullmatch(r'[0-9a-f]{64}\.json', path.name):
+                continue
+            try:
+                candidate = read_json(path)
+                if (candidate.get('schema_version') != 3 or candidate.get('adapter') != 'local' or
+                        candidate.get('author_source') != observed or
+                        candidate.get('project_ref') != original['project_ref']):
+                    continue
+                revoked = host.issuer.directory / ('revoked-' + digest(candidate['context_id']))
+                watch(path)
+                watch(path.with_suffix('.catalog.json'))
+                watch(revoked)
+                if os.path.lexists(revoked):
+                    continue
+                verified, _ = host.archive.load(candidate['context_id'])
+                if verified != candidate:
+                    return False
+                for row in verified['source_fingerprints']:
+                    if not row['ref'].startswith('git/orrery/operation-inputs-v1/'):
+                        return False
+                    watch(host.common / _relative(row['ref'][4:]))
+                snapshot = _snapshot_for_record(host, verified)
+                policy = snapshot.get('policy')
+                if policy is None:  # Read-only issuances do not assert a new policy.
+                    continue
+                if digest(policy) != verified['policy_sha256']:
+                    return False
+                policies[verified['policy_sha256']] = policy
+            except (OSError, ValueError, KeyError, TypeError):
+                continue  # A damaged/unsigned candidate cannot supply proof.
+        if len(policies) != 1:
+            return False
+        policy = next(iter(policies.values()))
+        if not reusable:
+            if (membership != digest(sorted(path.name for path in _entries(host.archive.directory, 511))) or
+                    any(_input_hash(host.root, host.common, ref) != checksum for ref, checksum in watched.items())):
+                return False
+            # Cache authenticated material, not permission. Every use rechecks
+            # authority, high-water, membership and every supporting file byte.
+            host._current_policy_proof = dict(key=cache_key, membership=membership, policy=policy,
+                inputs=[dict(ref=ref, sha256=checksum) for ref, checksum in watched.items()])
+        mutable = {'revision', 'grants', 'read_authority_continuations'}
+        if (policy['status'] != 'active' or policy['revision'] < original_policy['revision'] or
+                {k:v for k,v in policy.items() if k not in mutable} !=
+                {k:v for k,v in original_policy.items() if k not in mutable}):
+            return False
+        grants = [g for g in policy['grants'] if g['grant_id'] == original['grant_ref']]
+        if (len(grants) != 1 or grants[0]['status'] != 'active' or
+                grants[0]['revision'] != original['grant_revision'] or
+                digest(grants[0]) != original['grant_sha256']):
+            return False
+        # A concurrent authority change invalidates this observation too.
+        return (_anchor(host.common)[1] == observed and
+                _highwater(host.common, host.issuer)['author_source'] == observed)
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+
+
 def _validate_historical_dependencies(host, target):
     """Git0 currentness of frozen evidence, never admission of an old context.
 

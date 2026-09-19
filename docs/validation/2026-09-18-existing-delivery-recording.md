@@ -36,6 +36,16 @@ Scope: SMALL-CHANGE / recording-decoupling，ADR-0064。
 
 ## 用户要求补正式关闭后的实际停点
 
+### 本次后继实际结果（旧停点保留为历史）
+
+独立collaboration-improvements/RECORDING-REPAIR已登记，源27b9a05；当前中央绑定到自己的原执行树，不复用不支持rebind的旧会话。独立作者ff1cdc5a追加精确任务grant，原Q4 grant不变；公开authority-continuation保全旧默认订阅后锚2→3，仅追加review策略白名单。
+
+真实bind/delivery/technical-acceptance/close分别写入revision11/12/13/14，最后cursor hash33bcb77b2bf1b8d6d2e53374603e274cb6cc8959ee2c4bcb5cb478c491113a5f，binding:8cc7c2dfc222f617dff2cc6e92168884，交付2ab4357，closure valid/pending空。没有重新运行原实现测试或伪造用户验收。旧Q4事件和默认订阅原字节保全；命名只读来源与legacy-default组成active集合。
+
+新增授权曾导致旧Q4技术有效性误失效：原代码将整个author_source变化视作撤销。按bc27b16补只读保全：从当前精确独立作者的签名prepare快照证明原grant仍唯一、active且hash/revision完全相同；当前锚/高水位、全局policy身份/批准基础、白名单单调扩展及旧备份hash均检查。未知、冲突、撤销、篡改仍拒绝。Host内只复用已验签材料，每次重核支持文件字节/目录集合/当前作者/高水位，不缓存权限或取消旧write context检查。
+
+补漏12项定向测试PASS/0.363秒；相关34项PASS/2.425秒。真实只读ROOT两个来源分别查询：Q4与RECORDING-REPAIR均ready/closed/closure valid，总79.883秒；未写旧验收或关闭。原Scope4写context在Scope7下仍拒绝，未复活写权。首次多源冷查询只取得checking，没有把它当成功；后续以完整只读回执为准。整合与可见Console最终读回继续核对。
+
 9bdaefa仅提交正式记录收尾范围，未签发新grant/写事件。用户截图对应generation163：新增说明已消费，但标签仍“小修改快速通道”、task_ids仍W8.4，不是独立修复节点。执行归属不完整，不能声称本次独立任务已登记。
 
 为复用稳定身份，原6178干净FF9bdaefa；公开原生观察遇本会话新隔离树Unknown，未确认或绕过。平台会话rebind被现有Codex adapter明确拒绝，未更换身份或借旧凭据。双方只更新自身观察；操作作者仍3c619282/anchor2，旧Q4账本/订阅不动。独立节点与原包追加显示已向用户询问，后续先解决真实归属，不运行未核实的准备脚本或把作者accepted当正式close。

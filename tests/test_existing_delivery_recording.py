@@ -1,5 +1,9 @@
 """Bounded pure checks for existing-delivery dependencies, not native proof."""
+import copy
+import hashlib
+import json
 import tempfile
+from types import SimpleNamespace
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -7,6 +11,113 @@ from unittest.mock import patch
 from tests import test_local_operation_adapter  # imports the repository Core path
 from project_orrery_core import local_operation_adapter as local
 from project_orrery_core.operation_context import OperationError
+
+
+class CurrentAuthorGrantPreservationTests(unittest.TestCase):
+    """Pure policy selection checks; archive verification remains a trust seam."""
+    def setUp(self):
+        self.enterContext(patch('subprocess.Popen',side_effect=AssertionError('Git0 required')))
+        self.enterContext(patch('socket.socket',side_effect=AssertionError('no network')))
+        self.root=Path(self.enterContext(tempfile.TemporaryDirectory()))
+        common=self.root/'.git'; directory=common/'contexts'; directory.mkdir(parents=True)
+        issuer=SimpleNamespace(directory=common/'issuer'); issuer.directory.mkdir()
+        self.host=SimpleNamespace(root=self.root,common=common,issuer=issuer,
+            archive=SimpleNamespace(directory=directory,load=lambda key:(copy.deepcopy(self.records[key]),{})))
+        self.source=dict(anchor_ref='orrery/anchor.json',anchor_id='anchor',anchor_revision=1,
+            anchor_sha256='c'*64,author_ref='refs/heads/authors',author_sha='b'*40)
+        self.anchor=dict(authorization_path='docs/policy.md')
+        self.anch=self.enterContext(patch.object(local,'_anchor',side_effect=lambda common:(self.anchor,copy.deepcopy(self.source))))
+        self.water=self.enterContext(patch.object(local,'_highwater',side_effect=lambda *args:{'author_source':copy.deepcopy(self.source)}))
+        self.grant=dict(grant_id='original',revision=1,status='active',scope='original')
+        self.old_policy=dict(schema_version=2,contract_type='task-operation-authorization',policy_id='policy',
+            revision=1,status='active',project_ref='project',decision_ref='docs/decision.md',decision_sha='d'*40,grants=[self.grant])
+        self.original=dict(project_ref='project',policy_ref='docs/policy.md',policy_sha256=local.digest(self.old_policy),
+            grant_ref='original',grant_revision=1,grant_sha256=local.digest(self.grant),
+            author_source={**self.source,'author_sha':'a'*40})
+        self.policy=copy.deepcopy(self.old_policy); self.policy['revision']=2
+        self.policy['grants'].append(dict(grant_id='unrelated',revision=1,status='active'))
+        self.records={}
+        self.publish('current',self.policy)
+
+    def publish(self,key,policy):
+        snapshot={'policy':copy.deepcopy(policy)}
+        ref='orrery/operation-inputs-v1/'+key+'.json'
+        path=self.host.common/ref; path.parent.mkdir(parents=True,exist_ok=True)
+        path.write_text(json.dumps(snapshot),encoding='utf-8')
+        record=dict(context_id=key,schema_version=3,adapter='local',project_ref='project',
+            author_source=copy.deepcopy(self.source),policy_sha256=local.digest(policy),
+            source_fingerprints=[dict(ref='git/'+ref,sha256=local.digest(snapshot))])
+        self.records[key]=record
+        (self.host.archive.directory/(local.digest(key)+'.json')).write_text(json.dumps(record),encoding='utf-8')
+
+    def check(self):
+        return local.current_author_preserves_grant(self.host,self.source,self.original,self.old_policy)
+
+    def test_unrelated_grant_addition_preserves_original(self):
+        self.assertTrue(self.check())
+
+    def test_verified_material_reuse_still_checks_supporting_bytes(self):
+        with patch.object(self.host.archive,'load',wraps=self.host.archive.load) as verifier:
+            self.assertTrue(self.check())
+            first=verifier.call_count
+            self.assertTrue(self.check())
+            self.assertEqual(verifier.call_count,first)
+            (self.host.common/'orrery/operation-inputs-v1/current.json').write_text('{}',encoding='utf-8')
+            self.assertFalse(self.check())
+            self.assertGreater(verifier.call_count,first)
+
+    def test_original_grant_revocation_change_absence_and_duplicate_refused(self):
+        for grants in ([],[{**self.grant,'status':'revoked'}],[{**self.grant,'scope':'changed'}],
+                       [{**self.grant,'revision':2}],[self.grant,self.grant]):
+            with self.subTest(grants=grants):
+                self.publish('current',{**self.policy,'grants':grants})
+                self.assertFalse(self.check())
+
+    def test_global_policy_identity_and_approval_changes_refused(self):
+        for key,value in [('policy_id','other'),('decision_sha','e'*40),('status','revoked'),('revision',0)]:
+            with self.subTest(key=key):
+                self.publish('current',{**self.policy,key:value})
+                self.assertFalse(self.check())
+
+    def test_missing_signature_snapshot_integrity_and_revocation_refused(self):
+        with patch.object(self.host.archive,'load',side_effect=OperationError('bad signature')):
+            self.assertFalse(self.check())
+        snapshot=self.host.common/'orrery/operation-inputs-v1/current.json'
+        snapshot.write_text('{}',encoding='utf-8')
+        self.assertFalse(self.check())
+        self.publish('current',self.policy)
+        (self.host.issuer.directory/('revoked-'+local.digest('current'))).write_bytes(b'')
+        self.assertFalse(self.check())
+
+    def test_highwater_mismatch_and_conflicting_current_policy_refused(self):
+        with patch.object(local,'_highwater',return_value={'author_source':{}}):
+            self.assertFalse(self.check())
+        self.publish('conflict',{**self.policy,'revision':3})
+        self.assertFalse(self.check())
+
+    def test_authority_change_during_observation_refused(self):
+        observed=copy.deepcopy(self.source)
+        with patch.object(local,'_anchor',side_effect=[(self.anchor,observed),(self.anchor,{**observed,'author_sha':'f'*40})]):
+            self.assertFalse(self.check())
+
+    def test_whitelist_addition_requires_exact_backup_and_unchanged_identity(self):
+        old=dict(schema_version=1,contract_type='task-operation-authority-anchor',anchor_id='anchor',revision=1,
+            status='active',project_ref='project',author_ref='refs/heads/authors',minimum_authority_sha='a'*40,
+            authorization_path='docs/policy.md',review_policy_paths=['docs/old.md'])
+        raw=json.dumps(old).encode(); old_hash=hashlib.sha256(raw).hexdigest()
+        self.original['author_source']['anchor_sha256']=old_hash
+        self.source.update(anchor_revision=2,anchor_sha256='f'*64)
+        self.anchor={**old,'revision':2,'review_policy_paths':['docs/old.md','docs/new.md']}
+        self.publish('current',self.policy)
+        self.assertFalse(self.check())
+        backup=self.host.common/'orrery/read-authority-anchor-backups-v1'/(old_hash+'.json')
+        backup.parent.mkdir(parents=True); backup.write_bytes(raw)
+        self.assertTrue(self.check())
+        self.anchor['review_policy_paths']=['docs/new.md']
+        self.assertFalse(self.check())
+        self.anchor['review_policy_paths']=['docs/old.md','docs/new.md']
+        self.anchor['minimum_authority_sha']='e'*40
+        self.assertFalse(self.check())
 
 
 class ExistingDeliveryDependencyTests(unittest.TestCase):
