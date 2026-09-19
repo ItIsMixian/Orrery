@@ -24,6 +24,11 @@ Complete normal implementation, debugging, compatibility corrections and require
 inside the approved envelope. Preserve other work and isolate concurrent writers. Respect
 explicit file lists, exclusive resources and human checkpoints; Unknown or a conflict is not
 permission to bypass the gate, crop history or start a replacement worker.
+Use the same approved outcome for ordinary commits, resumed work and in-scope corrections.
+Keep product approval separate from runtime checks and host tool approval. If a context
+expires or a currentness check fails, identify the object and use the supported authorized
+recovery; do not ask the user to approve the same task again. Never work around a host refusal,
+revocation or actual scope expansion. Do not repair unrelated peer state to obtain admission.
 
 Reuse applicable evidence and run checks proportional to the changed behavior and project
 requirements. Normal self-tests belong here, not in a compulsory second review task.
@@ -42,5 +47,8 @@ If recording fails after implementation succeeds, preserve the candidate and say
 work honestly; a progress report alone is not a reason to stop work that can continue.
 
 Return a compact result reference to the agreed coordinator or current conversation.
+Include the stable task/binding, exact version, covered and remaining scope, evidence and
+the next responsible action. In Solo, continue already-authorized review, integration and
+closeout in their matching mode; do not stop merely to hand the result back to yourself.
 Do not send duplicate central notifications or wait for an acknowledgement to repeat the result.
 Do not mark human acceptance, integration, release or closure from self-checks or host Done.

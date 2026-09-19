@@ -16,6 +16,11 @@ relevant sources. A design discussion does not authorize implementation or task 
 Use the approved Plan's outcome, exclusions, acceptance conditions and existing Graph
 registration. The Plan bounds ordinary implementation, rework and continuation; it does
 not waive explicit path, host, cost, review, integration, release or deletion gates.
+Distinguish the user's approval of that outcome, Orrery's current-operation checks and the
+host's tool approval. A commit, resumed conversation or stale runtime observation does not
+by itself revoke the approved outcome. Recover through supported, already-authorized
+operations; never re-confirm the whole task to repair an internal record. A host refusal
+remains binding and must be identified as such, not described as lost product approval.
 Read [task-scope.md](../project-orrery/references/task-scope.md) when scope or adjacent
 responsibility needs clarification.
 
@@ -57,6 +62,10 @@ Do not repeat this handoff procedure for every ordinary in-scope implementation 
 Start with compact current records and the relevant result. Expand to a named source or
 output only to resolve a concrete gap; do not reload full worker transcripts.
 When available, use coordination inspection-plan to bound that inspection.
+Retain the task/binding, exact candidate, covered and remaining scope, evidence location
+and next responsible action in existing records; do not create a parallel status ledger.
+If a completion message is missing, use an authorized compact status/result lookup before
+asking the user to relay it. Do not depend on unsupported automatic notifications.
 
 - Routine progress: retain execution-side records, no acknowledgement ping or central relay.
 - In-scope failure or implementation adjustment: the coordinator resolves the ordinary
@@ -82,6 +91,14 @@ When available, use coordination inspection-plan to bound that inspection.
   or a new authority decision.
 - After review, integration or a cleared dependency: check the remaining approved outcomes
   again and actually continue what is ready. A delivered receipt is not the end of the Plan.
+- Runtime rejection: identify the affected object, failed check and minimum supported
+  recovery. Repair only the relevant, authorized state; do not refresh unrelated workers
+  to make a gate pass. Preserve safe independent work. An unresolved safety check is a
+  blocker, not permission to retry indefinitely, ignore Unknown or mint replacement authority.
+- After acceptance: follow through on closure, actual consumer readback and execution-claim
+  release when these are part of the approved outcome. Check their individual results.
+  Missing records stay owned follow-up, not another acceptance request; deletion still
+  requires its own authorization. Report remaining gaps without calling the whole task done.
 
 Implementing product changes is a separate operation, normally performed by the worker
 using orrery-execute. In Solo the same conversation may switch operations within authorization;
