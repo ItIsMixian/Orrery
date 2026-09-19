@@ -1,5 +1,15 @@
 # 四入口Skill本地实现与安装
 
+## 2026-09-18 完整结果授权与中央接续补齐
+
+维护者要求继续落实已确认优化。沿ADR-0044及authority-first-workstream-dispatch Design，不新增ADR、入口或任务身份；归原SKILL-WORKFLOWS。当前中央自行复用原Skill执行树，正常Scope准入后实施，不委派。
+
+本次完整结果：三个执行工作流区分产品授权、运行核验、宿主审批；普通提交/恢复/同范围返工不重新请求产品批准，凭据失效使用受支持恢复但不绕过拒绝；接到结果后中央核已批准剩余步骤并继续，等待回报失败时用已授权的紧凑状态查询而非让用户传话；验收后跟进已授权关闭、真实视图读回，资源清理仍有独立权限。只核相关对象，精确说明拒绝原因，不擅自维护无关peer。明确Skill不实现后台调度或放松Core门。
+
+精确源写面：skills/orrery-orchestrate/SKILL.md、skills/orrery-execute/SKILL.md、skills/orrery-review/references/integration.md、docs/validation/2026-09-15-four-workflow-skills.md。不改Core、schema、安装器、角色或用户草稿。中央负责本Plan、进度观察、State/DEVLOG/全局入口；安装仅对三份文件核旧hash、备份后窄更新。无需新测试注册或全量重审；格式/现有安装兼容检查及中央场景走查分别留证，不把走查当自动行为实测。
+
+验收包含：同范围提交/恢复、凭据需重新prepare、宿主拒绝、实际范围扩大、Worker完成未发消息、验收后关闭仍缺记录、无删除权七例。源码首次准入解耦及持久L2批准协议不包含在本次Skill实现；该后续须先明确替换的Core检查及正反例，不以本次安装冒充完成。
+
 ## 2026-09-17 中央/Solo技术验收责任接续
 
 按ADR0062在原SKILL-WORKFLOWS包补orrery-orchestrate/SKILL.md、orrery-review/SKILL.md及本原Validation；必要test_workflow_skills.py仅相关兼容，不改安装器/新建入口。明确实际中央权限而非名称、Solo同会话可验但非独立、普通Worker自测不自动通过、代录须冻结中央证据、人工体验及整合/发布/删除不连带授权。先等责任契约字段冻结，源审阅及行为检查后备份窄安装；四场景覆盖中央、Solo、无中央权Worker和人工范围。不存在真实程序支持时Skill不得假称已登记/已关闭。

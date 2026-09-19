@@ -693,7 +693,7 @@ Status: Author-recorded observations; not runtime or approval authority
       "registry_revision": 12,
       "package_id": "SKILL-WORKFLOWS",
       "observation_revision": 3,
-      "delivery_state": "delivered",
+      "delivery_state": "partial",
       "integration_state": "integrated",
       "acceptance_state": "accepted",
       "source_class": "author-recorded",
@@ -705,7 +705,7 @@ Status: Author-recorded observations; not runtime or approval authority
       "candidate_oid": "a3c4a4e8039e235a5466bd3522b6c57f1d24cd78",
       "integration_oid": "902e9d127dcd5cda2130f23a6e12930ccf9994db",
       "recorded_at": "2026-09-18T15:50:39.768Z",
-      "current_note": "四入口及已批准窄修订已整合、安装并核验，中央技术验收通过；不外推宿主自动执行/通知。作者观察，非正式close。",
+      "current_note": "原四入口已验收版本保留；2026-09-18同包追加完整结果授权辨别与中央接续，范围见原Plan当日修订，正在实施，新增部分尚未验收。不代表Core准入解耦或自动通知。",
       "primary_subsystem_id": "release-and-toolchain",
       "affected_subsystem_ids": [
         "documentation-system"
