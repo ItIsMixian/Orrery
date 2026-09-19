@@ -15,3 +15,5 @@ Date: 2026-09-18
 由当前中央在已有隔离树自行完成；仅Core local_operation_adapter.py、task_operations.py，以及tests/test_existing_delivery_recording.py和当前Validation。新增路径先公开登记/交接；不派Agent，不新增工作树，不改冻结的recording-flow-closeout Plan/原全局registry JSON/旧grant/旧账本。
 
 纯正反例核未变grant、明确撤销/修改/缺失、作者/高水位回退、签名/快照破坏和冲突拒绝；复用既有权限测试。用真实只读ROOT来源核Q4与本次任务均closed/valid、旧writer仍不能被复活。整合后只更新现有可见8765服务并核Graph，不重跑原179秒实现链或新增业务交付。
+
+真实两来源冷/暖汇总暴露重复高水位验签超时（102.127/60.379/92.251秒，未发布ready）。同四路径内补有界已验签材料复用：每次仍完整读取/比对高水位和发行档案内容集合、当前密钥身份，改变/新增/删除/篡改即完整重验；不缓存授权PASS、不跳过动态当前性、不调整60秒背景或8秒读回上限。该项是使本次真实读回通过的性能补漏，不重跑业务实现链。
