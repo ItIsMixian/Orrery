@@ -4278,6 +4278,46 @@
       "reason": "ADR-0057 archived-parent strict pure fixture; Popen forbidden. Central final 60-test suite 2.486s; per-test budget is conservative."
     },
     {
+      "test_id": "test_metadata_sync_concurrency.PeerConflictObservationTests.test_retired_empty_clean_peer_is_read_only_observation",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": ["fast", "checkpoint", "candidate", "promotion"],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": ["collaboration-maintenance"],
+      "reason": "Retired peer conflict-only observation; real private files and forbidden subprocess."
+    },
+    {
+      "test_id": "test_metadata_sync_concurrency.PeerConflictObservationTests.test_retired_peer_with_claims_runtime_dirty_or_bad_proof_refused",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": ["fast", "checkpoint", "candidate", "promotion"],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": ["collaboration-maintenance"],
+      "reason": "Retired peer negative evidence and active claim refusal."
+    },
+    {
+      "test_id": "test_metadata_sync_concurrency.PeerConflictObservationTests.test_retired_peer_collector_still_checks_paths_and_races",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": ["fast", "checkpoint", "candidate", "promotion"],
+      "cost_class": "low",
+      "budget_seconds": 2,
+      "dependencies": ["collaboration-maintenance"],
+      "reason": "Collector retains actual paths and rejects changing evidence."
+    },
+    {
+      "test_id": "test_metadata_sync_concurrency.NativeMetadataSyncTests.test_retired_peer_survives_integration_advance_but_not_new_work",
+      "owner_surface": "W1-W2",
+      "owner_shard": "w1-w2-a",
+      "allowed_stages": ["checkpoint", "candidate", "promotion"],
+      "cost_class": "medium",
+      "budget_seconds": 90,
+      "dependencies": ["collaboration-maintenance"],
+      "reason": "Temporary real Git positive/negative chain; observed 29.619s and 193 subprocesses, capped at 500."
+    },
+    {
       "test_id": "test_metadata_sync_concurrency.PeerConflictObservationTests.test_forward_integration_only_is_observation_not_current_or_grant",
       "owner_surface": "W1-W2",
       "owner_shard": "w1-w2-a",

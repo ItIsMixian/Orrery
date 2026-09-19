@@ -149,6 +149,24 @@ Status: Author-recorded observations; not runtime or approval authority
   "contract_type": "workstream-package-progress",
   "observations": [
     {
+      "plan_id": "native-admission-repair",
+      "registry_revision": 1,
+      "package_id": "PEER-OBSERVATION",
+      "observation_revision": 1,
+      "delivery_state": "delivered",
+      "integration_state": "integrated",
+      "acceptance_state": "accepted",
+      "source_class": "author-recorded",
+      "evidence_refs": ["docs/implementation/plans/2026-09-15-peer-conflict-observation.md", "docs/validation/2026-09-15-peer-conflict-observation.md"],
+      "candidate_oid": "77a54749e222cd80eebb75dc1616ccea92b23a0c",
+      "integration_oid": "77a54749e222cd80eebb75dc1616ccea92b23a0c",
+      "recorded_at": "2026-09-19T02:00:00Z",
+      "current_note": "已退出且空占用、文件未变的primary仅因整合前进可继续只读冲突检查；63纯检查及真实Git正反例通过，中央技术自审。非全部准入优化、非正式close。",
+      "primary_subsystem_id": "multi-worktree-collaboration",
+      "affected_subsystem_ids": [],
+      "purpose": "消除已退出工作树仅因整合基线前进造成的无关准入阻塞。"
+    },
+    {
       "plan_id": "collaboration-improvements",
       "registry_revision": 1,
       "package_id": "RECORDING-REPAIR",

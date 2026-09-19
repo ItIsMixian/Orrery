@@ -1,5 +1,9 @@
 # 开发日志
 
+## 已退出primary只读冲突观察补漏
+
+权威d6b8e9c，当前中央在原6178/Scope89正常准入后实现77a5474，沿原三路径不派发；原active分支不变，严格retired/released/空声明/非active/clean条件复用完整只读观察链。63纯检查通过；一个真实Git例29.619秒/193子进程证明中央无关提交不拦、peer新增文件仍Unknown，整合后13检查0.442秒通过。四测试登记。两用户草稿hash原样，stash32af13a保留，无公开发布/真实验收重放。上一批Skill实际Graph generation168已消费。
+
 ## 完整结果授权与中央接续规则补齐
 
 本轮自身收尾：Skill执行树16项声明已公开释放，Scope9、retired/released；不将释放等同工作树删除。Graph generation167后台刷新尚未消费新观察，记录为待核而非假报已更新。
