@@ -10,7 +10,7 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
-- 重启接续：高水位已验签材料复用9108f08已本地整合，恢复后4项整合检查通过；逐次内容/集合/密钥核验与动态权限门保留，不使用mtime或TTL当权限。已有多源持久诊断第4轮33.073秒两来源/proof ready证据复用；实际Console最终汇总展示待核，正式关闭事件不重放。
+- 重启接续：高水位已验签材料复用9108f08已本地整合，恢复后4项整合检查通过；逐次内容/集合/密钥核验与动态权限门保留，不使用mtime或TTL当权限。可见8765 generation165实际reader ready，两来源fresh、Q4与RECORDING-REPAIR均closed/closure valid、pending空。独立修复节点可见，旧8项关闭的3隐藏/5锚点、历史/聚焦保全实测通过；未重放正式关闭事件。冷准备仍有等待，未承诺即时加载或全部协作优化完成。
 
 - 2026-09-18：RECORDING-REPAIR已独立登记，真实操作revision11–14完成绑定、交付、中央Solo技术验收和关闭。旧Q4因无关author_source推进误失效的读回缺口已补，5504ea4本地整合，58项定向/34项整合检查通过；真实只读Q4及RECORDING-REPAIR均closed/valid，旧写context仍拒绝。旧事件/默认订阅保全，新命名来源组合展示；实际Console最终读回待核。源码首次准入和其余协作优化未因此完成。
 

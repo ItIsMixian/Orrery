@@ -38,6 +38,8 @@ Scope: SMALL-CHANGE / recording-decoupling，ADR-0064。
 
 ### 本次后继实际结果（旧停点保留为历史）
 
+最终服务核对：9108f08整合后4项AuthorityMaterialReuseTests PASS/0.221秒。按要求仅启动项目根可见8765 Console，保持同一实例完成冷准备。实际HTTP generation165、Graph/operation reader ready，legacy-default与small-change来源均fresh/ready，分别Q4与RECORDING-REPAIR closed=true、closure_current.status=valid、pending为空，cursor14/hash33bcb77b…未新增事件。独立“记录流程修复”节点可见。既有只读收敛脚本消费实际HTTP模型及真实Node视图函数，8项人工关闭、默认隐藏C0/DOC-DEMO/EXCL、保留K0/B/C/E/K3下游锚点、全部历史及聚焦恢复均通过。无UI自动化、重放关闭、公开发布或工作树删除；服务冷准备延迟仍存在，不由ready结果推称即时加载。
+
 重启接续：高水位材料复用补丁保全且字节未改，复用暂停前16项定向PASS。复用已完成的持久多源诊断：前三轮因冷准备预算未ready，第4轮33.073秒两来源及两份Plan proof均ready，currentness fresh、未耗尽预算。单项证明诊断也完成，当前Q4与RECORDING-REPAIR绑定matched；不重跑原实现链或重写11–14事件。恢复后原四路径Scope8正常准入、0 findings；本轮只固定/整合候选并验证真实Console。
 
 独立collaboration-improvements/RECORDING-REPAIR已登记，源27b9a05；当前中央绑定到自己的原执行树，不复用不支持rebind的旧会话。独立作者ff1cdc5a追加精确任务grant，原Q4 grant不变；公开authority-continuation保全旧默认订阅后锚2→3，仅追加review策略白名单。

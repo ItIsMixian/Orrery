@@ -1,6 +1,6 @@
 # 当前进度
 
-当前：记录流程修复已独立为collaboration-improvements/RECORDING-REPAIR，真实账本revision14完成有效关闭，旧Q4保持closed/valid。新增授权导致旧验收误失效的读回补漏5504ea4已本地整合；58项定向/34项整合检查及真实双来源读回通过。可见Console最终消费核对中。其余完整结果授权、首次准入解耦、回执续推和文档整理仍未落实，不称整轮优化完成。
+当前：记录流程修复已独立为collaboration-improvements/RECORDING-REPAIR，真实账本revision14完成有效关闭，旧Q4保持closed/valid。读回保全5504ea4及材料复用9108f08已本地整合；可见8765 generation165实际reader ready，两来源fresh、两包closed/closure valid、pending空，独立节点可见。旧8项关闭的3隐藏/5锚点、历史和聚焦保全实测通过。其余完整结果授权、首次准入解耦、回执续推和文档整理仍未落实，不称整轮优化完成。
 
 SMALL-CHANGE 原包[已有交付记录解耦](implementation/plans/2026-09-16-small-change-fast-lane.md#recording-decoupling)已本地整合2ab4357并由中央Solo技术自审通过。92定向回归、一条真实临时提交/恢复/验收/关闭链及44整合检查通过。可见8765 generation162实际消费新版说明/accepted，reader ready/Q4 cursor10不变，旧八项关闭与3隐藏/5锚点、历史/聚焦保全均已核。隔离执行占用已释放，未删除工作树；本次作者技术验收不冒充生产operation close，无Agent委派或公开发布。
 
