@@ -1,5 +1,9 @@
 # 开发日志
 
+## 完整结果授权与中央接续规则补齐
+
+沿ADR0044和已有Design，原Skill包权威1c65a38、Scope8/0 findings下自行实现bf346af并整合。19兼容检查PASS/1跳过、三格式PASS及七场景中央文本走查；三安装文件核原hash、备份并窄patch，安装态格式及源一致性通过，无新ADR/Agent/Core变更。真实准入发现记录修复旧树占用未退，公开release四路径并retired，保留树与账本；此反例留给底层解耦，不把文字修订当机制修复。用户两草稿保留。
+
 ## 重启后接续：高水位材料复用整合
 
 9108f08由当前中央自行固定并本地FF，复用暂停前16项与持久多源第4轮ready证据，恢复后4项整合检查PASS/0.221秒。四测试补登记；用户草稿hash原样恢复，81561e4f备份保留。可见8765 generation165实际reader ready，两来源fresh、Q4/RECORDING-REPAIR closed/closure valid、pending空，独立节点可见。实际HTTP数据经既有Node收敛检查：8项人工关闭、3隐藏/5锚点、全部历史和聚焦恢复通过。未重放11–14记录，未派Agent/公开发布/删除工作树；没有UI自动化。

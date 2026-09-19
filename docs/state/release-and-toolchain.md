@@ -1,5 +1,7 @@
 # 发布与工具链 State
 
+当前本机工作流修订：bf346af已本地整合并对orrery-orchestrate、orrery-execute及review/integration参考三文件核旧hash、备份、窄安装；三安装文件与整合源一致，格式通过。19安装兼容PASS/1symlink SKIP、中央七场景文本自审通过，不是独立/宿主自动行为验收。明确任务批准、运行检查、宿主审批分离及验收后继续已授权收尾，不改Core或自动获得后台能力。详见[验证](../validation/2026-09-15-four-workflow-skills.md)，未公开发布；旧会话不保证自动重载。
+
 2026-09-16：决策分流窄修订a435723已本地整合cd8d3db并安装project-orrery/orrery-orchestrate；两安装态格式检查通过，原自定义正文与备份已核对保留。独立三场景文本评估通过，不是运行时强制保证；未公开发布，旧会话不自动重载。
 
 2026-09-16：三工作流入口防漏反馈/责任/命名修订cd7cbb2已本地整合并定向备份安装。中央19兼容PASS/1symlink SKIP、三安装态格式PASS，project入口既存正文保全；旧安装器未修改、未公开发布。旧运行会话不自动重载，本次不实现正式验收权限或全Graph收尾。

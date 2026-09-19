@@ -198,6 +198,8 @@ Decision: [ADR-0056](../decisions/0056-four-outcome-workflow-skills.md)
 尚无Skill产品实现、行为测试、本机安装或公开发布结论。安静通知及subAgent真实写回全链不由Skill格式通过外推。
 # 2026-09-18 完整结果接续修订验证
 
+完成源整合及本机安装：bf346af，中央Solo技术自审，不冒独立评审。修改后20检查19PASS/1symlink SKIP/0.778秒，三个源Skill格式通过；旧hash逐一核实后备份到.project-orrery-backup/workflow-continuation-bf346af，apply_patch仅更新三文件。安装后与整合源归一化换行全文一致，三个安装格式通过。不修改用户自定义project正文、Core、安装器或用户草稿，不公开发布。正式task-operation close不由这些作者观察产生。
+
 实施：复用原Skill工作树，权威1c65a38；Scope8、allowed=true、findings为空。三份规则区分任务批准/运行核验/宿主审批，结果回报最小引用、缺消息时有权紧凑查询、Solo继续、验收后逐项核已授权关闭/读回/占用释放，不授删除权或自动调度能力。
 
 中央文本走查（非独立评估、非宿主自动行为测试）：同范围提交/恢复沿旧批准；凭据过期走受支持prepare但不绕撤销；宿主拒绝保持拒绝；扩大范围走新决定；Worker完成未发消息由已有授权的结果查询接住；验收后缺close由协调者续办并读回；缺删除权保留工作树。七例均能从规则找到明确处理及停止边界。安装兼容基线20例：19PASS/1symlink SKIP、0.741秒；修改后格式与兼容检查、整合和安装结果续记。

@@ -692,8 +692,8 @@ Status: Author-recorded observations; not runtime or approval authority
       "plan_id": "global-execution-registry",
       "registry_revision": 12,
       "package_id": "SKILL-WORKFLOWS",
-      "observation_revision": 3,
-      "delivery_state": "partial",
+      "observation_revision": 4,
+      "delivery_state": "delivered",
       "integration_state": "integrated",
       "acceptance_state": "accepted",
       "source_class": "author-recorded",
@@ -702,10 +702,10 @@ Status: Author-recorded observations; not runtime or approval authority
         "docs/validation/2026-09-15-four-workflow-skills.md",
         "docs/validation/2026-09-16-central-technical-acceptance.md"
       ],
-      "candidate_oid": "a3c4a4e8039e235a5466bd3522b6c57f1d24cd78",
-      "integration_oid": "902e9d127dcd5cda2130f23a6e12930ccf9994db",
+      "candidate_oid": "bf346afde95c5b24959862202d1829364d19163b",
+      "integration_oid": "bf346afde95c5b24959862202d1829364d19163b",
       "recorded_at": "2026-09-18T15:50:39.768Z",
-      "current_note": "原四入口已验收版本保留；2026-09-18同包追加完整结果授权辨别与中央接续，范围见原Plan当日修订，正在实施，新增部分尚未验收。不代表Core准入解耦或自动通知。",
+      "current_note": "完整结果授权辨别与中央接续窄修订bf346af已整合、备份安装并经中央Solo技术走查；19兼容PASS/1跳过，三安装格式通过。不代表Core准入解耦、自动通知或正式操作关闭。",
       "primary_subsystem_id": "release-and-toolchain",
       "affected_subsystem_ids": [
         "documentation-system"
