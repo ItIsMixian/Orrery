@@ -2938,6 +2938,17 @@ def _peer_integration_conflict_observation(root, candidate, observer, peer, part
                         or s['identity'].get('worktree_id') == identity['worktree_id'])]
         if len(matches) != 1:
             return None
+        active_claims = (event['participation_state'] == 'active'
+                         and event['claim_state'] == 'active')
+        released_primary = (event['participation_state'] == 'retired'
+                            and event['claim_state'] == 'released'
+                            and session['expected_writes'] == []
+                            and session['runtime_condition'] != 'active'
+                            and identity.get('dirty') is False)
+        # Retirement is not an exclusion or an execution grant. The collector
+        # still reads real paths and rechecks identity/session/event after reading.
+        if not (active_claims or released_primary):
+            return None
         if (session.get('contract_type') != 'workstream-session'
                 or participation_event_sha256(event) != participation.get('event_sha256')
                 or identity['is_primary'] or _normalized_path(candidate) == _normalized_path(root)
@@ -2953,8 +2964,7 @@ def _peer_integration_conflict_observation(root, candidate, observer, peer, part
                         ('dirty_fingerprint', 'dirty_fingerprint')))
                 or event['participant_kind'] != 'workstream' or event.get('workstream_role') != 'primary'
                 or event.get('workstream_id') != session['workstream_id']
-                or event.get('parent_workstream_id') is not None or event.get('operational_role') is not None
-                or event['participation_state'] != 'active' or event['claim_state'] != 'active'):
+                or event.get('parent_workstream_id') is not None or event.get('operational_role') is not None):
             return None
         old, new = session['integration_oid'], identity['integration_oid']
         ref = identity['integration_ref']

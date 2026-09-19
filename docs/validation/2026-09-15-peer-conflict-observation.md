@@ -2,7 +2,13 @@
 
 ## 2026-09-18 已退出primary误阻塞修复
 
-Pending：相同三路径原owner树、当前中央自行实施；正例只读冲突观察及无写入/无授执行权，负例包括残余声明、active runtime、dirty/身份变化、链损坏、回退及采集竞态。复用现有active-primary/封存父项验证，新增一个临时真实Git例；旧E/Q4账本及用户草稿保持。新范围见原Plan当日修订，独立Graph包PEER-OBSERVATION，不扩大旧验收。
+权威d6b8e9c，当前中央自行复用原6178三路径，Scope89/allowed/0 findings。正常旧门首次准入前，仅公开refresh/participation核本会话recording与Skill两棵退出树，空claims/retired保持；不使用候选checker自授准入，不触其他peer或真实验收事件。
+
+实现仅扩展已有只读peer观察的primary状态谓词：active/active原分支不变；retired/released须空expected、非active runtime、实际clean，继续全部身份、参与链、唯一性、仅integration快进、lineage与前后复核。仍采集实时路径，不把peer忽略或其generic Unknown改current；自己的执行门不变。
+
+验证：修改前相关24项PASS/1.469秒；修改后27项PASS/2.181秒，另36项原生元数据纯测试PASS/1.118秒。新增三纯测试覆盖退出正例、无写入/无执行权、残余claims/active runtime/dirty/坏hash/回退拒绝，以及collector实际路径/Direct和身份/参与链竞态。首次新增夹具因缺expected_session CAS失败，修正夹具后通过，未改变产品CAS。
+
+一个临时真实Git测试PASS/29.619秒、193子进程（上限500）：创建两linked树→显式retired/released peer→中央提交无关文档→真实collector无Unknown/Direct误拦、peer仍stale且无执行权、原session/事件字节不变→peer新增文件→真实Unknown阻塞恢复。仅临时资产，无真实项目写入或网络。中央Solo技术自审通过，不冒独立/用户验收；候选整合与真实本项目只读核对续记。
 
 Status: ADR-0057 candidate 5579e8d reviewed and locally integrated; actual C/Q4 readmission pending
 

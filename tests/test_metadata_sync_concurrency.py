@@ -719,6 +719,43 @@ class MetadataSyncConcurrencyTests(unittest.TestCase):
 
 
 class NativeMetadataSyncTests(unittest.TestCase):
+    def test_retired_peer_survives_integration_advance_but_not_new_work(self):
+        from tests.fixtures.collaboration.git_fixture import CollaborationGitFixture
+        native_popen, calls = subprocess.Popen, []
+        def counted(*args, **kwargs):
+            if len(calls) >= 500:
+                raise AssertionError("retired peer 500-process budget exceeded")
+            calls.append(args[0])
+            return native_popen(*args, **kwargs)
+        with patch("subprocess.Popen", side_effect=counted), CollaborationGitFixture() as fixture:
+            observer, peer = fixture.worktree_a, fixture.worktree_b
+            c.write_workstream_session(observer, workstream_id="observer-native",
+                primary_subsystem_id="test-coverage", expected_writes=["tests/current.py"])
+            c.write_workstream_session(peer, workstream_id="retired-native",
+                primary_subsystem_id="project-structure", expected_writes=[], runtime_condition="paused")
+            p.declare_worktree_participation(peer, participant_kind="workstream",
+                workstream_id="retired-native", workstream_role="primary",
+                participation_state="retired", claim_state="released")
+            (fixture.repository / "unrelated.md").write_text("new central note\n", encoding="utf-8")
+            fixture.git(fixture.repository, "add", "unrelated.md")
+            fixture.git(fixture.repository, "commit", "-m", "unrelated central advance")
+            before_session = c.worktree_session_path(peer).read_bytes()
+            before_events = {f: f.read_bytes() for f in p.participation_storage_root(peer).rglob("*.json")}
+            result = c.inspect_worktree_overlap(observer)
+            self.assertEqual(result["unavailable_peers"], [])
+            self.assertFalse(any(f["kind"] in ("unknown", "direct") for f in result["findings"]))
+            diagnostic = result["participation_diagnostics"][0]
+            self.assertEqual(diagnostic["status"], "unknown")
+            self.assertFalse(diagnostic["conflict_observation"]["execution_authority"])
+            self.assertEqual(c.inspect_worktree_status(peer)["session"]["state"], "stale")
+            self.assertEqual(c.worktree_session_path(peer).read_bytes(), before_session)
+            self.assertEqual({f: f.read_bytes() for f in before_events}, before_events)
+            (peer / "new-work.py").write_text("# new work after retirement\n", encoding="utf-8")
+            changed = c.inspect_worktree_overlap(observer)
+            self.assertTrue(changed["unavailable_peers"])
+            self.assertTrue(any(f["kind"] == "unknown" for f in changed["findings"]))
+        print("retired peer native subprocesses:", len(calls), flush=True)
+
     def test_native_scope_append_preserves_session_and_requires_fresh(self):
         native_popen, calls = subprocess.Popen, []
         def counted(*args, **kwargs):
@@ -938,6 +975,62 @@ class PeerConflictObservationTests(unittest.TestCase):
     def evidence(self):
         return c._peer_integration_conflict_observation(self.observer_root, self.candidate,
             self.observer, self.peer, self.observed, self.peers)
+
+    def retire_peer(self):
+        record = self.read()
+        before = copy.deepcopy(record)
+        record.update(expected_writes=[], runtime_condition="paused")
+        c._write_private_session(self.root, record, expected_session=before)
+        p.transition_worktree_participation(self.root, expected_revision=1,
+            participation_state="retired", claim_state="released")
+        self.peer = self.status()
+        self.peer['session'].update(state='stale', stale_reasons=['integration-oid-changed'])
+        self.observed = p.inspect_participation_identity(self.root, identity=self.identity,
+            session=self.read(), session_state='stale')
+        self.peers = [(self.candidate, 'peer-hint', self.peer)]
+
+    def test_retired_empty_clean_peer_is_read_only_observation(self):
+        self.retire_peer()
+        before = {f: f.read_bytes() for f in self.root.rglob('*.json')}
+        evidence = self.evidence()
+        self.assertIsNotNone(evidence)
+        self.assertFalse(evidence['execution_authority'])
+        self.assertEqual(self.observed['status'], 'unknown')
+        result = self.collect(disjoint=True)
+        self.assertEqual(result['unavailable_peers'], [])
+        self.assertEqual(len(result['scopes']), 2)  # Not silently omitted.
+        self.assertFalse(any(f['kind'] in ('unknown', 'direct') for f in result['findings']))
+        self.assertEqual({f: f.read_bytes() for f in before}, before)
+
+    def test_retired_peer_with_claims_runtime_dirty_or_bad_proof_refused(self):
+        self.retire_peer()
+        original = copy.deepcopy(self.peer)
+        for field, value in (('expected_writes', ['code.py']), ('runtime_condition', 'active')):
+            self.peer['session']['record'][field] = value
+            with self.subTest(field=field):
+                self.assertIsNone(self.evidence())
+            self.peer = copy.deepcopy(original)
+        self.peer['identity']['dirty'] = True
+        self.assertIsNone(self.evidence())
+        self.peer = copy.deepcopy(original)
+        self.git.return_value = False
+        self.assertIsNone(self.evidence())
+        self.git.return_value = True
+        self.observed['event_sha256'] = 'bad'
+        self.assertIsNone(self.evidence())
+
+    def test_retired_peer_collector_still_checks_paths_and_races(self):
+        self.retire_peer()
+        result = self.collect()
+        peer = next(s for s in result['scopes'] if s['workstream_id'] == 'task-one')
+        self.assertTrue({'dirty.py', 'staged.py', 'new.py'}.issubset(
+            {e['path'] for e in peer['path_entries']}))
+        self.assertTrue(any(f['kind'] == 'direct' for f in result['findings']))
+        for race in ('identity', 'participation'):
+            with self.subTest(race=race):
+                result = self.collect(race=race)
+                self.assertTrue(result['unavailable_peers'])
+                self.assertTrue(result['review_ready_blocked'])
 
     def test_forward_integration_only_is_observation_not_current_or_grant(self):
         before = {f: f.read_bytes() for f in self.root.rglob('*.json')}
