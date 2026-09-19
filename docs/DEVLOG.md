@@ -1,5 +1,11 @@
 # 开发日志
 
+## 2026-09-18 独立记录任务正式关闭及旧验收保全
+
+27b9a05独立登记collaboration-improvements/RECORDING-REPAIR，不改变旧global registry JSON。当前中央原执行身份正常准入后，独立作者ff1cdc5a追加精确授权，公开白名单保全流程保留旧Q4 grant/默认订阅；正式bind/delivery/technical-acceptance/close写11–14，关闭有效，待处理为空。
+
+读回发现新增无关grant使旧Q4验收失效，按既定相关性与旧来源保全约束补修；5504ea4已本地整合，当前签名作者快照仅证明未变grant，不续旧写权。58项定向及34项整合检查通过，真实ROOT两来源均closed/valid；原Scope4 writer拒绝。用户草稿hash原样恢复，stash8d1ff916保留。新来源已配置，Console最终消费继续核实；不公开发布或删除工作树。
+
 ## 2026-09-18 已有交付记录解耦本地整合
 
 实际读回补充：可见8765 generation162/reader ready/Q4 cursor10，本次版本和交付说明已消费；旧8项closed/3项收起/5下游锚点与历史聚焦保全通过。隔离执行7路径已公开释放并retired，不删除工作树、不伪造正式close。
