@@ -198,6 +198,8 @@ Decision: [ADR-0056](../decisions/0056-four-outcome-workflow-skills.md)
 尚无Skill产品实现、行为测试、本机安装或公开发布结论。安静通知及subAgent真实写回全链不由Skill格式通过外推。
 # 2026-09-18 完整结果接续修订验证
 
+执行资源收尾：本次Skill树在bf346af已整合且干净后，经公开refresh/release/participation释放16项旧声明，Scope9、retired/released，未删除工作树或伪造正式task-operation close。实际8765核对时generation167正在刷新，repair来源ready，Q4来源checking；尚未读到新Skill观察，不能称实际Graph已更新。该刷新等待与本机三文件已安装分别报告。
+
 完成源整合及本机安装：bf346af，中央Solo技术自审，不冒独立评审。修改后20检查19PASS/1symlink SKIP/0.778秒，三个源Skill格式通过；旧hash逐一核实后备份到.project-orrery-backup/workflow-continuation-bf346af，apply_patch仅更新三文件。安装后与整合源归一化换行全文一致，三个安装格式通过。不修改用户自定义project正文、Core、安装器或用户草稿，不公开发布。正式task-operation close不由这些作者观察产生。
 
 实施：复用原Skill工作树，权威1c65a38；Scope8、allowed=true、findings为空。三份规则区分任务批准/运行核验/宿主审批，结果回报最小引用、缺消息时有权紧凑查询、Solo继续、验收后逐项核已授权关闭/读回/占用释放，不授删除权或自动调度能力。

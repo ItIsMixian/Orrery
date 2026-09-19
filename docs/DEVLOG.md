@@ -2,6 +2,8 @@
 
 ## 完整结果授权与中央接续规则补齐
 
+本轮自身收尾：Skill执行树16项声明已公开释放，Scope9、retired/released；不将释放等同工作树删除。Graph generation167后台刷新尚未消费新观察，记录为待核而非假报已更新。
+
 沿ADR0044和已有Design，原Skill包权威1c65a38、Scope8/0 findings下自行实现bf346af并整合。19兼容检查PASS/1跳过、三格式PASS及七场景中央文本走查；三安装文件核原hash、备份并窄patch，安装态格式及源一致性通过，无新ADR/Agent/Core变更。真实准入发现记录修复旧树占用未退，公开release四路径并retired，保留树与账本；此反例留给底层解耦，不把文字修订当机制修复。用户两草稿保留。
 
 ## 重启后接续：高水位材料复用整合
