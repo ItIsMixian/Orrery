@@ -2,6 +2,10 @@
 
 ## 2026-09-18 已退出primary误阻塞修复
 
+本地整合及实际项目核对完成：候选77a54749e222cd80eebb75dc1616ccea92b23a0c，干净根快进后恢复用户两草稿，hash与原值相同，stash32af13a00a8511fe676ed39f93e64d91aaed8fb1保留。整合13项相关纯测试PASS/0.442秒，四项新测试已登记。中央文档提交令整合基线再次前进后，以集成代码公开refresh原6178，实际findings=[]，未再刷新两已退出peer；仍有原本的同范围L2确认门（本次不请求执行，未确认），不能说全部准入已自动化。随后公开release本次三路径、Scope90并同步自身participation，其他46项旧声明逐值保留，未删除树/分支或重写旧Q4/repair关闭记录。此为中央Solo技术验收及作者观察，不伪造本新包正式task-operation close。
+
+前批Skill Graph待核项已在本轮开始读到8765 generation168/reader ready、两来源ready。新PEER-OBSERVATION作者观察已提交，末次新图核对generation169仍refreshing，未把提交或CLI通过冒称Console新节点已经显示；Q4/RECORDING-REPAIR快照仍closed/valid，刷新中快照不冒当前核验结果。
+
 权威d6b8e9c，当前中央自行复用原6178三路径，Scope89/allowed/0 findings。正常旧门首次准入前，仅公开refresh/participation核本会话recording与Skill两棵退出树，空claims/retired保持；不使用候选checker自授准入，不触其他peer或真实验收事件。
 
 实现仅扩展已有只读peer观察的primary状态谓词：active/active原分支不变；retired/released须空expected、非active runtime、实际clean，继续全部身份、参与链、唯一性、仅integration快进、lineage与前后复核。仍采集实时路径，不把peer忽略或其generic Unknown改current；自己的执行门不变。

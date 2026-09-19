@@ -1,8 +1,10 @@
 # 跨会话交接
 
-## 当前接续：工作流接续规则已整合安装，底层解耦仍待实施
+## 当前接续：已退出工作树误阻塞窄修复已整合
 
-本次Skill树也已公开释放全部16项声明，Scope9、retired/released，未删树。三本机规则已安装；8765 generation167新观察尚在刷新，repair来源ready、Q4 checking，不能冒称Graph已更新。接续先读紧凑状态，不重启服务或重放close。
+77a5474已本地整合并中央Solo技术验收：只补retired/released、空声明、非active、clean且仅integration前进的primary只读冲突观察；63纯检查、一个193子进程真实Git正反例、整合13检查通过。实际本项目整合再次前进后findings=[]，未重刷两退出peer；原6178已释放本次三路径Scope90，其余46旧声明保留。旧L2门仍需同范围确认，持久批准协议/全生命周期未改；无新ADR、Agent或真实close重放。新Graph节点末次generation169仍刷新，接续可紧凑核读，不重做测试或重启服务。旧Skill显示已在generation168核到ready。用户草稿原hash，stash32af13a保留。
+
+本次Skill树已公开释放全部16项声明，Scope9、retired/released，未删树。三本机规则已安装；原generation167等待已由generation168实际显示/两来源ready替代。
 
 原SKILL-WORKFLOWS包2026-09-18窄修订权威1c65a38，候选bf346af已整合并核hash备份安装三文件，19兼容PASS/1跳过、三格式PASS。完整结果授权/运行核验/宿主审批分开，缺消息由有权查询接续，验收后核关闭及占用释放；不声称后台自动保证。准入实际发现我上一批记录修复树仍占用四路径且参与陈旧，已公开release并retired；不能再说正式close等于资源退出。首次准入解耦/持久L2协议、全部生命周期、入口文档整理仍未完成；旧L2草案不因本轮自动accepted。继续仅当前会话，不委派、不改用户草稿、不公开发布。
 

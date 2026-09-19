@@ -10,7 +10,7 @@ Additional coordination decision: [ADR-0034](../decisions/0034-explicit-worktree
 
 ## 当前事实
 
-- 当前准入窄修复77a5474已本地整合：retired/released、空expected、非active、clean且仅integration快进的primary进入既有只读peer冲突观察；全部身份/链/实时路径及前后复核保留，generic stale不改current，不授执行权。63纯检查及一个193子进程真实Git正反例通过；当前项目实际读回与三路径资源收尾核对中。不是持久L2批准或全部新交付解耦。
+- 当前准入窄修复77a5474已本地整合：retired/released、空expected、非active、clean且仅integration快进的primary进入既有只读peer冲突观察；全部身份/链/实时路径及前后复核保留，generic stale不改current，不授执行权。63纯检查及一个193子进程真实Git正反例通过；当前项目整合再次前进后实际findings为空，未重新维护两退出peer；自身三个路径已释放、Scope90，其余46旧声明保留。同范围L2门仍存在，不是持久L2批准或全部新交付解耦。
 
 - 重启接续：高水位已验签材料复用9108f08已本地整合，恢复后4项整合检查通过；逐次内容/集合/密钥核验与动态权限门保留，不使用mtime或TTL当权限。可见8765 generation165实际reader ready，两来源fresh、Q4与RECORDING-REPAIR均closed/closure valid、pending空。独立修复节点可见，旧8项关闭的3隐藏/5锚点、历史/聚焦保全实测通过；未重放正式关闭事件。冷准备仍有等待，未承诺即时加载或全部协作优化完成。
 

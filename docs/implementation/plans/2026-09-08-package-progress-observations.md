@@ -160,7 +160,7 @@ Status: Author-recorded observations; not runtime or approval authority
       "evidence_refs": ["docs/implementation/plans/2026-09-15-peer-conflict-observation.md", "docs/validation/2026-09-15-peer-conflict-observation.md"],
       "candidate_oid": "77a54749e222cd80eebb75dc1616ccea92b23a0c",
       "integration_oid": "77a54749e222cd80eebb75dc1616ccea92b23a0c",
-      "recorded_at": "2026-09-19T02:00:00Z",
+      "recorded_at": "2026-09-19T01:56:58Z",
       "current_note": "已退出且空占用、文件未变的primary仅因整合前进可继续只读冲突检查；63纯检查及真实Git正反例通过，中央技术自审。非全部准入优化、非正式close。",
       "primary_subsystem_id": "multi-worktree-collaboration",
       "affected_subsystem_ids": [],
