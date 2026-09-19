@@ -120,6 +120,57 @@ class CurrentAuthorGrantPreservationTests(unittest.TestCase):
         self.assertFalse(self.check())
 
 
+class AuthorityMaterialReuseTests(unittest.TestCase):
+    def setUp(self):
+        self.enterContext(patch('subprocess.Popen',side_effect=AssertionError('Git0 required')))
+        self.enterContext(patch('socket.socket',side_effect=AssertionError('no network')))
+        self.common=Path(self.enterContext(tempfile.TemporaryDirectory()))/'.git'
+        self.common.mkdir()
+        self.issuer=local._LocalIssuer(self.common,create=True)
+        self.directory=self.common/'orrery/operation-authority-v1'
+        self.directory.mkdir()
+        self.value=local._seal(self.issuer,dict(revision=1,author_source={'author_sha':'a'*40},previous_sha256=None),
+            schema={'type':'object'},hash_field='record_sha256')
+        self.path=self.directory/'0000000001.json'
+        self.path.write_text(json.dumps(self.value),encoding='utf-8')
+
+    def test_identical_material_reused_but_changed_bytes_reverified(self):
+        with patch.object(local,'_verify_highwater_material',wraps=local._verify_highwater_material) as verify:
+            self.assertEqual(local._highwater(self.common,self.issuer),self.value)
+            returned=local._highwater(self.common,self.issuer)
+            self.assertEqual(verify.call_count,1)
+            returned['revision']=99
+            self.assertEqual(local._highwater(self.common,self.issuer)['revision'],1)
+            self.path.write_text(json.dumps({**self.value,'author_source':{'author_sha':'b'*40}}),encoding='utf-8')
+            with self.assertRaises(OperationError): local._highwater(self.common,self.issuer)
+            self.assertEqual(verify.call_count,2)
+
+    def test_added_archive_and_bad_membership_cannot_reuse_cache(self):
+        local._highwater(self.common,self.issuer)
+        directory=local._ContextArchive(self.issuer).directory
+        directory.mkdir()
+        (directory/'unexpected.json').write_text('{',encoding='utf-8')
+        with self.assertRaises(OperationError): local._highwater(self.common,self.issuer)
+
+    def test_current_key_identity_is_checked_on_cache_hit(self):
+        from unittest.mock import PropertyMock
+        local._highwater(self.common,self.issuer)
+        with patch.object(type(self.issuer),'key_id',new_callable=PropertyMock,return_value='issuer-other'):
+            with self.assertRaises(OperationError): local._highwater(self.common,self.issuer)
+
+    def test_history_removal_cannot_reuse_cached_observed_issuance(self):
+        directory=local._ContextArchive(self.issuer).directory
+        directory.mkdir()
+        record=dict(schema_version=3,context_id='observed',author_source=self.value['author_source'])
+        (directory/'observed.json').write_text(json.dumps(record),encoding='utf-8')
+        # Archive authentication is a separate seam; exercise the history gate.
+        with patch.object(local._ContextArchive,'load',return_value=(record,{})):
+            local._highwater(self.common,self.issuer)
+            self.path.unlink()
+            with self.assertRaisesRegex(OperationError,'issued authority missing'):
+                local._highwater(self.common,self.issuer)
+
+
 class ExistingDeliveryDependencyTests(unittest.TestCase):
     def setUp(self):
         self.enterContext(patch('subprocess.Popen', side_effect=AssertionError('pure checks: no processes')))

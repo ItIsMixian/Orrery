@@ -560,7 +560,40 @@ def _author_blob(root, source, path):
     return _git(root, "cat-file", "blob", oid.decode()).decode("utf-8").replace("\r\n", "\n")
 
 
+def _authority_material_stamp(common, issuer):
+    """Read all supporting content, not mtime/TTL or a prior permission result."""
+    result = []
+    for directory, limit in ((common / 'orrery/operation-authority-v1', 257),
+                             (_ContextArchive(issuer).directory, 512)):
+        if not directory.exists():
+            result.append((str(directory), None))
+            continue
+        paths = sorted(_entries(directory, limit))
+        result.append((str(directory), [(path.name, digest(read_json(path))) for path in paths
+            if not (directory.name == 'operation-authority-v1' and path.name == '.writer.lock')]))
+    return digest(result)
+
+
 def _highwater(common, issuer):
+    # Reuse validation of identical signed material only. Key permissions and
+    # identity are checked by key_id; content/membership is read on EVERY call.
+    # Author/grant/current-context checks remain the caller's independent gates.
+    key_id = issuer.key_id
+    stamp = _authority_material_stamp(common, issuer)
+    key = (str(common), key_id, stamp)
+    cached = getattr(issuer, '_verified_authority_material', None)
+    if cached is not None and cached[0] == key:
+        if issuer.key_id != key_id:
+            raise NeedsRevalidation('authority issuer changed during observation')
+        return copy.deepcopy(cached[1])
+    value = _verify_highwater_material(common, issuer)
+    if issuer.key_id != key_id or _authority_material_stamp(common, issuer) != stamp:
+        raise NeedsRevalidation('authority material changed during verification')
+    issuer._verified_authority_material = (key, copy.deepcopy(value))
+    return value
+
+
+def _verify_highwater_material(common, issuer):
     directory = common / "orrery/operation-authority-v1"
     _ancestors(directory)
     paths = []
