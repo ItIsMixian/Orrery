@@ -1,5 +1,36 @@
 # 工作包当前进度观察
 
+## 已退出工作树误阻塞修复
+
+<!-- orrery:plan-packages:v1 -->
+```json
+{
+  "schema_version": 1,
+  "plan_id": "native-admission-repair",
+  "revision": 1,
+  "packages": [{
+    "package_id": "PEER-OBSERVATION",
+    "label": "已退出工作树误阻塞修复",
+    "line": "协作流程优化",
+    "scope_ref": "docs/implementation/plans/2026-09-15-peer-conflict-observation.md",
+    "depends_on": [],
+    "task_ids": ["W8.4-event-driven-execution-coordination"]
+  }]
+}
+```
+
+<!-- orrery:package-inputs:v1 -->
+```json
+{
+  "schema_version": 1,
+  "contract_type": "workstream-package-inputs",
+  "plan_id": "native-admission-repair",
+  "registry_revision": 1,
+  "source_class": "author-recorded",
+  "groups": []
+}
+```
+
 ## 协作流程优化的独立登记
 
 维护者已确认“记录流程修复”独立显示。以下独立计划使用现有多Plan输入机制，不改变旧全局registry12的JSON；实际范围与责任见独立Plan。原SMALL-CHANGE仅保留旧调用编排首段，不再用它遮蔽本次修复。

@@ -55,6 +55,17 @@ Participation never acknowledges an existing finding, grants local work, or rewr
 
 ## 4. Projection and Graph
 
+### 2026-09-18 Conflict-reader implementation clarification
+
+An explicitly retired/released primary with no expected writes, non-active runtime and a
+clean unchanged checkout can still be inspected for conflicts when only its integration OID
+advanced. Reuse the collector's existing forward-integration proof and before/after identity,
+session and participation checks. Collect actual paths; never treat the retirement label as
+permission to omit a peer. Keep its generic stale/Unknown diagnostics and deny execution use.
+Active claims, dirty/HEAD/identity drift, non-forward refs and missing or ambiguous evidence
+retain their existing refusal. This clarification does not change operational/auxiliary
+filtering, lifecycle writers or the executor's own admission.
+
 Core projection exposes primary Workstream nodes plus bounded `auxiliary_sessions` summaries. A current auxiliary is
 source-linked under exactly one parent and omitted from the top-level node set. Operational roles are coordination
 diagnostics, not DAG nodes. Stale declaration/parent evidence produces Unknown and prevents folding.

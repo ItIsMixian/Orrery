@@ -1,5 +1,9 @@
 # E：peer冲突观察定向验收
 
+## 2026-09-18 已退出primary误阻塞修复
+
+Pending：相同三路径原owner树、当前中央自行实施；正例只读冲突观察及无写入/无授执行权，负例包括残余声明、active runtime、dirty/身份变化、链损坏、回退及采集竞态。复用现有active-primary/封存父项验证，新增一个临时真实Git例；旧E/Q4账本及用户草稿保持。新范围见原Plan当日修订，独立Graph包PEER-OBSERVATION，不扩大旧验收。
+
 Status: ADR-0057 candidate 5579e8d reviewed and locally integrated; actual C/Q4 readmission pending
 
 ## 中央最终复核：5579e8d

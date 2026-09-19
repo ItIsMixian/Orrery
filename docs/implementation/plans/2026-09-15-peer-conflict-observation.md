@@ -16,6 +16,14 @@ Related decisions: [ADR-0053](../../decisions/0053-operation-scoped-currentness.
 
 ## 已知缺口与修复边界
 
+### 2026-09-18 已退出primary的整合前进误阻塞
+
+维护者明确要求按原顺序修底层误阻塞。当前中央自行复用原6178执行树，不派发原Worker；精确三路径沿下文不变。复用ADR0034的显式退出及现有peer-conflict-observation-only机制，不改通用参与状态、权限、schema或新建ADR。本次独立登记native-admission-repair/PEER-OBSERVATION，旧E已验收覆盖及Q4操作不变。
+
+完整结果：只有真实同仓Personal primary、有效唯一参与链、明确retired/released、expected为空、runtime非active、实际clean、所有身份/HEAD/dirty不变而仅integration快进的已退出peer，才可同现有active-primary一样进入只读冲突观察。不是跳过peer；实时路径仍采集，采集前后身份/会话/参与证据复核，异常回Unknown。该peer自身仍stale且无执行权，operational/auxiliary不扩大适用，缺证据、真实改动/占用、撤销及Direct/L3继续拒绝。
+
+中央提交权威及Graph登记后正常准入。首次只允许更新本会话前两批已退出树的自身观察（recording-decoupling和orrery-skill-workflows），通过现有refresh/participation保留完整历史、退出状态及空claims；不改任何其他peer，不用候选检查器给自己放行。中央已获同范围L2委托，Unknown不确认。实现含正负例、collector并发变化测试、一个临时Git真实例、源整合与真实只读collector检查，测试复用不跑全矩阵。执行结束释放本次声明，保留worktree。其余新交付/持久L2协议及协作改造不由此宣告完成；不重放真实close、不公开发布。
+
 ### 2026-09-15范围修订：封存父项
 
 维护者已接受[ADR-0057](../../decisions/0057-archived-parent-conflict-observation.md)及[Approved Design](../../design/archived-parent-conflict-observation.md)，明确要求实施。原6178唯一owner、原三路径不变；复用19113a4已整合成果，只补封存父项证据分支及验证。此前“缺父均Unknown”对具备ADR-0057完整证据的只读观察由本段补充，其余拒绝和执行权边界不变。
