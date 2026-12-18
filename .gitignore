@@ -1,0 +1,8 @@
+**/__pycache__/
+*.jsonl
+.env
+lake/
+Local/
+*.log
+*.sqlite*
+activity.csv

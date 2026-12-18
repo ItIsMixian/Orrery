@@ -1,0 +1,100 @@
+/*
+ * Orrery 观测台 · 设计变量
+ * 所有颜色、字体、字号、间距、圆角都从这里取。接进观测台时请原样引用这些变量名，
+ * 不要在组件里写死颜色。观测台只有深色一套主题（刻意的品牌选择）。
+ */
+:root {
+  color-scheme: dark;
+
+  /* 底色与表面 */
+  --bg: #0b1020;            /* 页面底色 */
+  --bg-header: #0d1326;     /* 顶部栏、侧栏底色 */
+  --surface: #10172b;       /* 卡片 */
+  --surface-2: #121a30;     /* 输入框、导航胶囊底 */
+  --surface-hover: #151d33;
+  --surface-active: #1d2747;/* 当前导航项、选中行 */
+  --surface-selected: #18213d;
+
+  /* 线 */
+  --line: #1d2540;          /* 分隔线 */
+  --line-2: #222b45;        /* 卡片边框 */
+  --line-3: #2a3452;        /* 胶囊、按钮边框 */
+  --line-hover: #4a567c;
+
+  /* 文字 */
+  --fg: #ece9e1;            /* 主文字 */
+  --fg-2: #d4d4d0;          /* 正文段落 */
+  --muted: #8f97ab;         /* 次要说明 */
+  --muted-2: #7d869c;       /* 标签、路径 */
+  --faint: #6f7890;         /* 注释、示例说明 */
+
+  /* 品牌强调：黄铜色 */
+  --brass: #d6ac5e;
+  --brass-soft: #e8c07a;    /* 链接 */
+  --brass-ink: #1a1408;     /* 黄铜底上的文字 */
+
+  /* 三件事：已接受 / 已实现 / 已证明，以及“缺证据” */
+  --stage-accepted: #e2b54a;
+  --stage-implemented: #5fc9d6;
+  --stage-proven: #8fc28a;
+  --stage-missing: #d4875a;
+  --stage-missing-fg: #e7a17a;
+
+  /* 任务关系图的线（与现有 Graph 一致） */
+  --rel-succession: #5fc9d6; /* 接续：实线 */
+  --rel-dependency: #e2b54a; /* 依赖：虚线 */
+  --rel-pending: #8f97ab;    /* 待确认：点线 */
+
+  /* 文档的权威角色色（左栏小方块） */
+  --role-seed: #e6c36f;
+  --role-adr: #d08a5c;
+  --role-design: #b7a0d8;
+  --role-plan: #7fb3c8;
+  --role-backlog: #8b95d6;
+  --role-state: #8fc28a;
+  --role-validation: #cfc8b6;
+  --role-library: #4c5672;
+
+  /* 状态：本机 · 零网络 */
+  --ok: #8fc28a;
+  --ok-fg: #9fd1a3;
+
+  /* 字体：正文无衬线，标题衬线，路径与编号等宽 */
+  --font-ui: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --font-display: "Noto Serif SC", "Songti SC", "SimSun", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  /* 字号 */
+  --fs-xs: 11px;
+  --fs-sm: 12px;
+  --fs-md: 13px;
+  --fs-base: 14px;
+  --fs-lg: 16px;
+  --fs-xl: 18px;
+  --fs-title: 36px;   /* 页面大标题（衬线） */
+  --fs-stat: 44px;    /* 流水线每段的大数字（衬线） */
+
+  /* 间距（4 的倍数） */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-7: 28px;
+  --sp-8: 32px;
+
+  /* 圆角 */
+  --r-sm: 7px;
+  --r-md: 10px;
+  --r-lg: 12px;
+  --r-xl: 14px;
+  --r-2xl: 18px;
+  --r-pill: 999px;
+
+  /* 尺寸 */
+  --header-h: 68px;
+  --sidebar-w: 270px;
+  --rail-w: 320px;
+  --reader-w: 720px;
+}

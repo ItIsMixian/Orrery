@@ -1,0 +1,3 @@
+cluster,commits,holdout_commits,median_files_changed,median_lines_added,median_lines_removed,median_code_files,median_doc_files,median_test_files
+0,710,184,4.0,174.5,6.5,2.0,1.0,1.0
+1,1083,175,3.0,24.0,1.0,0.0,3.0,0.0

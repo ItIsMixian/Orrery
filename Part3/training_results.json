@@ -1,0 +1,49 @@
+{
+  "objective": "Group commits by size and file mix to support manual review triage.",
+  "limitation": "Clusters describe commits; they have not been validated as rework risk.",
+  "sklearn_version": "1.6.1",
+  "features": [
+    "log1p_files_changed",
+    "log1p_lines_added",
+    "log1p_lines_removed",
+    "code_files_share",
+    "doc_files_share",
+    "test_files_share"
+  ],
+  "commits": 1793,
+  "train_commits": 1434,
+  "holdout_commits": 359,
+  "candidate_train_silhouettes": {
+    "2": 0.42189549291542855,
+    "3": 0.36264141064735034,
+    "4": 0.3279629389019031,
+    "5": 0.35884129622499855
+  },
+  "selected_k": 2,
+  "holdout_silhouette": 0.4518986540166147,
+  "clusters": [
+    {
+      "cluster": 0,
+      "commits": 710,
+      "holdout_commits": 184,
+      "median_files_changed": 4.0,
+      "median_lines_added": 174.5,
+      "median_lines_removed": 6.5,
+      "median_code_files": 2.0,
+      "median_doc_files": 1.0,
+      "median_test_files": 1.0
+    },
+    {
+      "cluster": 1,
+      "commits": 1083,
+      "holdout_commits": 175,
+      "median_files_changed": 3.0,
+      "median_lines_added": 24.0,
+      "median_lines_removed": 1.0,
+      "median_code_files": 0.0,
+      "median_doc_files": 3.0,
+      "median_test_files": 0.0
+    }
+  ],
+  "submitted_input": "Counts with synthetic identifiers and timestamps; original chronological order and ties preserved."
+}

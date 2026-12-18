@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orrery · Observatory</title><link rel="stylesheet" href="/static/style.css"><link rel="stylesheet" href="/static/tokens.css"><link rel="stylesheet" href="/static/observatory.css"><link rel="stylesheet" href="/static/activity.css"></head>
+<body>
+<header><div class="wrap bar">
+<strong class="brand"><svg width="35" height="35" viewBox="0 0 36 36" fill="none" stroke="#ffd19a" stroke-width="1.6"><circle cx="18" cy="18" r="11"/><ellipse cx="18" cy="18" rx="18" ry="6" transform="rotate(-36 18 18)"/><circle cx="18" cy="18" r="3" fill="#ffd19a"/><circle cx="26" cy="10" r="3" fill="#fff"/></svg>Orrery</strong>
+<nav><button data-page="activity" class="active">Activity</button><button data-page="verify">Verify</button><button data-page="graph">Graph</button><button data-page="docs">Docs</button><button data-page="later">Backlog</button><button data-page="team">Team</button><button data-page="reviews">Reviews</button><button data-page="models">Models</button></nav>
+<button class="model" data-page="models"><i></i><span id="status">Loading model…</span></button></div></header>
+<main class="wrap">
+<div id="pagehead" class="top" hidden><h1 id="title">Review desk</h1><button id="sync" class="outline">↻ &nbsp; Check for updates</button></div>
+<div id="error" role="alert"></div>
+<div class="finder"><input type="search" id="search" aria-label="Search tasks and documents" placeholder="Search tasks, ADRs, notes…   Ctrl K"><small id="scope">Local demo</small></div>
+<section id="activity">Reading project metrics…</section><section id="verify" hidden></section>
+<section id="graph" hidden></section>
+<section id="docs" hidden></section>
+<section id="later" hidden></section>
+<section id="team" hidden>
+<div class="teamhead"><div><div class="kicker">PROJECT ORRERY &nbsp; / &nbsp; LOCAL DEMO</div><h1>Team overview</h1></div><button class="primary" id="create">＋ Assign task</button></div>
+<div id="agents"></div>
+<div id="priority"></div>
+<div class="rail"><h3>Work queue</h3><select id="phase" aria-label="Filter work"><option value="">All work</option><option>Assigned</option><option>In progress</option><option>Ready</option><option>Blocked</option><option>Changes requested</option><option>Accepted</option><option>Rejected</option><option>Completed</option></select></div>
+<div id="jobs"></div>
+</section>
+<dialog id="editor"><form id="assignment">
+<h2 id="caption">Assign task</h2><label for="subject">Task</label><textarea rows="3" maxlength="180" required id="subject" placeholder="Describe the next step"></textarea>
+<label for="assignee">Agent</label><select id="assignee"></select><label for="stage">Status</label><select id="stage"><option>Backlog</option><option>Assigned</option><option>In progress</option><option>Completed</option></select>
+<p class="muted">This updates the local plan only. No agent will run.</p>
+<div class="actions"><button type="button" id="cancel">Cancel</button><button class="primary">Save task</button></div></form></dialog>
+<section id="reviews" hidden>
+<div class="columns">
+<aside><div class="tabs"><button data-tab="pending">Ready <b id="np"></b></button><button data-tab="blocked">Blocked <b id="nb"></b></button><button data-tab="verdict">Reviewed <b id="nr"></b></button></div>
+<div id="filters"><select aria-label="Reviewer" id="lane"><option value="">All reviewers</option><option value="Code">Code owner</option><option value="Docs">Docs owner</option></select><select id="order" aria-label="Sort reviews"><option value="impact">Unblocks first</option><option value="small">Smallest first</option><option value="large">Largest first</option></select></div>
+<div id="list"></div></aside>
+<article id="detail">Loading deliveries…</article>
+</div></section>
+<section id="models" hidden></section>
+<footer>Local demo &nbsp; / &nbsp; Simulated tasks, tests and reviewer · Decisions reset on restart</footer>
+</main><div id="notice" role="status" hidden></div>
+<script>const token={{ token | tojson }};</script><script src="/static/observatory.js"></script><script src="/static/team.js"></script><script src="/static/activity.js"></script><script src="/static/app.js"></script></body></html>
+
+
+

@@ -1,0 +1,582 @@
+[
+  {
+    "name": "AccountRelation",
+    "status": "AMENDED",
+    "pk": [
+      "AccountName",
+      "AccountName2",
+      "CompanyCode",
+      "LocationAddress1",
+      "LocationAddress2",
+      "LocationCity",
+      "LocationState",
+      "LocationZip",
+      "MasterAcctName",
+      "MasterAcctName2",
+      "MasterAcctAddress1",
+      "MasterAcctAddress2",
+      "MasterAcctCity",
+      "MasterAcctState",
+      "MasterAcctZip",
+      "RelationshipType",
+      "MasterCompanyCode"
+    ],
+    "attributes": [
+      "RelationTypeDate"
+    ],
+    "foreign_keys": [
+      {
+        "columns": [
+          "AccountName",
+          "AccountName2",
+          "LocationAddress1",
+          "LocationAddress2",
+          "LocationCity",
+          "LocationState",
+          "LocationZip",
+          "CompanyCode"
+        ],
+        "references": "Account-h",
+        "target": [
+          "AccountName",
+          "AccountName2",
+          "LocationAddress1",
+          "LocationAddress2",
+          "LocationCity",
+          "LocationState",
+          "LocationZip",
+          "CompanyCode"
+        ],
+        "optional": false,
+        "note": ""
+      },
+      {
+        "columns": [
+          "MasterAcctName",
+          "MasterAcctName2",
+          "MasterAcctAddress1",
+          "MasterAcctAddress2",
+          "MasterAcctCity",
+          "MasterAcctState",
+          "MasterAcctZip",
+          "MasterCompanyCode"
+        ],
+        "references": "Account-h",
+        "target": [
+          "AccountName",
+          "AccountName2",
+          "LocationAddress1",
+          "LocationAddress2",
+          "LocationCity",
+          "LocationState",
+          "LocationZip",
+          "CompanyCode"
+        ],
+        "optional": false,
+        "note": ""
+      }
+    ],
+    "constraints": []
+  },
+  {
+    "name": "Acct_AcctAdmin",
+    "status": "EXPANDED",
+    "pk": [
+      "AccountName",
+      "AccountName2",
+      "LocationAddress1",
+      "LocationAddress2",
+      "LocationCity",
+      "LocationState",
+      "LocationZip",
+      "CompanyCode",
+      "AdminLastName",
+      "AdminFirstName",
+      "AdminMiddleInitial",
+      "AdminSuffix",
+      "AdminAddress1",
+      "AdminAddress2",
+      "AdminCity",
+      "AdminState",
+      "AdminZip",
+      "AdminRole"
+    ],
+    "attributes": [],
+    "foreign_keys": [
+      {
+        "columns": [
+          "AccountName",
+          "AccountName2",
+          "LocationAddress1",
+          "LocationAddress2",
+          "LocationCity",
+          "LocationState",
+          "LocationZip",
+          "CompanyCode"
+        ],
+        "references": "Account-h",
+        "target": [
+          "AccountName",
+          "AccountName2",
+          "LocationAddress1",
+          "LocationAddress2",
+          "LocationCity",
+          "LocationState",
+          "LocationZip",
+          "CompanyCode"
+        ],
+        "optional": false,
+        "note": ""
+      },
+      {
+        "columns": [
+          "AdminLastName",
+          "AdminFirstName",
+          "AdminMiddleInitial",
+          "AdminSuffix",
+          "AdminAddress1",
+          "AdminAddress2",
+          "AdminCity",
+          "AdminState",
+          "AdminZip"
+        ],
+        "references": "AcctAdmin",
+        "target": [
+          "AdminLastName",
+          "AdminFirstName",
+          "AdminMiddleInitial",
+          "AdminSuffix",
+          "AdminAddress1",
+          "AdminAddress2",
+          "AdminCity",
+          "AdminState",
+          "AdminZip"
+        ],
+        "optional": false,
+        "note": ""
+      },
+      {
+        "columns": [
+          "AdminRole"
+        ],
+        "references": "AdminRole",
+        "target": [
+          "AdminRole"
+        ],
+        "optional": false,
+        "note": ""
+      }
+    ],
+    "constraints": []
+  },
+  {
+    "name": "License_WritingNumber",
+    "status": "EXPANDED",
+    "pk": [
+      "LicenseState",
+      "LicenseNumber",
+      "AgencyID",
+      "LineOfBusiness",
+      "CompanyCode",
+      "WritingNumber"
+    ],
+    "attributes": [],
+    "foreign_keys": [
+      {
+        "columns": [
+          "LicenseState",
+          "LicenseNumber",
+          "AgencyID",
+          "LineOfBusiness"
+        ],
+        "references": "License",
+        "target": [
+          "LicenseState",
+          "LicenseNumber",
+          "AgencyID",
+          "LineOfBusiness"
+        ],
+        "optional": false,
+        "note": ""
+      },
+      {
+        "columns": [
+          "CompanyCode",
+          "WritingNumber"
+        ],
+        "references": "WritingNumber",
+        "target": [
+          "CompanyCode",
+          "WritingNumber"
+        ],
+        "optional": false,
+        "note": ""
+      }
+    ],
+    "constraints": [
+      "Before writing business, verify license state, line of business and validity for the event date; the association alone does not authorize every state or line."
+    ]
+  },
+  {
+    "name": "Party",
+    "status": "NEW",
+    "pk": [
+      "PartyID"
+    ],
+    "attributes": [
+      "PartyType"
+    ],
+    "foreign_keys": [],
+    "constraints": [
+      "PartyType in PERSON,TRUST; exactly one matching subtype, total and disjoint."
+    ]
+  },
+  {
+    "name": "PersonParty",
+    "status": "NEW",
+    "pk": [
+      "PartyID"
+    ],
+    "attributes": [
+      "CustLastName",
+      "CustFirstName",
+      "CustMiddleInitial",
+      "CustSuffix",
+      "CustDOB"
+    ],
+    "foreign_keys": [
+      {
+        "columns": [
+          "PartyID"
+        ],
+        "references": "Party",
+        "target": [
+          "PartyID"
+        ],
+        "optional": false,
+        "note": ""
+      },
+      {
+        "columns": [
+          "CustLastName",
+          "CustFirstName",
+          "CustMiddleInitial",
+          "CustSuffix",
+          "CustDOB"
+        ],
+        "references": "Customer",
+        "target": [
+          "CustLastName",
+          "CustFirstName",
+          "CustMiddleInitial",
+          "CustSuffix",
+          "CustDOB"
+        ],
+        "optional": false,
+        "note": ""
+      }
+    ],
+    "constraints": [
+      "The complete Customer FK is UNIQUE and mandatory."
+    ]
+  },
+  {
+    "name": "TrustParty",
+    "status": "NEW",
+    "pk": [
+      "PartyID"
+    ],
+    "attributes": [
+      "TrustName"
+    ],
+    "foreign_keys": [
+      {
+        "columns": [
+          "PartyID"
+        ],
+        "references": "Party",
+        "target": [
+          "PartyID"
+        ],
+        "optional": false,
+        "note": ""
+      }
+    ],
+    "constraints": [
+      "TrustName is mandatory; associated PartyType must be TRUST."
+    ]
+  },
+  {
+    "name": "ContractingPartyInRole",
+    "status": "AMENDED",
+    "pk": [
+      "ContractNumber",
+      "LineOfBusiness",
+      "SeriesName",
+      "PlanName",
+      "PartyID",
+      "Role",
+      "StartDate"
+    ],
+    "attributes": [
+      "EndDate"
+    ],
+    "foreign_keys": [
+      {
+        "columns": [
+          "ContractNumber",
+          "LineOfBusiness",
+          "SeriesName",
+          "PlanName"
+        ],
+        "references": "Contract-h",
+        "target": [
+          "ContractNumber",
+          "LineOfBusiness",
+          "SeriesName",
+          "PlanName"
+        ],
+        "optional": false,
+        "note": ""
+      },
+      {
+        "columns": [
+          "PartyID"
+        ],
+        "references": "Party",
+        "target": [
+          "PartyID"
+        ],
+        "optional": false,
+        "note": ""
+      },
+      {
+        "columns": [
+          "Role"
+        ],
+        "references": "ContractingPartyRole",
+        "target": [
+          "Role"
+        ],
+        "optional": false,
+        "note": ""
+      }
+    ],
+    "constraints": [
+      "Interval [StartDate,EndDate); NULL end ongoing; no overlapping duplicate contract/party/role periods."
+    ]
+  },
+  {
+    "name": "BenefitForBenefitingParty",
+    "status": "EXPANDED",
+    "pk": [
+      "ContractNumber",
+      "LineOfBusiness",
+      "SeriesName",
+      "PlanName",
+      "RiderName",
+      "CustLastName",
+      "CustFirstName",
+      "CustMiddleInitial",
+      "CustSuffix",
+      "CustDOB"
+    ],
+    "attributes": [],
+    "foreign_keys": [
+      {
+        "columns": [
+          "ContractNumber",
+          "LineOfBusiness",
+          "SeriesName",
+          "PlanName",
+          "RiderName"
+        ],
+        "references": "ContractBenefit",
+        "target": [
+          "ContractNumber",
+          "LineOfBusiness",
+          "SeriesName",
+          "PlanName",
+          "RiderName"
+        ],
+        "optional": false,
+        "note": ""
+      },
+      {
+        "columns": [
+          "CustLastName",
+          "CustFirstName",
+          "CustMiddleInitial",
+          "CustSuffix",
+          "CustDOB"
+        ],
+        "references": "Customer",
+        "target": [
+          "CustLastName",
+          "CustFirstName",
+          "CustMiddleInitial",
+          "CustSuffix",
+          "CustDOB"
+        ],
+        "optional": false,
+        "note": ""
+      }
+    ],
+    "constraints": []
+  },
+  {
+    "name": "AccountBillingScope",
+    "status": "NEW",
+    "pk": [
+      "AccountName",
+      "AccountName2",
+      "LocationAddress1",
+      "LocationAddress2",
+      "LocationCity",
+      "LocationState",
+      "LocationZip",
+      "CompanyCode",
+      "BAcctName",
+      "BAcctName2",
+      "BillingAddress1",
+      "BillingAddress2",
+      "BillingCity",
+      "BillingState",
+      "BillingZip",
+      "RelationshipType",
+      "StartDate",
+      "BillingLineOfBusiness",
+      "EmployeeCategory"
+    ],
+    "attributes": [
+      "EndDate"
+    ],
+    "foreign_keys": [
+      {
+        "columns": [
+          "AccountName",
+          "AccountName2",
+          "LocationAddress1",
+          "LocationAddress2",
+          "LocationCity",
+          "LocationState",
+          "LocationZip",
+          "CompanyCode",
+          "BAcctName",
+          "BAcctName2",
+          "BillingAddress1",
+          "BillingAddress2",
+          "BillingCity",
+          "BillingState",
+          "BillingZip",
+          "RelationshipType",
+          "StartDate"
+        ],
+        "references": "Account_BillingAccount",
+        "target": [
+          "AccountName",
+          "AccountName2",
+          "LocationAddress1",
+          "LocationAddress2",
+          "LocationCity",
+          "LocationState",
+          "LocationZip",
+          "CompanyCode",
+          "BAcctName",
+          "BAcctName2",
+          "BillingAddress1",
+          "BillingAddress2",
+          "BillingCity",
+          "BillingState",
+          "BillingZip",
+          "RelationshipType",
+          "StartDate"
+        ],
+        "optional": false,
+        "note": ""
+      },
+      {
+        "columns": [
+          "BillingLineOfBusiness"
+        ],
+        "references": "Product-h",
+        "target": [
+          "LineOfBusiness"
+        ],
+        "optional": false,
+        "note": ""
+      }
+    ],
+    "constraints": [
+      "Scope validity is [inherited Account_BillingAccount.StartDate,EndDate); NULL end ongoing.",
+      "EmployeeCategory in ALL,SALARIED,HOURLY; these values are a declared design assumption.",
+      "Do not route the same account/product/category/period to competing billing destinations unless explicitly split. ALL cannot compete with a specific employee category. A change/restart creates a new dated arrangement."
+    ]
+  },
+  {
+    "name": "CommissionEntitlement",
+    "status": "NEW",
+    "pk": [
+      "OriginAssocLastName",
+      "OriginAssocFirstName",
+      "OriginAssocMiddleInitial",
+      "OriginAssocSuffix",
+      "OriginAssocDOB",
+      "RecipientCustLastName",
+      "RecipientCustFirstName",
+      "RecipientCustMiddleInitial",
+      "RecipientCustSuffix",
+      "RecipientCustDOB",
+      "StartDate"
+    ],
+    "attributes": [
+      "EndDate",
+      "Share"
+    ],
+    "foreign_keys": [
+      {
+        "columns": [
+          "OriginAssocLastName",
+          "OriginAssocFirstName",
+          "OriginAssocMiddleInitial",
+          "OriginAssocSuffix",
+          "OriginAssocDOB"
+        ],
+        "references": "Associate-h",
+        "target": [
+          "AssocLastName",
+          "AssocFirstName",
+          "AssocMiddleInitial",
+          "AssocSuffix",
+          "AssocDOB"
+        ],
+        "optional": false,
+        "note": ""
+      },
+      {
+        "columns": [
+          "RecipientCustLastName",
+          "RecipientCustFirstName",
+          "RecipientCustMiddleInitial",
+          "RecipientCustSuffix",
+          "RecipientCustDOB"
+        ],
+        "references": "Customer",
+        "target": [
+          "CustLastName",
+          "CustFirstName",
+          "CustMiddleInitial",
+          "CustSuffix",
+          "CustDOB"
+        ],
+        "optional": false,
+        "note": ""
+      }
+    ],
+    "constraints": [
+      "0 < Share <= 1; EndDate absent or >StartDate; no duplicate overlapping origin/recipient intervals.",
+      "Sum active shares for each origin <=1; if completely assigned, =1 (assumption).",
+      "Scope covers commissions payable to origin during the interval; retain historical origin and attribution."
+    ]
+  }
+]

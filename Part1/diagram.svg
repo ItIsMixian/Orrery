@@ -1,0 +1,447 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="5240" height="6600" viewBox="0 0 5240 6600">
+<text x="40" y="60" font-family="Noto Sans SC" font-size="44" fill="#000000" font-weight="bold">INSURANCE EDA — CASE MODEL AND EXPLICIT AMENDMENTS</text>
+<text x="40" y="110" font-family="Noto Sans SC" font-size="24" fill="#000000">Companion to the complete source redraw. Shared names denote ONE entity; boxes may be repeated for readability.</text>
+<text x="40" y="155" font-family="Noto Sans SC" font-size="24" fill="#000000">Solid = identifying; dashed = non-identifying; dot = child/many end. PK above separator. K_* expands below; never a new ID.</text>
+<text x="40" y="197" font-family="Noto Sans SC" font-size="24" fill="#000000">SOURCE = preserved structure. EXPANDED = explicit keys for compressed joins. AMENDED / NEW = our proposed changes.</text>
+<text x="30" y="315" font-family="Noto Sans SC" font-size="36" fill="#000000" font-weight="bold">01  ACCOUNT / BILLING / MEMBERSHIP</text>
+<text x="30" y="360" font-family="Noto Sans SC" font-size="22" fill="#000000">Source composite identifiers retained; date-sensitive occurrences preserve history.</text>
+<line x1="30" y1="385" x2="2480" y2="385" stroke="#000000" stroke-width="3"/>
+<rect x="40" y="430" width="600" height="154" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="56" y="470" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">Account-h</text>
+<line x1="40" y1="487" x2="640" y2="487" stroke="#000000" stroke-width="1.5"/>
+<text x="56" y="515" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Account</text>
+<line x1="40" y1="529" x2="640" y2="529" stroke="#000000" stroke-width="1.5"/>
+<text x="56" y="557" font-family="Noto Sans SC" font-size="23" fill="#000000">Source account attributes retained</text>
+<rect x="900" y="430" width="700" height="216" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="916" y="470" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">Account_BillingAccount</text>
+<line x1="900" y1="487" x2="1600" y2="487" stroke="#000000" stroke-width="1.5"/>
+<text x="916" y="515" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Account (FK)</text>
+<text x="916" y="546" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Billing (FK)</text>
+<text x="916" y="577" font-family="Noto Sans SC" font-size="23" fill="#000000">RelationshipType, StartDate</text>
+<line x1="900" y1="591" x2="1600" y2="591" stroke="#000000" stroke-width="1.5"/>
+<text x="916" y="619" font-family="Noto Sans SC" font-size="23" fill="#000000">Source billing attributes retained</text>
+<rect x="1900" y="430" width="600" height="154" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="1916" y="470" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">BillingAccount-h</text>
+<line x1="1900" y1="487" x2="2500" y2="487" stroke="#000000" stroke-width="1.5"/>
+<text x="1916" y="515" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Billing</text>
+<line x1="1900" y1="529" x2="2500" y2="529" stroke="#000000" stroke-width="1.5"/>
+<text x="1916" y="557" font-family="Noto Sans SC" font-size="23" fill="#000000">Source billing attributes retained</text>
+<polyline points="640,507.0 770.0,507.0 770.0,538.0 900,538.0" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="900" cy="538.0" r="6" fill="#000000"/>
+<polyline points="1900,507.0 1750.0,507.0 1750.0,538.0 1600,538.0" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="1600" cy="538.0" r="6" fill="#000000"/>
+<rect x="40" y="820" width="600" height="154" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="56" y="860" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">Customer</text>
+<line x1="40" y1="877" x2="640" y2="877" stroke="#000000" stroke-width="1.5"/>
+<text x="56" y="905" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Customer</text>
+<line x1="40" y1="919" x2="640" y2="919" stroke="#000000" stroke-width="1.5"/>
+<text x="56" y="947" font-family="Noto Sans SC" font-size="23" fill="#000000">Same person across employers</text>
+<rect x="900" y="820" width="700" height="216" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="916" y="860" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">Account_Member</text>
+<line x1="900" y1="877" x2="1600" y2="877" stroke="#000000" stroke-width="1.5"/>
+<text x="916" y="905" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Account (FK)</text>
+<text x="916" y="936" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Customer (FK)</text>
+<text x="916" y="967" font-family="Noto Sans SC" font-size="23" fill="#000000">StartDate</text>
+<line x1="900" y1="981" x2="1600" y2="981" stroke="#000000" stroke-width="1.5"/>
+<text x="916" y="1009" font-family="Noto Sans SC" font-size="23" fill="#000000">EndDate</text>
+<polyline points="640,897.0 770.0,897.0 770.0,928.0 900,928.0" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="900" cy="928.0" r="6" fill="#000000"/>
+<polyline points="340.0,584 340,730 1250,730 1250.0,820" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="1250.0" cy="820" r="6" fill="#000000"/>
+<rect x="1900" y="820" width="600" height="185" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="1916" y="860" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">AccountLegacyAlias</text>
+<line x1="1900" y1="877" x2="2500" y2="877" stroke="#000000" stroke-width="1.5"/>
+<text x="1916" y="905" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Account (FK)</text>
+<text x="1916" y="936" font-family="Noto Sans SC" font-size="23" fill="#000000">AliasSource, AliasID</text>
+<line x1="1900" y1="950" x2="2500" y2="950" stroke="#000000" stroke-width="1.5"/>
+<text x="1916" y="978" font-family="Noto Sans SC" font-size="23" fill="#000000">Original name / address / contact values</text>
+<rect x="1900" y="660" width="600" height="123" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="1916" y="700" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">Account-h [alias reference]</text>
+<line x1="1900" y1="717" x2="2500" y2="717" stroke="#000000" stroke-width="1.5"/>
+<text x="1916" y="745" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Account</text>
+<line x1="1900" y1="759" x2="2500" y2="759" stroke="#000000" stroke-width="1.5"/>
+<polyline points="2200.0,783 2200.0,820" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="2200.0" cy="820" r="6" fill="#000000"/>
+<rect x="40" y="1210" width="600" height="154" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="56" y="1250" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">AcctAdmin</text>
+<line x1="40" y1="1267" x2="640" y2="1267" stroke="#000000" stroke-width="1.5"/>
+<text x="56" y="1295" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Admin</text>
+<line x1="40" y1="1309" x2="640" y2="1309" stroke="#000000" stroke-width="1.5"/>
+<text x="56" y="1337" font-family="Noto Sans SC" font-size="23" fill="#000000">Source admin attributes retained</text>
+<rect x="900" y="1210" width="700" height="185" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="916" y="1250" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">Acct_AcctAdmin [EXPANDED]</text>
+<line x1="900" y1="1267" x2="1600" y2="1267" stroke="#000000" stroke-width="1.5"/>
+<text x="916" y="1295" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Account (FK)</text>
+<text x="916" y="1326" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Admin (FK)</text>
+<text x="916" y="1357" font-family="Noto Sans SC" font-size="23" fill="#000000">AdminRole (FK -&gt; AdminRole.AdminRole)</text>
+<line x1="900" y1="1371" x2="1600" y2="1371" stroke="#000000" stroke-width="1.5"/>
+<rect x="1900" y="1210" width="600" height="154" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="1916" y="1250" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">AdminRole</text>
+<line x1="1900" y1="1267" x2="2500" y2="1267" stroke="#000000" stroke-width="1.5"/>
+<text x="1916" y="1295" font-family="Noto Sans SC" font-size="23" fill="#000000">AdminRole</text>
+<line x1="1900" y1="1309" x2="2500" y2="1309" stroke="#000000" stroke-width="1.5"/>
+<text x="1916" y="1337" font-family="Noto Sans SC" font-size="23" fill="#000000">AdminDescription</text>
+<polyline points="640,1287.0 770.0,1287.0 770.0,1302.5 900,1302.5" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="900" cy="1302.5" r="6" fill="#000000"/>
+<polyline points="1900,1287.0 1750.0,1287.0 1750.0,1302.5 1600,1302.5" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="1600" cy="1302.5" r="6" fill="#000000"/>
+<rect x="40" y="1590" width="600" height="123" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="56" y="1630" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">Account-h [member reference]</text>
+<line x1="40" y1="1647" x2="640" y2="1647" stroke="#000000" stroke-width="1.5"/>
+<text x="56" y="1675" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Account</text>
+<line x1="40" y1="1689" x2="640" y2="1689" stroke="#000000" stroke-width="1.5"/>
+<rect x="900" y="1590" width="700" height="247" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="916" y="1630" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">AccountRelation [AMENDED]</text>
+<line x1="900" y1="1647" x2="1600" y2="1647" stroke="#000000" stroke-width="1.5"/>
+<text x="916" y="1675" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Account (member FK)</text>
+<text x="916" y="1706" font-family="Noto Sans SC" font-size="23" fill="#000000">Master: complete K_Account (FK)</text>
+<text x="916" y="1737" font-family="Noto Sans SC" font-size="23" fill="#000000">RelationshipType</text>
+<line x1="900" y1="1751" x2="1600" y2="1751" stroke="#000000" stroke-width="1.5"/>
+<text x="916" y="1779" font-family="Noto Sans SC" font-size="23" fill="#000000">RelationTypeDate</text>
+<text x="916" y="1810" font-family="Noto Sans SC" font-size="23" fill="#000000">ADD MasterCompanyCode to master key</text>
+<rect x="1900" y="1590" width="600" height="123" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="1916" y="1630" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">Account-h [master reference]</text>
+<line x1="1900" y1="1647" x2="2500" y2="1647" stroke="#000000" stroke-width="1.5"/>
+<text x="1916" y="1675" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Account</text>
+<line x1="1900" y1="1689" x2="2500" y2="1689" stroke="#000000" stroke-width="1.5"/>
+<polyline points="640,1651.5 770.0,1651.5 770.0,1713.5 900,1713.5" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="900" cy="1713.5" r="6" fill="#000000"/>
+<polyline points="1900,1651.5 1750.0,1651.5 1750.0,1713.5 1600,1713.5" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="1600" cy="1713.5" r="6" fill="#000000"/>
+<text x="40" y="2000" font-family="Noto Sans SC" font-size="22" fill="#000000">Account_Member: overlapping DIFFERENT employers allowed; rejoin = new StartDate; retain 13 months of history.</text>
+<text x="40" y="2033" font-family="Noto Sans SC" font-size="22" fill="#000000">Ending employment must not delete Customer, policies or benefit recipients. Acct_AcctAdmin also references Account-h (K_Account).</text>
+<text x="40" y="2066" font-family="Noto Sans SC" font-size="22" fill="#000000">Alias rows retain original source identity after merges; CompanyCode distinguishes otherwise equal-looking accounts.</text>
+<text x="2650" y="315" font-family="Noto Sans SC" font-size="36" fill="#000000" font-weight="bold">02  ASSOCIATE / LICENSING / REPORTING</text>
+<text x="2650" y="360" font-family="Noto Sans SC" font-size="22" fill="#000000">Different WritingNumbers and SitCodes belong to the same person; broker/recruiter is a separate relationship.</text>
+<line x1="2650" y1="385" x2="5100" y2="385" stroke="#000000" stroke-width="3"/>
+<rect x="2660" y="430" width="600" height="154" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="2676" y="470" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">Associate-h</text>
+<line x1="2660" y1="487" x2="3260" y2="487" stroke="#000000" stroke-width="1.5"/>
+<text x="2676" y="515" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Associate</text>
+<line x1="2660" y1="529" x2="3260" y2="529" stroke="#000000" stroke-width="1.5"/>
+<text x="2676" y="557" font-family="Noto Sans SC" font-size="23" fill="#000000">Source person attributes retained</text>
+<rect x="3520" y="430" width="700" height="154" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="3536" y="470" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">WritingNumber</text>
+<line x1="3520" y1="487" x2="4220" y2="487" stroke="#000000" stroke-width="1.5"/>
+<text x="3536" y="515" font-family="Noto Sans SC" font-size="23" fill="#000000">CompanyCode, WritingNumber</text>
+<line x1="3520" y1="529" x2="4220" y2="529" stroke="#000000" stroke-width="1.5"/>
+<text x="3536" y="557" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Associate (FK) / IssueDate</text>
+<rect x="4520" y="430" width="600" height="185" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="4536" y="470" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">ManagerContract</text>
+<line x1="4520" y1="487" x2="5120" y2="487" stroke="#000000" stroke-width="1.5"/>
+<text x="4536" y="515" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Manager</text>
+<line x1="4520" y1="529" x2="5120" y2="529" stroke="#000000" stroke-width="1.5"/>
+<text x="4536" y="557" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Associate (FK)</text>
+<text x="4536" y="588" font-family="Noto Sans SC" font-size="23" fill="#000000">Parent*: complete K_Manager (FK)</text>
+<polyline points="3260,507.0 3520,507.0" fill="none" stroke="#000000" stroke-width="2" stroke-dasharray="10 7"/>
+<circle cx="3520" cy="507.0" r="6" fill="#000000"/>
+<polyline points="4220,507.0 4370.0,507.0 4370.0,522.5 4520,522.5" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="4520" cy="522.5" r="6" fill="#000000"/>
+<rect x="2660" y="880" width="600" height="123" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="2676" y="920" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">Account-h [reference]</text>
+<line x1="2660" y1="937" x2="3260" y2="937" stroke="#000000" stroke-width="1.5"/>
+<text x="2676" y="965" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Account</text>
+<line x1="2660" y1="979" x2="3260" y2="979" stroke="#000000" stroke-width="1.5"/>
+<rect x="3520" y="880" width="700" height="216" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="3536" y="920" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">Account_Associate</text>
+<line x1="3520" y1="937" x2="4220" y2="937" stroke="#000000" stroke-width="1.5"/>
+<text x="3536" y="965" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Account (FK), K_Manager (FK)</text>
+<text x="3536" y="996" font-family="Noto Sans SC" font-size="23" fill="#000000">StartDate</text>
+<line x1="3520" y1="1010" x2="4220" y2="1010" stroke="#000000" stroke-width="1.5"/>
+<text x="3536" y="1038" font-family="Noto Sans SC" font-size="23" fill="#000000">Role (FK -&gt; AssociateRole)</text>
+<text x="3536" y="1069" font-family="Noto Sans SC" font-size="23" fill="#000000">StopDate</text>
+<rect x="4520" y="880" width="600" height="123" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="4536" y="920" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">ManagerContract [reference]</text>
+<line x1="4520" y1="937" x2="5120" y2="937" stroke="#000000" stroke-width="1.5"/>
+<text x="4536" y="965" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Manager</text>
+<line x1="4520" y1="979" x2="5120" y2="979" stroke="#000000" stroke-width="1.5"/>
+<polyline points="3260,941.5 3390.0,941.5 3390.0,988.0 3520,988.0" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="3520" cy="988.0" r="6" fill="#000000"/>
+<polyline points="4520,941.5 4370.0,941.5 4370.0,988.0 4220,988.0" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="4220" cy="988.0" r="6" fill="#000000"/>
+<rect x="2660" y="1290" width="600" height="154" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="2676" y="1330" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">License</text>
+<line x1="2660" y1="1347" x2="3260" y2="1347" stroke="#000000" stroke-width="1.5"/>
+<text x="2676" y="1375" font-family="Noto Sans SC" font-size="23" fill="#000000">K_License</text>
+<line x1="2660" y1="1389" x2="3260" y2="1389" stroke="#000000" stroke-width="1.5"/>
+<text x="2676" y="1417" font-family="Noto Sans SC" font-size="23" fill="#000000">IssueDate, ExpirationDate</text>
+<rect x="3520" y="1290" width="700" height="154" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="3536" y="1330" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">License_WritingNumber [EXPANDED]</text>
+<line x1="3520" y1="1347" x2="4220" y2="1347" stroke="#000000" stroke-width="1.5"/>
+<text x="3536" y="1375" font-family="Noto Sans SC" font-size="23" fill="#000000">K_License (FK)</text>
+<text x="3536" y="1406" font-family="Noto Sans SC" font-size="23" fill="#000000">CompanyCode, WritingNumber (FK)</text>
+<line x1="3520" y1="1420" x2="4220" y2="1420" stroke="#000000" stroke-width="1.5"/>
+<rect x="4520" y="1290" width="600" height="123" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="4536" y="1330" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">WritingNumber [reference]</text>
+<line x1="4520" y1="1347" x2="5120" y2="1347" stroke="#000000" stroke-width="1.5"/>
+<text x="4536" y="1375" font-family="Noto Sans SC" font-size="23" fill="#000000">CompanyCode, WritingNumber</text>
+<line x1="4520" y1="1389" x2="5120" y2="1389" stroke="#000000" stroke-width="1.5"/>
+<polyline points="3260,1367.0 3520,1367.0" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="3520" cy="1367.0" r="6" fill="#000000"/>
+<polyline points="4520,1351.5 4370.0,1351.5 4370.0,1367.0 4220,1367.0" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="4220" cy="1367.0" r="6" fill="#000000"/>
+<rect x="2660" y="1670" width="600" height="123" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="2676" y="1710" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">Associate-h [origin reference]</text>
+<line x1="2660" y1="1727" x2="3260" y2="1727" stroke="#000000" stroke-width="1.5"/>
+<text x="2676" y="1755" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Associate</text>
+<line x1="2660" y1="1769" x2="3260" y2="1769" stroke="#000000" stroke-width="1.5"/>
+<rect x="3520" y="1670" width="700" height="216" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="3536" y="1710" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">AssocRelation</text>
+<line x1="3520" y1="1727" x2="4220" y2="1727" stroke="#000000" stroke-width="1.5"/>
+<text x="3536" y="1755" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Associate (origin FK)</text>
+<text x="3536" y="1786" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Associate (related FK)</text>
+<text x="3536" y="1817" font-family="Noto Sans SC" font-size="23" fill="#000000">RelationType, RelationTypeDate</text>
+<line x1="3520" y1="1831" x2="4220" y2="1831" stroke="#000000" stroke-width="1.5"/>
+<text x="3536" y="1859" font-family="Noto Sans SC" font-size="23" fill="#000000">RelationTypeStopDate</text>
+<rect x="4520" y="1670" width="600" height="123" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="4536" y="1710" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">Associate-h [related reference]</text>
+<line x1="4520" y1="1727" x2="5120" y2="1727" stroke="#000000" stroke-width="1.5"/>
+<text x="4536" y="1755" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Associate</text>
+<line x1="4520" y1="1769" x2="5120" y2="1769" stroke="#000000" stroke-width="1.5"/>
+<polyline points="3260,1731.5 3390.0,1731.5 3390.0,1778.0 3520,1778.0" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="3520" cy="1778.0" r="6" fill="#000000"/>
+<polyline points="4520,1731.5 4370.0,1731.5 4370.0,1778.0 4220,1778.0" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="4220" cy="1778.0" r="6" fill="#000000"/>
+<text x="2660" y="2000" font-family="Noto Sans SC" font-size="22" fill="#000000">ManagerContract parent reference is NON-identifying and acyclic; source fields carry the complete Parent* key.</text>
+<text x="2660" y="2033" font-family="Noto Sans SC" font-size="22" fill="#000000">Licensing must match state, business line and event date. GovernmentAgency and Product-h are preserved in the full source view.</text>
+<text x="2660" y="2066" font-family="Noto Sans SC" font-size="22" fill="#000000">Account_Associate.Role remains non-key; role lookup and management-parent links are non-identifying.</text>
+<text x="30" y="2275" font-family="Noto Sans SC" font-size="36" fill="#000000" font-weight="bold">03  CONTRACT / BENEFIT / PREMIUM ALLOCATION</text>
+<text x="30" y="2320" font-family="Noto Sans SC" font-size="22" fill="#000000">Commissions follow a SitCode chain; production credit follows a geographical chain.</text>
+<line x1="30" y1="2345" x2="2480" y2="2345" stroke="#000000" stroke-width="3"/>
+<rect x="40" y="2390" width="600" height="154" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="56" y="2430" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">Contract-h</text>
+<line x1="40" y1="2447" x2="640" y2="2447" stroke="#000000" stroke-width="1.5"/>
+<text x="56" y="2475" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Contract</text>
+<line x1="40" y1="2489" x2="640" y2="2489" stroke="#000000" stroke-width="1.5"/>
+<text x="56" y="2517" font-family="Noto Sans SC" font-size="23" fill="#000000">Source policy attributes retained</text>
+<rect x="900" y="2390" width="700" height="154" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="916" y="2430" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">ContractBenefit</text>
+<line x1="900" y1="2447" x2="1600" y2="2447" stroke="#000000" stroke-width="1.5"/>
+<text x="916" y="2475" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Benefit</text>
+<line x1="900" y1="2489" x2="1600" y2="2489" stroke="#000000" stroke-width="1.5"/>
+<text x="916" y="2517" font-family="Noto Sans SC" font-size="23" fill="#000000">Source benefit attributes retained</text>
+<rect x="1900" y="2390" width="600" height="154" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="1916" y="2430" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">ContractPremium</text>
+<line x1="1900" y1="2447" x2="2500" y2="2447" stroke="#000000" stroke-width="1.5"/>
+<text x="1916" y="2475" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Premium</text>
+<line x1="1900" y1="2489" x2="2500" y2="2489" stroke="#000000" stroke-width="1.5"/>
+<text x="1916" y="2517" font-family="Noto Sans SC" font-size="23" fill="#000000">AnnualizedPremium</text>
+<polyline points="640,2467.0 900,2467.0" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="900" cy="2467.0" r="6" fill="#000000"/>
+<polyline points="1600,2467.0 1900,2467.0" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="1900" cy="2467.0" r="6" fill="#000000"/>
+<rect x="40" y="2800" width="600" height="123" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="56" y="2840" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">ManagerContract [reference]</text>
+<line x1="40" y1="2857" x2="640" y2="2857" stroke="#000000" stroke-width="1.5"/>
+<text x="56" y="2885" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Manager</text>
+<line x1="40" y1="2899" x2="640" y2="2899" stroke="#000000" stroke-width="1.5"/>
+<rect x="900" y="2800" width="700" height="185" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="916" y="2840" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">Premium_MgmtContract</text>
+<line x1="900" y1="2857" x2="1600" y2="2857" stroke="#000000" stroke-width="1.5"/>
+<text x="916" y="2885" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Premium (FK)</text>
+<text x="916" y="2916" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Manager (FK)</text>
+<line x1="900" y1="2930" x2="1600" y2="2930" stroke="#000000" stroke-width="1.5"/>
+<text x="916" y="2958" font-family="Noto Sans SC" font-size="23" fill="#000000">Amount, CommissionRate, PMR_C_Fields</text>
+<rect x="1900" y="2800" width="600" height="123" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="1916" y="2840" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">ContractPremium [reference]</text>
+<line x1="1900" y1="2857" x2="2500" y2="2857" stroke="#000000" stroke-width="1.5"/>
+<text x="1916" y="2885" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Premium</text>
+<line x1="1900" y1="2899" x2="2500" y2="2899" stroke="#000000" stroke-width="1.5"/>
+<polyline points="640,2861.5 770.0,2861.5 770.0,2892.5 900,2892.5" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="900" cy="2892.5" r="6" fill="#000000"/>
+<polyline points="1900,2861.5 1750.0,2861.5 1750.0,2892.5 1600,2892.5" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="1600" cy="2892.5" r="6" fill="#000000"/>
+<rect x="40" y="3230" width="600" height="154" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="56" y="3270" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">CoordPositionProdChain</text>
+<line x1="40" y1="3287" x2="640" y2="3287" stroke="#000000" stroke-width="1.5"/>
+<text x="56" y="3315" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Geo</text>
+<line x1="40" y1="3329" x2="640" y2="3329" stroke="#000000" stroke-width="1.5"/>
+<text x="56" y="3357" font-family="Noto Sans SC" font-size="23" fill="#000000">EndDate</text>
+<rect x="900" y="3230" width="700" height="185" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="916" y="3270" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">CoordPosition_ProductionAsset</text>
+<line x1="900" y1="3287" x2="1600" y2="3287" stroke="#000000" stroke-width="1.5"/>
+<text x="916" y="3315" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Premium (FK)</text>
+<text x="916" y="3346" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Geo (FK)</text>
+<line x1="900" y1="3360" x2="1600" y2="3360" stroke="#000000" stroke-width="1.5"/>
+<text x="916" y="3388" font-family="Noto Sans SC" font-size="23" fill="#000000">ProductionCreditSplitPercentage</text>
+<rect x="1900" y="3230" width="600" height="123" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="1916" y="3270" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">ContractPremium [reference]</text>
+<line x1="1900" y1="3287" x2="2500" y2="3287" stroke="#000000" stroke-width="1.5"/>
+<text x="1916" y="3315" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Premium</text>
+<line x1="1900" y1="3329" x2="2500" y2="3329" stroke="#000000" stroke-width="1.5"/>
+<polyline points="640,3307.0 770.0,3307.0 770.0,3322.5 900,3322.5" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="900" cy="3322.5" r="6" fill="#000000"/>
+<polyline points="1900,3291.5 1750.0,3291.5 1750.0,3322.5 1600,3322.5" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="1600" cy="3322.5" r="6" fill="#000000"/>
+<text x="40" y="3630" font-family="Noto Sans SC" font-size="22" fill="#000000">Full composite references identify the exact premium, SitCode arrangement and dated geographical position.</text>
+<text x="40" y="3663" font-family="Noto Sans SC" font-size="22" fill="#000000">Preserve previous sale attribution when John / Luis / Adi add benefits or service the policy in successive years.</text>
+<text x="40" y="3696" font-family="Noto Sans SC" font-size="22" fill="#000000">All unchanged product hierarchy, policy subtypes, claims and remittance entities are included in the full source redraw.</text>
+<text x="2650" y="2275" font-family="Noto Sans SC" font-size="36" fill="#000000" font-weight="bold">04  CUSTOMER / CONTRACT ROLES / SELECTIVE BENEFITS</text>
+<text x="2650" y="2320" font-family="Noto Sans SC" font-size="22" fill="#000000">The policy owner, payer and benefit recipient are separate roles; family is represented explicitly.</text>
+<line x1="2650" y1="2345" x2="5100" y2="2345" stroke="#000000" stroke-width="3"/>
+<rect x="2660" y="2390" width="600" height="154" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="2676" y="2430" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">Party [AMENDED endpoint]</text>
+<line x1="2660" y1="2447" x2="3260" y2="2447" stroke="#000000" stroke-width="1.5"/>
+<text x="2676" y="2475" font-family="Noto Sans SC" font-size="23" fill="#000000">PartyID</text>
+<line x1="2660" y1="2489" x2="3260" y2="2489" stroke="#000000" stroke-width="1.5"/>
+<text x="2676" y="2517" font-family="Noto Sans SC" font-size="23" fill="#000000">PERSON or TRUST; see panel 05</text>
+<rect x="3520" y="2390" width="700" height="185" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="3536" y="2430" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">ContractingPartyInRole [AMENDED]</text>
+<line x1="3520" y1="2447" x2="4220" y2="2447" stroke="#000000" stroke-width="1.5"/>
+<text x="3536" y="2475" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Contract (FK), PartyID (FK)</text>
+<text x="3536" y="2506" font-family="Noto Sans SC" font-size="23" fill="#000000">Role (FK), StartDate</text>
+<line x1="3520" y1="2520" x2="4220" y2="2520" stroke="#000000" stroke-width="1.5"/>
+<text x="3536" y="2548" font-family="Noto Sans SC" font-size="23" fill="#000000">EndDate</text>
+<rect x="4520" y="2390" width="600" height="123" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="4536" y="2430" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">Contract-h [reference]</text>
+<line x1="4520" y1="2447" x2="5120" y2="2447" stroke="#000000" stroke-width="1.5"/>
+<text x="4536" y="2475" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Contract</text>
+<line x1="4520" y1="2489" x2="5120" y2="2489" stroke="#000000" stroke-width="1.5"/>
+<polyline points="3260,2467.0 3390.0,2467.0 3390.0,2482.5 3520,2482.5" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="3520" cy="2482.5" r="6" fill="#000000"/>
+<polyline points="4520,2451.5 4370.0,2451.5 4370.0,2482.5 4220,2482.5" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="4220" cy="2482.5" r="6" fill="#000000"/>
+<rect x="2660" y="2830" width="600" height="123" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="2676" y="2870" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">Customer</text>
+<line x1="2660" y1="2887" x2="3260" y2="2887" stroke="#000000" stroke-width="1.5"/>
+<text x="2676" y="2915" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Customer</text>
+<line x1="2660" y1="2929" x2="3260" y2="2929" stroke="#000000" stroke-width="1.5"/>
+<rect x="3520" y="2830" width="700" height="154" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="3536" y="2870" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">BenefitForBenefitingParty [EXPANDED]</text>
+<line x1="3520" y1="2887" x2="4220" y2="2887" stroke="#000000" stroke-width="1.5"/>
+<text x="3536" y="2915" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Benefit (FK)</text>
+<text x="3536" y="2946" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Customer (FK)</text>
+<line x1="3520" y1="2960" x2="4220" y2="2960" stroke="#000000" stroke-width="1.5"/>
+<rect x="4520" y="2830" width="600" height="123" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="4536" y="2870" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">ContractBenefit [reference]</text>
+<line x1="4520" y1="2887" x2="5120" y2="2887" stroke="#000000" stroke-width="1.5"/>
+<text x="4536" y="2915" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Benefit</text>
+<line x1="4520" y1="2929" x2="5120" y2="2929" stroke="#000000" stroke-width="1.5"/>
+<polyline points="3260,2891.5 3390.0,2891.5 3390.0,2907.0 3520,2907.0" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="3520" cy="2907.0" r="6" fill="#000000"/>
+<polyline points="4520,2891.5 4370.0,2891.5 4370.0,2907.0 4220,2907.0" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="4220" cy="2907.0" r="6" fill="#000000"/>
+<rect x="2660" y="3250" width="600" height="123" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="2676" y="3290" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">Customer [first role]</text>
+<line x1="2660" y1="3307" x2="3260" y2="3307" stroke="#000000" stroke-width="1.5"/>
+<text x="2676" y="3335" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Customer</text>
+<line x1="2660" y1="3349" x2="3260" y2="3349" stroke="#000000" stroke-width="1.5"/>
+<rect x="3520" y="3250" width="700" height="185" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="3536" y="3290" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">CustomerRelation</text>
+<line x1="3520" y1="3307" x2="4220" y2="3307" stroke="#000000" stroke-width="1.5"/>
+<text x="3536" y="3335" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Customer (first FK)</text>
+<text x="3536" y="3366" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Customer (related FK)</text>
+<line x1="3520" y1="3380" x2="4220" y2="3380" stroke="#000000" stroke-width="1.5"/>
+<text x="3536" y="3408" font-family="Noto Sans SC" font-size="23" fill="#000000">RelationToCustomer, StartDate, EndDate</text>
+<rect x="4520" y="3250" width="600" height="123" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="4536" y="3290" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">Customer [related role]</text>
+<line x1="4520" y1="3307" x2="5120" y2="3307" stroke="#000000" stroke-width="1.5"/>
+<text x="4536" y="3335" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Customer</text>
+<line x1="4520" y1="3349" x2="5120" y2="3349" stroke="#000000" stroke-width="1.5"/>
+<polyline points="3260,3311.5 3390.0,3311.5 3390.0,3342.5 3520,3342.5" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="3520" cy="3342.5" r="6" fill="#000000"/>
+<polyline points="4520,3311.5 4370.0,3311.5 4370.0,3342.5 4220,3342.5" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="4220" cy="3342.5" r="6" fill="#000000"/>
+<text x="2660" y="3630" font-family="Noto Sans SC" font-size="22" fill="#000000">ContractingPartyInRole.Role references ContractingPartyRole; each party may hold multiple different roles.</text>
+<text x="2660" y="3663" font-family="Noto Sans SC" font-size="22" fill="#000000">BenefitForBenefitingParty chooses recipients per BENEFIT: only the son receives the disease rider.</text>
+<text x="2660" y="3696" font-family="Noto Sans SC" font-size="22" fill="#000000">The same Customer may receive benefits under several contracts; family links never grant coverage automatically.</text>
+<text x="30" y="3885" font-family="Noto Sans SC" font-size="36" fill="#000000" font-weight="bold">05  PROPOSED AMENDMENTS — TRUST AND BILLING</text>
+<text x="30" y="3930" font-family="Noto Sans SC" font-size="22" fill="#000000">NEW entities below solve case requirements; they are not claimed to exist in the source blueprint.</text>
+<line x1="30" y1="3955" x2="2480" y2="3955" stroke="#000000" stroke-width="3"/>
+<rect x="900" y="4000" width="700" height="154" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="916" y="4040" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">Party [NEW]</text>
+<line x1="900" y1="4057" x2="1600" y2="4057" stroke="#000000" stroke-width="1.5"/>
+<text x="916" y="4085" font-family="Noto Sans SC" font-size="23" fill="#000000">PartyID</text>
+<line x1="900" y1="4099" x2="1600" y2="4099" stroke="#000000" stroke-width="1.5"/>
+<text x="916" y="4127" font-family="Noto Sans SC" font-size="23" fill="#000000">PartyType: PERSON / TRUST</text>
+<rect x="40" y="4350" width="700" height="154" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="56" y="4390" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">PersonParty [NEW]</text>
+<line x1="40" y1="4407" x2="740" y2="4407" stroke="#000000" stroke-width="1.5"/>
+<text x="56" y="4435" font-family="Noto Sans SC" font-size="23" fill="#000000">PartyID (PK, FK -&gt; Party)</text>
+<line x1="40" y1="4449" x2="740" y2="4449" stroke="#000000" stroke-width="1.5"/>
+<text x="56" y="4477" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Customer (FK, UNIQUE)</text>
+<rect x="1750" y="4350" width="700" height="154" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="1766" y="4390" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">TrustParty [NEW]</text>
+<line x1="1750" y1="4407" x2="2450" y2="4407" stroke="#000000" stroke-width="1.5"/>
+<text x="1766" y="4435" font-family="Noto Sans SC" font-size="23" fill="#000000">PartyID (PK, FK -&gt; Party)</text>
+<line x1="1750" y1="4449" x2="2450" y2="4449" stroke="#000000" stroke-width="1.5"/>
+<text x="1766" y="4477" font-family="Noto Sans SC" font-size="23" fill="#000000">TrustName</text>
+<polyline points="1250,4154 1250,4260 390,4260 390,4350" fill="none" stroke="#000000" stroke-width="2"/>
+<polyline points="1250,4154 1250,4260 2100,4260 2100,4350" fill="none" stroke="#000000" stroke-width="2"/>
+<text x="40" y="4650" font-family="Noto Sans SC" font-size="22" fill="#000000">Each Party has exactly ONE matching subtype: total and disjoint. Each subtype row belongs to exactly one Party.</text>
+<text x="40" y="4683" font-family="Noto Sans SC" font-size="22" fill="#000000">PERSON maps to one existing Customer (at most one PersonParty per Customer); TRUST has a name without a fake birth date.</text>
+<text x="40" y="4716" font-family="Noto Sans SC" font-size="22" fill="#000000">Owner and payer are contract roles. A trust can pay while Daddy Warbucks owns the policy. Original Customer keys remain.</text>
+<rect x="40" y="4890" width="700" height="123" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="56" y="4930" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">Account_BillingAccount [reference]</text>
+<line x1="40" y1="4947" x2="740" y2="4947" stroke="#000000" stroke-width="1.5"/>
+<text x="56" y="4975" font-family="Noto Sans SC" font-size="23" fill="#000000">K_ABA</text>
+<line x1="40" y1="4989" x2="740" y2="4989" stroke="#000000" stroke-width="1.5"/>
+<rect x="1050" y="4890" width="1050" height="216" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="1066" y="4930" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">AccountBillingScope [NEW]</text>
+<line x1="1050" y1="4947" x2="2100" y2="4947" stroke="#000000" stroke-width="1.5"/>
+<text x="1066" y="4975" font-family="Noto Sans SC" font-size="23" fill="#000000">K_ABA (FK)</text>
+<text x="1066" y="5006" font-family="Noto Sans SC" font-size="23" fill="#000000">BillingLineOfBusiness (FK)</text>
+<text x="1066" y="5037" font-family="Noto Sans SC" font-size="23" fill="#000000">EmployeeCategory</text>
+<line x1="1050" y1="5051" x2="2100" y2="5051" stroke="#000000" stroke-width="1.5"/>
+<text x="1066" y="5079" font-family="Noto Sans SC" font-size="23" fill="#000000">EndDate</text>
+<polyline points="740,4951.5 895.0,4951.5 895.0,4998.0 1050,4998.0" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="1050" cy="4998.0" r="6" fill="#000000"/>
+<text x="40" y="5230" font-family="Noto Sans SC" font-size="22" fill="#000000">BillingLineOfBusiness -&gt; Product-h.LineOfBusiness; EmployeeCategory = ALL / SALARIED / HOURLY (design assumption).</text>
+<text x="40" y="5263" font-family="Noto Sans SC" font-size="22" fill="#000000">Use explicit scopes for FSA / life / A&amp;H and salaried/hourly billing; do NOT reinterpret DepartmentCode silently.</text>
+<text x="40" y="5296" font-family="Noto Sans SC" font-size="22" fill="#000000">Scope period = [K_ABA.StartDate, EndDate), NULL ongoing. No competing ALL/specific or multiple active destinations without a split.</text>
+<text x="2650" y="3885" font-family="Noto Sans SC" font-size="36" fill="#000000" font-weight="bold">06  PROPOSED AMENDMENT — COMMISSION ENTITLEMENTS</text>
+<text x="2650" y="3930" font-family="Noto Sans SC" font-size="22" fill="#000000">Original sale / commission attribution stays intact; dated entitlement records identify the recipients.</text>
+<line x1="2650" y1="3955" x2="5100" y2="3955" stroke="#000000" stroke-width="3"/>
+<rect x="2660" y="4060" width="600" height="154" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="2676" y="4100" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">Associate-h [origin]</text>
+<line x1="2660" y1="4117" x2="3260" y2="4117" stroke="#000000" stroke-width="1.5"/>
+<text x="2676" y="4145" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Associate</text>
+<line x1="2660" y1="4159" x2="3260" y2="4159" stroke="#000000" stroke-width="1.5"/>
+<text x="2676" y="4187" font-family="Noto Sans SC" font-size="23" fill="#000000">Historical origin is retained</text>
+<rect x="3520" y="4060" width="700" height="216" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="3536" y="4100" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">CommissionEntitlement [NEW]</text>
+<line x1="3520" y1="4117" x2="4220" y2="4117" stroke="#000000" stroke-width="1.5"/>
+<text x="3536" y="4145" font-family="Noto Sans SC" font-size="23" fill="#000000">Origin*: K_Associate (FK)</text>
+<text x="3536" y="4176" font-family="Noto Sans SC" font-size="23" fill="#000000">Recipient*: K_Customer (FK)</text>
+<text x="3536" y="4207" font-family="Noto Sans SC" font-size="23" fill="#000000">StartDate</text>
+<line x1="3520" y1="4221" x2="4220" y2="4221" stroke="#000000" stroke-width="1.5"/>
+<text x="3536" y="4249" font-family="Noto Sans SC" font-size="23" fill="#000000">EndDate, Share</text>
+<rect x="4520" y="4060" width="600" height="154" fill="#ffffff" stroke="#000000" stroke-width="2"/>
+<text x="4536" y="4100" font-family="Noto Sans SC" font-size="28" fill="#000000" font-weight="bold">Customer [recipient]</text>
+<line x1="4520" y1="4117" x2="5120" y2="4117" stroke="#000000" stroke-width="1.5"/>
+<text x="4536" y="4145" font-family="Noto Sans SC" font-size="23" fill="#000000">K_Customer</text>
+<line x1="4520" y1="4159" x2="5120" y2="4159" stroke="#000000" stroke-width="1.5"/>
+<text x="4536" y="4187" font-family="Noto Sans SC" font-size="23" fill="#000000">Actual recipient identity</text>
+<polyline points="3260,4137.0 3390.0,4137.0 3390.0,4168.0 3520,4168.0" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="3520" cy="4168.0" r="6" fill="#000000"/>
+<polyline points="4520,4137.0 4370.0,4137.0 4370.0,4168.0 4220,4168.0" fill="none" stroke="#000000" stroke-width="2"/>
+<circle cx="4220" cy="4168.0" r="6" fill="#000000"/>
+<text x="2660" y="4490" font-family="Noto Sans SC" font-size="22" fill="#000000">One associate may have multiple recipients; one recipient may inherit from multiple associates.</text>
+<text x="2660" y="4523" font-family="Noto Sans SC" font-size="22" fill="#000000">Walt -&gt; wife and son; Dave -&gt; the same son. Each origin-recipient pair is identified separately.</text>
+<text x="2660" y="4556" font-family="Noto Sans SC" font-size="22" fill="#000000">0 &lt; Share &lt;= 1; active shares per origin &lt;= 1. If fully assigned, sum = 1 (explicit design assumption).</text>
+<text x="2660" y="4589" font-family="Noto Sans SC" font-size="22" fill="#000000">Intervals are [StartDate, EndDate), with NULL EndDate ongoing; no overlapping duplicate origin-recipient periods.</text>
+<text x="2660" y="4622" font-family="Noto Sans SC" font-size="22" fill="#000000">Entitlement applies to commissions payable to the origin during the period; policy-specific scope would need another relation.</text>
+<text x="2660" y="4655" font-family="Noto Sans SC" font-size="22" fill="#000000">No invented percentages or dates are attributed to the teacher. No cascade deletion of origin, recipient or past allocations.</text>
+<text x="2660" y="4890" font-family="Noto Sans SC" font-size="22" fill="#000000">SOURCE / AMENDMENT BOUNDARY</text>
+<text x="2660" y="4923" font-family="Noto Sans SC" font-size="22" fill="#000000">Preserve all untouched source entities and fields using the complete source board and dictionary.</text>
+<text x="2660" y="4956" font-family="Noto Sans SC" font-size="22" fill="#000000">These six panels add explicit case-level interpretation, expanded compressed joins and necessary amendments.</text>
+<text x="2660" y="4989" font-family="Noto Sans SC" font-size="22" fill="#000000">They are NOT a claim that every unchanged blueprint attribute fits in the case overview.</text>
+<text x="2660" y="5022" font-family="Noto Sans SC" font-size="22" fill="#000000">All repeated entity names reference the same entity; key aliases below are column sets, never surrogate identifiers.</text>
+<text x="40" y="5500" font-family="Noto Sans SC" font-size="36" fill="#000000" font-weight="bold">COMPLETE KEY EXPANSIONS — logical shorthand only</text>
+<text x="50" y="5570" font-family="Noto Sans SC" font-size="24" fill="#000000">K_Account = AccountName, AccountName2, LocationAddress1, LocationAddress2, LocationCity, LocationState, LocationZip, CompanyCode</text>
+<text x="50" y="5624" font-family="Noto Sans SC" font-size="24" fill="#000000">K_Billing = BAcctName, BAcctName2, BillingAddress1, BillingAddress2, BillingCity, BillingState, BillingZip</text>
+<text x="50" y="5678" font-family="Noto Sans SC" font-size="24" fill="#000000">K_Customer = CustLastName, CustFirstName, CustMiddleInitial, CustSuffix, CustDOB</text>
+<text x="50" y="5732" font-family="Noto Sans SC" font-size="24" fill="#000000">K_Associate = AssocLastName, AssocFirstName, AssocMiddleInitial, AssocSuffix, AssocDOB</text>
+<text x="50" y="5786" font-family="Noto Sans SC" font-size="24" fill="#000000">K_Admin = AdminLastName, AdminFirstName, AdminMiddleInitial, AdminSuffix, AdminAddress1, AdminAddress2, AdminCity, AdminState, AdminZip</text>
+<text x="50" y="5840" font-family="Noto Sans SC" font-size="24" fill="#000000">K_Contract = ContractNumber, LineOfBusiness, SeriesName, PlanName</text>
+<text x="50" y="5894" font-family="Noto Sans SC" font-size="24" fill="#000000">K_Benefit = K_Contract + RiderName</text>
+<text x="50" y="5948" font-family="Noto Sans SC" font-size="24" fill="#000000">K_Premium = K_Contract + RiderName + PremiumCode</text>
+<text x="50" y="6002" font-family="Noto Sans SC" font-size="24" fill="#000000">K_Manager = SitCode, CompanyCode, WritingNumber, Level, IssueDate</text>
+<text x="50" y="6056" font-family="Noto Sans SC" font-size="24" fill="#000000">K_Geo = TerritoryName, StateOperationName, StateOperationDivisionName, RegionName, DistrictName, StateCode, StartDate</text>
+<text x="50" y="6110" font-family="Noto Sans SC" font-size="24" fill="#000000">K_License = LicenseState, LicenseNumber, AgencyID, LineOfBusiness</text>
+<text x="50" y="6164" font-family="Noto Sans SC" font-size="24" fill="#000000">K_ABA = K_Account + K_Billing + RelationshipType + StartDate</text>
+<text x="40" y="6290" font-family="Noto Sans SC" font-size="24" fill="#000000">Role-prefixed references import EVERY component. Shared columns are stored once; two different roles require distinct column names.</text>
+<text x="40" y="6335" font-family="Noto Sans SC" font-size="23" fill="#000000">AccountRelation master fields: MasterAcctName / MasterAcctName2 / MasterAcctAddress1 / MasterAcctAddress2 / MasterAcctCity / MasterAcctState / MasterAcctZip / MasterCompanyCode.</text>
+<text x="40" y="6380" font-family="Noto Sans SC" font-size="24" fill="#000000">ContractingPartyRole and AssociateRole keep source Role identifiers. A lookup FK below the key separator is non-identifying.</text>
+<text x="40" y="6430" font-family="Noto Sans SC" font-size="24" fill="#000000">Parent and child minimum participation follows explicit report constraints, not the black-dot symbol alone.</text>
+</svg>

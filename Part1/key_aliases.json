@@ -1,0 +1,14 @@
+{
+  "K_Account": "AccountName, AccountName2, LocationAddress1, LocationAddress2, LocationCity, LocationState, LocationZip, CompanyCode",
+  "K_Billing": "BAcctName, BAcctName2, BillingAddress1, BillingAddress2, BillingCity, BillingState, BillingZip",
+  "K_Customer": "CustLastName, CustFirstName, CustMiddleInitial, CustSuffix, CustDOB",
+  "K_Associate": "AssocLastName, AssocFirstName, AssocMiddleInitial, AssocSuffix, AssocDOB",
+  "K_Admin": "AdminLastName, AdminFirstName, AdminMiddleInitial, AdminSuffix, AdminAddress1, AdminAddress2, AdminCity, AdminState, AdminZip",
+  "K_Contract": "ContractNumber, LineOfBusiness, SeriesName, PlanName",
+  "K_Benefit": "K_Contract + RiderName",
+  "K_Premium": "K_Contract + RiderName + PremiumCode",
+  "K_Manager": "SitCode, CompanyCode, WritingNumber, Level, IssueDate",
+  "K_Geo": "TerritoryName, StateOperationName, StateOperationDivisionName, RegionName, DistrictName, StateCode, StartDate",
+  "K_License": "LicenseState, LicenseNumber, AgencyID, LineOfBusiness",
+  "K_ABA": "K_Account + K_Billing + RelationshipType + StartDate"
+}

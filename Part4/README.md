@@ -1,0 +1,26 @@
+# Orrery engineering activity and delivery review
+
+Use Python 3.13, Git and PostgreSQL 16 with btree_gist. Put initdb, pg_ctl and psql on PATH. Run as an ordinary user from this folder, using a fresh virtual environment.
+
+    python -m pip install -r requirements.txt
+    python scenario.py --check
+    python scenario.py
+
+Open http://127.0.0.1:5188/ once Flask starts. Stop with Ctrl+C. The first command after installation tests training on two successive synthetic Git snapshots and skips the unchanged third scan. The last command creates a disposable Git repository and an isolated PostgreSQL cluster. All sample identities, assignments, tests, documents, sessions and Git commits in this mode are synthetic. The bundled Part III model is fitted on project features. Only load trusted model files.
+
+## Walkthrough
+
+1. Activity shows session usage and project-wide Git clusters separately. Pick an agent or day, select a session and add an investigation. Save to Backlog to keep it unassigned, then edit it to assign an agent. Assignments update the database only.
+2. Graph shows A blocking B1. Review A, inspect the diff and accept the version. Return to Graph to see the dependency clear. Inspect B1 for a failed test followed by a pass. Request changes and look in Reviewed.
+3. Models lists the baseline and validated replacement. Refresh checks Git. A change of HEAD triggers a new fit, while an unchanged revision only scores outstanding work. The automatic check runs every minute after the prior check finishes.
+4. Authorizations, tests and reviews are scenario data. Verify separates scope, delivery, tests and acceptance. Missing evidence stays unknown. The separate native observatory link needs an existing local Orrery service on port 8765. Its private documents are not included.
+
+## Local measurement mode
+
+To collect only from a repository you control, use collect.py with --repo REPO --codex CODEX_HOME --claude PROJECT_LOG_DIR --out PRIVATE_CSV. Both log options are optional. Codex uses the local state_5.sqlite thread index in read-only mode and matches the exact checkout. Claude uses only top-level project JSONL files. Regenerate the snapshot and restart to include new log events. Do not publish the export. Set ORRERY_USAGE to its absolute path and run python app.py REPO. Use a trusted local Git repository with at least five recent non-merge commits and a mixture of code and docs. This mode displays local Git subjects and diffs on loopback. It is for a single operator, without external authentication. The latest five non-merge commits seed the demonstration. The session data does not identify the authors of those changes.
+
+The collector deduplicates provider message and tool IDs across files. For older Codex files lacking response records it uses nondecreasing token counter differences. Shared events count once, assigned to the first file encountered. Five-minute bins record activity, not labor hours. Input and cache conventions differ by provider. A completed assignment is not an accepted version.
+
+## Database checks
+
+Run python verify.py REPO for the transaction and stale-review tests with two nonempty non-merge commits. The app uses SQLAlchemy ORM for reviews and coverage in one transaction. The queue consults the latest test and scope dependencies. The physical design includes a commit index and a partial index for passing-test probes. A latest-result check must still consider failed tests. All demo changes reset when the server restarts.
