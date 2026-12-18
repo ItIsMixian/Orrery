@@ -1,5 +1,6 @@
 """Local, single-operator review demo. Start with python app.py PATH_TO_ORRERY."""
 from pathlib import Path
+import os
 import sys
 import secrets
 import subprocess
@@ -161,7 +162,10 @@ def serve(repo):
                       body["commit_sha"], REVIEWER, body["verdict"], note)
         except (ValueError, TypeError, KeyError, AttributeError):
             return jsonify(error="Review could not be saved. Refresh and check this version."),409
-        Thread(target=monitor.sync,daemon=True).start()
+        if app.testing:
+            monitor.sync()  # Wait for newly eligible deliveries to be scored.
+        else:
+            Thread(target=monitor.sync,daemon=True).start()
         return jsonify(ok=True)
 
     # Replay two actual snapshots to verify the source-change path on request.
@@ -173,6 +177,9 @@ def serve(repo):
         monitor.sync()
         assert len(monitor.history)==3
         print("Snapshot replay verified",monitor.history,flush=True)
+        if os.environ.get("COURSE_FIXTURE") == "1":
+            from scenario import check_workflow
+            check_workflow(app, token)
         return
     monitor.start()
     app.run(host="127.0.0.1",port=5188,debug=False,use_reloader=False)

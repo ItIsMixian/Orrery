@@ -6,7 +6,7 @@ Use Python 3.13, Git and PostgreSQL 16 with btree_gist. Put initdb, pg_ctl and p
     python scenario.py --check
     python scenario.py
 
-Open http://127.0.0.1:5188/ once Flask starts. Stop with Ctrl+C. The first command after installation tests training on two successive synthetic Git snapshots and skips the unchanged third scan. The last command creates a disposable Git repository and an isolated PostgreSQL cluster. All sample identities, assignments, tests, documents, sessions and Git commits in this mode are synthetic. The bundled Part III model is fitted on project features. Only load trusted model files.
+Open http://127.0.0.1:5188/ once Flask starts. Stop with Ctrl+C. The first command after installation tests training on two successive synthetic Git snapshots and skips the unchanged third scan. The check then exercises the Flask routes against PostgreSQL. It assigns a backlog item, rejects a stale edit and a blocked review, accepts A, checks that B1 receives a profile, and sends B1 back for changes. A duplicate approval must fail. These checks run synchronously for repeatability. The last command creates a disposable Git repository and an isolated PostgreSQL cluster. All sample identities, assignments, tests, documents, sessions and Git commits in this mode are synthetic. The bundled Part III model is fitted on project features. Only load trusted model files.
 
 ## Walkthrough
 
