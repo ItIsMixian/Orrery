@@ -2,7 +2,7 @@ let filterOwner='', editOrder=null, boardKey='';
 function openDelivery(r){
   tab=r.verdict?'verdict':r.blocked?'blocked':'pending';
   byId('lane').value='';
-  selected=key(r);render();navigate('reviews');
+  selected=key(r);render();location.hash='reviews';
 }
 function editTask(order){
   editOrder=order;
@@ -49,7 +49,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     const button=e.submitter;button.disabled=true;
     try{
       await post('/orders',{id:editOrder?.id,revision:editOrder?.revision,title:byId('subject').value,owner_id:byId('assignee').value,phase:byId('stage').value});
-      byId('editor').close();navigate(byId('stage').value==='Backlog'?'later':'team');filterOwner='';byId('phase').value='';await load();notify('Assignment saved');
+      byId('editor').close();location.hash=byId('stage').value==='Backlog'?'later':'team';filterOwner='';byId('phase').value='';await load();notify('Assignment saved');
     }catch(err){byId('editor').close();notify(err.message)}
     finally{button.disabled=false}
   };

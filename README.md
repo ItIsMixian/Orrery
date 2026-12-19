@@ -7,7 +7,7 @@ Start in [Part 4](Part4/README.md). The local walkthrough creates its own Postgr
     python scenario.py --check
     python scenario.py
 
-Use Python 3.13 and put Git and PostgreSQL 16 utilities on PATH. Open http://127.0.0.1:5188/ after startup.
+Use Python 3.13 and put Git and PostgreSQL 16 utilities on PATH. Open http://127.0.0.1:5194/ after startup.
 
 | Directory | Contents |
 | --- | --- |

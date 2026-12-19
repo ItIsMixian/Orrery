@@ -6,14 +6,14 @@ Use Python 3.13, Git and PostgreSQL 16 with btree_gist. Put initdb, pg_ctl and p
     python scenario.py --check
     python scenario.py
 
-Open http://127.0.0.1:5188/ once Flask starts. Stop with Ctrl+C. The first command after installation tests training on two successive synthetic Git snapshots and skips the unchanged third scan. The check then exercises the Flask routes against PostgreSQL. It assigns a backlog item, rejects a stale edit and a blocked review, accepts A, checks that B1 receives a profile, and sends B1 back for changes. A duplicate approval must fail. These checks run synchronously for repeatability. The last command creates a disposable Git repository and an isolated PostgreSQL cluster. All sample identities, assignments, tests, documents, sessions and Git commits in this mode are synthetic. The bundled Part III model is fitted on project features. Only load trusted model files.
+Open http://127.0.0.1:5194/ once Flask starts. Stop with Ctrl+C. The first command after installation tests training on two successive synthetic Git snapshots and skips the unchanged third scan. The check then exercises the Flask routes against PostgreSQL. It assigns a backlog item, rejects a stale edit and a blocked review, accepts A, checks that B1 receives a profile, and sends B1 back for changes. A duplicate approval must fail. These checks run synchronously for repeatability. The last command creates a disposable Git repository and an isolated PostgreSQL cluster. All sample identities, assignments, tests, documents, sessions and Git commits in this mode are synthetic. The bundled Part III model is fitted on project features. Only load trusted model files.
 
 ## Walkthrough
 
 1. Activity shows session usage and project-wide Git clusters separately. Pick an agent or day, select a session and add an investigation. Save to Backlog to keep it unassigned, then edit it to assign an agent. Assignments update the database only.
 2. Graph shows A blocking B1. Review A, inspect the diff and accept the version. Return to Graph to see the dependency clear. Inspect B1 for a failed test followed by a pass. Request changes and look in Reviewed.
 3. Models lists the baseline and validated replacement. Refresh checks Git. A change of HEAD triggers a new fit, while an unchanged revision only scores outstanding work. The automatic check runs every minute after the prior check finishes.
-4. Authorizations, tests and reviews are scenario data. Verify separates scope, delivery, tests and acceptance. Missing evidence stays unknown. The separate native observatory link needs an existing local Orrery service on port 8765. Its private documents are not included.
+4. Authorizations, tests and reviews are scenario data. Verify separates scope, delivery, tests and acceptance. Missing evidence stays unknown. The public example excludes private project records.
 
 ## Local measurement mode
 
@@ -27,6 +27,6 @@ Run python verify.py REPO for the transaction and stale-review tests with two no
 
 ## Commit follow-up
 
-In Activity, select November 1 in the synthetic example. Open Follow up on this day after the model has trained. Choose a commit and enter a question. Keep or override the suggested owner. Save the record, select Inconclusive and enter the missing evidence. Reopen Recorded outcomes to check the model revision and decision. The operator can also enter the same workflow from a daily recap in the private dashboard.
+In Activity, select November 11 in the synthetic example. Click View recap. Open Follow up on this day after the model has trained. Choose Update sample 26 and ask whether the checkpoint can be restored. Keep or override the suggested owner. Save the record, select Inconclusive and enter the missing evidence. Reopen Follow up on this day and expand Recorded outcomes to check the model revision and decision. The recap displays the finding on that date. Weekly groups the results by Monday. Select a day to return to its investigation list.
 
-The activity date narrows a search. It does not identify an author or attribute the full daily token volume to that commit. The local instance uses New York dates and the sample uses UTC. A result records a finding for this run only. It cannot dispatch a worker or approve a delivery.
+The activity date narrows a search. It does not identify an author or attribute the full daily token volume to that commit. The course application groups both Git history and activity by UTC date. A result records a finding for this run only. It cannot dispatch a worker or approve a delivery.

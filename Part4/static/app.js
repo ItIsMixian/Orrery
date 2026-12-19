@@ -12,13 +12,14 @@ function notify(text) {
   timer = setTimeout(() => byId('notice').hidden = true, 3500);
 }
 function navigate(page) {
+  byId('recap').hidden=page!=='recap';if(page==='recap')showRecap();
   showPage(page);byId("activity").hidden=page!=="activity";if(page==="activity")refreshActivity();
   byId('reviews').hidden = page !== 'reviews';
   byId('models').hidden = page !== 'models';
   byId('title').textContent = page === 'reviews' ? 'Review desk' : 'Model history';
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active',b.dataset.page === page));
 }
-document.querySelectorAll('[data-page]').forEach(b => b.onclick = () => navigate(b.dataset.page));
+document.querySelectorAll('[data-page]').forEach(b => b.onclick = () => location.hash==="#"+b.dataset.page?navigate(b.dataset.page):location.hash=b.dataset.page);
 const esc=escapeText;
 const lane=r=>!r.label?'':r.label.startsWith('Code')?'Code':'Docs';
 function prepare(items){
@@ -157,8 +158,8 @@ setInterval(load,5000);
 
 document.title='Orrery · Engineering activity';
 const homeLink=document.createElement('a');
-homeLink.textContent='← Orrery 观测台';
-homeLink.href='http://127.0.0.1:8765/#verify';
+homeLink.textContent='Orrery';
+homeLink.href='#activity';
 homeLink.referrerPolicy='no-referrer';
 homeLink.className='nativeLink';
 document.querySelector('.brand').replaceChildren(homeLink);
@@ -166,7 +167,7 @@ const lab=document.createElement('div');
 lab.className='labLabel';
 lab.textContent='PART IV   /   Local demo · Simulated tasks and approvals';
 document.querySelector('main').prepend(lab);
-const entry=()=>navigate(['activity','team','models','verify','reviews','graph','later','docs'].includes(location.hash.slice(1))?location.hash.slice(1):'activity');
+const entry=()=>navigate(['activity','recap','team','models','verify','reviews','graph','later','docs'].includes(location.hash.slice(1))?location.hash.slice(1):'activity');
 window.addEventListener('hashchange',entry);
 entry();
 

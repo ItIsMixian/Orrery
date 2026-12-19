@@ -35,7 +35,7 @@ function showMetrics(){
  const focusDay=date||cur?.group.at(-1).day;
  const hours=Array.from({length:24},(_,i)=>i);
  byId('activity').innerHTML=`
- <div class="sectionhead"><h1>Engineering activity</h1><button id="refreshData" class="chip">Refresh</button></div>
+ <div class="sectionhead"><h1>Engineering activity</h1><button id="dailyReport" class="chip">View recap →</button><button id="refreshData" class="chip">Refresh</button></div>
  <div class="actbar"><div>${options.map(a=>`<button data-who="${a}" class="${a===who?'chosenAgent':''}">${a||'All agents'}</button>`).join('')}</div>
  <small>${sample?'Synthetic sample':'Local usage snapshot'} · UTC</small></div>
  <div class="kpis">${stats.map(([k,n])=>`<div><small>${k}</small><strong>${fmt(n)}</strong></div>`).join('')}</div>
@@ -66,11 +66,12 @@ function showMetrics(){
  document.querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>{date=date===b.dataset.date?'':b.dataset.date;sid='';showMetrics()});
  document.querySelectorAll('[data-sess]').forEach(b=>b.onclick=()=>{const y=b.parentNode.scrollTop;sid=sessions[b.dataset.sess].id;showMetrics();document.querySelector('.scrollA').scrollTop=y;if(innerWidth<760)byId('sessionInfo').scrollIntoView()});
  byId('resetDate').onclick=()=>{date='';showMetrics()};
+ byId('dailyReport').onclick=()=>{recapDay=date||dates.at(-1);recapWeek=false;location.hash='recap'};
  byId('refreshData').onclick=refreshActivity;
  const place=document.createElement('div');
  byId('activity').querySelector('.kpis').after(place);
  followupPanel(place,date||[...dates].sort().at(-1),'activity');
- byId('goModel').onclick=()=>navigate('models');
+ byId('goModel').onclick=()=>location.hash='models';
  if(cur)byId('investigate').onclick=()=>{
     if(!data)return;
     editTask(null);byId('stage').value='Backlog';byId('stage').onchange();
@@ -101,7 +102,8 @@ function followupPanel(host,day,origin){
    const res=await fetch('/followup?day='+encodeURIComponent(day),{cache:'no-store'});
    if(!res.ok)throw Error();
    const a=await res.json();
-   const open=a.cases.filter(c=>!c.outcome),closed=a.cases.filter(c=>c.outcome);
+   const scope=origin==='recap'?a.cases.filter(c=>c.day===day):a.cases;
+   const open=scope.filter(c=>!c.outcome),closed=scope.filter(c=>c.outcome);
    function card(c){
     return `<section><strong>#${c.id}　${safe(c.question)}</strong>
     <small>${safe(c.day)} · ${safe(c.sha.slice(0,8))} · ${safe(c.subject)}</small>
@@ -115,13 +117,13 @@ function followupPanel(host,day,origin){
    <small data-reason></small><input name="question" maxlength="240" required aria-label="Question" placeholder="${t('要核实什么？例如，任务显示后能否开工？','What needs checking?')}">
    <select required aria-label="Owner" name="chosen"><option value="">${t('跟进角色','Owner')}</option><option value="Code">${role('Code')}</option><option value="Docs">${role('Docs')}</option></select>
    <button class="primary">${t('记录跟进','Save follow-up')}</button></form>`:'<p>'+t('当天没有已分类的提交。可切换日期，或等模型更新后重新打开。','No classified commit for this day. Try another day or reopen after training.')+'</p>'}
-   <h4>${t('项目待核查','Open in project')} · ${open.length}</h4>${open.map(card).join('')}
+   <h4>${t('项目待核查',origin==='recap'?'Open on this day':'Open in project')} · ${open.length}</h4>${open.map(card).join('')}
    ${closed.length?'<details><summary>'+t('已记录结论','Recorded outcomes')+' · '+closed.length+'</summary>'+closed.map(card).join('')+'</details>':''}`;
    const create=box.querySelector('[data-new]');
    if(create)create.elements.sha.onchange=()=>{
     const c=a.choices.find(x=>x.sha===create.elements.sha.value);
     create.elements.chosen.value=c?.lane||'';
-    create.querySelector('[data-reason]').textContent=c?t(`改动 ${c.files} 个文件、${c.lines} 行。模型建议由${role(c.lane)}跟进，可改选。`,`${c.files} files · ${c.lines} changed lines · Suggested ${role(c.lane)}. You can override it.`):'';
+    create.querySelector('[data-reason]').textContent=c?t(`改动 ${c.files} 个文件、${c.lines} 行。模型建议由${role(c.lane)}跟进，可改选。`,`${c.files} file${c.files===1?"":"s"} · ${c.lines} changed lines · Suggested ${role(c.lane)}. You can override it.`):'';
    };
    for(const form of box.querySelectorAll('form'))form.onsubmit=async ev=>{
     ev.preventDefault();const btn=form.querySelector('button');btn.disabled=true;
@@ -131,9 +133,59 @@ function followupPanel(host,day,origin){
      if(!result.ok)throw Error();
      await read();
      const done=document.createElement('p');done.setAttribute('role','status');done.textContent=t('已写入 PostgreSQL','Saved to PostgreSQL');box.prepend(done);
+     if(origin==='recap'&&typeof showRecap==='function'){
+      await showRecap();
+      notify('Saved to PostgreSQL');
+      if(!body.id)byId('dayAction')?.querySelector('button')?.click();
+      return;
+     }
      if(body.id&&box.querySelector('details'))box.querySelector('details').open=true;
     }catch{btn.disabled=false;btn.textContent=t('未保存，核对内容或刷新','Not saved. Check or reload');}
    };
   }catch{box.textContent=t('暂时无法读取，点上方重试。','Unavailable. Click above to retry.')}
  }
+}
+
+// Day and week views share the same activity, model and human findings.
+let recapDay='', recapWeek=false, recapSerial=0;
+async function showRecap(){
+ const root=byId('recap'),seq=++recapSerial;
+ try{
+  const res=await fetch('/activity',{cache:'no-store'});
+  if(!res.ok)throw Error();
+  const a=await res.json(),dates=[...new Set(a.points.map(r=>day(r[2])))].sort().reverse();
+  if(!dates.includes(recapDay))recapDay=dates[0];
+  const r=await fetch('/followup?day='+recapDay,{cache:'no-store'});
+  if(!r.ok)throw Error();
+  const audit=await r.json();
+  if(seq!==recapSerial)return;
+  if(a.model!==audit.model)throw Error();
+  const monday=s=>{const x=new Date(s+'T00:00:00Z');x.setUTCDate(x.getUTCDate()-(x.getUTCDay()+6)%7);return x.toISOString().slice(0,10)};
+  const include=d=>recapWeek?monday(d)===monday(recapDay):d===recapDay;
+  const rows=a.points.filter(x=>include(day(x[2]))),changes=a.days.filter(x=>include(x[0]));
+  const records=audit.cases.filter(x=>include(x.day)),open=records.filter(x=>!x.outcome);
+  const count=total(changes,2),code=total(changes.filter(x=>x[1]==='Code'),2);
+  const days=[...new Set(dates.map(x=>recapWeek?monday(x):x))];
+  const focus=records.find(x=>x.outcome)||open[0];
+  const role=k=>k==='Docs'?'Docs owner':'Code owner';
+  const outcomes={verified:'Verified',rework:'Rework requested',inconclusive:'Inconclusive'};
+  const headline=focus?esc(focus.question):count?'Which changes need a closer look?':'No classified changes in this period';
+  root.innerHTML=`<div class="sectionhead"><h1>Development recap</h1><button id="reread" class="chip">Refresh</button></div>
+  <div class="actbar"><div><button data-period="day" class="${recapWeek?'':'chosenAgent'}">Daily</button><button data-period="week" class="${recapWeek?'chosenAgent':''}">Weekly</button></div>
+  <select aria-label="Reporting period" id="period">${days.map(d=>`<option value="${d}" ${include(d)?'selected':''}>${recapWeek?'Week of ':''}${d} · UTC</option>`).join('')}</select></div>
+  <article class="takeaway"><small>${focus?esc(focus.day)+'　/　'+esc(focus.sha.slice(0,8)):'PROJECT ACTIVITY'}</small>
+  <h2>${headline}</h2><p>${focus?focus.outcome?'<b>'+outcomes[focus.outcome]+'</b> · '+esc(focus.note):'Awaiting evidence from the '+role(focus.chosen).toLowerCase()+'.':'Use a commit to investigate a change. The same date alone cannot tell us who produced it.'}</p>
+  ${focus?`<small>Model suggested ${role(focus.suggested)}　→　Selected ${role(focus.chosen)}　·　${esc(focus.subject)}</small>`:''}</article>
+  <div class="kpis">${[['Output tokens',total(rows,8)],['Code changes',code],['Documentation',count-code],['Open follow-ups',open.length]].map(([k,n])=>`<div><small>${k}</small><strong>${fmt(n)}</strong></div>`).join('')}</div>
+  <div id="dayAction"></div><div id="periodRows"></div>`;
+  byId('reread').onclick=showRecap;
+  root.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>{recapWeek=b.dataset.period==='week';showRecap()});
+  byId('period').onchange=x=>{recapDay=dates.find(d=>(recapWeek?monday(d):d)===x.target.value);showRecap()};
+  if(!recapWeek)followupPanel(byId('dayAction'),recapDay,'recap');
+  const list=byId('periodRows');
+  if(recapWeek){
+   list.innerHTML=dates.filter(include).map(d=>`<button class="dayrow" data-rday="${d}"><b>${d}</b><span>${fmt(total(rows.filter(v=>day(v[2])===d),8))} output tokens</span><span>${total(changes.filter(v=>v[0]===d),2)} commits</span><span>${records.filter(v=>v.day===d).length} follow-up${records.filter(v=>v.day===d).length===1?'':'s'} →</span></button>`).join('');
+   list.querySelectorAll('button').forEach(b=>b.onclick=()=>{recapDay=b.dataset.rday;recapWeek=false;showRecap()});
+  }else list.innerHTML='<h3>Changes on this day</h3>'+audit.choices.map(c=>`<div class="dayrow"><code>${esc(c.sha.slice(0,8))}</code><span>${esc(c.subject)}</span><span>${c.files} file${c.files===1?"":"s"} · ${c.lines} lines</span><span>${role(c.lane)}</span></div>`).join('');
+ }catch{if(seq===recapSerial)root.innerHTML='<p>Could not load a consistent snapshot.</p><button class="chip" id="retryRecap">Retry</button>';if(byId('retryRecap'))byId('retryRecap').onclick=showRecap}
 }

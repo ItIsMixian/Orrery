@@ -1,6 +1,6 @@
 """Evidence for human follow-up. Dates are search filters, never authorship joins."""
 from datetime import date, datetime
-from zoneinfo import ZoneInfo
+from datetime import timezone
 from flask import request, jsonify, abort
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
@@ -31,12 +31,12 @@ CREATE TABLE orrery.followup_result(
 """
 
 def zone():
-    return 'America/New_York' if os.getenv('ORRERY_USAGE') else 'UTC'
+    return 'UTC'
 
 def index_changes(db,repo,head,mid,frame,groups,centers,dates):
     from monitor import git
     subjects={s[:40]:s[41:201] for s in git(repo,'log','--no-merges','--format=%H %s',head,'--').splitlines()}
-    tz=ZoneInfo(zone())
+    tz=timezone.utc
     db.execute(text("""INSERT INTO orrery.day_change(model_id,sha,observed,subject,lane,files,lines)
         VALUES(:m,:h,:d,:s,:l,:f,:n) ON CONFLICT(model_id,sha) DO NOTHING"""),
         [dict(m=mid,h=h,d=datetime.fromtimestamp(int(dates[h]),tz).date(),s=subjects[h],

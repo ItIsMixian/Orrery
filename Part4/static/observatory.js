@@ -36,7 +36,7 @@ function observatory(){
   const ideas=data.orders.filter(x=>x.phase==='Backlog'&&matches(x.title));
   const empty='<p class="empty">No matches in this view.</p>';
   const history=`<button id="history" class="chip">${showClosed?'Hide closed':'Show closed'} · ${rows.length-rows.filter(r=>!['accepted','rejected'].includes(r.verdict)).length}</button>`;
-  const pick=(r,body)=>`<button class="pick ${active===r?'picked':''}" data-pick="${all.indexOf(r)}">${body}</button>`;
+  const pick=(r,body)=>`<button class="pick ${active===r?'picked':''}" data-pick="${esc(key(r))}" aria-pressed="${r===active}">${body}</button>`;
   const title=(text,extra='')=>`<div class="sectionhead"><h1>${text}</h1>${extra}</div>`;
   const detail=r=>!r?'':`<article class="trace"><div class="kicker">${esc(r.owner)} &nbsp; / &nbsp; ${esc(r.readable_code)} · V${r.version_no}</div>
   <h2>${esc(r.title)}</h2><p class="why">${esc(stateOf(r))}${r.pending&&r.next.length?' · Approval unlocks '+esc(r.next.join(', ')):''}</p>
@@ -61,7 +61,6 @@ function observatory(){
     el.innerHTML=title('Task graph',history)+`<div class="split"><div class="network"><h3>Prerequisite → dependent</h3>
     ${edges.map(([a,b])=>`<div class="edge">${node(a)}<span class="${b.blockers.includes(a.readable_code)?'wait':''}">${b.blockers.includes(a.readable_code)?'blocks':'cleared'}<strong>→</strong></span>${node(b)}</div>`).join('')||'<p class="hint">No linked tasks in view.</p>'}
     <h3>Independent work</h3><div class="solo">${solo.map(node).join('')||empty}</div></div>${detail(active)}</div>`;
-    el.querySelectorAll('[data-pick]').forEach(b=>{if(!tasks.includes(all[b.dataset.pick]))b.onclick=()=>{showClosed=true;byId('search').value='';focusKey=key(all[b.dataset.pick]);observatory()}});
   }else if(pageName==='docs'){
     const d=docs.find(x=>docID(x)===doc)||docs[0];
     el.innerHTML=title('Project memory')+`<div class="reader"><div>${docs.map(x=>`<button data-doc="${docID(x)}" class="pick ${x===d?'picked':''}"><code>${labelDoc(docID(x))}</code><b>${esc(titles[docID(x)])}</b></button>`).join('')||(libraryError?'Unable to load local documents.':library?empty:'Reading local Git…')}</div>
@@ -75,7 +74,16 @@ function observatory(){
     byId('idea').onclick=()=>{editTask(null);byId('caption').textContent='Add idea';byId('stage').value='Backlog';byId('stage').onchange()};
     el.querySelectorAll('[data-idea]').forEach(b=>b.onclick=()=>editTask(ideas[b.dataset.idea]));
   }
-  el.querySelectorAll('[data-pick]').forEach(b=>b.onclick||=()=>{focusKey=key(all[b.dataset.pick]);observatory();if(innerWidth<850)el.querySelector('.trace')?.scrollIntoView()});
+  el.querySelectorAll('[data-pick]').forEach(button=>{
+    button.onclick=()=>{
+      const id=button.dataset.pick;
+      if(!tasks.some(r=>key(r)===id)){showClosed=true;byId('search').value=''}
+      focusKey=id;
+      lastView='';
+      observatory();
+      if(innerWidth<850)el.querySelector('.trace')?.scrollIntoView({block:'center'});
+    };
+  });
   el.querySelectorAll('[data-doc]').forEach(b=>b.onclick=()=>{doc=b.dataset.doc;if(pageName!=='docs')navigate('docs');else{observatory();if(innerWidth<850)el.querySelector('article')?.scrollIntoView()}});
   if(byId('history'))byId('history').onclick=()=>{showClosed=!showClosed;observatory()};
   if(byId('inspect'))byId('inspect').onclick=()=>openDelivery(active);
