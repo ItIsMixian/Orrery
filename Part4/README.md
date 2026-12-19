@@ -30,3 +30,9 @@ Run python verify.py REPO for the transaction and stale-review tests with two no
 In Activity, select November 11 in the synthetic example. Click View recap. Open Follow up on this day after the model has trained. Choose Check early task visibility and ask whether dependencies are current when a new task appears. Keep or override the suggested owner. Save the record, select Inconclusive and enter the missing evidence. Reopen Follow up on this day and expand Recorded outcomes to check the model revision and decision. The recap displays the finding on that date. Weekly groups the results by Monday. Select a day to return to its investigation list.
 
 The activity date narrows a search. It does not identify an author or attribute the full daily token volume to that commit. The course application groups both Git history and activity by UTC date. A result records a finding for this run only. It cannot dispatch a worker or approve a delivery.
+
+## Development effort and changes
+
+In Recap, select a day or week. The comparison uses the active K-means labels from PostgreSQL. It counts each commit once, shows additions plus deletions and compares each change with the median for its own group. Open either profile to inspect its commits. Inspect change preselects a revision for follow-up. Code changes with unresolved questions take priority, then larger unchecked changes. This is a transparent review rule, not a learned quality score.
+
+The private deployment can also show verified dispatch usage for an entire scope alongside commits that touched that scope's validation record. The public walkthrough does not include these private records. A scope can mix both profiles, so no per-commit or per-profile token cost is inferred.

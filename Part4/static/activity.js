@@ -83,7 +83,7 @@ function showMetrics(){
 
 
 // Each entry points to one chosen Git revision and the model that scored it.
-function followupPanel(host,day,origin){
+function followupPanel(host,day,origin,initialSha=null,expectedModel=null){
  if(!day)return;
  const root=document.createElement('section');
  root.className='follow';
@@ -97,12 +97,13 @@ function followupPanel(host,day,origin){
  root.append(trigger);
  const box=document.createElement('div');root.append(box);
  trigger.onclick=()=>{if(box.hidden||!box.childElementCount){box.hidden=false;read()}else box.hidden=true};
+ if(initialSha)trigger.click();
  async function read(){
   try{
    const res=await fetch('/followup?day='+encodeURIComponent(day),{cache:'no-store'});
    if(!res.ok)throw Error();
    const a=await res.json();
-   const scope=origin==='recap'?a.cases.filter(c=>c.day===day):a.cases;
+   const scope=initialSha?a.cases.filter(c=>c.day===day&&c.sha===initialSha):origin==='recap'?a.cases.filter(c=>c.day===day):a.cases;
    const open=scope.filter(c=>!c.outcome),closed=scope.filter(c=>c.outcome);
    function card(c){
     return `<section><strong>#${c.id}　${safe(c.question)}</strong>
@@ -119,12 +120,21 @@ function followupPanel(host,day,origin){
    <button class="primary">${t('记录跟进','Save follow-up')}</button></form>`:'<p>'+t('当天没有已分类的提交。可切换日期，或等模型更新后重新打开。','No classified commit for this day. Try another day or reopen after training.')+'</p>'}
    <h4>${t('项目待核查',origin==='recap'?'Open on this day':'Open in project')} · ${open.length}</h4>${open.map(card).join('')}
    ${closed.length?'<details><summary>'+t('已记录结论','Recorded outcomes')+' · '+closed.length+'</summary>'+closed.map(card).join('')+'</details>':''}`;
+   if(initialSha&&(a.model!==expectedModel||!a.choices.some(c=>c.sha===initialSha))){
+    box.textContent=t('模型或提交已变化，请重新读取日报。','The commit or model changed. Reload the recap.');return;
+   }
    const create=box.querySelector('[data-new]');
    if(create)create.elements.sha.onchange=()=>{
     const c=a.choices.find(x=>x.sha===create.elements.sha.value);
     create.elements.chosen.value=c?.lane||'';
     create.querySelector('[data-reason]').textContent=c?t(`改动 ${c.files} 个文件、${c.lines} 行。模型建议由${role(c.lane)}跟进，可改选。`,`${c.files} file${c.files===1?"":"s"} · ${c.lines} changed lines · Suggested ${role(c.lane)}. You can override it.`):'';
    };
+   if(initialSha&&create){
+    create.elements.sha.value=initialSha;
+    create.elements.sha.onchange();
+    for(const item of create.elements.sha.options)item.disabled=item.value!==initialSha;
+    if(a.cases.some(c=>c.sha===initialSha&&c.outcome)&&box.querySelector('details'))box.querySelector('details').open=true;
+   }
    for(const form of box.querySelectorAll('form'))form.onsubmit=async ev=>{
     ev.preventDefault();const btn=form.querySelector('button');btn.disabled=true;
     const body=Object.fromEntries(new FormData(form));if(form.dataset.close)body.id=form.dataset.close;
@@ -182,10 +192,92 @@ async function showRecap(){
   root.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>{recapWeek=b.dataset.period==='week';showRecap()});
   byId('period').onchange=x=>{recapDay=dates.find(d=>(recapWeek?monday(d):d)===x.target.value);showRecap()};
   if(!recapWeek)followupPanel(byId('dayAction'),recapDay,'recap');
+  const block=document.createElement('div');
+  byId('dayAction').after(block);
+  const period=recapWeek?Array.from({length:7},(_,n)=>new Date(Date.parse(monday(recapDay))+86400000*n).toISOString().slice(0,10)):[recapDay];
+  renderChangeMix(block,period);
   const list=byId('periodRows');
   if(recapWeek){
    list.innerHTML=dates.filter(include).map(d=>`<button class="dayrow" data-rday="${d}"><b>${d}</b><span>${fmt(total(rows.filter(v=>day(v[2])===d),8))} output tokens</span><span>${total(changes.filter(v=>v[0]===d),2)} commits</span><span>${records.filter(v=>v.day===d).length} follow-up${records.filter(v=>v.day===d).length===1?'':'s'} →</span></button>`).join('');
    list.querySelectorAll('button').forEach(b=>b.onclick=()=>{recapDay=b.dataset.rday;recapWeek=false;showRecap()});
-  }else list.innerHTML='<h3>Changes on this day</h3>'+audit.choices.map(c=>`<div class="dayrow"><code>${esc(c.sha.slice(0,8))}</code><span>${esc(c.subject)}</span><span>${c.files} file${c.files===1?"":"s"} · ${c.lines} lines</span><span>${role(c.lane)}</span></div>`).join('');
+  }else list.innerHTML='<h3>Reviewer suggestions</h3>'+audit.choices.map(c=>`<div class="dayrow"><code>${esc(c.sha.slice(0,8))}</code><span>${esc(c.subject)}</span><span>${c.files} file${c.files===1?"":"s"} · ${c.lines} lines</span><span>${role(c.lane)}</span></div>`).join('');
  }catch{if(seq===recapSerial)root.innerHTML='<p>Could not load a consistent snapshot.</p><button class="chip" id="retryRecap">Retry</button>';if(byId('retryRecap'))byId('retryRecap').onclick=showRecap}
+}
+
+// Count a revision once, even if several validation sections refer to it.
+function changeMix(days, snapshots, dispatch, report) {
+ const model=snapshots[0]?.model;
+ if(!model || snapshots.length!==days.length || snapshots.some(x=>x.model!==model)) throw Error('Inconsistent model');
+ const unique=new Map(), cases=snapshots[0].cases||[];
+ snapshots.forEach((x,i)=>x.choices.forEach(c=>{
+  if(!['Docs','Code'].includes(c.lane)||!Number.isSafeInteger(c.lines)||c.lines<0)throw Error('Invalid change');
+  if(!unique.has(c.sha))unique.set(c.sha,{...c,day:days[i],cases:cases.filter(r=>r.sha===c.sha&&r.day===days[i])});
+ }));
+ const list=[...unique.values()].sort((a,b)=>b.lines-a.lines||a.sha.localeCompare(b.sha));
+ const sum=xs=>xs.reduce((a,c)=>a+c.lines,0);
+ const groups=['Code','Docs'].map(lane=>{
+  const items=list.filter(c=>c.lane===lane);
+  const n=items.length,med=n?(items[Math.floor(n/2)].lines+items[Math.floor((n-1)/2)].lines)/2:0;
+  return {lane,items,med,lines:sum(items)};
+ });
+ const unresolved=c=>c.cases.some(r=>r.outcome!=='verified');
+ const compare=(a,b)=>Number(unresolved(b))-Number(unresolved(a))||b.lines-a.lines;
+ const next=groups[0].items.filter(c=>!c.cases.length||unresolved(c)).sort(compare)[0];
+ const topics=[];
+ const aligned=dispatch && report && model==='git-v1-'+dispatch.head && dispatch.head.startsWith(report.head);
+ if(aligned)for(const day of days){
+  const part=report.days[day]?.parts?.['QUERY-INDEX-BOOTSTRAP'];
+  if(!part)continue;
+  for(const [id,v] of Object.entries(part.scopes)){
+   const team=dispatch.teams.find(t=>String(t.n)===id);
+   if(!team)continue;
+   const links=list.filter(c=>c.day===day&&team.ids.includes(c.sha));
+   const g=part.case?.groups.find(group=>group[0].includes(+id));
+   topics.push({id,day,tokens:Object.values(v.roles).reduce((a,b)=>a+b,0),links,g});
+  }
+ }
+ topics.sort((a,b)=>b.tokens-a.tokens);
+ return {model,list,groups,lines:sum(list),next,topics,aligned};
+}
+async function renderChangeMix(host,days,report=null){
+ if(!host||!days.length)return;
+ const cn=document.documentElement.lang.startsWith('zh'),t=(z,u)=>cn?z:u;
+ const e=escapeText,number=n=>n.toLocaleString('en-US'),percent=(x,y)=>y?(100*x/y).toFixed(1)+'%':'—';
+ const label=l=>l==='Code'?t('代码与测试','Code and tests'):t('文档为主','Documentation');
+ const fetchJSON=async url=>{const res=await fetch(url,{cache:'no-store'});if(!res.ok)throw Error();return res.json()};
+ const id=host.dataset.run=String((Number(host.dataset.run)||0)+1);
+ try{
+  const [snapshots,dispatch]=await Promise.all([Promise.all(days.map(d=>fetchJSON('/followup?day='+encodeURIComponent(d)))),report?fetchJSON('/static/real-work.json').catch(()=>null):null]);
+  if(!host.isConnected||host.dataset.run!==id)return;
+  const a=changeMix(days,snapshots,dispatch,report);
+  if(!a.list.length){host.textContent=t('该时段暂无已分类提交。','No classified commits for this period.');return}
+  const code=a.groups[0],candidate=a.next,cut=a.model.replace('git-v1-','').slice(0,8);
+  const explanation=code.items.length&&a.lines?t(
+   `代码与测试占提交数的 ${percent(code.items.length,a.list.length)}，占增删行数的 ${percent(code.lines,a.lines)}。`,
+   `Code and test changes account for ${percent(code.items.length,a.list.length)} of commits and ${percent(code.lines,a.lines)} of lines changed.`):'';
+  const focus=candidate?a.topics.filter(g=>g.links.some(c=>c.sha===candidate.sha)):[];
+  const action=candidate?.cases.some(c=>c.outcome==='rework')?t('核对返工结果','Check rework'):candidate?.cases.some(c=>c.outcome==='inconclusive')?t('补充验证','Missing evidence'):candidate?.cases.length?t('继续核查','Open question'):t('建议优先核查','Check first');
+  const row=(g)=>`<div class="mixRow"><span>${label(g.lane)}</span><b>${g.items.length}</b><span class="mixTrack"><i style="width:${100*g.lines/(a.lines||1)}%"></i></span><b>${number(g.lines)}</b><span>${number(g.med)}</span></div>`;
+  const one=c=>`<button type="button" class="mixChange" data-change="${c.sha}"><span>${e(c.subject)}</span><small>${c.day.slice(5)} · ${number(c.lines)} ${t('行','lines')} →</small></button>`;
+  host.className='effBlock';
+  host.innerHTML=`<div class="effTitle"><b>${t('开发投入与改动','Development effort and changes')}</b><small>K-means · ${e(cut)} · ${a.list.length} ${t('次提交','commits')}</small></div>
+   <p>${explanation}</p><div class="mixRow mixHead"><span>${t('提交类型','Profile')}</span><span>${t('提交数','Commits')}</span><span></span><span>${t('增删行数','Lines changed')}</span><span>${t('中位数','Median')}</span></div>
+   ${a.groups.map(row).join('')}
+   ${candidate?`<div class="mixFocus"><small>${action} · ${candidate.day} · ${e(candidate.sha.slice(0,8))}</small><b>${e(candidate.subject)}</b><span>${number(candidate.lines)} ${t('行变更，同类中位数','lines changed · group median')} ${number(code.med)}${focus.length===1?' · Scope '+focus[0].id+' · '+number(focus[0].tokens)+t(' Token（该日整个范围）',' tokens across this scope that day'):''}</span>
+   <button class="chip" data-change="${candidate.sha}">${t('查看并跟进','Inspect change')} →</button></div>`:'<p>'+t('没有待核查的代码类提交。','No outstanding code candidates.')+'</p>'}
+   ${candidate&&code.med>0&&candidate.lines>=2*code.med?`<p>${t('这次改动的增删行数是同类中位数的','This change is')} <b>${(candidate.lines/code.med).toFixed(1)}×</b> ${t('。先核对已有测试是否覆盖整项改动。','the group median. Check that the tests cover the full change.')}</p>`:''}
+   <small>${t('先看未解决的代码问题，再按改动大小排查。行数包含新增和删除，不能据此判断产出或分摊 Token。','Open findings come first, then larger code changes. Lines count additions and deletions, not productivity or token cost.')}</small>
+   ${a.topics.length?`<details><summary>${t('按执行范围核对投入与证据','Compare effort and evidence by scope')} · ${a.topics.length}</summary>
+    <p>${t('按当天派单统计。一个提交可能关联多段验证记录。','Usage comes from dispatch records. One commit can touch multiple validation sections.')}</p>
+    ${a.topics.map(g=>`<div class="mixScope"><strong>${g.day.slice(5)} · Scope ${g.id}　${g.g?e(g.g[cn?1:2]):''}</strong> <b>${number(g.tokens)} Token</b><small>${g.links.length?g.links.filter(c=>c.lane==='Code').length+t(' 代码 / ',' code / ')+g.links.filter(c=>c.lane==='Docs').length+t(' 文档',' docs'):t('无同日提交证据','No same-day commit evidence')} · ${g.g?e(g.g[cn?3:4]):''}</small>${g.links.map(one).join('')}</div>`).join('')}</details>`:''}
+   ${a.groups.filter(g=>g.items.length).map(g=>`<details><summary>${label(g.lane)} · ${g.items.length}</summary>${g.items.map(one).join('')}</details>`).join('')}`;
+  for(const b of host.querySelectorAll('[data-change]'))b.onclick=()=>{
+   const c=a.list.find(x=>x.sha===b.dataset.change);
+   let slot=host.querySelector('.mixAction');
+   if(!slot){slot=document.createElement('div');slot.className='mixAction';host.append(slot)}
+   slot.replaceChildren();
+   followupPanel(slot,c.day,'recap',c.sha,a.model);
+   slot.scrollIntoView({block:'center',behavior:'smooth'});
+  };
+ }catch{if(host.isConnected&&host.dataset.run===id)host.textContent=t('模型或数据已更新，请重新读取。','Reload to obtain a consistent model snapshot.')}
 }
