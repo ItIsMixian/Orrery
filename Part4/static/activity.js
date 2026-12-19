@@ -67,6 +67,9 @@ function showMetrics(){
  document.querySelectorAll('[data-sess]').forEach(b=>b.onclick=()=>{const y=b.parentNode.scrollTop;sid=sessions[b.dataset.sess].id;showMetrics();document.querySelector('.scrollA').scrollTop=y;if(innerWidth<760)byId('sessionInfo').scrollIntoView()});
  byId('resetDate').onclick=()=>{date='';showMetrics()};
  byId('refreshData').onclick=refreshActivity;
+ const place=document.createElement('div');
+ byId('activity').querySelector('.kpis').after(place);
+ followupPanel(place,date||[...dates].sort().at(-1),'activity');
  byId('goModel').onclick=()=>navigate('models');
  if(cur)byId('investigate').onclick=()=>{
     if(!data)return;
@@ -77,3 +80,60 @@ function showMetrics(){
 }
 
 
+
+// Each entry points to one chosen Git revision and the model that scored it.
+function followupPanel(host,day,origin){
+ if(!day)return;
+ const root=document.createElement('section');
+ root.className='follow';
+ host.append(root);
+ const zh=document.documentElement.lang.startsWith('zh'),t=(z,u)=>zh?z:u;
+ const safe=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+ const role=k=>k==='Code'?t('代码负责人','Code owner'):t('文档负责人','Docs owner');
+ const outcomes={verified:t('已验证','Verified'),rework:t('需返工','Rework requested'),inconclusive:t('证据不足','Inconclusive')};
+ const trigger=document.createElement('button');
+ trigger.className='chip';trigger.textContent=t('跟进这一天的改动','Follow up on this day')+' · '+day;
+ root.append(trigger);
+ const box=document.createElement('div');root.append(box);
+ trigger.onclick=()=>{if(box.hidden||!box.childElementCount){box.hidden=false;read()}else box.hidden=true};
+ async function read(){
+  try{
+   const res=await fetch('/followup?day='+encodeURIComponent(day),{cache:'no-store'});
+   if(!res.ok)throw Error();
+   const a=await res.json();
+   const open=a.cases.filter(c=>!c.outcome),closed=a.cases.filter(c=>c.outcome);
+   function card(c){
+    return `<section><strong>#${c.id}　${safe(c.question)}</strong>
+    <small>${safe(c.day)} · ${safe(c.sha.slice(0,8))} · ${safe(c.subject)}</small>
+    <small>${c.origin==='recap'?t('来自日报','Daily recap'):t('来自效能分析','Activity')} · ${t('模型建议','Suggested')} ${role(c.suggested)} → ${t('实际选择','Selected')} ${role(c.chosen)} · ${safe(c.model_id.slice(0,15))}</small>
+    ${c.outcome?'<p>'+outcomes[c.outcome]+' · '+safe(c.note)+'</p>':`<form data-close="${c.id}"><select aria-label="Outcome" name="outcome" required><option value="">${t('选择核查结果','Choose outcome')}</option>${Object.entries(outcomes).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')}</select><input name="note" maxlength="400" required aria-label="Evidence" placeholder="${t('记录验证依据或未解决的问题','Evidence or remaining question')}"><button class="chip">${t('保存结论','Save outcome')}</button></form>`}
+    </section>`;
+   }
+   box.innerHTML=`<p>${day} · ${safe(a.zone)} · Codex ${fmt(a.tokens)} Token · ${a.choices.length} ${t('次提交','commits')}</p>
+   <small>${t('当天用量仅作背景。请手动选定要检查的提交。记录只保存在本次演示数据库，不会派单或验收。','Daily usage is context only. Choose a commit to investigate. This run stores local notes only. No dispatch or approval.')}</small>
+   ${a.choices.length?`<form data-new><select aria-label="Commit" name="sha" required><option value="">${t('选择相关提交','Choose a commit')}</option>${a.choices.map(c=>'<option value="'+c.sha+'">'+c.sha.slice(0,8)+' · '+safe(c.subject)+'</option>').join('')}</select>
+   <small data-reason></small><input name="question" maxlength="240" required aria-label="Question" placeholder="${t('要核实什么？例如，任务显示后能否开工？','What needs checking?')}">
+   <select required aria-label="Owner" name="chosen"><option value="">${t('跟进角色','Owner')}</option><option value="Code">${role('Code')}</option><option value="Docs">${role('Docs')}</option></select>
+   <button class="primary">${t('记录跟进','Save follow-up')}</button></form>`:'<p>'+t('当天没有已分类的提交。可切换日期，或等模型更新后重新打开。','No classified commit for this day. Try another day or reopen after training.')+'</p>'}
+   <h4>${t('项目待核查','Open in project')} · ${open.length}</h4>${open.map(card).join('')}
+   ${closed.length?'<details><summary>'+t('已记录结论','Recorded outcomes')+' · '+closed.length+'</summary>'+closed.map(card).join('')+'</details>':''}`;
+   const create=box.querySelector('[data-new]');
+   if(create)create.elements.sha.onchange=()=>{
+    const c=a.choices.find(x=>x.sha===create.elements.sha.value);
+    create.elements.chosen.value=c?.lane||'';
+    create.querySelector('[data-reason]').textContent=c?t(`改动 ${c.files} 个文件、${c.lines} 行。模型建议由${role(c.lane)}跟进，可改选。`,`${c.files} files · ${c.lines} changed lines · Suggested ${role(c.lane)}. You can override it.`):'';
+   };
+   for(const form of box.querySelectorAll('form'))form.onsubmit=async ev=>{
+    ev.preventDefault();const btn=form.querySelector('button');btn.disabled=true;
+    const body=Object.fromEntries(new FormData(form));if(form.dataset.close)body.id=form.dataset.close;
+    try{
+     const result=await fetch('/followup',{method:'POST',headers:{'Content-Type':'application/json','X-Review-Token':token},body:JSON.stringify({...body,model:a.model,origin,day})});
+     if(!result.ok)throw Error();
+     await read();
+     const done=document.createElement('p');done.setAttribute('role','status');done.textContent=t('已写入 PostgreSQL','Saved to PostgreSQL');box.prepend(done);
+     if(body.id&&box.querySelector('details'))box.querySelector('details').open=true;
+    }catch{btn.disabled=false;btn.textContent=t('未保存，核对内容或刷新','Not saved. Check or reload');}
+   };
+  }catch{box.textContent=t('暂时无法读取，点上方重试。','Unavailable. Click above to retry.')}
+ }
+}

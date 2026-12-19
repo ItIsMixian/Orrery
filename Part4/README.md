@@ -24,3 +24,9 @@ The collector deduplicates provider message and tool IDs across files. For older
 ## Database checks
 
 Run python verify.py REPO for the transaction and stale-review tests with two nonempty non-merge commits. The app uses SQLAlchemy ORM for reviews and coverage in one transaction. The queue consults the latest test and scope dependencies. The physical design includes a commit index and a partial index for passing-test probes. A latest-result check must still consider failed tests. All demo changes reset when the server restarts.
+
+## Commit follow-up
+
+In Activity, select November 1 in the synthetic example. Open Follow up on this day after the model has trained. Choose a commit and enter a question. Keep or override the suggested owner. Save the record, select Inconclusive and enter the missing evidence. Reopen Recorded outcomes to check the model revision and decision. The operator can also enter the same workflow from a daily recap in the private dashboard.
+
+The activity date narrows a search. It does not identify an author or attribute the full daily token volume to that commit. The local instance uses New York dates and the sample uses UTC. A result records a finding for this run only. It cannot dispatch a worker or approve a delivery.

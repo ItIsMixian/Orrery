@@ -57,6 +57,8 @@ def publish(repo,head,model_id,frame,groups,centers):
                     'Docs' if centers.loc[k,'median_code_files']==0 else 'Code') for sha,k in zip(frame.index,groups))
     assert sum(counts.values())==len(frame)
     with wf.engine.begin() as db:
+        from followup import index_changes
+        index_changes(db,repo,head,model_id,frame,groups,centers,dates)
         db.execute(text("""INSERT INTO change_day VALUES(:mid,:day,:profile,:n)
             ON CONFLICT(model_id,day,profile) DO UPDATE SET n=excluded.n"""),
             [dict(mid=model_id,day=d,profile=p,n=n) for (d,p),n in counts.items()])

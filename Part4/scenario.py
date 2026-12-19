@@ -62,6 +62,25 @@ def check_workflow(app, token):
     assert saved["phase"] == "Assigned" and saved["owner_id"] == change["owner_id"]
     print("PASS: 12 sessions, assignment saved, stale edit refused")
 
+    a = get('/followup?day=2026-11-01')
+    pick = a['choices'][0]
+    other = 'Docs' if pick['lane']=='Code' else 'Code'
+    args = dict(day='2026-11-01',sha=pick['sha'],model=a['model'],origin='activity',
+                question='Does the latest checkpoint restore?', chosen=other)
+    post('/followup',dict(args,model='obsolete'),409)
+    post('/followup',dict(args,day='2026-11-02'),400)
+    post('/followup',args)
+    post('/followup',args,409)
+    case, = get('/followup?day=2026-11-01')['cases']
+    assert case['suggested']==pick['lane'] and case['chosen']==other and case['tokens']==a['tokens']
+    result=dict(id=case['id'],outcome='inconclusive',note='No restore test recorded')
+    post('/followup',dict(result,note=' '),400)
+    post('/followup',result)
+    post('/followup',dict(result,outcome='verified'),409)
+    saved, = get('/followup?day=2026-11-02')['cases']
+    assert saved['note']==result['note'] and saved['outcome']==result['outcome']
+    print('PASS: day, commit, model, override, immutable result, duplicates and stale model')
+
     before = deliveries()
     a, b = before["A"], before["B1"]
     assert a["pending"] and a["label"] and not b["pending"] and "A" in b["blockers"]

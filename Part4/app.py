@@ -31,6 +31,8 @@ def serve(repo):
     monitor = Monitor(repo)
     from activity import start
     start(app,monitor)
+    from followup import register
+    register(app,monitor)
     wf.refresh(repo)
     assert len(wf.pending()) == 4
     files = {}
