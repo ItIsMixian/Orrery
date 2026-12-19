@@ -69,8 +69,11 @@ function showMetrics(){
  byId('dailyReport').onclick=()=>{recapDay=date||dates.at(-1);recapWeek=false;location.hash='recap'};
  byId('refreshData').onclick=refreshActivity;
  const place=document.createElement('div');
- byId('activity').querySelector('.kpis').after(place);
- followupPanel(place,date||[...dates].sort().at(-1),'activity');
+ const modelDay=date||points.map(r=>r.day).sort().at(-1);
+ if(modelDay){
+  byId('activity').querySelector('.sectionhead').after(place);
+  renderChangeMix(place,[modelDay],null,'activity');
+ }
  byId('goModel').onclick=()=>location.hash='models';
  if(cur)byId('investigate').onclick=()=>{
     if(!data)return;
@@ -92,49 +95,42 @@ function followupPanel(host,day,origin,initialSha=null,expectedModel=null){
  const safe=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
  const role=k=>k==='Code'?t('代码负责人','Code owner'):t('文档负责人','Docs owner');
  const outcomes={verified:t('已验证','Verified'),rework:t('需返工','Rework requested'),inconclusive:t('证据不足','Inconclusive')};
- const trigger=document.createElement('button');
- trigger.className='chip';trigger.textContent=t('跟进这一天的改动','Follow up on this day')+' · '+day;
- root.append(trigger);
  const box=document.createElement('div');root.append(box);
- trigger.onclick=()=>{if(box.hidden||!box.childElementCount){box.hidden=false;read()}else box.hidden=true};
- if(initialSha)trigger.click();
+ box.textContent=t('正在读取验证记录…','Loading checks…');
+ read();
  async function read(){
   try{
    const res=await fetch('/followup?day='+encodeURIComponent(day),{cache:'no-store'});
    if(!res.ok)throw Error();
    const a=await res.json();
-   const scope=initialSha?a.cases.filter(c=>c.day===day&&c.sha===initialSha):origin==='recap'?a.cases.filter(c=>c.day===day):a.cases;
-   const open=scope.filter(c=>!c.outcome),closed=scope.filter(c=>c.outcome);
+   const change=a.choices.find(c=>c.sha===initialSha);
+   if(!change||a.model!==expectedModel){
+    box.textContent=t('提交已更新，请刷新页面。','Changes updated. Refresh the page.');return;
+   }
+   const scope=a.cases.filter(c=>c.day===day&&c.sha===initialSha);
+   const title=change.subject;
+   const hint=change.lane==='Code'?'Run the relevant tests and compare the result with the expected behavior.':'Try the documented steps on the current version.';
+   const privacy=t('仅在本次本地演示中保存，不会通知团队。','Saved in this local demo only. No notifications.');
    function card(c){
-    return `<section><strong>#${c.id}　${safe(c.question)}</strong>
-    <small>${safe(c.day)} · ${safe(c.sha.slice(0,8))} · ${safe(c.subject)}</small>
-    <small>${c.origin==='recap'?t('来自日报','Daily recap'):t('来自效能分析','Activity')} · ${t('模型建议','Suggested')} ${role(c.suggested)} → ${t('实际选择','Selected')} ${role(c.chosen)} · ${safe(c.model_id.slice(0,15))}</small>
-    ${c.outcome?'<p>'+outcomes[c.outcome]+' · '+safe(c.note)+'</p>':`<form data-close="${c.id}"><select aria-label="Outcome" name="outcome" required><option value="">${t('选择核查结果','Choose outcome')}</option>${Object.entries(outcomes).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')}</select><input name="note" maxlength="400" required aria-label="Evidence" placeholder="${t('记录验证依据或未解决的问题','Evidence or remaining question')}"><button class="chip">${t('保存结论','Save outcome')}</button></form>`}
+    const {note,question}=c;
+    return `<section><strong>${safe(question)}</strong>
+    ${c.outcome?`<p><b>${outcomes[c.outcome]}</b>　${safe(note)}</p>`:`<details><summary>${t('填写验证结果','Record test result')}</summary><form data-close="${c.id}"><select aria-label="Outcome" name="outcome" required><option value="">${t('选择结果','Choose outcome')}</option>${Object.entries(outcomes).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')}</select><input name="note" maxlength="400" required aria-label="Evidence" placeholder="${t('实际看到了什么？','What happened?')}"><button class="chip">${t('保存结果','Save result')}</button></form><small>${privacy}</small></details>`}
     </section>`;
    }
-   box.innerHTML=`<p>${day} · ${safe(a.zone)} · Codex ${fmt(a.tokens)} Token · ${a.choices.length} ${t('次提交','commits')}</p>
-   <small>${t('当天用量仅作背景。请手动选定要检查的提交。记录只保存在本次演示数据库，不会派单或验收。','Daily usage is context only. Choose a commit to investigate. This run stores local notes only. No dispatch or approval.')}</small>
-   ${a.choices.length?`<form data-new><select aria-label="Commit" name="sha" required><option value="">${t('选择相关提交','Choose a commit')}</option>${a.choices.map(c=>'<option value="'+c.sha+'">'+c.sha.slice(0,8)+' · '+safe(c.subject)+'</option>').join('')}</select>
-   <small data-reason></small><input name="question" maxlength="240" required aria-label="Question" placeholder="${t('要核实什么？例如，任务显示后能否开工？','What needs checking?')}">
-   <select required aria-label="Owner" name="chosen"><option value="">${t('跟进角色','Owner')}</option><option value="Code">${role('Code')}</option><option value="Docs">${role('Docs')}</option></select>
-   <button class="primary">${t('记录跟进','Save follow-up')}</button></form>`:'<p>'+t('当天没有已分类的提交。可切换日期，或等模型更新后重新打开。','No classified commit for this day. Try another day or reopen after training.')+'</p>'}
-   <h4>${t('项目待核查',origin==='recap'?'Open on this day':'Open in project')} · ${open.length}</h4>${open.map(card).join('')}
-   ${closed.length?'<details><summary>'+t('已记录结论','Recorded outcomes')+' · '+closed.length+'</summary>'+closed.map(card).join('')+'</details>':''}`;
-   if(initialSha&&(a.model!==expectedModel||!a.choices.some(c=>c.sha===initialSha))){
-    box.textContent=t('模型或提交已变化，请重新读取日报。','The commit or model changed. Reload the recap.');return;
-   }
-   const create=box.querySelector('[data-new]');
-   if(create)create.elements.sha.onchange=()=>{
-    const c=a.choices.find(x=>x.sha===create.elements.sha.value);
-    create.elements.chosen.value=c?.lane||'';
-    create.querySelector('[data-reason]').textContent=c?t(`改动 ${c.files} 个文件、${c.lines} 行。模型建议由${role(c.lane)}跟进，可改选。`,`${c.files} file${c.files===1?"":"s"} · ${c.lines} changed lines · Suggested ${role(c.lane)}. You can override it.`):'';
-   };
-   if(initialSha&&create){
-    create.elements.sha.value=initialSha;
-    create.elements.sha.onchange();
-    for(const item of create.elements.sha.options)item.disabled=item.value!==initialSha;
-    if(a.cases.some(c=>c.sha===initialSha&&c.outcome)&&box.querySelector('details'))box.querySelector('details').open=true;
-   }
+   const latest=scope[0];
+   box.innerHTML=`<div class="effTitle"><strong>${safe(title)}</strong><button class="chip" data-hide>${t('收起','Close')}</button></div>
+    ${latest?card(latest):'<p>'+t('还没有这次改动的验证记录。','No checks recorded for this change.')+'</p>'}
+    ${!latest||latest.outcome!=='verified'?`<p><b>${t('建议下一步','Next step')}</b>　${hint}</p>`:''}
+    ${scope.length>1?`<details><summary>${t('其他记录','Other checks')} · ${scope.length-1}</summary>${scope.slice(1).map(card).join('')}</details>`:''}
+    <details><summary>${t('添加待验证的问题','Add a question')}</summary>
+    <form data-new><input type="hidden" name="sha" value="${safe(change.sha)}">
+    <input name="question" maxlength="240" required aria-label="Question" placeholder="${t('想确认什么？','What needs checking?')}">
+    <select required aria-label="Owner" name="chosen">${['Code','Docs'].map(k=>`<option value="${k}" ${change.lane===k?'selected':''}>${role(k)}</option>`).join('')}</select>
+    <button class="primary">${t('保存问题','Save question')}</button></form><small>${privacy}</small></details>
+    <details><summary>${t('原始提交与记录','Original commit and notes')}</summary><small>${day} · ${safe(change.sha.slice(0,8))} · ${safe(change.subject)}</small>
+    ${scope.map(c=>`<small>${role(c.chosen)} · ${safe(c.question)}　${safe(c.note)}</small>`).join('')}</details>`;
+   box.querySelector('[data-hide]').onclick=()=>host.remove();
+   if(host.isConnected)host.scrollIntoView({block:'nearest'});
    for(const form of box.querySelectorAll('form'))form.onsubmit=async ev=>{
     ev.preventDefault();const btn=form.querySelector('button');btn.disabled=true;
     const body=Object.fromEntries(new FormData(form));if(form.dataset.close)body.id=form.dataset.close;
@@ -142,17 +138,18 @@ function followupPanel(host,day,origin,initialSha=null,expectedModel=null){
      const result=await fetch('/followup',{method:'POST',headers:{'Content-Type':'application/json','X-Review-Token':token},body:JSON.stringify({...body,model:a.model,origin,day})});
      if(!result.ok)throw Error();
      await read();
-     const done=document.createElement('p');done.setAttribute('role','status');done.textContent=t('已写入 PostgreSQL','Saved to PostgreSQL');box.prepend(done);
-     if(origin==='recap'&&typeof showRecap==='function'){
-      await showRecap();
-      notify('Saved to PostgreSQL');
-      if(!body.id)byId('dayAction')?.querySelector('button')?.click();
-      return;
+     const dest=root.closest('.effBlock');
+     if(dest&&dest.isConnected){
+      if(origin==='recap'){await showRecap();return}
+      await dest.updateMix();
+      const msg=document.createElement('small');msg.setAttribute('role','status');
+      msg.textContent=t('跟进记录已保存','Follow-up saved');dest.append(msg);return;
      }
+     const done=document.createElement('p');done.setAttribute('role','status');done.textContent=t('已写入 PostgreSQL','Saved to PostgreSQL');box.prepend(done);
      if(body.id&&box.querySelector('details'))box.querySelector('details').open=true;
     }catch{btn.disabled=false;btn.textContent=t('未保存，核对内容或刷新','Not saved. Check or reload');}
    };
-  }catch{box.textContent=t('暂时无法读取，点上方重试。','Unavailable. Click above to retry.')}
+  }catch{box.textContent=t('暂时无法读取，请收起后再试。','Unavailable. Click above to retry.')}
  }
 }
 
@@ -191,7 +188,7 @@ async function showRecap(){
   byId('reread').onclick=showRecap;
   root.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>{recapWeek=b.dataset.period==='week';showRecap()});
   byId('period').onchange=x=>{recapDay=dates.find(d=>(recapWeek?monday(d):d)===x.target.value);showRecap()};
-  if(!recapWeek)followupPanel(byId('dayAction'),recapDay,'recap');
+
   const block=document.createElement('div');
   byId('dayAction').after(block);
   const period=recapWeek?Array.from({length:7},(_,n)=>new Date(Date.parse(monday(recapDay))+86400000*n).toISOString().slice(0,10)):[recapDay];
@@ -239,45 +236,61 @@ function changeMix(days, snapshots, dispatch, report) {
  topics.sort((a,b)=>b.tokens-a.tokens);
  return {model,list,groups,lines:sum(list),next,topics,aligned};
 }
-async function renderChangeMix(host,days,report=null){
+async function renderChangeMix(host,days,report=null,origin='recap'){
+
  if(!host||!days.length)return;
+ host.dataset.day=days[0];
+ host.updateMix=()=>renderChangeMix(host,days,report,origin);
  const cn=document.documentElement.lang.startsWith('zh'),t=(z,u)=>cn?z:u;
  const e=escapeText,number=n=>n.toLocaleString('en-US'),percent=(x,y)=>y?(100*x/y).toFixed(1)+'%':'—';
  const label=l=>l==='Code'?t('代码与测试','Code and tests'):t('文档为主','Documentation');
  const fetchJSON=async url=>{const res=await fetch(url,{cache:'no-store'});if(!res.ok)throw Error();return res.json()};
  const id=host.dataset.run=String((Number(host.dataset.run)||0)+1);
  try{
-  const [snapshots,dispatch]=await Promise.all([Promise.all(days.map(d=>fetchJSON('/followup?day='+encodeURIComponent(d)))),report?fetchJSON('/static/real-work.json').catch(()=>null):null]);
+  const snapshots=await Promise.all(days.map(d=>fetchJSON('/followup?day='+encodeURIComponent(d))));
+  const dispatch=null;
   if(!host.isConnected||host.dataset.run!==id)return;
   const a=changeMix(days,snapshots,dispatch,report);
-  if(!a.list.length){host.textContent=t('该时段暂无已分类提交。','No classified commits for this period.');return}
+  if(!a.list.length){host.className='effBlock';host.textContent=days[0]+' · '+t('没有可供模型分类的提交。','No commits to classify.');return}
   const code=a.groups[0],candidate=a.next,cut=a.model.replace('git-v1-','').slice(0,8);
-  const explanation=code.items.length&&a.lines?t(
-   `代码与测试占提交数的 ${percent(code.items.length,a.list.length)}，占增删行数的 ${percent(code.lines,a.lines)}。`,
-   `Code and test changes account for ${percent(code.items.length,a.list.length)} of commits and ${percent(code.lines,a.lines)} of lines changed.`):'';
-  const focus=candidate?a.topics.filter(g=>g.links.some(c=>c.sha===candidate.sha)):[];
-  const action=candidate?.cases.some(c=>c.outcome==='rework')?t('核对返工结果','Check rework'):candidate?.cases.some(c=>c.outcome==='inconclusive')?t('补充验证','Missing evidence'):candidate?.cases.length?t('继续核查','Open question'):t('建议优先核查','Check first');
+  const docs=a.groups[1], n=a.list.length, nc=code.items.length, nd=docs.items.length;
+  const major=code.lines>=docs.lines?code:docs;
+  const share=percent(major.lines,a.lines);
+  const headline=a.lines?t(
+    n+' 次提交中，'+major.items.length+' 次以'+label(major.lane).replace('为主','')+'为主，占全部增删行数的 '+share,
+    major.items.length+' of '+n+' commits focused on '+(major===code?'code and tests':'documentation')+' and accounted for '+share+' of lines changed'
+  ):t(n+' 次提交没有行数变化',n+' commits with no line changes');
+
+  const name=candidate?.subject;
+  const why=candidate?.cases.some(x=>x.outcome==='rework')?t('还需要确认返工结果','Rework needs verification'):candidate?.cases.some(x=>x.outcome==='inconclusive')?t('上次测试还没有结论','The last check was inconclusive'):candidate?.cases.length?t('仍有问题待确认','A question remains open'):t('这是待查代码中改动最大的一项','Largest unchecked code change');
+  const question=t('现有测试覆盖了这次改动吗？','Do the tests cover this change?');
   const row=(g)=>`<div class="mixRow"><span>${label(g.lane)}</span><b>${g.items.length}</b><span class="mixTrack"><i style="width:${100*g.lines/(a.lines||1)}%"></i></span><b>${number(g.lines)}</b><span>${number(g.med)}</span></div>`;
   const one=c=>`<button type="button" class="mixChange" data-change="${c.sha}"><span>${e(c.subject)}</span><small>${c.day.slice(5)} · ${number(c.lines)} ${t('行','lines')} →</small></button>`;
   host.className='effBlock';
-  host.innerHTML=`<div class="effTitle"><b>${t('开发投入与改动','Development effort and changes')}</b><small>K-means · ${e(cut)} · ${a.list.length} ${t('次提交','commits')}</small></div>
-   <p>${explanation}</p><div class="mixRow mixHead"><span>${t('提交类型','Profile')}</span><span>${t('提交数','Commits')}</span><span></span><span>${t('增删行数','Lines changed')}</span><span>${t('中位数','Median')}</span></div>
+  host.innerHTML=`<div class="effTitle"><strong>${t('模型分析','Model analysis')}</strong><small>${t('整个项目','Project-wide')} · ${days[0]}${days.length>1?' – '+days.at(-1):''}</small></div>
+   <div class="mixBrief"><div><h3>${headline}</h3>
+   <div class="mixSplit" ${a.lines?'':'hidden'}><i style="width:${100*(a.lines?code.lines/a.lines:0)}%"></i></div>
+   <div class="mixKey"><span>${label('Code')} · ${number(code.lines)} ${t('行','lines')}</span><span>${label('Docs')} · ${number(docs.lines)} ${t('行','lines')}</span></div></div>
+   <div class="mixAdvice">${candidate?`<strong>${t('建议先查','Check first')} · ${e(name)}</strong><p>${why}${t('。','. ')}${question}</p>
+   <button class="chip" data-change="${candidate.sha}">${t('查看验证记录','View checks')} →</button>`:`<p>${t('没有待核查的代码改动。','No code changes awaiting checks.')}</p>`}</div></div>
+   <details class="mixMore"><summary>${t('查看分类依据和提交明细','Classification and commit details')}</summary>
+   <small>K-means · ${e(cut)} · ${t('模型按改动特征分组。建议优先检查未解决的问题，再看改动大小。增删行数不能衡量产出或分摊用量。','The model groups similar changes. We prioritize unresolved questions, then larger changes. Line counts do not measure productivity or token cost.')}</small>
+   <div class="mixRow mixHead"><span>${t('提交类型','Profile')}</span><span>${t('提交数','Commits')}</span><span></span><span>${t('增删行数','Lines changed')}</span><span>${t('中位数','Median')}</span></div>
    ${a.groups.map(row).join('')}
-   ${candidate?`<div class="mixFocus"><small>${action} · ${candidate.day} · ${e(candidate.sha.slice(0,8))}</small><b>${e(candidate.subject)}</b><span>${number(candidate.lines)} ${t('行变更，同类中位数','lines changed · group median')} ${number(code.med)}${focus.length===1?' · Scope '+focus[0].id+' · '+number(focus[0].tokens)+t(' Token（该日整个范围）',' tokens across this scope that day'):''}</span>
-   <button class="chip" data-change="${candidate.sha}">${t('查看并跟进','Inspect change')} →</button></div>`:'<p>'+t('没有待核查的代码类提交。','No outstanding code candidates.')+'</p>'}
-   ${candidate&&code.med>0&&candidate.lines>=2*code.med?`<p>${t('这次改动的增删行数是同类中位数的','This change is')} <b>${(candidate.lines/code.med).toFixed(1)}×</b> ${t('。先核对已有测试是否覆盖整项改动。','the group median. Check that the tests cover the full change.')}</p>`:''}
-   <small>${t('先看未解决的代码问题，再按改动大小排查。行数包含新增和删除，不能据此判断产出或分摊 Token。','Open findings come first, then larger code changes. Lines count additions and deletions, not productivity or token cost.')}</small>
+   ${candidate?`<p>${candidate.day} · ${e(candidate.sha.slice(0,8))} · ${e(candidate.subject)}</p><small>${number(candidate.lines)} ${t('行变更，同类中位数','lines changed · group median')} ${number(code.med)}${code.med?' ('+(candidate.lines/code.med).toFixed(1)+'×)':''}</small>`:''}
    ${a.topics.length?`<details><summary>${t('按执行范围核对投入与证据','Compare effort and evidence by scope')} · ${a.topics.length}</summary>
     <p>${t('按当天派单统计。一个提交可能关联多段验证记录。','Usage comes from dispatch records. One commit can touch multiple validation sections.')}</p>
     ${a.topics.map(g=>`<div class="mixScope"><strong>${g.day.slice(5)} · Scope ${g.id}　${g.g?e(g.g[cn?1:2]):''}</strong> <b>${number(g.tokens)} Token</b><small>${g.links.length?g.links.filter(c=>c.lane==='Code').length+t(' 代码 / ',' code / ')+g.links.filter(c=>c.lane==='Docs').length+t(' 文档',' docs'):t('无同日提交证据','No same-day commit evidence')} · ${g.g?e(g.g[cn?3:4]):''}</small>${g.links.map(one).join('')}</div>`).join('')}</details>`:''}
-   ${a.groups.filter(g=>g.items.length).map(g=>`<details><summary>${label(g.lane)} · ${g.items.length}</summary>${g.items.map(one).join('')}</details>`).join('')}`;
+   ${a.groups.filter(g=>g.items.length).map(g=>`<details><summary>${label(g.lane)} · ${g.items.length}</summary>${g.items.map(one).join('')}</details>`).join('')}</details>`;
+
   for(const b of host.querySelectorAll('[data-change]'))b.onclick=()=>{
    const c=a.list.find(x=>x.sha===b.dataset.change);
    let slot=host.querySelector('.mixAction');
    if(!slot){slot=document.createElement('div');slot.className='mixAction';host.append(slot)}
-   slot.replaceChildren();
-   followupPanel(slot,c.day,'recap',c.sha,a.model);
-   slot.scrollIntoView({block:'center',behavior:'smooth'});
+   if(slot.dataset.sha===c.sha){slot.remove();return}
+   slot.dataset.sha=c.sha;slot.replaceChildren();
+   followupPanel(slot,c.day,origin,c.sha,a.model);
+   if(b.closest('.mixAdvice'))host.querySelector('.mixBrief').after(slot);else host.append(slot);
   };
  }catch{if(host.isConnected&&host.dataset.run===id)host.textContent=t('模型或数据已更新，请重新读取。','Reload to obtain a consistent model snapshot.')}
 }

@@ -8,3 +8,17 @@
 .pick{scroll-margin-block:170px 35px}.trace{scroll-margin-top:165px}
 
 .effBlock{margin:18px 0;padding:16px 20px;background:#151e32;border:1px solid #2c3a55;border-radius:10px;line-height:1.5;font-size:14px}.effTitle,.mixChange{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.effTitle b{font-size:17px}.effBlock p{margin:7px 0}.mixRow{display:grid;grid-template-columns:1.45fr .75fr 2.4fr 1.1fr .75fr;gap:14px;align-items:center;text-align:right;padding:7px 0;font-variant-numeric:tabular-nums}.mixRow>*:first-child{text-align:left}.mixTrack,.mixTrack i{height:7px;background:#303d56;display:block;border-radius:5px}.mixTrack i{background:#eec274}.mixHead+.mixRow i{background:#8cddc0}.effBlock small,.mixHead{font-size:13px;color:#b2c2dc}.mixFocus{background:#0d1527;border-radius:7px;padding:12px;margin:10px 0;display:grid;grid-template-columns:1fr auto;gap:3px 12px}.mixFocus>*{grid-column:1}.mixFocus b{color:#ffcf81}.mixFocus button{grid-column:2;grid-row:1/4;align-self:center}.effBlock summary{cursor:pointer;padding:8px 0}.mixChange{padding:9px 4px;width:100%;border-top:1px solid #33425a;text-align:left}.mixScope{margin:10px 0 16px}.mixScope>small{display:block}.mixScope>b{float:right}.mixAction{scroll-margin:120px}.effBlock .follow{border-top:1px solid #384764}@media(max-width:700px){.mixRow{grid-template-columns:1.3fr .8fr 1fr 1fr;gap:6px;font-size:12px}.mixRow>*:nth-child(3){display:none}.mixFocus{display:flex;flex-direction:column}.mixScope>b{float:none}.effBlock{padding:10px}}
+.effBlock .effTitle strong{color:#f4c777;font-size:15px}
+.mixBrief{display:grid;grid-template-columns:1.1fr 1fr;gap:4%;align-items:center;margin:12px 0}
+.mixBrief h3{font-size:18px;line-height:1.5;margin:0;color:#f3f6ff}
+.mixSplit{margin:14px 0 6px;height:7px;background:#efbf76;border-radius:6px;overflow:hidden}
+.mixSplit i{display:block;height:100%;background:#8edec0}
+.mixKey{display:flex;justify-content:space-between;color:#8edec0;font-size:13px}
+.mixKey span+span{color:#efbf76}
+.mixAdvice{border-left:1px solid #39465f;padding-left:6%}
+.mixAdvice strong{font-size:16px;color:#edf4ff}
+.mixAdvice p{color:#ced9ec;margin:5px 0 9px}
+.mixMore{border-top:1px solid #324059;overflow-wrap:anywhere}
+.effBlock .mixMore>summary{color:#adc0db;font-size:13px;padding:10px 0 0}
+.effBlock .mixMore[open]>summary{margin-bottom:12px}
+@media(max-width:760px){.mixBrief{grid-template-columns:1fr;gap:14px}.mixAdvice{padding:12px 0 0;border-left:0;border-top:1px solid #324059}.mixBrief h3{font-size:16px}}
