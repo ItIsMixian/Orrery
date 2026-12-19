@@ -6,7 +6,7 @@ Use Python 3.13, Git and PostgreSQL 16 with btree_gist. Put initdb, pg_ctl and p
     python scenario.py --check
     python scenario.py
 
-Open http://127.0.0.1:5194/ once Flask starts. Stop with Ctrl+C. The first command after installation tests training on two successive synthetic Git snapshots and skips the unchanged third scan. The check then exercises the Flask routes against PostgreSQL. It assigns a backlog item, rejects a stale edit and a blocked review, accepts A, checks that B1 receives a profile, and sends B1 back for changes. A duplicate approval must fail. These checks run synchronously for repeatability. The last command creates a disposable Git repository and an isolated PostgreSQL cluster. All sample identities, assignments, tests, documents, sessions and Git commits in this mode are synthetic. The bundled Part III model is fitted on project features. Only load trusted model files.
+Open http://127.0.0.1:5195/ once Flask starts. Stop with Ctrl+C. The first command after installation tests training on two successive synthetic Git snapshots and skips the unchanged third scan. The check then exercises the Flask routes against PostgreSQL. It assigns a backlog item, rejects a stale edit and a blocked review, accepts A, checks that B1 receives a profile, and sends B1 back for changes. A duplicate approval must fail. These checks run synchronously for repeatability. The last command creates a disposable Git repository and an isolated PostgreSQL cluster. All sample identities, assignments, tests, documents, sessions and Git commits in this mode are synthetic. The bundled Part III model is fitted on project features. Only load trusted model files.
 
 ## Walkthrough
 
@@ -27,6 +27,6 @@ Run python verify.py REPO for the transaction and stale-review tests with two no
 
 ## Commit follow-up
 
-In Activity, select November 11 in the synthetic example. Click View recap. Open Follow up on this day after the model has trained. Choose Update sample 26 and ask whether the checkpoint can be restored. Keep or override the suggested owner. Save the record, select Inconclusive and enter the missing evidence. Reopen Follow up on this day and expand Recorded outcomes to check the model revision and decision. The recap displays the finding on that date. Weekly groups the results by Monday. Select a day to return to its investigation list.
+In Activity, select November 11 in the synthetic example. Click View recap. Open Follow up on this day after the model has trained. Choose Check early task visibility and ask whether dependencies are current when a new task appears. Keep or override the suggested owner. Save the record, select Inconclusive and enter the missing evidence. Reopen Follow up on this day and expand Recorded outcomes to check the model revision and decision. The recap displays the finding on that date. Weekly groups the results by Monday. Select a day to return to its investigation list.
 
 The activity date narrows a search. It does not identify an author or attribute the full daily token volume to that commit. The course application groups both Git history and activity by UTC date. A result records a finding for this run only. It cannot dispatch a worker or approve a delivery.

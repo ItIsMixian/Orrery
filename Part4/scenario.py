@@ -15,15 +15,32 @@ def fixture(path):
     for i in range(32):
         t=(datetime(2026,11,1,12,tzinfo=timezone.utc)+timedelta(hours=i*9)).isoformat()
         env.update(GIT_AUTHOR_DATE=t,GIT_COMMITTER_DATE=t)
+        # A small task graph with two independently observed stages.
+        step=i//2
         if i%2:
-            f=path/'docs'/'backlog.md';f.parent.mkdir(exist_ok=True);f.write_text('# Checkpoint notes\n'+'- Verify restore\n'*(i+1))
+            f=path/'docs'/'task-graph.md'
+            f.parent.mkdir(exist_ok=True)
+            f.write_text('# Task graph checks\n' + ''.join(
+                f'- Task {n}: check visibility.\n- Task {n}: verify dependencies.\n'
+                for n in range(step+1)))
+            title='Document dependency checks' if i==31 else f'Document graph case {step+1}'
         else:
-            for j in range(4):
-                f=path/('tests/test_restore.py' if j==0 else f'src/check_{j}.py')
+            changes={
+              'src/tasks.py': 'def tasks():\n    return [\n'+''.join(f'        "T{n}",\n' for n in range(step+1))+'    ]\n',
+              'src/edges.py': 'def prerequisites():\n    return {\n'+''.join(f'        "T{n}": "T{n-1}",\n' for n in range(1,step+1))+'    }\n',
+              'src/graph.py': 'from .tasks import tasks\nfrom .edges import prerequisites\n\ndef display(index_ready):\n    nodes = tasks()\n    edges = prerequisites() if index_ready else None\n    return nodes, edges\n',
+              'tests/test_graph.py': 'from src.graph import display\n\ndef test_visible():\n    nodes, edges = display(False)\n    assert edges is None\n'+''.join(f'    assert "T{n}" in nodes\n' for n in range(step+1))}
+            if i>=26:
+                changes['src/graph.py']=changes['src/graph.py'].replace('    nodes = tasks()', '    # Show the plan while dependency checks are pending.\n    nodes = tasks()')
+            if i>=30:
+                changes['tests/test_graph.py']+='\ndef test_dependencies():\n    nodes, edges = display(True)\n    assert edges[nodes[-1]] == nodes[-2]\n'
+            for name,text in changes.items():
+                f=path/name
                 f.parent.mkdir(exist_ok=True)
-                f.write_text('def restore():\n    return '+str(i)+'\n'+'# check\n'*(i*3+j))
+                f.write_text(text)
+            title={26:'Check early task visibility',30:'Test dependency refresh'}.get(i,f'Extend task graph to {step+1} nodes')
         git('add','--','.')
-        git('commit','-qm','Update sample '+str(i))
+        git('commit','-qm',title)
 def check_workflow(app, token):
     """Exercise the HTTP handlers against the disposable course database."""
     app.testing = True
@@ -66,14 +83,14 @@ def check_workflow(app, token):
     pick = a['choices'][0]
     other = 'Docs' if pick['lane']=='Code' else 'Code'
     args = dict(day='2026-11-01',sha=pick['sha'],model=a['model'],origin='activity',
-                question='Does the latest checkpoint restore?', chosen=other)
+                question='Are dependencies current when the task appears?', chosen=other)
     post('/followup',dict(args,model='obsolete'),409)
     post('/followup',dict(args,day='2026-11-02'),400)
     post('/followup',args)
     post('/followup',args,409)
     case, = get('/followup?day=2026-11-01')['cases']
     assert case['suggested']==pick['lane'] and case['chosen']==other and case['tokens']==a['tokens']
-    result=dict(id=case['id'],outcome='inconclusive',note='No restore test recorded')
+    result=dict(id=case['id'],outcome='inconclusive',note='No end-to-end refresh timing recorded')
     post('/followup',dict(result,note=' '),400)
     post('/followup',result)
     post('/followup',dict(result,outcome='verified'),409)
@@ -87,6 +104,19 @@ def check_workflow(app, token):
     review(b, "accepted", 409)
     review(a, "accepted")
     review(a, "accepted", 409)
+    # An old pass cannot keep a version eligible after a new failure.
+    from sqlalchemy import text
+    from workflow import engine
+    with engine.connect() as db:
+        ready = text("SELECT readable_code FROM technical_inbox ORDER BY readable_code")
+        assert db.scalars(ready).all() == ['B1','C','D','E']
+        db.execute(text("""INSERT INTO test_run(task_id,version_no,test_no,suite,result,run_at)
+                    VALUES(:t,:v,3,'regression','fail',now())"""),
+                   dict(t=b["task_id"],v=b["version_no"]))
+        assert db.scalars(ready).all() == ['C','D','E']
+        db.rollback()
+        assert db.scalars(ready).all() == ['B1','C','D','E']
+    print("PASS: B1 left the inbox after a later failure and returned on rollback")
     b = deliveries()["B1"]
     assert b["pending"] and b["label"] and not b["blockers"]
     assert [t["result"] for t in b["tests"]] == ["fail", "pass"]
@@ -101,6 +131,11 @@ if __name__=='__main__':
     with tempfile.TemporaryDirectory(prefix='course-sample-') as tmp:
         repo=Path(tmp)/'sample'
         fixture(repo)
+        if "--check" in sys.argv:
+            subprocess.run([sys.executable, "-B", "-c",
+                "import runpy; ns=runpy.run_path('tests/test_graph.py'); "
+                "ns['test_visible'](); ns['test_dependencies']()"],cwd=repo,check=True)
+            print("PASS: task names appear before the dependency map is available")
         os.environ.pop('ORRERY_USAGE',None)
         os.environ['COURSE_FIXTURE']='1'
         from verify import run

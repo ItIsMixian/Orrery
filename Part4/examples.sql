@@ -9,14 +9,14 @@ CREATE TABLE work_order (
     revision integer NOT NULL DEFAULT 1, CHECK ((phase='Backlog')=(owner_id IS NULL))
 );
 INSERT INTO session
-SELECT gen_random_uuid(),a.participant_id,h.host_id,'codex-demo','codex/checkpoints','wt-codex',now(),NULL
+SELECT gen_random_uuid(),a.participant_id,h.host_id,'codex-demo','codex/task-graph','wt-codex',now(),NULL
 FROM agent a CROSS JOIN host h WHERE a.harness='codex';
 CREATE TEMP TABLE examples AS
 SELECT gen_random_uuid() AS id, *
 FROM (VALUES
- ('C','Reuse validated checkpoint payloads',:'c'),
- ('D','Document the sealed snapshot',:'d'),
- ('E','Resume capture from the first unsealed endpoint',:'e')
+ ('C','Document graph case 15',:'c'),
+ ('D','Extend task graph to 15 nodes',:'d'),
+ ('E','Document graph case 14',:'e')
 ) AS entries(code,title,sha);
 INSERT INTO task(task_id,project_id,readable_code,title,task_type)
 SELECT id,project_id,code,e.title,'performance' FROM examples e CROSS JOIN project;

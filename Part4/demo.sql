@@ -29,12 +29,12 @@ INSERT INTO host VALUES (:hst, 'desk', 'Windows 11');
 INSERT INTO session VALUES (:s1, :cla, :hst, 'claude-session', 'claude/refresh', 'wt-claude', now() - interval '8 hours', NULL);
 
 INSERT INTO task (task_id, project_id, readable_code, title, task_type) VALUES
-  (:ta, :p, 'A', 'Bound catalog copying', 'performance'),
-  (:tb, :p, 'B1', 'Record catalog validation', 'performance');
+  (:ta, :p, 'A', 'Test dependency refresh', 'performance'),
+  (:tb, :p, 'B1', 'Document dependency checks', 'performance');
 INSERT INTO task_module VALUES (:p, :ta, :mod, 'primary'), (:p, :tb, :mod, 'primary');
-INSERT INTO scope_revision VALUES (:ta, 1, 'Initial checkpoint change', now() - interval '7 hours'),
-                                  (:ta, 2, 'Reduce catalog allocations', now() - interval '5 hours'),
-                                  (:tb, 1, 'Record the validation snapshot', now() - interval '4 hours');
+INSERT INTO scope_revision VALUES (:ta, 1, 'Show new tasks', now() - interval '7 hours'),
+                                  (:ta, 2, 'Check dependencies after refresh', now() - interval '5 hours'),
+                                  (:tb, 1, 'Document the new task graph behavior', now() - interval '4 hours');
 INSERT INTO scope_acceptance_kind VALUES (:ta, 1, 'technical'), (:ta, 2, 'technical'), (:tb, 1, 'technical');
 INSERT INTO scope_authorization VALUES (:ta, 1, :doc, 1), (:ta, 2, :doc, 1), (:tb, 1, :doc, 1);
 INSERT INTO scope_dependency VALUES (:tb, 1, :ta, 2);     -- B scope 1 needs A scope 2
